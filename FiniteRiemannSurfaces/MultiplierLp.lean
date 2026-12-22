@@ -46,7 +46,8 @@ private theorem integrableOn_one_sub_norm_sq_rpow {α : ℝ} (hα : 0 < α) :
         = (Iio 1).indicator fun y ↦ y * (1 - y ^ 2) ^ (α - 1) := by
       funext y
       by_cases hy : y ∈ Iio (1 : ℝ) <;> simp [hg, hy]
-    rw [e, integrableOn_indicator_iff measurableSet_Iio, inter_comm, Ioi_inter_Iio]
+    rw [e, IntegrableOn, integrable_indicator_iff measurableSet_Iio, IntegrableOn,
+      Measure.restrict_restrict measurableSet_Iio, Iio_inter_Ioi]
     exact h1d.mono_set Ioo_subset_Ioc_self
   refine h2.integrableOn.congr_fun (fun z hz ↦ ?_) measurableSet_ball
   exact indicator_of_mem (show ‖z‖ ∈ Iio (1 : ℝ) from mem_ball_zero_iff.1 hz) _
@@ -59,14 +60,14 @@ private theorem eLpNorm_indicator_one_sub_lt_top {κ : ℝ} (hκ : 0 < κ) {p : 
   have hpr : 0 < p.toReal := ENNReal.toReal_pos hp0 hp'
   have hm : Measurable ((ball (0 : ℂ) 1).indicator fun z ↦ (1 - ‖z‖ ^ 2) ^ κ) :=
     (by fun_prop : Measurable fun z : ℂ ↦ (1 - ‖z‖ ^ 2) ^ κ).indicator measurableSet_ball
-  rw [eLpNorm_lt_top_iff_lintegral_rpow_enorm_lt_top hm.aestronglyMeasurable hp0 hp', Disc.dm1,
+  rw [eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hp0 hp' hm.aestronglyMeasurable, Disc.dm1,
     lintegral_withDensity_eq_lintegral_mul₀ (by fun_prop) (by fun_prop)]
   have hi := (integrableOn_one_sub_norm_sq_rpow (mul_pos hκ hpr)).hasFiniteIntegral
   refine lt_of_le_of_lt (setLIntegral_mono' measurableSet_ball fun z hz ↦ ?_) hi
   have hz1 : ‖z‖ < 1 := mem_ball_zero_iff.1 hz
   have h0 : 0 < 1 - ‖z‖ ^ 2 := by nlinarith [norm_nonneg z]
-  rw [Pi.mul_apply, indicator_of_mem hz, Real.enorm_of_nonneg (Real.rpow_nonneg h0.le _),
-    Real.enorm_of_nonneg (Real.rpow_nonneg h0.le _),
+  rw [Pi.mul_apply, indicator_of_mem hz, Real.eNorm_of_nonneg (Real.rpow_nonneg h0.le _),
+    Real.eNorm_of_nonneg (Real.rpow_nonneg h0.le _),
     ENNReal.ofReal_rpow_of_nonneg (Real.rpow_nonneg h0.le _) hpr.le,
     ← ENNReal.ofReal_mul (by positivity), ← Real.rpow_mul h0.le, Real.rpow_sub_one h0.ne',
     one_div_mul_eq_div]
@@ -99,13 +100,13 @@ theorem hasFiniteMultiplier_of_compareNorm (hc : IsCompact (closure S.carrier))
   choose κ hκ ν hν using hsub
   -- glue them
   have hin := S.inner_mem
-  set t : Fin S.numEnds → ℝ := fun i ↦ (1 + S.inner i) / 2 with ht_def
+  set t : Fin S.numEnds → ℝ := fun i ↦ (1 + S.inner i) / 2 
   have ht : ∀ i, t i ∈ Ioo (S.inner i) 1 := fun i ↦ by
     simp only [t]
     constructor <;> linarith [(hin i).2]
-  set s : Fin S.numEnds → ℝ := fun i ↦ 2 * TauCeti.hyperbolicDist 0 (t i : ℂ) + 1 with hs_def
+  set s : Fin S.numEnds → ℝ := fun i ↦ 2 * TauCeti.hyperbolicDist 0 (t i : ℂ) + 1 
   have hs : ∀ i, 2 * TauCeti.hyperbolicDist 0 (t i : ℂ) < s i := fun i ↦ lt_add_one _
-  set Ψ : Fin S.numEnds → ℂ → ℝ := fun i ζ ↦ Φ i ζ + κ i * Real.log (1 - ‖ζ‖ ^ 2) with hΨ
+  set Ψ : Fin S.numEnds → ℂ → ℝ := fun i ζ ↦ Φ i ζ + κ i * Real.log (1 - ‖ζ‖ ^ 2)
   set φ' : X → ℝ := fun x ↦ ∑ i, S.cutOff i (s i) 1 x * Ψ i (S.collar i x) with hφ'
   have hφc : ContinuousOn φ' S.carrier := by
     refine continuousOn_finsetSum _ fun i _ ↦ ?_
@@ -113,7 +114,7 @@ theorem hasFiniteMultiplier_of_compareNorm (hc : IsCompact (closure S.carrier))
     refine (hν i).weight.continuousOn.comp ((S.collar i).continuousOn.mono fun x hx ↦ hx.1)
       fun x hx ↦ mem_ball_zero_iff.2 hx.2.2
   -- the radii where the glued weight is the weight of the disc
-  set r : Fin S.numEnds → ℝ := fun i ↦ max (t i) (Real.tanh ((s i + 1) / 2)) with hr_def
+  set r : Fin S.numEnds → ℝ := fun i ↦ max (t i) (Real.tanh ((s i + 1) / 2))
   have hr1 : ∀ i, r i < 1 := fun i ↦ max_lt (ht i).2 (Real.tanh_lt_one _)
   have hrt : ∀ i, r i ∈ Ioo (S.inner i) 1 := fun i ↦
     ⟨(ht i).1.trans_le (le_max_left _ _), hr1 i⟩
@@ -146,7 +147,7 @@ theorem hasFiniteMultiplier_of_compareNorm (hc : IsCompact (closure S.carrier))
       (isOpen_lt continuous_norm continuous_const))
   have hfS : ∀ i, S.funnel i (r i) ⊆ S.carrier := fun i x hx ↦
     (S.mem_carrier_iff i x hx.1).2 hx.2.2
-  set g : Fin S.numEnds → X → ℂ := fun i ↦ (S.funnel i (r i)).indicator f with hg
+  set g : Fin S.numEnds → X → ℂ := fun i ↦ (S.funnel i (r i)).indicator f
   have hgm : ∀ i, MeasOn S.carrier (g i) := fun i ↦
     measOn_indicator (hfo i) (hfS i) (hfd.continuousOn.mono (hfS i))
   have hgN : ∀ i, N (g i) < ⊤ := by
@@ -154,7 +155,7 @@ theorem hasFiniteMultiplier_of_compareNorm (hc : IsCompact (closure S.carrier))
     obtain ⟨k, hk⟩ := hcmp i (r i) (hrt i)
     refine ((hk (g i) (hgm i) fun x _ hx ↦ indicator_of_notMem hx _).2).trans_lt
       (ENNReal.mul_lt_top ENNReal.coe_lt_top ?_)
-    set A := {ζ : ℂ | r i < ‖ζ‖ ∧ ‖ζ‖ < 1} with hA
+    set A := {ζ : ℂ | r i < ‖ζ‖ ∧ ‖ζ‖ < 1}
     set h := (ball (0 : ℂ) 1).indicator fun z ↦ (1 - ‖z‖ ^ 2) ^ κ i with hh
     have hAo : IsOpen A := (isOpen_lt continuous_const continuous_norm).inter
       (isOpen_lt continuous_norm continuous_const)
@@ -182,7 +183,6 @@ theorem hasFiniteMultiplier_of_compareNorm (hc : IsCompact (closure S.carrier))
             * (ball (0 : ℂ) 1).indicator (fun z ↦ (Real.exp (-Φ i z) : ℂ)) z := by
         funext z
         by_cases hz : z ∈ ball (0 : ℂ) 1 <;> simp [hz, -mem_ball, -Complex.ofReal_exp]
-        exact Or.inl fun hzA ↦ absurd (mem_ball_zero_iff.2 hzA.2) hz
       rw [e]
       exact (hgA.mul hwm).aestronglyMeasurable
     have hC0 : (0 : ℝ) ≤ max C 0 := le_max_right _ _
@@ -207,7 +207,9 @@ theorem hasFiniteMultiplier_of_compareNorm (hc : IsCompact (closure S.carrier))
       rw [hφeq i _ hx, hψx] at h1
       have h2 : Real.exp (Ψ i z) = Real.exp (Φ i z) * (1 - ‖z‖ ^ 2) ^ κ i := by
         rw [Real.rpow_def_of_pos h0, ← Real.exp_add, mul_comm (Real.log _)]
-      rw [indicator_of_mem hzA, Function.comp_apply, hg, indicator_of_mem hx, norm_mul,
+      rw [indicator_of_mem hzA, Function.comp_apply,
+        show g i ((S.collar i).symm z) = f ((S.collar i).symm z) from indicator_of_mem hx _,
+        norm_mul,
         Complex.norm_real, Real.norm_of_nonneg (Real.exp_nonneg _),
         Real.norm_of_nonneg (Real.rpow_nonneg h0.le _), Real.exp_neg, ← div_eq_mul_inv,
         div_le_iff₀ (Real.exp_pos _)]
@@ -219,7 +221,7 @@ theorem hasFiniteMultiplier_of_compareNorm (hc : IsCompact (closure S.carrier))
     exact eLpNorm_indicator_one_sub_lt_top (hκ i) hp hp'
   -- the part in the core
   set K₀ : Set X := closure S.carrier \
-    ⋃ i, (S.collar i).source ∩ S.collar i ⁻¹' {ζ | r i < ‖ζ‖} with hK₀def
+    ⋃ i, (S.collar i).source ∩ S.collar i ⁻¹' {ζ | r i < ‖ζ‖}
   have hK₀ : IsCompact K₀ := hc.diff (isOpen_iUnion fun i ↦
     (S.collar i).isOpen_inter_preimage (isOpen_lt continuous_const continuous_norm))
   have hK₀S : K₀ ⊆ S.carrier := by
@@ -251,9 +253,10 @@ theorem hasFiniteMultiplier_of_compareNorm (hc : IsCompact (closure S.carrier))
       · obtain ⟨i, hi⟩ := h
         have e : g₀ x = 0 := by
           rw [hg₀, Pi.sub_apply, Finset.sum_apply, Finset.sum_eq_single i _ (by simp),
-            hg, indicator_of_mem hi, sub_self]
+            show g i x = f x from indicator_of_mem hi _, sub_self]
           intro j _ hj
-          exact indicator_of_notMem (fun hxj ↦
+          change (S.funnel j (r j)).indicator f x = 0
+          exact indicator_of_notMem (fun hxj : x ∈ S.funnel j (r j) ↦
             (S.disjoint_collar hj).ne_of_mem hxj.1 hi.1 rfl) _
         rw [e, norm_zero]
         exact mul_nonneg (le_max_right _ _) (norm_nonneg _)
