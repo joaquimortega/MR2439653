@@ -21,18 +21,20 @@ namespace FRS
 
 variable {X : Type} [TopologicalSpace X] [ChartedSpace ℂ X]
 
-variable (X) in
 /-- The charts used everywhere: the maximal atlas. -/
-noncomputable abbrev charts : Set (OpenPartialHomeomorph X ℂ) := IsManifold.maximalAtlas 𝓘(ℂ) 1 X
+noncomputable abbrev charts (X : Type) [TopologicalSpace X] [ChartedSpace ℂ X] :
+    Set (OpenPartialHomeomorph X ℂ) := IsManifold.maximalAtlas 𝓘(ℂ) 1 X
 
 /-- Real smooth functions on `U`. -/
 def IsSmoothOn (U : Set X) (u : X → ℂ) : Prop :=
   ContMDiffOn 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ((⊤ : ℕ∞) : WithTop ℕ∞) u U
 
-variable (X) in
 /-- The `(0,1)`-forms: a coefficient in every chart, with the rule of change of chart. -/
-@[ext] structure Form01 where
+@[ext] structure Form01 (X : Type) [TopologicalSpace X] [ChartedSpace ℂ X] where
+  /-- The coefficient of `dζ̄` in the chart `ζ`. -/
   coeff : OpenPartialHomeomorph X ℂ → X → ℂ
+  /-- The coefficients in two charts differ by the conjugate of the derivative of the transition
+  map. -/
   change : ∀ e ∈ charts X, ∀ e' ∈ charts X, ∀ x ∈ e.source, x ∈ e'.source →
     coeff e x = coeff e' x * conj (deriv (e' ∘ e.symm) (e x))
 
@@ -198,8 +200,11 @@ def IsSmoothOn (ω : Form01 X) (U : Set X) : Prop :=
 
 /-- Data with support in `K`, measurable and locally bounded. -/
 structure IsAdm (K : Set X) (ω : Form01 X) : Prop where
+  /-- The form vanishes off `K`. -/
   eq_zero : ∀ e ∈ charts X, ∀ x ∈ e.source, x ∉ K → ω.coeff e x = 0
+  /-- The coefficients are measurable. -/
   meas : ∀ e ∈ charts X, Measurable (e.target.indicator (ω.coeff e ∘ e.symm))
+  /-- The coefficients are locally bounded. -/
   bdd : ∀ e ∈ charts X, ∀ L ⊆ e.source, IsCompact L → ∃ M : ℝ, ∀ x ∈ L, ‖ω.coeff e x‖ ≤ M
 
 end Form01

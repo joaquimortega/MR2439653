@@ -20,15 +20,6 @@ namespace FRS
 
 variable {X : Type} [TopologicalSpace X] [ChartedSpace ℂ X]
 
-/-- The hyperbolic area of `S`. -/
-def IsHypArea [MeasurableSpace X] (S : Set X) (A : Measure X) : Prop :=
-  A Sᶜ = 0 ∧ ∀ e ∈ atlas ℂ X, (A.restrict e.source).map e =
-    (volume.restrict (e.target ∩ e.symm ⁻¹' S)).withDensity fun ζ ↦ hypDensity S e (e.symm ζ) ^ 2
-
-/-- The set `t < |ζ| < 1` of the collar `i`. -/
-def FiniteSurface.funnel (S : FiniteSurface X) (i : Fin S.numEnds) (t : ℝ) : Set X :=
-  {x ∈ (S.collar i).source | t < ‖S.collar i x‖ ∧ ‖S.collar i x‖ < 1}
-
 /-- The complement of the funnels. -/
 def FiniteSurface.core (S : FiniteSurface X) (t : ℝ) : Set X := S.carrier \ ⋃ i, S.funnel i t
 
