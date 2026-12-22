@@ -6,6 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import FiniteRiemannSurfaces.Disc.Jensen
+public import FiniteRiemannSurfaces.Disc.Local
 public import FiniteRiemannSurfaces.Norms
 
 /-!

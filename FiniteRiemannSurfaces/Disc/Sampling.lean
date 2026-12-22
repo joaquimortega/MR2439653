@@ -6,6 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import FiniteRiemannSurfaces.Disc.Jensen
+public import FiniteRiemannSurfaces.Disc.Local
 
 /-!
 # Sampling in the disc (blueprint M13, part E)
@@ -17,9 +18,6 @@ open Set Metric MeasureTheory Filter Topology Complex
 open scoped Manifold ENNReal NNReal
 
 namespace FRS.Disc
-
-theorem lipschitz_wt (C : ℝ≥0) : ∃ C_L ≥ (1 : ℝ), ∀ c φ μ, IsDW c C φ μ → ∀ f, MemP ∞ φ f →
-    ∀ z ∈ 𝔻, ∀ w ∈ 𝔻, |‖wt φ f z‖ - ‖wt φ f w‖| ≤ C_L * dd z w * (nrm φ 𝔻 f).toReal := sorry
 
 def IsSampW (φ : ℂ → ℝ) (E : Set ℂ) (K : ℝ≥0) : Prop :=
   ∀ f, MemP ∞ φ f → nrm φ 𝔻 f ≤ K * nrm φ E f
