@@ -1,3 +1,10 @@
 module
 
 public import FiniteRiemannSurfaces.Defs
+public import FiniteRiemannSurfaces.Forms
+public import FiniteRiemannSurfaces.Metric
+public import FiniteRiemannSurfaces.Lemma3
+public import FiniteRiemannSurfaces.Cousin
+public import FiniteRiemannSurfaces.Collar
+public import FiniteRiemannSurfaces.Green
+public import FiniteRiemannSurfaces.Blaschke
