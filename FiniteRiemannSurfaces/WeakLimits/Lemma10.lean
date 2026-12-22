@@ -49,7 +49,7 @@ private theorem isPreconnected_annulus {r : ℝ} (hr : 0 ≤ r) :
 
 /-- A holomorphic function that is not identically zero has a zero-free annulus near the circle,
 beyond any given radius. -/
-private theorem exists_zeroFree_annulus {F : ℂ → ℂ} {Ω : Set ℂ} (hΩ : IsOpen Ω)
+private theorem exists_annulus_forall_ne_zero {F : ℂ → ℂ} {Ω : Set ℂ} (hΩ : IsOpen Ω)
     (hΩc : IsPreconnected Ω) (hF : DifferentiableOn ℂ F Ω) {a : ℝ} (ha : a < 1)
     (hsub : ∀ ζ : ℂ, a < ‖ζ‖ → ‖ζ‖ < 1 → ζ ∈ Ω) {ζ₀ : ℂ} (h0 : ζ₀ ∈ Ω) (hF0 : F ζ₀ ≠ 0) :
     ∃ α β : ℝ, a < α ∧ α < β ∧ β < 1 ∧ ∀ ζ : ℂ, α < ‖ζ‖ → ‖ζ‖ < β → F ζ ≠ 0 := by
@@ -238,7 +238,7 @@ private theorem exists_disc_of_surface
       rwa [hFdef, Function.comp_apply, ψ.left_inv hw.1] at this
     exact hfx₀ (eqOn_zero_of_eventuallyEq S hfm.1
       (FiniteSurface.symm_mem_carrier hmA.1 hmA.2) h0 hx₀)
-  obtain ⟨α, β, htα, hαβ, hβ1, hne⟩ := exists_zeroFree_annulus hAo
+  obtain ⟨α, β, htα, hαβ, hβ1, hne⟩ := exists_annulus_forall_ne_zero hAo
     (isPreconnected_annulus hin.1.le) hF ht.2 (fun ζ h1 h2 ↦ ⟨ht.1.trans h1, h2⟩) hζ₀ hFζ₀
   set α' := (α + β) / 2 with hα'
   have hαα' : α < α' := by rw [hα']; linarith
@@ -360,7 +360,7 @@ private theorem exists_surface_of_discs (h : IsGoodPair S φ μ) (hΛ : Λ ⊆ S
   have hann : ∀ i, ∃ α β : ℝ, t i < α ∧ α < β ∧ β < 1 ∧
       ∀ ζ : ℂ, α < ‖ζ‖ → ‖ζ‖ < β → g i ζ ≠ 0 := fun i ↦ by
     obtain ⟨z, hz, hgz⟩ := hg0 i
-    exact exists_zeroFree_annulus isOpen_ball (convex_ball (0 : ℂ) 1).isPreconnected (hgd i)
+    exact exists_annulus_forall_ne_zero isOpen_ball (convex_ball (0 : ℂ) 1).isPreconnected (hgd i)
       (ht i).2 (fun _ _ h2 ↦ mem_ball_zero_iff.2 h2) hz hgz
   choose α β htα hαβ hβ1 hne using hann
   set α' : Fin S.numEnds → ℝ := fun i ↦ (α i + β i) / 2 with hα'
