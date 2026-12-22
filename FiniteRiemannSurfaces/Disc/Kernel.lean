@@ -54,8 +54,8 @@ private theorem hh_le_inv_sinh {d : ℝ} (hd : 0 < d) : hh d ≤ (Real.sinh d)�
     rw [Real.sinh_neg, Real.sinh_log hx0] at h2
     linarith
   refine key.trans_eq ?_
-  have hs : 0 < Real.sinh (d / 2) := Real.sinh_pos_iff.2 (by positivity)
-  have hc := Real.cosh_pos (d / 2)
+  have : 0 < Real.sinh (d / 2) := Real.sinh_pos_iff.2 (by positivity)
+  have := Real.cosh_pos (d / 2)
   have hsd : Real.sinh d = 2 * Real.sinh (d / 2) * Real.cosh (d / 2) := by
     rw [← Real.sinh_two_mul]; ring_nf
   rw [hx, hsd, Real.tanh_eq_sinh_div_cosh]
@@ -150,13 +150,13 @@ private theorem sinh_add_le {d η : ℝ} (hd : 1 / 2 < d) (hη : η ≤ 1) :
     rw [← Real.exp_add]; exact Real.exp_le_exp.2 (by linarith)
   rw [Real.sinh_eq, Real.sinh_eq, Real.exp_add, neg_add, Real.exp_add, Real.exp_neg d,
     Real.exp_neg 1]
-  have he : (Real.exp 1)⁻¹ * Real.exp 1 = 1 := inv_mul_cancel₀ (by positivity)
+  have : (Real.exp 1)⁻¹ * Real.exp 1 = 1 := inv_mul_cancel₀ (by positivity)
   have he0 : 0 < (Real.exp 1)⁻¹ := by positivity
   have hv : (Real.exp d)⁻¹ * Real.exp d = 1 := inv_mul_cancel₀ hu.ne'
   have hv0 : 0 < (Real.exp d)⁻¹ := by positivity
   have he1 : (Real.exp 1)⁻¹ ≤ 1 / 2 := by
     rw [one_div]; exact inv_anti₀ two_pos (by linarith)
-  have he2 : 1 / 3 ≤ (Real.exp 1)⁻¹ := by
+  have : 1 / 3 ≤ (Real.exp 1)⁻¹ := by
     rw [one_div]; exact inv_anti₀ (by positivity) (by linarith)
   have key : (9 / 2 - (Real.exp 1)⁻¹) * (Real.exp d)⁻¹ ≤ (9 / 2 - Real.exp 1) * Real.exp d := by
     have : (9 / 2 - (Real.exp 1)⁻¹) ≤ (9 / 2 - Real.exp 1) * (Real.exp d * Real.exp d) := by
@@ -185,7 +185,7 @@ theorem A3 {R d η : ℝ} (hR : 0 < R) (hd : 1 / 2 < d) (hη : 0 < η) (hη' : �
   have h3 := mul_le_mul_of_nonneg_left (hh_le_inv_sinh hd0) hη.le
   have h4 := mul_nonneg hη.le (hh_nonneg hR)
   have h5 := mul_nonneg hη.le (hh_nonneg hd0)
-  have h6 : 0 ≤ η * (Real.sinh d)⁻¹ := mul_nonneg hη.le (inv_nonneg.2 hs.le)
+  have : 0 ≤ η * (Real.sinh d)⁻¹ := mul_nonneg hη.le (inv_nonneg.2 hs.le)
   nlinarith
 
 /-- The disc distance from the origin. -/
@@ -230,7 +230,7 @@ private theorem integral_log_div_sq {a : ℝ} (ha : 0 < a) (ha1 : a < 1) :
   rw [← intervalIntegral.integral_of_le ha.le,
     intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le ha.le hc hd
       ((intervalIntegrable_iff_integrableOn_Ioc_of_le ha.le).2 hi)]
-  have h1 : 1 - a ≠ 0 := hne a (right_mem_Icc.2 ha.le)
+  have : 1 - a ≠ 0 := hne a (right_mem_Icc.2 ha.le)
   simp [hF]
 
 /-- The area of the truncated Green function with pole at the origin. -/
@@ -390,7 +390,7 @@ private theorem lintegral_gR_sub_kap_le {R : ℝ} {z : ℂ} (hz : z ∈ 𝔻) (h
     ∫⁻ w, ENNReal.ofReal (gR R (dd z w) - kap R z w) ∂areaDisc ≤ 2 := by
   set s : ℝ := 101 / 200 with hs
   have hs0 : 0 < s := by norm_num [hs]
-  set D := {w ∈ 𝔻 | dd z w < s} with hD
+  set D := {w ∈ 𝔻 | dd z w < s}
   have hDm : MeasurableSet D :=
     measurableSet_ball.inter (measurableSet_lt (measurable_dd z) measurable_const)
   have hpt : ∀ w, gR R (dd z w) - kap R z w ≤
@@ -429,7 +429,7 @@ private theorem lintegral_gR_sub_kap_le {R : ℝ} {z : ℂ} (hz : z ∈ 𝔻) (h
       add_nonneg (gR_nonneg _ _) (indicator_nonneg (fun _ _ ↦ hh_nonneg hs0) w)),
     ← ENNReal.ofReal_ofNat 2]
   refine ENNReal.ofReal_le_ofReal ?_
-  have hsinh : 0 < Real.sinh (s / 2) := Real.sinh_pos_iff.2 (by positivity)
+  have : 0 < Real.sinh (s / 2) := Real.sinh_pos_iff.2 (by positivity)
   have hsD : areaDisc.real D = 4 * Real.pi * Real.sinh (s / 2) ^ 2 := by
     rw [Measure.real, areaDisc_setOf_dd_lt hz hs0.le, ENNReal.toReal_ofReal (by positivity)]
   rw [integral_add (integrable_gR hs0 hz) hint, A4 hs0 hz, integral_indicator_const _ hDm,
@@ -498,7 +498,7 @@ theorem A5_upper {C : ℝ≥0} {μ : Measure ℂ} (h : μ ≤ C • areaDisc) {R
         discMass R μ z + ENNReal.ofReal (C / Real.pi) ∧
       discMass (R + 1) μ z ≤ discMass R μ z + ENNReal.ofReal (2 * C) := by
   have hR0 : 0 < R := by linarith
-  have hπ := Real.pi_pos
+  have := Real.pi_pos
   have h2π : ENNReal.ofReal (2 * Real.pi) ≠ 0 := (ENNReal.ofReal_pos.2 (by positivity)).ne'
   have hC : (C : ℝ≥0∞) = ENNReal.ofReal C := (ENNReal.ofReal_coe_nnreal).symm
   have hkm : Measurable fun w ↦ ENNReal.ofReal (kap R z w) :=
@@ -583,10 +583,10 @@ theorem A5_lower {c : ℝ≥0} {μ : Measure ℂ} {R : ℝ} (hR : 1 ≤ R) {z : 
     (h : c • areaDisc.restrict {w | dd z w < R} ≤ μ) : ENNReal.ofReal (c * (R - 2)) ≤
     discMass R μ z := by
   have hR0 : 0 < R := by linarith
-  have hπ := Real.pi_pos
+  have := Real.pi_pos
   have h2π : ENNReal.ofReal (2 * Real.pi) ≠ 0 := (ENNReal.ofReal_pos.2 (by positivity)).ne'
   refine (ENNReal.le_div_iff_mul_le (Or.inl h2π) (Or.inl ENNReal.ofReal_ne_top)).2 ?_
-  set s := {w | dd z w < R} with hs
+  set s := {w | dd z w < R}
   have hsm : MeasurableSet s := measurableSet_lt (measurable_dd z) measurable_const
   have h0 : ∀ w, w ∉ s → ENNReal.ofReal (kap R z w) = 0 := by
     intro w hw
@@ -602,8 +602,8 @@ theorem A5_lower {c : ℝ≥0} {μ : Measure ℂ} {R : ℝ} (hR : 1 ≤ R) {z : 
     exact Function.support_subset_iff'.2 h0
   refine le_trans ?_ h1
   rw [← ofReal_integral_eq_lintegral_ofReal (integrable_kap hR0 hz)
-    (.of_forall (kap_nonneg R z)), ← ENNReal.ofReal_coe_nnreal (p := c), ← ENNReal.ofReal_mul c.coe_nonneg,
-    ← ENNReal.ofReal_mul' (by positivity)]
+    (.of_forall (kap_nonneg R z)), ← ENNReal.ofReal_coe_nnreal (p := c),
+    ← ENNReal.ofReal_mul c.coe_nonneg, ← ENNReal.ofReal_mul' (by positivity)]
   refine ENNReal.ofReal_le_ofReal ?_
   have h2 := (A4_kap hR0 hz).1
   have h3 : R / 2 - Real.log 2 ≤ Real.log (Real.cosh (R / 2)) := by
@@ -636,7 +636,7 @@ theorem A5 {c C : ℝ≥0} {φ : ℂ → ℝ} {μ : Measure ℂ} (h : IsDW c C �
 /-- A6: a separated sequence has at most `pack δ R` points in a disc of radius `R`. -/
 theorem A6 {δ R : ℝ} {Λ : Set ℂ} (hδ : 0 < δ) (hR : 0 < R) (hΛ : Sep δ Λ) {z : ℂ} (hz : z ∈ 𝔻) :
     (Λ ∩ {w | dd z w < R}).Finite ∧ ((Λ ∩ {w | dd z w < R}).ncard : ℝ) ≤ pack δ R := by
-  set Γ := Λ ∩ {w | dd z w < R} with hΓ
+  set Γ := Λ ∩ {w | dd z w < R}
   have hΓ𝔻 : Γ ⊆ 𝔻 := inter_subset_left.trans hΛ.1
   set B : ℂ → Set ℂ := fun a ↦ dBall TauCeti.hyperbolicDist a (δ / 2 / 2) ∩ 𝔻 with hB
   set T : Set ℂ := {w ∈ ball (0 : ℂ) 1 | TauCeti.hyperbolicDist w z < (R + δ / 2) / 2} with hT
@@ -700,8 +700,8 @@ theorem Sep.locFin {δ : ℝ} {Λ : Set ℂ} (hδ : 0 < δ) (hΛ : Sep δ Λ) : 
   refine (A6 hδ hR0 hΛ (z := 0) (by simp)).1.subset (inter_subset_inter_right _ fun w hw ↦ ?_)
   have h : Real.artanh ‖w‖ ≤ Real.artanh ‖x‖ :=
     Real.artanh_le_artanh (by linarith [norm_nonneg w]) hx1 (hmax hw)
-  show dd 0 w < R
+  change dd 0 w < R
   rw [dd_zero]
-  linarith
+  linarith [hR]
 
 end FRS.Disc
