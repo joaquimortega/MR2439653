@@ -166,7 +166,7 @@ private theorem norm_dbar_profile_le {L : ℝ} (hL : ∀ x, |deriv Real.smoothTr
   set r := ‖ζ‖ with hr
   have hr0 : 0 < r := norm_pos_iff.2 h0
   have h2 : 0 < 1 - r ^ 2 := by nlinarith
-  set g : ℝ → ℝ := fun y ↦ Real.smoothTransition ((2 * Real.artanh y - s) / T) with hg
+  set g : ℝ → ℝ := fun y ↦ Real.smoothTransition ((2 * Real.artanh y - s) / T)
   set d : ℝ := deriv Real.smoothTransition ((2 * Real.artanh r - s) / T)
     * (2 * (1 - r ^ 2)⁻¹ / T) with hd
   have hgd : HasDerivAt g d r := by
@@ -236,6 +236,7 @@ private theorem cutOff_mul_comp_eventuallyEq {f : X → ℂ} {ζ : ℂ}
   rw [Function.comp_apply, FiniteSurface.cutOff, indicator_of_mem hmem, h,
     two_mul_hyperbolicDist_zero, Function.comp_apply]
 
+omit [IsManifold 𝓘(ℂ) 1 X] in
 /-- The cut-off times a function that is continuous in the end is continuous on `S`. -/
 theorem FiniteSurface.continuousOn_cutOff_mul (ht : t ∈ Ioo (S.inner i) 1)
     (hs : 2 * TauCeti.hyperbolicDist 0 (t : ℂ) < s) (hT : 0 ≤ T) {g : X → ℝ}
@@ -292,7 +293,9 @@ theorem FiniteSurface.isSmoothOn_cutOff_mul (ht : t ∈ Ioo (S.inner i) 1)
     have hfo' : IsOpen (S.funnel i (S.inner i)) :=
       (S.collar i).isOpen_inter_preimage ((isOpen_lt continuous_const continuous_norm).inter
         (isOpen_lt continuous_norm continuous_const))
-    refine (hχ.mul hfs).congr_of_eventuallyEq ?_
+    have hmul := (contDiff_mul : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞)
+      fun p : ℂ × ℂ ↦ p.1 * p.2).contMDiff.contMDiffAt.comp x (hχ.prodMk_space hfs)
+    refine hmul.congr_of_eventuallyEq ?_
     filter_upwards [hfo'.mem_nhds hfi] with y hy
     simp only [FiniteSurface.cutOff, indicator_of_mem hy, two_mul_hyperbolicDist_zero]
     rfl
@@ -317,7 +320,6 @@ theorem FiniteSurface.exists_length_dbar_cutOff_mul_le (hc : IsCompact (closure 
   refine ⟨L * k / 2 + 1, by positivity, fun s T hs hT f hf x hx ↦ ?_⟩
   obtain ⟨Q, hQ, h0, hQf⟩ := exists_closed (T := T) hT.le ht hs
   set g : X → ℂ := fun y ↦ (S.cutOff i s T y : ℂ) * f y with hg
-  have hch := IsManifold.chart_mem_maximalAtlas (I := 𝓘(ℂ)) (n := 1) x
   have hxc := mem_chart_source ℂ x
   -- it is enough that `g` vanishes near `x`
   have hzero : g =ᶠ[𝓝 x] 0 → (Form01.dbar g).length S.carrier x = 0 := fun h ↦ by
@@ -349,7 +351,8 @@ theorem FiniteSurface.exists_length_dbar_cutOff_mul_le (hc : IsCompact (closure 
         have ha : ContinuousAt Real.artanh ‖S.collar i x‖ :=
           (Real.differentiableAt_artanh
             ⟨lt_of_lt_of_le neg_one_lt_zero (norm_nonneg _), hxf.2.2⟩).continuousAt
-        exact continuousAt_const.mul (ha.comp ((S.collar i).continuousAt hxf.1).norm)
+        exact continuousAt_const.mul (ha.comp (f := fun y ↦ ‖S.collar i y‖)
+          ((S.collar i).continuousAt hxf.1).norm)
       have hlt : 2 * Real.artanh ‖S.collar i x‖ < s := by
         rw [← two_mul_hyperbolicDist_zero]
         exact not_le.1 hsx
@@ -366,7 +369,7 @@ theorem FiniteSurface.exists_length_dbar_cutOff_mul_le (hc : IsCompact (closure 
   set ψ := S.collar i with hψ
   set ζ := ψ x with hζ
   set F := f ∘ ψ.symm with hF
-  set p : ℂ → ℂ := fun z ↦ (Real.smoothTransition ((2 * Real.artanh ‖z‖ - s) / T) : ℂ) with hp
+  set p : ℂ → ℂ := fun z ↦ (Real.smoothTransition ((2 * Real.artanh ‖z‖ - s) / T) : ℂ)
   have hfo : IsOpen (S.funnel i t) :=
     ψ.isOpen_inter_preimage ((isOpen_lt continuous_const continuous_norm).inter
       (isOpen_lt continuous_norm continuous_const))
