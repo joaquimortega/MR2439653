@@ -8,11 +8,13 @@ module
 public import FiniteRiemannSurfaces.WeakLimits.Defs
 public import FiniteRiemannSurfaces.WeakLimits.Uniqueness
 public import FiniteRiemannSurfaces.WeakLimits.Lemma10
+public import FiniteRiemannSurfaces.WeakLimits.Lemma14
 
 /-!
 # Uniqueness sets, weak limits and sampling: Lemma 10, Theorems 13 and 9 (blueprint M12)
 
-The definitions are in `WeakLimits/Defs.lean`, Lemma 10 in `WeakLimits/Lemma10.lean`, and the
+The definitions are in `WeakLimits/Defs.lean`, Lemma 10 in `WeakLimits/Lemma10.lean`, Lemma 14 in
+`WeakLimits/Lemma14.lean`, and the
 uniqueness property of sampling sets in `WeakLimits/Uniqueness.lean`.
 -/
 
@@ -32,15 +34,6 @@ theorem theorem13 (h : IsGoodPair S φ μ) (hΛ : Λ ⊆ S.carrier)
     (hs : IsUniformlySeparated S.carrier Λ) :
     IsSampling S.carrier φ Λ ↔ IsUniquenessSet S.carrier φ Λ ∧
       ∀ φ' Λ', IsWeakLimit S.carrier μ Λ φ' Λ' → IsUniquenessSet (ball 0 1) φ' Λ' := sorry
-
-/-- **Lemma 14.** -/
-theorem lemma14 (h : IsGoodPair S φ μ) (hΛ : Λ ⊆ S.carrier)
-    (hs : IsUniformlySeparated S.carrier Λ) (t : Fin S.numEnds → ℝ)
-    (ht : ∀ i, t i ∈ Ioo (S.inner i) 1) (φ' : Fin S.numEnds → ℂ → ℝ)
-    (μ' : Fin S.numEnds → Measure ℂ) (h' : ∀ i, IsAssociatedWeight S i φ μ (φ' i) (μ' i))
-    (φ₀ : ℂ → ℝ) (Λ₀ : Set ℂ) :
-    IsWeakLimit S.carrier μ Λ φ₀ Λ₀ ↔
-      ∃ i, IsWeakLimit (ball 0 1) (μ' i) (S.collar i '' (Λ ∩ S.funnel i (t i))) φ₀ Λ₀ := sorry
 
 /-- **Theorem 9.** -/
 theorem theorem9 (h : IsGoodPair S φ μ) (hΛ : Λ ⊆ S.carrier)
