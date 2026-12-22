@@ -3,8 +3,10 @@ Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Joaquim Ortega-Cerdà
 -/
-import OrtegaCerdaMultipliers.Doubling.Quant
-import OrtegaCerdaMultipliers.Partition.Rectangles
+module
+
+public import OrtegaCerdaMultipliers.Doubling.Quant
+public import OrtegaCerdaMultipliers.Partition.Rectangles
 
 /-!
 # M05 (Partition) — Lemma 4 on the line: cutting `ℝ` into intervals of mass `N`
@@ -17,7 +19,7 @@ See `blueprint/M05_Partition.md` §3.9.  This file is imported by `Partition/Lem
 open MeasureTheory Metric Set Complex
 open scoped ENNReal NNReal ComplexConjugate
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace OC
 

@@ -3,7 +3,9 @@ Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Joaquim Ortega-Cerdà
 -/
-import OrtegaCerdaMultipliers.ModelKernelsBase
+module
+
+public import OrtegaCerdaMultipliers.ModelKernelsBase
 
 /-!
 # M10 (ModelKernels), part 2 — Conjugated-kernel operators, Lemmas 7 and 8
@@ -16,7 +18,7 @@ Lemma 8 (plane).
 open MeasureTheory Metric Set Complex
 open scoped ENNReal NNReal ComplexConjugate Topology
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace OC
 

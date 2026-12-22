@@ -3,7 +3,9 @@ Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Joaquim Ortega-Cerdà
 -/
-import OrtegaCerdaMultipliers.Partition.Rectangles
+module
+
+public import OrtegaCerdaMultipliers.Partition.Rectangles
 
 /-!
 # M05 (Partition) — Cayley coordinates and horocyclic boxes in `𝔻`
@@ -14,7 +16,7 @@ See `blueprint/M05_Partition.md` §2.2.  Proofs complete (they use the upstream 
 open MeasureTheory Metric Set Complex
 open scoped ENNReal NNReal ComplexConjugate
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace OC
 

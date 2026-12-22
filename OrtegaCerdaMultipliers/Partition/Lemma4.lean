@@ -3,9 +3,11 @@ Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Joaquim Ortega-Cerdà
 -/
-import OrtegaCerdaMultipliers.Partition.Cayley
-import OrtegaCerdaMultipliers.Doubling.Quant
-import OrtegaCerdaMultipliers.Partition.LineCuts
+module
+
+public import OrtegaCerdaMultipliers.Partition.Cayley
+public import OrtegaCerdaMultipliers.Doubling.Quant
+public import OrtegaCerdaMultipliers.Partition.LineCuts
 
 /-!
 # M05 (Partition) — Lemma 4: partitions into pieces of mass `N`
@@ -20,7 +22,7 @@ depending only on `(C_d, R₀)`, chosen before the measure).
 open MeasureTheory Metric Set Complex
 open scoped ENNReal NNReal ComplexConjugate
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace OC
 

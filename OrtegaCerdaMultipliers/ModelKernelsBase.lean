@@ -3,10 +3,12 @@ Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Joaquim Ortega-Cerdà
 -/
-import OrtegaCerdaMultipliers.Foundations.Basic
-import OrtegaCerdaMultipliers.Foundations.Pompeiu
-import OrtegaCerdaMultipliers.Foundations.Polar
-import OrtegaCerdaMultipliers.Foundations.DiscGeometry
+module
+
+public import OrtegaCerdaMultipliers.Foundations.Basic
+public import OrtegaCerdaMultipliers.Foundations.Pompeiu
+public import OrtegaCerdaMultipliers.Foundations.Polar
+public import OrtegaCerdaMultipliers.Foundations.DiscGeometry
 
 /-!
 # M10 (ModelKernels), part 1 — Schur test, Forelli–Rudin integrals, model kernels
@@ -25,7 +27,7 @@ uses for the far field in the disc is stated here (M08 imports M10).
 open MeasureTheory Metric Set Complex
 open scoped ENNReal NNReal ComplexConjugate Topology
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace OC
 
