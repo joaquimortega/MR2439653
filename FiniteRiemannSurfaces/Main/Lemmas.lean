@@ -294,7 +294,8 @@ theorem IsInterpolating.isUniformlySeparated (hw : IsWeight S.carrier φ μ)
     (hb : HasBoundedLaplacian S.carrier μ) {Λ : Set X} (hΛ : Λ ⊆ S.carrier)
     (h : IsInterpolating S.carrier φ Λ) : IsUniformlySeparated S.carrier Λ := by
   obtain ⟨K, hK⟩ := IsInterpN.exists_const (Λ := Λ) (Λ₀ := Λ) S.isOpen_carrier
-    (isWeightedNorm_supNorm (hw.continuousOn S.isOpen_carrier)) (isDataNorm_supNorm Λ φ) subset_rfl hΛ
+    (isWeightedNorm_supNorm (hw.continuousOn S.isOpen_carrier)) (isDataNorm_supNorm Λ φ)
+    subset_rfl hΛ
     (isInterpN_supNorm_iff.2 h)
   obtain ⟨C, -, hC⟩ := lipschitz_weighted S hS hH hw hb
   set M : ℝ := max C 1 * (K + 1)
