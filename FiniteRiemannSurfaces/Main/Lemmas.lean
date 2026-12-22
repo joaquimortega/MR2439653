@@ -288,28 +288,13 @@ theorem lipschitz_weighted (hw : IsWeight S.carrier φ μ) (hb : HasBoundedLapla
     _ = 4 * C_L * B * dS S p q := by ring
     _ ≤ max (4 * C_L * B) r₁⁻¹ * dS S p q := mul_le_mul_of_nonneg_right (le_max_left _ _) hd0
 
-omit hS hH [PreconnectedSpace X] [BorelSpace X] [IsManifold 𝓘(ℂ) 1 X] [T2Space X] in
-/-- A weight is continuous on the surface. -/
-private theorem continuousOn_of_weight (hw : IsWeight S.carrier φ μ) :
-    ContinuousOn φ S.carrier := fun x hx ↦ by
-  set e := chartAt ℂ x
-  have hxe : x ∈ e.source := mem_chart_source ℂ x
-  have ho : IsOpen (e.target ∩ e.symm ⁻¹' S.carrier) :=
-    e.isOpen_inter_preimage_symm S.isOpen_carrier
-  have hmem : e x ∈ e.target ∩ e.symm ⁻¹' S.carrier :=
-    ⟨e.map_source hxe, by rwa [mem_preimage, e.left_inv hxe]⟩
-  have h := (hw.2 e (chart_mem_atlas ℂ x)).continuousOn.continuousAt (ho.mem_nhds hmem)
-  refine ((h.comp (e.continuousAt hxe)).congr ?_).continuousWithinAt
-  filter_upwards [e.open_source.mem_nhds hxe] with y hy
-  simp only [Function.comp_apply, e.left_inv hy]
-
 omit [PreconnectedSpace X] in
 /-- **L4.** An interpolating sequence is uniformly separated. -/
 theorem IsInterpolating.isUniformlySeparated (hw : IsWeight S.carrier φ μ)
     (hb : HasBoundedLaplacian S.carrier μ) {Λ : Set X} (hΛ : Λ ⊆ S.carrier)
     (h : IsInterpolating S.carrier φ Λ) : IsUniformlySeparated S.carrier Λ := by
   obtain ⟨K, hK⟩ := IsInterpN.exists_const (Λ := Λ) (Λ₀ := Λ) S.isOpen_carrier
-    (isWeightedNorm_supNorm (continuousOn_of_weight S hw)) (isDataNorm_supNorm Λ φ) subset_rfl hΛ
+    (isWeightedNorm_supNorm (hw.continuousOn S.isOpen_carrier)) (isDataNorm_supNorm Λ φ) subset_rfl hΛ
     (isInterpN_supNorm_iff.2 h)
   obtain ⟨C, -, hC⟩ := lipschitz_weighted S hS hH hw hb
   set M : ℝ := max C 1 * (K + 1)
