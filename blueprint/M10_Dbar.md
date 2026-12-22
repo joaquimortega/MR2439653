@@ -78,7 +78,7 @@ theorem isWeightedNorm_supNorm (hV : IsOpen V) (hφ : ContinuousOn φ V) : IsWei
 theorem isDataNorm_supNorm (Λ : Set X) (φ : X → ℝ) : IsDataNorm Λ (supNorm Λ φ)                      -- no hypothesis on Λ
 theorem isInterpN_supNorm_iff (hΛ : Λ ⊆ V) : IsInterpN V (supNorm V φ) Λ (supNorm Λ φ) ↔ IsInterpolating V φ Λ
 -- I1, the constant of interpolation (proof in M11)
-theorem IsInterpN.exists_const (hV : IsOpen V) (hN : IsWeightedNorm V N) (hD : IsDataNorm Λ₀ D) (h₀ : Λ ⊆ Λ₀) (hΛ : Λ ⊆ V) (h : IsInterpN V N Λ D) :
+theorem IsInterpN.exists_const [IsManifold 𝓘(ℂ) 1 X] [BorelSpace X] (hV : IsOpen V) (hN : IsWeightedNorm V N) (hD : IsDataNorm Λ₀ D) (h₀ : Λ ⊆ Λ₀) (hΛ : Λ ⊆ V) (h : IsInterpN V N Λ D) :
     ∃ K : ℝ≥0, ∀ v : X → ℂ, D (Λ.indicator v) < ⊤ → ∃ f, MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) f V ∧ (∀ l ∈ Λ, f l = v l) ∧ N (V.indicator f) ≤ K * D (Λ.indicator v)
 ```
 *Proofs.* `isDataNorm_supNorm`, `isWeightedNorm_supNorm`: pointwise; the constants are `e^{φ(l)}`, `sup_K e^φ`. I1: M11.

@@ -100,6 +100,7 @@ theorem theorem9 (hs : IsUniformlySeparated S.carrier Λ) :
       ∀ i, IsSampling (ball 0 1) (φ' i) (S.collar i '' (Λ ∩ S.funnel i (t i))) :=
   FRS.theorem9 (isGoodPair_of_compact hw hb) hΛ hs t ht φ' μ' h'
 
+omit [BorelSpace X] in
 /-- **Lemma 10**, corrected: `Λ` is a uniqueness set for `S` if and only if at least one of its
 parts in the funnels is a uniqueness set for the disc `D_i`. -/
 theorem lemma10 (hf : ∀ K ⊆ S.carrier, IsCompact K → (Λ ∩ K).Finite) :
@@ -141,11 +142,10 @@ theorem theorem1B (hw : IsWeight S.carrier φ μ) (hb : HasBoundedLaplacian S.ca
       ∃ Λ ⊆ E, IsUniformlySeparated S.carrier Λ ∧ 1 < lowerDensity S.carrier μ Λ :=
   FRS.theorem1B X S φ μ E hE hw hb
 
+omit [T2Space X] [ConnectedSpace X] in
 /-- The hyperbolic area of `S` exists; it is used in Theorems 16 and 17. -/
-theorem exists_hypArea (S : FiniteSurface X) : ∃ A : Measure X, IsHypArea S.carrier A := by
-  obtain ⟨p, hp⟩ := S.exists_notMem_closure
-  exact exists_isHypArea S isClosed_closure.isCompact
-    (hasFunction_of_closure_ne_univ fun h ↦ hp (h ▸ mem_univ p))
+theorem exists_hypArea (S : FiniteSurface X) : ∃ A : Measure X, IsHypArea S.carrier A :=
+  S.exists_isHypArea isClosed_closure.isCompact
 
 section Lp
 

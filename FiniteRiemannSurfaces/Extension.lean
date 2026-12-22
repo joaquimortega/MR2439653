@@ -23,14 +23,18 @@ variable {X : Type} [TopologicalSpace X] [ChartedSpace ℂ X] [MeasurableSpace X
 /-- A weight on the unit disc whose Laplacian is bounded above and below with respect to the
 hyperbolic area. -/
 structure IsDiscWeight (φ : ℂ → ℝ) (μ : Measure ℂ) : Prop where
+  /-- `φ` is a subharmonic weight with Laplacian `μ`. -/
   weight : IsSubharmonicWeight (ball 0 1) φ μ
+  /-- The Laplacian is comparable to the hyperbolic area. -/
   bounds : ∃ a b : ℝ, 0 < a ∧ ENNReal.ofReal a • hyperbolicArea ≤ μ ∧
     μ ≤ ENNReal.ofReal b • hyperbolicArea
 
 /-- Definition 8. -/
 structure IsAssociatedWeight (S : FiniteSurface X) (i : Fin S.numEnds) (φ : X → ℝ) (μ : Measure X)
     (φ' : ℂ → ℝ) (μ' : Measure ℂ) : Prop extends IsDiscWeight φ' μ' where
+  /-- The two weights differ by a bounded function near the end. -/
   abs_sub_le : ∀ t ∈ Ioo (S.inner i) 1, ∃ C : ℝ, ∀ x ∈ S.funnel i t, |φ' (S.collar i x) - φ x| ≤ C
+  /-- The two weights have the same Laplacian near the end. -/
   measure_eq : ∃ s ∈ Ioo (S.inner i) 1,
     μ'.restrict {ζ | s < ‖ζ‖} = (μ.restrict (S.funnel i s)).map (S.collar i)
 
