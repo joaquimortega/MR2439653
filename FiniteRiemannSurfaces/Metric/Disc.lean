@@ -128,6 +128,7 @@ private theorem hypEDist_radius_le {f : ℂ → X} (hf : IsDisc V f) (u v : ℝ)
   · rw [key u v hu huv, abs_sub_comm, abs_of_nonneg (sub_nonneg.2 huv)]
   · rw [hyperbolicDist_comm, key v u hv huv, abs_of_nonneg (sub_nonneg.2 huv)]
 
+omit [IsManifold 𝓘(ℂ) 1 X] in
 /-- A chain of discs gives a path which is Lipschitz for the distance. -/
 private theorem exists_path_of_chain (hp : p ∈ V) (x : ℕ → X) (f : ℕ → ℂ → X) (t : ℕ → ℝ)
     (h0 : x 0 = p) (n : ℕ)

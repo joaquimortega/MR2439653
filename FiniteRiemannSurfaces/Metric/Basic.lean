@@ -216,6 +216,7 @@ theorem hypEDist_map_le {Y : Type} [TopologicalSpace Y]
   rw [hyperbolicDist_comm, hyperbolicDist_def, pseudoHyperbolicExpr_eq_norm_div_norm,
     norm_sub_rev]
 
+omit [IsManifold 𝓘(ℂ) 1 X] in
 /-- A biholomorphism preserves the distance and the hyperbolic discs. -/
 theorem hypEDist_eq_of_inverse {Y : Type} [TopologicalSpace Y]
     [ChartedSpace ℂ Y] {V' : Set Y}
@@ -255,36 +256,6 @@ section Chart
 variable [IsManifold 𝓘(ℂ) 1 X] {V : Set X} {e e' : OpenPartialHomeomorph X ℂ} {x : X}
 
 omit [IsManifold 𝓘(ℂ) 1 X] in
-/-- The transition map between two charts of the maximal atlas is differentiable. -/
-private theorem differentiableAt_transition (he : e ∈ charts X) (he' : e' ∈ charts X)
-    (hx : x ∈ e.source) (hx' : x ∈ e'.source) : DifferentiableAt ℂ (e' ∘ e.symm) (e x) := by
-  rw [← mdifferentiableAt_iff_differentiableAt]
-  have h1 : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) e' (e.symm (e x)) := by
-    rw [e.left_inv hx]
-    exact ((contMDiffOn_of_mem_maximalAtlas he').mdifferentiableOn one_ne_zero).mdifferentiableAt
-      (e'.open_source.mem_nhds hx')
-  exact h1.comp _ <| ((contMDiffOn_symm_of_mem_maximalAtlas he).mdifferentiableOn
-    one_ne_zero).mdifferentiableAt (e.open_target.mem_nhds (e.map_source hx))
-
-omit [IsManifold 𝓘(ℂ) 1 X] in
-/-- The derivatives of the two transition maps are inverse to each other. -/
-private theorem deriv_transition_mul (he : e ∈ charts X) (he' : e' ∈ charts X)
-    (hx : x ∈ e.source) (hx' : x ∈ e'.source) :
-    deriv (e ∘ e'.symm) (e' x) * deriv (e' ∘ e.symm) (e x) = 1 := by
-  have h1 := (differentiableAt_transition he' he hx' hx).hasDerivAt
-  have h2 := (differentiableAt_transition he he' hx hx').hasDerivAt
-  have hex : (e' ∘ e.symm) (e x) = e' x := by simp [e.left_inv hx]
-  rw [← hex] at h1
-  have h := h1.comp (e x) h2
-  rw [hex] at h
-  refine h.unique ((hasDerivAt_id (e x)).congr_of_eventuallyEq ?_)
-  have hO : e.target ∩ e.symm ⁻¹' e'.source ∈ 𝓝 (e x) := by
-    refine (e.isOpen_inter_preimage_symm e'.open_source).mem_nhds ⟨e.map_source hx, ?_⟩
-    simpa [e.left_inv hx] using hx'
-  filter_upwards [hO] with ζ hζ
-  simp [e'.left_inv hζ.2, e.right_inv hζ.1]
-
-omit [IsManifold 𝓘(ℂ) 1 X] in
 /-- A disc composed with a chart is differentiable at a parameter sent into the chart. -/
 theorem IsDisc.differentiableAt_chart {f : ℂ → X} (hf : IsDisc V f) (he : e ∈ charts X) {a : ℂ}
     (ha : a ∈ ball (0 : ℂ) 1) (hfa : f a ∈ e.source) : DifferentiableAt ℂ (e ∘ f) a := by
@@ -320,41 +291,6 @@ theorem isDisc_chart (he : e ∈ charts X) {c : ℂ} {r : ℝ} (hr : 0 < r)
     (contMDiffOn_symm_of_mem_maximalAtlas he).mdifferentiableOn one_ne_zero
   have h2 : DifferentiableOn ℂ (fun w : ℂ ↦ c + r * w) (ball 0 1) := by fun_prop
   exact h1.comp (mdifferentiableOn_iff_differentiableOn.2 h2) fun w hw ↦ (h _ (hm hw)).1
-
-omit [IsManifold 𝓘(ℂ) 1 X] in
-/-- Change of chart for the density. -/
-theorem hypDensity_change {e e' : OpenPartialHomeomorph X ℂ} (he : e ∈ charts X)
-    (he' : e' ∈ charts X) {x : X} (hx : x ∈ e.source) (hx' : x ∈ e'.source) :
-    hypDensity V e x = hypDensity V e' x * ENNReal.ofReal ‖deriv (e' ∘ e.symm) (e x)‖ := by
-  set k := ‖deriv (e' ∘ e.symm) (e x)‖ with hk
-  have h1 := deriv_transition_mul he he' hx hx'
-  have hk0 : 0 < k := norm_pos_iff.2 (right_ne_zero_of_mul_eq_one h1)
-  have hinv : ‖deriv (e ∘ e'.symm) (e' x)‖ = k⁻¹ := by
-    refine eq_inv_of_mul_eq_one_left ?_
-    rw [hk, ← norm_mul, h1, norm_one]
-  have key : ∀ f, IsDisc V f → f 0 = x →
-      (2 : ℝ≥0∞) / ENNReal.ofReal ‖deriv (e ∘ f) 0‖
-        = 2 / ENNReal.ofReal ‖deriv (e' ∘ f) 0‖ * ENNReal.ofReal k := by
-    intro f hf h0
-    have h00 : (0 : ℂ) ∈ ball (0 : ℂ) 1 := mem_ball_self one_pos
-    have hd := hf.differentiableAt_chart he' h00 (h0 ▸ hx')
-    have hex : (e' ∘ f) 0 = e' x := by simp [h0]
-    have hT := differentiableAt_transition he' he hx' hx
-    have heq : e ∘ f =ᶠ[𝓝 0] (e ∘ e'.symm) ∘ (e' ∘ f) := by
-      have : ∀ᶠ w in 𝓝 (0 : ℂ), f w ∈ e'.source :=
-        (hf.continuousAt h00).eventually_mem (e'.open_source.mem_nhds (h0 ▸ hx'))
-      filter_upwards [this] with w hw
-      simp [e'.left_inv hw]
-    rw [heq.deriv_eq, deriv_comp 0 (hex ▸ hT) hd, hex, norm_mul, hinv,
-      ENNReal.ofReal_mul (inv_nonneg.2 hk0.le), ENNReal.ofReal_inv_of_pos hk0,
-      div_eq_mul_inv, div_eq_mul_inv, ENNReal.mul_inv
-        (Or.inr ENNReal.ofReal_ne_top) (Or.inl <| ENNReal.inv_ne_top.2 <|
-          (ENNReal.ofReal_pos.2 hk0).ne'), inv_inv]
-    ring
-  have hK0 : ENNReal.ofReal k ≠ 0 := (ENNReal.ofReal_pos.2 hk0).ne'
-  have hKt : ENNReal.ofReal k ≠ ∞ := ENNReal.ofReal_ne_top
-  simp only [hypDensity, ENNReal.iInf_mul_of_ne hK0 hKt]
-  exact iInf_congr fun f ↦ iInf_congr fun hf ↦ iInf_congr fun h0 ↦ key f hf h0
 
 /-- Every point of `V` has an open neighbourhood in `V` at finite distance from it. -/
 private theorem exists_nhds_hypEDist_ne_top (hV : IsOpen V) (hx : x ∈ V) :

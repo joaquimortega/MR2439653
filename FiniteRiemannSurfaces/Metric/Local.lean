@@ -93,6 +93,7 @@ theorem isOpen_hypDensity_lt (hV : IsOpen V) {e : OpenPartialHomeomorph X ℂ} (
   rw [← hmap]
   exact hsmall
 
+omit [IsManifold 𝓘(ℂ) 1 X] in
 /-- The density is a measurable function in each chart. -/
 theorem measurable_hypDensity (hV : IsOpen V) {e : OpenPartialHomeomorph X ℂ} (he : e ∈ charts X) :
     Measurable (e.target.indicator fun ζ ↦ hypDensity V e (e.symm ζ)) := by
@@ -209,6 +210,7 @@ theorem exists_mapsTo_of_isDisc [T2Space X]
     exact (hmin hzS).not_gt (hnear w hw)
   exact fun w hw ↦ (hBO (hTB (mem_image_of_mem f hw))).1
 
+omit [IsManifold 𝓘(ℂ) 1 X] in
 /-- Local comparison with a chart, locally uniform. -/
 theorem exists_local_comparison [T2Space X] (hV : IsOpen V) (hH : HasFunction (closure V))
     {e : OpenPartialHomeomorph X ℂ} (he : e ∈ charts X) (hp : p ∈ V) (hpe : p ∈ e.source) :
