@@ -56,11 +56,6 @@ private theorem exists_norm_le_of_memA {V : Set X} {φ : X → ℝ} {f : X → �
   ⟨(supNorm V φ f).toReal, ENNReal.toReal_nonneg, fun _ hx ↦
     norm_le_of_supNorm_le ENNReal.toReal_nonneg (ENNReal.ofReal_toReal hf.2.ne).ge hx⟩
 
-/-- The distance to the centre of the disc. -/
-private theorem two_mul_dist_zero (ζ : ℂ) :
-    2 * TauCeti.hyperbolicDist 0 ζ = 2 * Real.artanh ‖ζ‖ := by
-  rw [TauCeti.hyperbolicDist_comm, TauCeti.hyperbolicDist_zero_right]
-
 /-- The exponential of minus the distance to the centre is at most `1 - |ζ|²`. -/
 private theorem exp_neg_dist_le {α r : ℝ} (hα : 0 ≤ α) (h0 : 0 ≤ r) (h1 : r < 1) :
     Real.exp (-(α * (2 * Real.artanh r))) ≤ (1 - r ^ 2) ^ α := by
@@ -108,7 +103,7 @@ private theorem exists_halving (h : IsGoodPair S φ μ) (hΛ : IsSampling S.carr
     refine ENNReal.ofReal_le_ofReal ?_
     rw [mul_assoc]
     refine mul_le_mul_of_nonneg_left (hb y hy'.1 ?_) (by positivity)
-    rw [← two_mul_dist_zero]
+    rw [← two_mul_hyperbolicDist_zero]
     exact hy'.2
   obtain ⟨g, hg, hgp⟩ := hdbar.exists_holomorphic S.isOpen_carrier hps hB hpb
   set ε : ℝ := C * (c / T * M) with hε
@@ -130,8 +125,8 @@ private theorem exists_halving (h : IsGoodPair S φ μ) (hΛ : IsSampling S.carr
       Real.strictMonoOn_artanh.monotoneOn
         ⟨lt_of_lt_of_le neg_one_lt_zero (norm_nonneg _), h1.2.2⟩
         ⟨by linarith, ht.2⟩ h2
-    rw [two_mul_dist_zero, Complex.norm_real, Real.norm_of_nonneg ht0] at hs
-    rw [two_mul_dist_zero]
+    rw [two_mul_hyperbolicDist_zero, Complex.norm_real, Real.norm_of_nonneg ht0] at hs
+    rw [two_mul_hyperbolicDist_zero]
     linarith
   obtain ⟨K, hK, hfK⟩ := exists_norm_le_of_memA hf
   have hpK : ∀ y, ‖p y‖ ≤ K * Real.exp (φ y) := fun y ↦ by
@@ -171,7 +166,7 @@ private theorem exists_halving (h : IsGoodPair S φ μ) (hΛ : IsSampling S.carr
     have h1 : x ∈ S.funnel i (S.inner i) := FiniteSurface.funnel_anti ht.1.le hx
     have h2 : S.cutOff i s T x = 1 := by
       refine FiniteSurface.cutOff_eq_one hT h1 ?_
-      rwa [two_mul_dist_zero]
+      rwa [two_mul_hyperbolicDist_zero]
     simp [hp, h2]
   have h1 := norm_le_of_supNorm_le (by positivity) hgS hxS
   rw [hg'S x hxS] at h1

@@ -36,7 +36,7 @@ noncomputable def FiniteSurface.cutOff (S : FiniteSurface X) (i : Fin S.numEnds)
 variable {S : FiniteSurface X} {i : Fin S.numEnds} {s t T : ℝ} {x : X}
 
 /-- The distance of a point of the disc to the centre. -/
-private theorem two_mul_hyperbolicDist_zero (ζ : ℂ) :
+theorem two_mul_hyperbolicDist_zero (ζ : ℂ) :
     2 * TauCeti.hyperbolicDist 0 ζ = 2 * Real.artanh ‖ζ‖ := by
   rw [TauCeti.hyperbolicDist_comm, TauCeti.hyperbolicDist_zero_right]
 
