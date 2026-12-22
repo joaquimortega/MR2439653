@@ -33,3 +33,4 @@ public import FiniteRiemannSurfaces.Density.Green
 public import FiniteRiemannSurfaces.Density.Compare
 public import FiniteRiemannSurfaces.Main
 public import FiniteRiemannSurfaces.Lp
+public import FiniteRiemannSurfaces.Final
