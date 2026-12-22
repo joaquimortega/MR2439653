@@ -551,6 +551,7 @@ private theorem exists_compact_comparison [T2Space X] (hV : IsOpen V)
       linarith [dist_triangle (e y) (e x) (e p)]
     exact ⟨(hUs hyU).1, hup x hxU y hyU⟩
 
+omit [IsManifold 𝓘(ℂ) 1 X] in
 /-- Bounds of the density, uniform on a compact set. -/
 theorem exists_hypDensity_bounds [T2Space X] (hV : IsOpen V) (hH : HasFunction (closure V))
     {e : OpenPartialHomeomorph X ℂ} (he : e ∈ charts X) {L : Set X} (hL : IsCompact L)
@@ -559,6 +560,7 @@ theorem exists_hypDensity_bounds [T2Space X] (hV : IsOpen V) (hH : HasFunction (
   obtain ⟨a, ha, A, hA, _, _, h⟩ := exists_compact_comparison hV hH he hL hLV
   exact ⟨a, ha, A, hA, fun x hx ↦ (h x hx).1⟩
 
+omit [IsManifold 𝓘(ℂ) 1 X] in
 /-- Comparison of the distance with a chart, uniform on a compact set. -/
 theorem exists_uniform_comparison [T2Space X] (hV : IsOpen V) (hH : HasFunction (closure V))
     {e : OpenPartialHomeomorph X ℂ} (he : e ∈ charts X) {L : Set X} (hL : IsCompact L)
