@@ -9,14 +9,15 @@ public import FiniteRiemannSurfaces.WeakLimits.Defs
 public import FiniteRiemannSurfaces.WeakLimits.Uniqueness
 public import FiniteRiemannSurfaces.WeakLimits.Lemma10
 public import FiniteRiemannSurfaces.WeakLimits.Theorem13
+public import FiniteRiemannSurfaces.WeakLimits.Lemma14
 public import TauCeti.Geometry.Manifold.ContMDiff.Analytic
 
 /-!
 # Uniqueness sets, weak limits and sampling: Lemma 10, Theorems 13 and 9 (blueprint M12)
 
-The definitions are in `WeakLimits/Defs.lean`, Lemma 10 in `WeakLimits/Lemma10.lean`, the
-uniqueness property of sampling sets in `WeakLimits/Uniqueness.lean` and Theorem 13 in
-`WeakLimits/Theorem13.lean`.
+The definitions are in `WeakLimits/Defs.lean`, the uniqueness property of sampling sets in
+`WeakLimits/Uniqueness.lean`, Lemma 10 in `WeakLimits/Lemma10.lean`, Theorem 13 in
+`WeakLimits/Theorem13.lean` and Lemma 14 in `WeakLimits/Lemma14.lean`.
 -/
 
 @[expose] public section
@@ -29,15 +30,6 @@ namespace FRS
 variable {X : Type} [TopologicalSpace X] [ChartedSpace ℂ X] [MeasurableSpace X]
 variable [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [BorelSpace X] {S : FiniteSurface X} {φ : X → ℝ}
   {μ : Measure X} {Λ : Set X}
-
-/-- **Lemma 14.** -/
-theorem lemma14 (h : IsGoodPair S φ μ) (hΛ : Λ ⊆ S.carrier)
-    (hs : IsUniformlySeparated S.carrier Λ) (t : Fin S.numEnds → ℝ)
-    (ht : ∀ i, t i ∈ Ioo (S.inner i) 1) (φ' : Fin S.numEnds → ℂ → ℝ)
-    (μ' : Fin S.numEnds → Measure ℂ) (h' : ∀ i, IsAssociatedWeight S i φ μ (φ' i) (μ' i))
-    (φ₀ : ℂ → ℝ) (Λ₀ : Set ℂ) :
-    IsWeakLimit S.carrier μ Λ φ₀ Λ₀ ↔
-      ∃ i, IsWeakLimit (ball 0 1) (μ' i) (S.collar i '' (Λ ∩ S.funnel i (t i))) φ₀ Λ₀ := sorry
 
 omit [MeasurableSpace X] [IsManifold 𝓘(ℂ) 1 X] [BorelSpace X] in
 /-- The points of one funnel of a uniformly separated set are uniformly separated in the
