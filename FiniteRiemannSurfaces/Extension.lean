@@ -781,8 +781,7 @@ private theorem annulus_subset_collar (S : FiniteSurface X) (i : Fin S.numEnds) 
 
 /-- M08, E6: every end of a finite surface has an associated weight. -/
 theorem exists_isAssociatedWeight [BorelSpace X] [IsManifold 𝓘(ℂ) 1 X] [T2Space X]
-    (S : FiniteSurface X) (hc : IsCompact (closure S.carrier))
-    (hf : HasFunction (closure S.carrier)) {φ : X → ℝ} {μ : Measure X}
+    (S : FiniteSurface X) (hf : HasFunction (closure S.carrier)) {φ : X → ℝ} {μ : Measure X}
     (h : IsWeight S.carrier φ μ) (hb : HasBoundedLaplacian S.carrier μ) (i : Fin S.numEnds) :
     ∃ φ' μ', IsAssociatedWeight S i φ μ φ' μ' := by
   set e := S.collar i with he
