@@ -245,7 +245,7 @@ theorem theorem9 (h : IsGoodPair S φ μ) (hΛ : Λ ⊆ S.carrier)
       (isUniformlySeparated_image_collar h.hasFunction h.isCompact_closure hs i (ht i))
     rintro _ ⟨x, ⟨-, hx⟩, rfl⟩
     exact mem_ball_zero_iff.2 hx.2.2
-  have hW := lemma14 h hΛ hs t ht φ' μ' h'
+  have hW := lemma14 (Λ := Λ) h t ht φ' μ' h'
   constructor
   · intro hsam i
     have h13 := (theorem13 h hΛ hs).1 hsam
