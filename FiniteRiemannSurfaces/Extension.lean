@@ -35,7 +35,8 @@ structure IsAssociatedWeight (S : FiniteSurface X) (i : Fin S.numEnds) (φ : X �
     μ'.restrict {ζ | s < ‖ζ‖} = (μ.restrict (S.funnel i s)).map (S.collar i)
 
 /-- A weight is continuous on the set where it is a weight. -/
-theorem IsWeight.continuousOn {V : Set X} {φ : X → ℝ} {μ : Measure X} (h : IsWeight V φ μ) (hV : IsOpen V) :
+theorem IsWeight.continuousOn {V : Set X} {φ : X → ℝ} {μ : Measure X}
+    (h : IsWeight V φ μ) (hV : IsOpen V) :
     ContinuousOn φ V := by
   intro x hx
   set e := chartAt ℂ x
