@@ -27,7 +27,7 @@ namespace FRS
 variable {X : Type} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X]
 
 /-- The distances to the pole in two coordinates are comparable near the pole. -/
-private theorem exists_eventually_log_norm_le {e e' : OpenPartialHomeomorph X ℂ}
+theorem exists_eventually_log_norm_le {e e' : OpenPartialHomeomorph X ℂ}
     (he : e ∈ charts X) (he' : e' ∈ charts X) {z : X} (hz : z ∈ e.source) (hz' : z ∈ e'.source) :
     ∃ C : ℝ, ∀ᶠ x in 𝓝[≠] z,
       Real.log ‖e' x - e' z‖ ≤ Real.log ‖e x - e z‖ + C := by
