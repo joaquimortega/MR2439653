@@ -191,7 +191,7 @@ theorem D3 (C : ℝ≥0) {δ : ℝ} (hδ : 0 < δ) (K : ℝ≥0) : ∃ η₀ > (
     rw [dd] at h1
     linarith
   refine ⟨hinj, fun v hv ↦ ?_⟩
-  set Γ := e '' Λ₁ with hΓ
+  set Γ := e '' Λ₁
   have hΓ𝔻 : Γ ⊆ 𝔻 := image_subset_iff.2 fun l hl ↦ (he l hl).1
   have hΓc : Γ.Countable := (((hΛ.locFin hδ).countable).mono hΛ₁).image e
   have hφ := h.weight.continuousOn
@@ -205,7 +205,7 @@ theorem D3 (C : ℝ≥0) {δ : ℝ} (hδ : 0 < δ) (K : ℝ≥0) : ∃ η₀ > (
       exact ⟨f, fun _ ↦ hf⟩
     · exact ⟨0, fun h ↦ absurd h hw⟩
   choose F hF using hF
-  set w : ℕ → ℂ → ℂ := fun n ↦ (fun u ↦ u - F u)^[n] v with hw
+  set w : ℕ → ℂ → ℂ := fun n ↦ (fun u ↦ u - F u)^[n] v
   have hw0 : w 0 = v := rfl
   have hws : ∀ n, w (n + 1) = w n - F (w n) := fun n ↦
     Function.iterate_succ_apply' (fun u ↦ u - F u) n v
@@ -291,7 +291,7 @@ theorem D3 (C : ℝ≥0) {δ : ℝ} (hδ : 0 < δ) (K : ℝ≥0) : ∃ η₀ > (
     obtain ⟨r, hr1, hr2⟩ := exists_between (mem_ball_zero_iff.1 hz)
     obtain ⟨M, hM⟩ := hbound r hr2
     exact Summable.of_norm_bounded (hbs.mul_left M) fun n ↦ hM n z (mem_ball_zero_iff.2 hr1)
-  set g : ℂ → ℂ := fun z ↦ ∑' n, f n z with hg
+  set g : ℂ → ℂ := fun z ↦ ∑' n, f n z
   have hgd : DifferentiableOn ℂ g 𝔻 := by
     intro z hz
     obtain ⟨r, hr1, hr2⟩ := exists_between (mem_ball_zero_iff.1 hz)
@@ -462,7 +462,7 @@ theorem discSum_le_of_interp (c C : ℝ≥0) (hc : 0 < c) {δ : ℝ} (hδ : 0 < 
         ENNReal.ofReal (1 + η) * discSum R Λ z ≤ discMass R μ z + ENNReal.ofReal B := by
   obtain ⟨η₀, hη₀, K', hδ4, h8, hD3⟩ := D3 C hδ K
   obtain ⟨K₂, hD4⟩ := D4 c C hc (half_pos hδ) K'
-  set K₃ : ℝ≥0 := max 1 K₂ with hK₃
+  set K₃ : ℝ≥0 := max 1 K₂
   refine ⟨η₀ / 2, Real.log K₃ + 2 * C + C / Real.pi, by positivity,
     fun φ μ h Λ hΛ p hp hi z hz R hR ↦ ?_⟩
   have hR0 : 0 < R := by linarith
@@ -481,7 +481,7 @@ theorem discSum_le_of_interp (c C : ℝ≥0) (hc : 0 < c) {δ : ℝ} (hδ : 0 < 
   have hd0 : ∀ w ∈ 𝔻, dd 0 w = 2 * Real.artanh ‖w‖ := fun w _ ↦ by
     rw [dd, TauCeti.hyperbolicDist_comm, ← dd, dd_eq_artanh, discInvolution_zero_left, norm_neg]
   -- the points moved towards `z`
-  set Λ₁ : Set ℂ := {l | l ∈ Λ ∧ 1 / 2 < dd z l} with hΛ₁
+  set Λ₁ : Set ℂ := {l | l ∈ Λ ∧ 1 / 2 < dd z l}
   set e : ℂ → ℂ := fun l ↦
     ψ ((Real.tanh ((dd z l - η₀) / 2) / Real.tanh (dd z l / 2) : ℝ) * ψ l) with he
   have hmove : ∀ l ∈ Λ₁, e l ∈ 𝔻 ∧ dd (e l) l ≤ η₀ ∧ dd z (e l) = dd z l - η₀ := by
@@ -552,7 +552,7 @@ theorem discSum_le_of_interp (c C : ℝ≥0) (hc : 0 < c) {δ : ℝ} (hδ : 0 < 
     rw [(hmove l hl).2.2]
     linarith [hl.2]
   -- the point `z` is moved to `0`
-  set t : ℝ := (p.toReal)⁻¹ with ht
+  set t : ℝ := (p.toReal)⁻¹
   set φ' := shiftW φ z t with hφ'
   set μ' := (μ.restrict 𝔻).map ψ with hμ'
   have h' : IsDW c C φ' μ' := isDW_shiftW h hz t
