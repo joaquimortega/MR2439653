@@ -502,10 +502,10 @@ theorem setLIntegral_gcol_push {V : Set X} {z : X} (i : Fin S.numEnds)
     by_cases hxF : S.collar i x ∈ F
     · rw [indicator_of_mem hxF, indicator_of_mem (show x ∈ S.funnel i t ∩ S.collar i ⁻¹' F from
         ⟨hx, hxF⟩), hg]
-    · rw [indicator_of_notMem hxF, indicator_of_notMem (show x ∉ S.funnel i t ∩ S.collar i ⁻¹' F from
-        fun h ↦ hxF h.2)]
-  · rw [indicator_of_notMem hx, indicator_of_notMem (show x ∉ S.funnel i t ∩ S.collar i ⁻¹' F from
-      fun h ↦ hx h.1)]
+    · have h : x ∉ S.funnel i t ∩ S.collar i ⁻¹' F := fun h ↦ hxF h.2
+      rw [indicator_of_notMem hxF, indicator_of_notMem h]
+  · have h : x ∉ S.funnel i t ∩ S.collar i ⁻¹' F := fun h ↦ hx h.1
+    rw [indicator_of_notMem hx, indicator_of_notMem h]
 
 omit hH [PreconnectedSpace X] [T2Space X] [IsManifold 𝓘(ℂ) 1 X] in
 /-- Comparison of the integral of the Green function for the area of the disc with the integral on
