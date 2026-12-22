@@ -91,37 +91,35 @@ private theorem mdifferentiableAt_collar {i : Fin S.numEnds} {x : X} (hx : x ∈
 
 variable [IsManifold 𝓘(ℂ) 1 X] [CompactSpace X] [T2Space X] [ConnectedSpace X]
 
-/-- **The functions without zeros** (M06, part D): every integral solution of the equations is
-realised by a bounded holomorphic function without zeros. -/
-private theorem exists_zeroFree (V : CollarCover S) :
-    ∀ (k : Fin V.m → Fin V.m → Fin S.numEnds → ℤ),
-      (∀ a b i, (V.B a ∩ V.B b ∩ S.outer i V.t).Nonempty → ∀ x ∈ V.B a ∩ V.B b,
-        V.L a i x - V.L b i x = k a b i * (2 * Real.pi * Complex.I)) →
-    ∀ y : V.Unknown → ℤ, V.IsSol k (fun i ↦ (y i : ℝ)) →
-    ∃ (h : X → ℂ) (G : Fin V.m ⊕ Fin S.numEnds → X → ℂ) (C : ℝ),
-      MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) h S.carrier ∧ (∀ x ∈ S.carrier, h x ≠ 0) ∧
-      (∀ x ∈ S.carrier, |Real.log ‖h x‖| ≤ C) ∧
+omit [IsManifold 𝓘(ℂ) 1 X] [CompactSpace X] [T2Space X] [ConnectedSpace X] in
+/-- The members of the cover cover the closure of `S`. -/
+private theorem closure_subset_iUnion : closure S.carrier ⊆ ⋃ a, V.U a := by
+  refine V.cover.trans (union_subset (iUnion_subset fun a ↦ ?_) (iUnion_subset fun i ↦ ?_))
+  · exact subset_iUnion V.U (.inl a)
+  · exact subset_iUnion V.U (.inr i)
+
+/-- **The Cousin problem of an integral solution** (M06, part D): there are holomorphic functions
+with bounded real parts on the members of the cover whose differences are given by the solution. -/
+private theorem exists_cousin_solution (k : Fin V.m → Fin V.m → Fin S.numEnds → ℤ)
+    (hk : ∀ a b i, (V.B a ∩ V.B b ∩ S.outer i V.t).Nonempty → ∀ x ∈ V.B a ∩ V.B b,
+      V.L a i x - V.L b i x = k a b i * (2 * Real.pi * Complex.I))
+    (y : V.Unknown → ℤ) (hy : V.IsSol k (fun i ↦ (y i : ℝ))) :
+    ∃ (G : Fin V.m ⊕ Fin S.numEnds → X → ℂ) (C : ℝ),
       (∀ a, MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (G a) (V.U a ∩ S.carrier)) ∧
-      (∀ a, ∀ x ∈ V.B a, Real.log ‖h x‖ = (G (.inl a) x).re) ∧
-      (∀ i, ∀ x ∈ S.outer i V.t ∩ S.carrier,
-        Real.log ‖h x‖ = y (.inr (.inr i)) * Real.log ‖S.collar i x‖ + (G (.inr i) x).re) ∧
+      (∀ a, ∀ x ∈ V.U a ∩ S.carrier, |(G a x).re| ≤ C) ∧
       (∀ a b, ∀ x ∈ V.B a ∩ V.B b,
         G (.inl a) x - G (.inl b) x = y (.inl (a, b)) * (2 * Real.pi * Complex.I)) ∧
       (∀ a i, ∀ x ∈ V.B a ∩ S.outer i V.t, G (.inl a) x - G (.inr i) x
         = y (.inr (.inr i)) * V.L a i x
           + y (.inr (.inl (a, i))) * (2 * Real.pi * Complex.I)) := by
-  intro k hk y hy
   have hne : closure S.carrier ≠ univ := by
     obtain ⟨p, hp⟩ := S.exists_notMem_closure
     exact fun h ↦ hp (h ▸ mem_univ p)
-  have hcov : closure S.carrier ⊆ ⋃ a, V.U a := by
-    refine V.cover.trans (union_subset (iUnion_subset fun a ↦ ?_) (iUnion_subset fun i ↦ ?_))
-    · exact subset_iUnion V.U (.inl a)
-    · exact subset_iUnion V.U (.inr i)
   obtain ⟨C₀, hC₀⟩ := exists_bounded_cousin S.isOpen_carrier isClosed_closure.isCompact
-    (hasFunction_of_closure_ne_univ hne) (hasCompactDbar S.isOpen_carrier hne) V.isOpen_U hcov
+    (hasFunction_of_closure_ne_univ hne) (hasCompactDbar S.isOpen_carrier hne)
+    V.isOpen_U V.closure_subset_iUnion
     V.inter_frontier
-  set P : ℂ := 2 * Real.pi * Complex.I with hP
+  set P : ℂ := 2 * Real.pi * Complex.I
   -- the cocycle
   set g : Fin V.m → Fin S.numEnds → X → ℂ := fun a i x ↦
     y (.inr (.inr i)) * V.L a i x + y (.inr (.inl (a, i))) * P with hg
@@ -130,7 +128,7 @@ private theorem exists_zeroFree (V : CollarCover S) :
     | .inl a, .inl b => fun _ ↦ y (.inl (a, b)) * P
     | .inl a, .inr i => g a i
     | .inr i, .inl a => fun x ↦ -g a i x
-    | .inr _, .inr _ => fun _ ↦ 0 with hc
+    | .inr _, .inr _ => fun _ ↦ 0
   set N : ℝ := 1 + (∑ p : Fin V.m × Fin V.m, ‖(y (.inl p) : ℂ) * P‖)
     + ∑ p : Fin V.m × Fin S.numEnds,
       (‖(y (.inr (.inr p.2)) : ℂ)‖ * |V.M| + ‖(y (.inr (.inl p)) : ℂ) * P‖) with hN
@@ -191,8 +189,6 @@ private theorem exists_zeroFree (V : CollarCover S) :
   have hy3 : ∀ a b d x, x ∈ V.B a → x ∈ V.B b → x ∈ V.B d →
       (y (.inl (a, b)) : ℂ) + y (.inl (b, d)) - y (.inl (a, d)) = 0 := fun a b d x ha hb hd ↦ by
     exact_mod_cast hy.triple a b d ⟨x, ⟨ha, hb⟩, hd⟩
-  have hy0 : ∀ a x, x ∈ V.B a → (y (.inl (a, a)) : ℂ) = 0 := fun a x ha ↦ by
-    linear_combination hy3 a a a x ha ha ha
   have hy2 : ∀ a b i x, x ∈ V.B a → x ∈ V.B b → x ∈ S.outer i V.t →
       (y (.inl (a, b)) : ℂ) - y (.inr (.inl (a, i))) + y (.inr (.inl (b, i)))
         - k a b i * y (.inr (.inr i)) = 0 := fun a b i x ha hb hi ↦ by
@@ -248,12 +244,37 @@ private theorem exists_zeroFree (V : CollarCover S) :
     simp only [hG]
     rw [norm_mul, Complex.norm_of_nonneg (zero_le_one.trans hN1)]
     exact mul_le_mul_of_nonneg_left (hG₀C a x hx) (zero_le_one.trans hN1)
+  exact ⟨G, N * C₀, hGhol, hGC,
+    fun a b x hx ↦ hGc (.inl a) (.inl b) x ⟨⟨hx.1, hx.2⟩, V.subset a hx.1⟩,
+    fun a i x hx ↦ hGc (.inl a) (.inr i) x ⟨⟨hx.1, hx.2⟩, V.subset a hx.1⟩⟩
+
+/-- **The functions without zeros** (M06, part D): every integral solution of the equations is
+realised by a bounded holomorphic function without zeros. -/
+private theorem exists_zeroFree (V : CollarCover S) :
+    ∀ (k : Fin V.m → Fin V.m → Fin S.numEnds → ℤ),
+      (∀ a b i, (V.B a ∩ V.B b ∩ S.outer i V.t).Nonempty → ∀ x ∈ V.B a ∩ V.B b,
+        V.L a i x - V.L b i x = k a b i * (2 * Real.pi * Complex.I)) →
+    ∀ y : V.Unknown → ℤ, V.IsSol k (fun i ↦ (y i : ℝ)) →
+    ∃ (h : X → ℂ) (G : Fin V.m ⊕ Fin S.numEnds → X → ℂ) (C : ℝ),
+      MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) h S.carrier ∧ (∀ x ∈ S.carrier, h x ≠ 0) ∧
+      (∀ x ∈ S.carrier, |Real.log ‖h x‖| ≤ C) ∧
+      (∀ a, MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (G a) (V.U a ∩ S.carrier)) ∧
+      (∀ a, ∀ x ∈ V.B a, Real.log ‖h x‖ = (G (.inl a) x).re) ∧
+      (∀ i, ∀ x ∈ S.outer i V.t ∩ S.carrier,
+        Real.log ‖h x‖ = y (.inr (.inr i)) * Real.log ‖S.collar i x‖ + (G (.inr i) x).re) ∧
+      (∀ a b, ∀ x ∈ V.B a ∩ V.B b,
+        G (.inl a) x - G (.inl b) x = y (.inl (a, b)) * (2 * Real.pi * Complex.I)) ∧
+      (∀ a i, ∀ x ∈ V.B a ∩ S.outer i V.t, G (.inl a) x - G (.inr i) x
+        = y (.inr (.inr i)) * V.L a i x
+          + y (.inr (.inl (a, i))) * (2 * Real.pi * Complex.I)) := by
+  intro k hk y hy
+  obtain ⟨G, C₀, hGhol, hGC, hGB', hGE'⟩ := V.exists_cousin_solution k hk y hy
   have hBS : ∀ a, ∀ x ∈ V.B a, x ∈ V.U (.inl a) ∩ S.carrier := fun a x hx ↦ ⟨hx, V.subset a hx⟩
   -- the function
   set f : Fin V.m ⊕ Fin S.numEnds → X → ℂ := fun a ↦
     match a with
     | .inl a => fun x ↦ Complex.exp (G (.inl a) x)
-    | .inr i => fun x ↦ S.collar i x ^ y (.inr (.inr i)) * Complex.exp (G (.inr i) x) with hf
+    | .inr i => fun x ↦ S.collar i x ^ y (.inr (.inr i)) * Complex.exp (G (.inr i) x)
   have hfhol : ∀ a, MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (f a) (V.U a ∩ S.carrier) := by
     intro a x hx
     have hGx := (hGhol a).mdifferentiableAt
@@ -267,25 +288,22 @@ private theorem exists_zeroFree (V : CollarCover S) :
       exact ((hz.mdifferentiableAt.comp x h1).mul hexp).mdifferentiableWithinAt
   have hfai : ∀ a i, ∀ x ∈ V.B a ∩ S.outer i V.t, f (.inl a) x = f (.inr i) x := by
     intro a i x hx
-    have h1 := hGc (.inl a) (.inr i) x ⟨⟨hx.1, hx.2⟩, V.subset a hx.1⟩
-    change _ = g a i x at h1
+    have h1 := hGE' a i x hx
     change Complex.exp (G (.inl a) x)
       = S.collar i x ^ y (.inr (.inr i)) * Complex.exp (G (.inr i) x)
     rw [sub_eq_iff_eq_add.1 h1]
-    simp only [hg]
-    rw [Complex.exp_add, Complex.exp_add, Complex.exp_int_mul, V.exp_eq a i ⟨x, hx⟩ x hx.1, hP,
+    rw [Complex.exp_add, Complex.exp_add, Complex.exp_intCast_mul, V.exp_eq a i ⟨x, hx⟩ x hx.1,
       Complex.exp_int_mul_two_pi_mul_I, mul_one]
   have hfab : ∀ a b, ∀ x ∈ V.U a ∩ V.U b ∩ S.carrier, f a x = f b x := by
     rintro (a | i) (b | j) x hx
-    · have h1 := hGc (.inl a) (.inl b) x hx
-      change _ = (y (.inl (a, b)) : ℂ) * P at h1
+    · have h1 := hGB' a b x hx.1
       change Complex.exp (G (.inl a) x) = Complex.exp (G (.inl b) x)
-      rw [sub_eq_iff_eq_add.1 h1, Complex.exp_add, hP, Complex.exp_int_mul_two_pi_mul_I, one_mul]
+      rw [sub_eq_iff_eq_add.1 h1, Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, one_mul]
     · exact hfai a j x hx.1
     · exact (hfai b i x ⟨hx.1.2, hx.1.1⟩).symm
     · obtain rfl := eq_of_mem_outer hx.1.1 hx.1.2
       rfl
-  have hcovS : S.carrier ⊆ ⋃ a, V.U a := subset_closure.trans hcov
+  have hcovS : S.carrier ⊆ ⋃ a, V.U a := subset_closure.trans V.closure_subset_iUnion
   obtain ⟨h, hh, hhf⟩ := exists_mdifferentiableOn_glue V.isOpen_U hcovS hfhol hfab
     S.isOpen_carrier
   have hhB : ∀ a, ∀ x ∈ V.B a, h x = Complex.exp (G (.inl a) x) := fun a x hx ↦
@@ -302,13 +320,11 @@ private theorem exists_zeroFree (V : CollarCover S) :
     rw [hhE i x hx, norm_mul, norm_zpow, Complex.norm_exp,
       Real.log_mul (zpow_ne_zero _ (norm_ne_zero_iff.2 h0)) (Real.exp_ne_zero _),
       Real.log_zpow, Real.log_exp]
-  set E : ℝ := ∑ i, |(y (.inr (.inr i)) : ℝ)| * -Real.log V.t with hE
+  set E : ℝ := ∑ i, |(y (.inr (.inr i)) : ℝ)| * -Real.log V.t
   have ht : Real.log V.t < 0 := Real.log_neg V.t_pos V.t_lt
   have hE0 : ∀ i : Fin S.numEnds, 0 ≤ |(y (.inr (.inr i)) : ℝ)| * -Real.log V.t := fun i ↦
     mul_nonneg (abs_nonneg _) (by linarith)
-  refine ⟨h, G, N * C₀ + E, hh, fun x hx ↦ ?_, fun x hx ↦ ?_, hGhol, hlogB, hlogE,
-    fun a b x hx ↦ hGc (.inl a) (.inl b) x ⟨⟨hx.1, hx.2⟩, V.subset a hx.1⟩,
-    fun a i x hx ↦ hGc (.inl a) (.inr i) x ⟨⟨hx.1, hx.2⟩, V.subset a hx.1⟩⟩
+  refine ⟨h, G, C₀ + E, hh, fun x hx ↦ ?_, fun x hx ↦ ?_, hGhol, hlogB, hlogE, hGB', hGE'⟩
   · obtain ⟨a, ha⟩ := mem_iUnion.1 (hcovS hx)
     rcases a with a | i
     · rw [hhB a x ha]
@@ -320,7 +336,7 @@ private theorem exists_zeroFree (V : CollarCover S) :
     · rw [hlogB a x ha]
       exact (hGC _ x (hBS a x ha)).trans
         (le_add_of_nonneg_right (Finset.sum_nonneg fun i _ ↦ hE0 i))
-    · rw [hlogE i x ⟨ha, hx⟩, add_comm (N * C₀)]
+    · rw [hlogE i x ⟨ha, hx⟩, add_comm C₀]
       refine (abs_add_le _ _).trans (add_le_add ?_ (hGC _ x ⟨ha, hx⟩))
       have h1 := V.mem_funnel ha hx
       have h2 : Real.log V.t < Real.log ‖S.collar i x‖ := Real.log_lt_log V.t_pos ha.2
@@ -329,65 +345,25 @@ private theorem exists_zeroFree (V : CollarCover S) :
       exact (mul_le_mul_of_nonneg_left (by linarith) (abs_nonneg _)).trans
         (Finset.single_le_sum (fun i _ ↦ hE0 i) (Finset.mem_univ i))
 
-end CollarCover
-
-open CollarCover in
-/-- For every harmonic `u` on `S` there is a holomorphic `f` without zeros such that
-`log ‖f‖ - u` is bounded, uniformly in `u` (M06, part E). -/
-theorem FiniteSurface.exists_bounded_log_norm_aux [IsManifold 𝓘(ℂ) 1 X] [CompactSpace X]
-    [T2Space X] [ConnectedSpace X] (S : FiniteSurface X) :
-    ∃ C : ℝ, ∀ u : X → ℝ, IsHarmonicOn u S.carrier → ∃ f : X → ℂ,
-      MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) f S.carrier ∧ (∀ x ∈ S.carrier, f x ≠ 0) ∧
-        ∀ x ∈ S.carrier, |Real.log ‖f x‖ - u x| ≤ C := by
-  classical
-  obtain ⟨V⟩ := nonempty_collarCover S
+omit [CompactSpace X] [T2Space X] [ConnectedSpace X] in
+/-- **The local conjugates** (M06, part C): harmonic conjugates of `u` on the balls and on the
+annuli, whose differences solve the equations. -/
+private theorem exists_local_conjugates (k : Fin V.m → Fin V.m → Fin S.numEnds → ℤ)
+    (hk : ∀ a b i, (V.B a ∩ V.B b ∩ S.outer i V.t).Nonempty → ∀ x ∈ V.B a ∩ V.B b,
+      V.L a i x - V.L b i x = k a b i * (2 * Real.pi * Complex.I))
+    {u : X → ℝ} (hu : IsHarmonicOn u S.carrier) :
+    ∃ (F : Fin V.m → X → ℂ) (Fe : Fin S.numEnds → X → ℂ) (Y : V.Unknown → ℝ), V.IsSol k Y ∧
+      (∀ a, MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (F a) (V.B a)) ∧
+      (∀ i, MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (Fe i) (S.funnel i V.t')) ∧
+      (∀ a, ∀ x ∈ V.B a, (F a x).re = u x) ∧
+      (∀ i, ∀ x ∈ S.funnel i V.t',
+        u x = Y (.inr (.inr i)) * Real.log ‖S.collar i x‖ + (Fe i x).re) ∧
+      (∀ a b, ∀ x ∈ V.B a ∩ V.B b,
+        F a x - F b x = Y (.inl (a, b)) * (2 * Real.pi * Complex.I)) ∧
+      (∀ a i, ∀ x ∈ V.B a ∩ S.outer i V.t, F a x - Fe i x
+        = Y (.inr (.inr i)) * V.L a i x
+          + Y (.inr (.inl (a, i))) * (2 * Real.pi * Complex.I)) := by
   set P : ℂ := 2 * Real.pi * Complex.I with hP
-  have hk : ∀ a b i, ∃ k : ℤ, (V.B a ∩ V.B b ∩ S.outer i V.t).Nonempty → ∀ x ∈ V.B a ∩ V.B b,
-      V.L a i x - V.L b i x = k * P := by
-    intro a b i
-    by_cases h : (V.B a ∩ V.B b ∩ S.outer i V.t).Nonempty
-    swap
-    · exact ⟨0, fun h' ↦ (h h').elim⟩
-    obtain ⟨x, ⟨ha, hb⟩, hi⟩ := h
-    obtain ⟨k, hk⟩ := V.branch a b i ⟨x, ha, hi⟩ ⟨x, hb, hi⟩ ⟨x, ha, hb⟩
-    exact ⟨k, fun _ ↦ hk⟩
-  choose k hk using hk
-  -- finitely many integral solutions, and their functions
-  set E : Set (V.Unknown → ℤ) :=
-    {v | ∀ z : V.Unknown → ℝ, V.IsSol k z → ∑ i, (v i : ℝ) * z i = 0} with hE
-  obtain ⟨n, ν, hνE, hspan⟩ := exists_integral_span E
-  have hsingle : ∀ (z : V.Unknown → ℝ) (j : V.Unknown),
-      ∑ i, ((Pi.single j 1 : V.Unknown → ℤ) i : ℝ) * z i = z j := by
-    intro z j
-    simp [Pi.single_apply]
-  have hνsol : ∀ j, V.IsSol k (fun i ↦ (ν j i : ℝ)) := by
-    intro j
-    have key : ∀ v ∈ E, ∑ i, (v i : ℝ) * (ν j i : ℝ) = 0 := fun v hv ↦ by
-      exact_mod_cast hνE j v hv
-    constructor
-    · intro a b d h
-      have := key (Pi.single (.inl (a, b)) 1 + Pi.single (.inl (b, d)) 1
-        - Pi.single (.inl (a, d)) 1) fun z hz ↦ by
-          simp only [Pi.sub_apply, Pi.add_apply, Int.cast_sub, Int.cast_add, sub_mul, add_mul,
-            Finset.sum_sub_distrib, Finset.sum_add_distrib, hsingle]
-          exact hz.triple a b d h
-      simpa only [Pi.sub_apply, Pi.add_apply, Int.cast_sub, Int.cast_add, sub_mul, add_mul,
-        Finset.sum_sub_distrib, Finset.sum_add_distrib, hsingle (fun i ↦ (ν j i : ℝ))] using this
-    · intro a b i h
-      have hv : ∀ z : V.Unknown → ℝ, ∑ l, (((Pi.single (.inl (a, b)) 1
-          - Pi.single (.inr (.inl (a, i))) 1 + Pi.single (.inr (.inl (b, i))) 1
-          - k a b i • Pi.single (.inr (.inr i)) 1 : V.Unknown → ℤ) l : ℤ) : ℝ) * z l
-          = z (.inl (a, b)) - z (.inr (.inl (a, i))) + z (.inr (.inl (b, i)))
-            - k a b i * z (.inr (.inr i)) := by
-        intro z
-        simp only [Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul, Int.cast_sub,
-          Int.cast_add, Int.cast_mul, sub_mul, add_mul, mul_assoc, Finset.sum_sub_distrib,
-          Finset.sum_add_distrib, ← Finset.mul_sum, hsingle]
-      have := key _ fun z hz ↦ (hv z).trans (hz.double a b i h)
-      exact (hv _).symm.trans this
-  have hzf := fun j ↦ V.exists_zeroFree k hk (ν j) (hνsol j)
-  choose h G C hh hh0 hhC hG hlogB hlogE hGB hGE using hzf
-  refine ⟨∑ j, C j, fun u hu ↦ ?_⟩
   -- the local conjugates
   have hF : ∀ a, ∃ F : X → ℂ, MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) F (V.B a) ∧
       ∀ x ∈ V.B a, (F x).re = u x := fun a ↦ (V.chartBall a).exists_re_eq (V.subset a) hu
@@ -423,8 +399,6 @@ theorem FiniteSurface.exists_bounded_log_norm_aux [IsManifold 𝓘(ℂ) 1 X] [Co
       rwa [Function.comp_apply, (S.collar i).left_inv hx.1] at this
   choose ce Fe hFe hFeu using hann
   -- the constants
-  have hπ : (2 * Real.pi : ℂ) ≠ 0 := by
-    exact_mod_cast Real.two_pi_pos.ne'
   have hreal : ∀ q : ℝ, (q : ℂ) * Complex.I = (q / (2 * Real.pi) : ℝ) * P := fun q ↦ by
     have : (Real.pi : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
     rw [hP]
@@ -440,7 +414,7 @@ theorem FiniteSurface.exists_bounded_log_norm_aux [IsManifold 𝓘(ℂ) 1 X] [Co
     have hc : ∀ a, V.B a ⊆ D → ∃ q : ℝ, ∀ x ∈ V.B a, F a x - FD x = q * Complex.I := by
       intro a haD
       refine (V.chartBall a).exists_eq_mul_I ((hF a).sub (hFD.mono haD)) fun x hx ↦ ?_
-      rw [Pi.sub_apply, Complex.sub_re, hFu a x hx, hFDu x (haD hx), sub_self]
+      rw [Complex.sub_re, hFu a x hx, hFDu x (haD hx), sub_self]
     obtain ⟨q, hq⟩ := hc a haD
     obtain ⟨q', hq'⟩ := hc b hbD
     refine ⟨(q - q') / (2 * Real.pi), fun x hx ↦ ?_⟩
@@ -472,7 +446,6 @@ theorem FiniteSurface.exists_bounded_log_norm_aux [IsManifold 𝓘(ℂ) 1 X] [Co
     exact ⟨q / (2 * Real.pi), fun x hx _ ↦ (hq x hx).trans (hreal q)⟩
   choose xE hxE using hxE
   set Y : V.Unknown → ℝ := Sum.elim (fun p ↦ xB p.1 p.2) (Sum.elim (fun p ↦ xE p.1 p.2) ce)
-    with hY
   have hYsol : V.IsSol k Y := by
     have hPne : P ≠ 0 := by
       rw [hP]
@@ -489,17 +462,78 @@ theorem FiniteSurface.exists_bounded_log_norm_aux [IsManifold 𝓘(ℂ) 1 X] [Co
       have h1 : ((xB a b - xE a i + xE b i - k a b i * ce i : ℝ) : ℂ) * P = 0 := by
         push_cast
         linear_combination -hxB a b x ⟨ha, hb⟩ + hxE a i x ha ⟨x, ha, hi⟩
-          - hxE b i x hb ⟨x, hb, hi⟩ + (ce i : ℂ) * hk a b i x ⟨⟨ha, hb⟩, hi⟩ x ⟨ha, hb⟩
+          - hxE b i x hb ⟨x, hb, hi⟩ + (ce i : ℂ) * hk a b i ⟨x, ⟨ha, hb⟩, hi⟩ x ⟨ha, hb⟩
       exact_mod_cast (mul_eq_zero.1 h1).resolve_right hPne
+  refine ⟨F, Fe, Y, hYsol, hF, hFe, hFu, hFeu, hxB, fun a i x hx ↦ ?_⟩
+  have h2 := hxE a i x hx.1 ⟨x, hx⟩
+  change F a x - Fe i x = ce i * V.L a i x + xE a i * P
+  linear_combination h2
+
+end CollarCover
+
+open CollarCover in
+/-- For every harmonic `u` on `S` there is a holomorphic `f` without zeros such that
+`log ‖f‖ - u` is bounded, uniformly in `u` (M06, part E). -/
+theorem FiniteSurface.exists_bounded_log_norm_aux [IsManifold 𝓘(ℂ) 1 X] [CompactSpace X]
+    [T2Space X] [ConnectedSpace X] (S : FiniteSurface X) :
+    ∃ C : ℝ, ∀ u : X → ℝ, IsHarmonicOn u S.carrier → ∃ f : X → ℂ,
+      MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) f S.carrier ∧ (∀ x ∈ S.carrier, f x ≠ 0) ∧
+        ∀ x ∈ S.carrier, |Real.log ‖f x‖ - u x| ≤ C := by
+  classical
+  obtain ⟨V⟩ := nonempty_collarCover S
+  set P : ℂ := 2 * Real.pi * Complex.I with hP
+  have hk : ∀ a b i, ∃ k : ℤ, (V.B a ∩ V.B b ∩ S.outer i V.t).Nonempty → ∀ x ∈ V.B a ∩ V.B b,
+      V.L a i x - V.L b i x = k * P := by
+    intro a b i
+    by_cases h : (V.B a ∩ V.B b ∩ S.outer i V.t).Nonempty
+    swap
+    · exact ⟨0, fun h' ↦ (h h').elim⟩
+    obtain ⟨x, ⟨ha, hb⟩, hi⟩ := h
+    obtain ⟨k, hk⟩ := V.branch a b i ⟨x, ha, hi⟩ ⟨x, hb, hi⟩ ⟨x, ha, hb⟩
+    exact ⟨k, fun _ ↦ hk⟩
+  choose k hk using hk
+  -- finitely many integral solutions, and their functions
+  set E : Set (V.Unknown → ℤ) :=
+    {v | ∀ z : V.Unknown → ℝ, V.IsSol k z → ∑ i, (v i : ℝ) * z i = 0}
+  obtain ⟨n, ν, hνE, hspan⟩ := exists_integral_span E
+  have hsingle : ∀ (z : V.Unknown → ℝ) (j : V.Unknown),
+      ∑ i, ((Pi.single j 1 : V.Unknown → ℤ) i : ℝ) * z i = z j := by
+    intro z j
+    simp [Pi.single_apply]
+  have hνsol : ∀ j, V.IsSol k (fun i ↦ (ν j i : ℝ)) := by
+    intro j
+    have key : ∀ v ∈ E, ∑ i, (v i : ℝ) * (ν j i : ℝ) = 0 := fun v hv ↦ by
+      exact_mod_cast hνE j v hv
+    constructor
+    · intro a b d h
+      have := key (Pi.single (.inl (a, b)) 1 + Pi.single (.inl (b, d)) 1
+        - Pi.single (.inl (a, d)) 1) fun z hz ↦ by
+          simp only [Pi.sub_apply, Pi.add_apply, Int.cast_sub, Int.cast_add, sub_mul, add_mul,
+            Finset.sum_sub_distrib, Finset.sum_add_distrib, hsingle]
+          exact hz.triple a b d h
+      simpa only [Pi.sub_apply, Pi.add_apply, Int.cast_sub, Int.cast_add, sub_mul, add_mul,
+        Finset.sum_sub_distrib, Finset.sum_add_distrib, hsingle (fun i ↦ (ν j i : ℝ))] using this
+    · intro a b i h
+      have hv : ∀ z : V.Unknown → ℝ, ∑ l, (((Pi.single (.inl (a, b)) 1
+          - Pi.single (.inr (.inl (a, i))) 1 + Pi.single (.inr (.inl (b, i))) 1
+          - k a b i • Pi.single (.inr (.inr i)) 1 : V.Unknown → ℤ) l : ℤ) : ℝ) * z l
+          = z (.inl (a, b)) - z (.inr (.inl (a, i))) + z (.inr (.inl (b, i)))
+            - k a b i * z (.inr (.inr i)) := by
+        intro z
+        simp only [Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul, Int.cast_sub,
+          Int.cast_add, Int.cast_mul, sub_mul, add_mul, mul_assoc, Finset.sum_sub_distrib,
+          Finset.sum_add_distrib, ← Finset.mul_sum, hsingle]
+      have := key _ fun z hz ↦ (hv z).trans (hz.double a b i h)
+      exact (hv _).symm.trans this
+  have hzf := fun j ↦ V.exists_zeroFree k hk (ν j) (hνsol j)
+  choose h G C hh hh0 hhC hG hlogB hlogE hGB hGE using hzf
+  refine ⟨∑ j, C j, fun u hu ↦ ?_⟩
+  obtain ⟨F, Fe, Y, hYsol, hF, hFe, hFu, hFeu, hFB, hFE⟩ := V.exists_local_conjugates k hk hu
   obtain ⟨τ, hτ⟩ := hspan Y fun v hv ↦ hv Y hYsol
   -- the function without zeros with real part `u - ∑ τ_j log ‖h_j‖`
   set p : Fin V.m ⊕ Fin S.numEnds → X → ℂ := fun a x ↦
     Sum.elim (fun a ↦ F a x) (fun i ↦ Fe i x) a - ∑ j, (τ j : ℂ) * G j a x with hp
-  have hcovS : S.carrier ⊆ ⋃ a, V.U a := by
-    refine subset_closure.trans (V.cover.trans
-      (union_subset (iUnion_subset fun a ↦ ?_) (iUnion_subset fun i ↦ ?_)))
-    · exact subset_iUnion V.U (.inl a)
-    · exact subset_iUnion V.U (.inr i)
+  have hcovS : S.carrier ⊆ ⋃ a, V.U a := subset_closure.trans V.closure_subset_iUnion
   have hphol : ∀ a, MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (p a) (V.U a ∩ S.carrier) := by
     intro a x hx
     have ho := ((V.isOpen_U a).inter S.isOpen_carrier).mem_nhds hx
@@ -519,10 +553,10 @@ theorem FiniteSurface.exists_bounded_log_norm_aux [IsManifold 𝓘(ℂ) 1 X] [Co
   have hpai : ∀ a i, ∀ x ∈ V.B a ∩ S.outer i V.t, p (.inl a) x = p (.inr i) x := by
     intro a i x hx
     have h1 : F a x - Fe i x = ∑ j, (τ j : ℂ) * (G j (.inl a) x - G j (.inr i) x) := by
-      have h2 := hxE a i x hx.1 ⟨x, hx⟩
-      have h3 : ce i = ∑ j, τ j * ν j (.inr (.inr i)) := hτ (.inr (.inr i))
-      have h4 : xE a i = ∑ j, τ j * ν j (.inr (.inl (a, i))) := hτ (.inr (.inl (a, i)))
-      rw [show F a x - Fe i x = ce i * V.L a i x + xE a i * P by linear_combination h2, h3, h4]
+      have h3 : Y (.inr (.inr i)) = ∑ j, τ j * ν j (.inr (.inr i)) := hτ (.inr (.inr i))
+      have h4 : Y (.inr (.inl (a, i))) = ∑ j, τ j * ν j (.inr (.inl (a, i))) :=
+        hτ (.inr (.inl (a, i)))
+      rw [hFE a i x hx, h3, h4, ← hP]
       push_cast
       rw [Finset.sum_mul, Finset.sum_mul, ← Finset.sum_add_distrib]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
@@ -534,8 +568,8 @@ theorem FiniteSurface.exists_bounded_log_norm_aux [IsManifold 𝓘(ℂ) 1 X] [Co
   have hpab : ∀ a b, ∀ x ∈ V.U a ∩ V.U b ∩ S.carrier, p a x = p b x := by
     rintro (a | i) (b | j) x hx
     · have h1 : F a x - F b x = ∑ j, (τ j : ℂ) * (G j (.inl a) x - G j (.inl b) x) := by
-        have h3 : xB a b = ∑ j, τ j * ν j (.inl (a, b)) := hτ (.inl (a, b))
-        rw [hxB a b x hx.1, h3]
+        have h3 : Y (.inl (a, b)) = ∑ j, τ j * ν j (.inl (a, b)) := hτ (.inl (a, b))
+        rw [hFB a b x hx.1, h3, ← hP]
         push_cast
         rw [Finset.sum_mul]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
@@ -561,10 +595,10 @@ theorem FiniteSurface.exists_bounded_log_norm_aux [IsManifold 𝓘(ℂ) 1 X] [Co
       congr 1
       exact Finset.sum_congr rfl fun j _ ↦ by rw [hlogB j a x ha]
     · change (Fe i x).re - _ = _
-      have h3 : ce i = ∑ j, τ j * ν j (.inr (.inr i)) := hτ (.inr (.inr i))
+      have h3 : Y (.inr (.inr i)) = ∑ j, τ j * ν j (.inr (.inr i)) := hτ (.inr (.inr i))
       have h4 := hFeu i x (V.mem_funnel ha hx)
       have h5 : ∑ j, τ j * Real.log ‖h j x‖
-          = ce i * Real.log ‖S.collar i x‖ + ∑ j, τ j * (G j (.inr i) x).re := by
+          = Y (.inr (.inr i)) * Real.log ‖S.collar i x‖ + ∑ j, τ j * (G j (.inr i) x).re := by
         rw [h3, Finset.sum_mul, ← Finset.sum_add_distrib]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
         rw [hlogE j i x ⟨ha, hx⟩]
