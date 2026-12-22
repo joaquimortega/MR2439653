@@ -20,14 +20,19 @@ open scoped Manifold ENNReal NNReal ComplexConjugate
 namespace FRS
 
 namespace Disc
+/-- The open unit disc. -/
 noncomputable abbrev 𝔻 : Set ℂ := ball (0 : ℂ) 1
+/-- A subharmonic weight in the disc with Laplacian between `c` and `C` times the area. -/
 structure IsDW (c C : ℝ≥0) (φ : ℂ → ℝ) (μ : Measure ℂ) : Prop where
   weight : AnalysisToolkit.IsSubharmonicWeight 𝔻 φ μ
   lower : c • areaDisc ≤ μ
   upper : μ ≤ C • areaDisc
+/-- Lebesgue measure in the disc with the density `1 / (1 - |z|²)`. -/
 noncomputable def dm1 : Measure ℂ :=
   (volume.restrict 𝔻).withDensity fun z ↦ ENNReal.ofReal (1 / (1 - ‖z‖ ^ 2))
+/-- The function `f e^{-φ}`. -/
 noncomputable def wt (φ : ℂ → ℝ) (f : ℂ → ℂ) : ℂ → ℂ := fun z ↦ f z * (Real.exp (-φ z) : ℂ)
+/-- The weighted `L^p` estimates in the disc: one weak solution of `∂̄u = f` for all `p`. -/
 def DbarEstimate : Prop := ∀ c C : ℝ≥0, 0 < c → ∃ B : ℝ≥0, ∀ φ μ, IsDW c C φ μ →
   ∀ f : ℂ → ℂ, AEStronglyMeasurable f (volume.restrict 𝔻) →
     (∃ p : ℝ≥0∞, 1 ≤ p ∧ eLpNorm (fun z ↦ f z * ((1 - ‖z‖ ^ 2) * Real.exp (-φ z) : ℝ)) p dm1 < ∞) →
@@ -35,8 +40,10 @@ def DbarEstimate : Prop := ∀ c C : ℝ≥0, 0 < c → ∃ B : ℝ≥0, ∀ φ 
       eLpNorm (wt φ u) p dm1 ≤
         B * eLpNorm (fun z ↦ f z * ((1 - ‖z‖ ^ 2) * Real.exp (-φ z) : ℝ)) p dm1
 
+/-- The two hyperbolic areas of the disc, of curvature `-4`, are the same measure. -/
 theorem hypArea_eq : OC.hypArea = AnalysisToolkit.hyperbolicArea := rfl
 
+/-- The area of curvature `-1` is four times the one of curvature `-4`. -/
 theorem smul_areaDisc (c : ℝ≥0) : c • areaDisc = ENNReal.ofReal (4 * c) • OC.hypArea := by
   rw [areaDisc, hypArea_eq, smul_smul]
   have : ENNReal.ofReal (4 * c) = ((c * 4 : ℝ≥0) : ℝ≥0∞) := by

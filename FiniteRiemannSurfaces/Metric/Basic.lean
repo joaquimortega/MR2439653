@@ -200,9 +200,8 @@ omit [IsManifold 𝓘(ℂ) 1 X] in
 /-- Holomorphic maps do not increase the distance. -/
 theorem hypEDist_map_le {Y : Type} [TopologicalSpace Y]
     [ChartedSpace ℂ Y] {V' : Set Y} {F : X → Y}
-    (hF : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) F V) (hV : IsOpen V) (hm : MapsTo F V V') :
+    (hF : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) F V) (hm : MapsTo F V V') :
     hypEDist V' (F p) (F q) ≤ hypEDist V p q := by
-  have _ := hV -- not needed; kept because the interface has it
   conv_rhs => rw [hypEDist]
   simp only [le_iInf_iff]
   intro n x h0 hn
@@ -221,13 +220,12 @@ omit [IsManifold 𝓘(ℂ) 1 X] in
 theorem hypEDist_eq_of_inverse {Y : Type} [TopologicalSpace Y]
     [ChartedSpace ℂ Y] {V' : Set Y}
     {F : X → Y} {G : Y → X} (hF : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) F V)
-    (hG : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) G V') (hV : IsOpen V) (hV' : IsOpen V')
+    (hG : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) G V')
     (hm : MapsTo F V V') (hm' : MapsTo G V' V) (hGF : LeftInvOn G F V) (hFG : LeftInvOn F G V')
     (hp : p ∈ V) (hq : q ∈ V) (r : ℝ) :
     hypEDist V' (F p) (F q) = hypEDist V p q ∧ F '' hypDisc V p r = hypDisc V' (F p) r := by
-  have _ := hV' -- not needed, but part of the statement
   have key : ∀ w ∈ V, hypEDist V' (F p) (F w) = hypEDist V p w := fun w hw ↦ by
-    refine le_antisymm (hypEDist_map_le hF hV hm) ?_
+    refine le_antisymm (hypEDist_map_le hF hm) ?_
     -- the same inequality for the inverse map, in the other order of the two surfaces
     have : hypEDist V (G (F p)) (G (F w)) ≤ hypEDist V' (F p) (F w) := by
       conv_rhs => rw [hypEDist]
