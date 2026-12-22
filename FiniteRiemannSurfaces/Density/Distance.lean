@@ -61,9 +61,9 @@ theorem A2 {s₀ : ℝ} (h₀ : ∀ i, S.inner i < s₀) (h₁ : s₀ < 1) {η :
   -- the diameters of the compact bands
   choose D hD0 hD using fun i ↦ exists_dS_le S hH (isCompact_collarBand S i (h₀ i) hs1.le)
     (collarBand_subset_carrier S i s₀ hs1)
-  set D' := ∑ i, D i with hD'
+  set D' := ∑ i, D i
   have hD'0 : 0 ≤ D' := Finset.sum_nonneg fun i _ ↦ hD0 i
-  set E := 4 * Real.artanh s with hE
+  set E := 4 * Real.artanh s
   refine ⟨3 * D' + 4 * E + 2, fun i p hp q hq ↦ ?_⟩
   have hs0 : 0 < s := (S.inner_mem i).1.trans ((h₀ i).trans hs₀s)
   have hE0 : 0 ≤ E := mul_nonneg (by norm_num) (Real.artanh_nonneg hs0.le)
@@ -81,7 +81,7 @@ theorem A2 {s₀ : ℝ} (h₀ : ∀ i, S.inner i < s₀) (h₁ : s₀ < 1) {η :
     intro x hx
     by_cases hxs : s ≤ ‖S.collar i x‖
     · exact ⟨x, hx.1, hxs, hx.2.2, (hmet.1 x).trans_le hD'0, (dD_self _).trans_le hE0⟩
-    set z := S.collar i x with hz
+    set z := S.collar i x
     have hz0 : 0 < ‖z‖ := ((S.inner_mem i).1.trans (h₀ i)).trans hx.2.1
     set w : ℂ := ((s / ‖z‖ : ℝ) : ℂ) * z with hw
     have hwn : ‖w‖ = s := by
@@ -122,7 +122,6 @@ theorem A2 {s₀ : ℝ} (h₀ : ∀ i, S.inner i < s₀) (h₁ : s₀ < 1) {η :
   have d4 := dD_triangle hp.2.2 hq.2.2 hq1
   rw [dD_comm (S.collar i q') (S.collar i q)] at d2
   rw [dD_comm (S.collar i p') (S.collar i p)] at d3
-  have hdd := dD_nonneg (S.collar i p) (S.collar i q)
   have hdS := hmet.2.2.1 p' q'
   constructor
   · have h1 : (1 - η) * dd (S.collar i p) (S.collar i q)
@@ -141,7 +140,7 @@ theorem A2 {s₀ : ℝ} (h₀ : ∀ i, S.inner i < s₀) (h₁ : s₀ < 1) {η :
     have h2 : (1 + η) * E ≤ 2 * E := mul_le_mul_of_nonneg_right (by linarith) hE0
     linarith
 
-omit [MeasurableSpace X] [BorelSpace X] in
+omit [PreconnectedSpace X] [MeasurableSpace X] [BorelSpace X] in
 /-- **A3.** The distance from a point outside an end to a point of it. -/
 theorem A3 {s₀ : ℝ} (h₀ : ∀ i, S.inner i < s₀) (h₁ : s₀ < 1) {η : ℝ} (hη : 0 < η) (hη' : η ≤
     1 / 4) :
@@ -156,11 +155,11 @@ theorem A3 {s₀ : ℝ} (h₀ : ∀ i, S.inner i < s₀) (h₁ : s₀ < 1) {η :
   have h₀'' : ∀ i, S.inner i < s₀' := fun i ↦
     (Finset.le_sup' S.inner (Finset.mem_univ i)).trans_lt h₀'
   obtain ⟨C, hC⟩ := A2 S hS hH h₀'' (hs.trans h₁) hη hη'
-  set e := 2 * Real.artanh s₀ with he
+  set e := 2 * Real.artanh s₀
   refine ⟨C + 2 * e + 1, fun i z hz ↦ ?_⟩
   have hs0 : 0 < s₀ := (S.inner_mem i).1.trans (h₀ i)
   have he0 : 0 ≤ e := mul_nonneg zero_le_two (Real.artanh_nonneg hs0.le)
-  set Γ := collarBand S i s₀ s₀ with hΓ
+  set Γ := collarBand S i s₀ s₀
   have hΓc : IsCompact Γ := isCompact_collarBand S i (h₀ i) h₁.le
   have hΓS : Γ ⊆ S.carrier := collarBand_subset_carrier S i s₀ h₁
   have hΓne : Γ.Nonempty := by
@@ -179,7 +178,6 @@ theorem A3 {s₀ : ℝ} (h₀ : ∀ i, S.inner i < s₀) (h₁ : s₀ < 1) {η :
   have hsub : ∀ y ∈ (S.collar i).source, ‖S.collar i y‖ = s₀ → y ∈ S.funnel i s₀' :=
     fun y hy h ↦ ⟨hy, hs.trans_eq h.symm, h.trans_lt h₁⟩
   have hx' : x ∈ S.funnel i s₀' := ⟨hx.1, hs.trans hx.2.1, hx.2.2⟩
-  have hx0 : 0 ≤ dd 0 (S.collar i x) := dD_nonneg _ _
   have he' : ∀ y, ‖S.collar i y‖ = s₀ → dd 0 (S.collar i y) = e := fun y hy ↦ by
     rw [dD_zero_left, hy]
   have hx1 : ‖S.collar i x‖ < 1 := hx.2.2
@@ -243,9 +241,8 @@ theorem A5 {Λ : Set X} (hΛ : Λ ⊆ S.carrier) (hs : IsUniformlySeparated S.ca
     ∀ b ∈ S.pts i s₀ Λ,
       a ≠ b → δ ≤ dd a b := by
   obtain ⟨ε, hε, hdisj⟩ := hs
-  set ρ := min ε 1 with hρ
+  set ρ := min ε 1
   have hρ0 : 0 < ρ := lt_min hε one_pos
-  have hmet := dS_metric S hH
   have hfin := (N1 S hH).1
   obtain ⟨A, hA⟩ := S.exists_isHypArea hS
   have hsmall : ∀ l, hypDisc S.carrier l ρ ⊆ hypDisc S.carrier l ε := fun l w hw ↦
@@ -342,7 +339,7 @@ theorem A5 {Λ : Set X} (hΛ : Λ ⊆ S.carrier) (hs : IsUniformlySeparated S.ca
       have h3 : Real.artanh s' ≤ Real.artanh ‖b‖ :=
         Real.artanh_le_artanh (by linarith) hb1 hb
       linarith
-    set T := S.collar i '' (Λ ∩ collarBand S i s₀ s') with hT
+    set T := S.collar i '' (Λ ∩ collarBand S i s₀ s')
     have hTf : T.Finite :=
       (hfinK _ (collarBand_subset_carrier S i s₀ hs'1)
         (isCompact_collarBand S i (h₀ i) hs'1.le)).image _

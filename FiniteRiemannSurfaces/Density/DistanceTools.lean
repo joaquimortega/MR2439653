@@ -99,7 +99,7 @@ omit [IsManifold 𝓘(ℂ) 1 X] [PreconnectedSpace X] [MeasurableSpace X] [Borel
 /-- The closed bands are compact. -/
 theorem isCompact_collarBand (i : Fin S.numEnds) {a b : ℝ} (ha : S.inner i < a) (hb : b ≤ 1) :
     IsCompact (collarBand S i a b) := by
-  set K : Set ℂ := {ζ | a ≤ ‖ζ‖ ∧ ‖ζ‖ ≤ b} with hK
+  set K : Set ℂ := {ζ | a ≤ ‖ζ‖ ∧ ‖ζ‖ ≤ b}
   have hKc : IsCompact K := by
     refine (isCompact_closedBall (0 : ℂ) b).of_isClosed_subset
       ((isClosed_le continuous_const continuous_norm).inter
@@ -136,13 +136,13 @@ theorem exists_first_exit (i : Fin S.numEnds) {s : ℝ} (hs : S.inner i < s) {γ
     ∃ a ∈ Icc (0 : ℝ) 1, ‖S.collar i (γ a)‖ = s ∧
       (∀ t ∈ Icc 0 a, γ t ∈ (S.collar i).source ∧ s ≤ ‖S.collar i (γ t)‖) ∧
       ∀ t ∈ Icc (0 : ℝ) 1, γ t ∉ S.funnel i s → a ≤ t := by
-  set K := Icc (0 : ℝ) 1 ∩ γ ⁻¹' (S.funnel i s)ᶜ with hK
+  set K := Icc (0 : ℝ) 1 ∩ γ ⁻¹' (S.funnel i s)ᶜ
   have hKc : IsCompact K := isCompact_Icc.of_isClosed_subset
     (hγ.preimage_isClosed_of_isClosed isClosed_Icc (isOpen_funnel S i s).isClosed_compl)
     inter_subset_left
   have hKne : K.Nonempty := h1
   obtain ⟨haI, haf⟩ := hKc.sInf_mem hKne
-  set a := sInf K with ha
+  set a := sInf K
   have ha0 : 0 < a := haI.1.lt_of_ne fun h ↦ haf (h ▸ h0)
   have hbefore : Ico 0 a ⊆ Icc (0 : ℝ) 1 ∩ γ ⁻¹' collarBand S i s 1 := fun t ht ↦ by
     have htI : t ∈ Icc (0 : ℝ) 1 := ⟨ht.1, ht.2.le.trans haI.2⟩
@@ -287,8 +287,8 @@ theorem dS_le_funnel (hH : HasFunction (closure S.carrier)) (i : Fin S.numEnds)
     (hp1 : s ≤ ‖S.collar i p‖) (hp2 : ‖S.collar i p‖ < 1) (hq1 : s ≤ ‖S.collar i q‖)
     (hq2 : ‖S.collar i q‖ < 1) :
     dS S p q ≤ (1 + η) * (dd (S.collar i p) (S.collar i q) + 1) + D := by
-  set z := S.collar i p with hz
-  set w := S.collar i q with hw
+  set z := S.collar i p
+  set w := S.collar i q
   have hzb : z ∈ ball (0 : ℂ) 1 := mem_ball_zero_iff.2 hp2
   have hdist : hypEDist (ball (0 : ℂ) 1) z w < ENNReal.ofReal (dd z w + 1) := by
     rw [hypEDist_ball_zero_one hp2 hq2]
@@ -319,14 +319,14 @@ theorem dS_le_funnel (hH : HasFunction (closure S.carrier)) (i : Fin S.numEnds)
   push Not at hstay
   obtain ⟨t₀, ht₀, ht₀s⟩ := hstay
   have hn : ContinuousOn (fun t ↦ ‖σ t‖) (Icc 0 L) := h1.norm
-  set T := Icc 0 L ∩ (fun t ↦ ‖σ t‖) ⁻¹' Iic s with hT
+  set T := Icc 0 L ∩ (fun t ↦ ‖σ t‖) ⁻¹' Iic s
   have hTc : IsCompact T := isCompact_Icc.of_isClosed_subset
     (hn.preimage_isClosed_of_isClosed isClosed_Icc isClosed_Iic) inter_subset_left
   have hTne : T.Nonempty := ⟨t₀, ht₀, ht₀s.le⟩
   obtain ⟨haI, has⟩ := hTc.sInf_mem hTne
   obtain ⟨hbI, hbs⟩ := hTc.sSup_mem hTne
-  set a := sInf T with ha
-  set b := sSup T with hb
+  set a := sInf T
+  set b := sSup T
   have hab : a ≤ b := csInf_le_csSup hTne hTc.bddBelow hTc.bddAbove
   have h0s : s ≤ ‖σ 0‖ := by rw [h3]; exact hp1
   have hLs : s ≤ ‖σ L‖ := by rw [h5]; exact hq1
@@ -406,13 +406,9 @@ theorem dd_le_funnel (hH : HasFunction (closure S.carrier)) (i : Fin S.numEnds)
     exact (le_abs_self _).trans h'.le
   obtain ⟨n, hn⟩ := exists_nat_one_div_lt hδ0
   have hn' : 1 / ((n + 1 : ℕ) : ℝ) < δ := by exact_mod_cast hn
-  set m := n + 1 with hm
+  set m := n + 1
   have hm0 : 0 < m := n.succ_pos
   have hm' : (m : ℝ) ≠ 0 := by positivity
-  have hsN' : ∀ t : ℝ, γ t ∈ (S.collar i).source → s ≤ ‖S.collar i (γ t)‖ → t ∈ Icc (0 : ℝ) 1 →
-      γ t ∈ S.funnel i sN := fun t ht hts htI ↦
-    ⟨ht, hs.trans_le hts, (S.mem_carrier_iff i _ ht).1 (h2 htI)⟩
-  have hdS : 0 ≤ dS S p q := hmet.2.2.1 p q
   -- choose a slightly smaller circle, which the two points do not touch
   obtain ⟨s₁, hs₁, hs₁'⟩ := exists_between hs
   by_cases hstay : ∀ t ∈ Icc (0 : ℝ) 1, γ t ∈ S.funnel i s₁
@@ -438,7 +434,7 @@ theorem dd_le_funnel (hH : HasFunction (closure S.carrier)) (i : Fin S.numEnds)
     (h1.comp (by fun_prop) hflip) (h2.comp hflip) (by simpa [h5] using hqf)
     ⟨1 - t₀, hflip ht₀, by simpa using ht₀f⟩
   simp only [Function.comp_apply] at hbeq hbfirst
-  set b := 1 - b' with hb
+  set b := 1 - b'
   have hbI' : b ∈ Icc (0 : ℝ) 1 := hflip hbI
   have hlast : ∀ t ∈ Icc b 1, γ t ∈ (S.collar i).source ∧ s₁ ≤ ‖S.collar i (γ t)‖ := by
     intro t ht
@@ -504,8 +500,6 @@ theorem dd_le_funnel (hH : HasFunction (closure S.carrier)) (i : Fin S.numEnds)
       rw [add_assoc (m + 1) k, hτ2 k hk.le, hτ2 (k + 1) hk]
   rw [e1, e2] at hsum
   have hjump := hmet.2.2.1 (γ (τ m)) (γ (τ (m + 1)))
-  have hua := hafirst a ⟨haI.1, le_rfl⟩
-  have hub := hlast b ⟨le_rfl, hbI'.2⟩
   have hD : dd (S.collar i (γ a)) (S.collar i (γ b)) ≤ 4 * Real.artanh s :=
     dD_le_of_norm_le hs1 (haeq.trans_le hs₁'.le) (hbeq.trans_le hs₁'.le)
   have hna := (hfa a ⟨haI.1, le_rfl⟩).2.2
