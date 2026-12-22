@@ -385,8 +385,7 @@ theorem B4_mean {V : Set X} (hV : IsOpen V) (hVS : V ⊆ S.carrier) {z : X} (hz 
 /-- **B4**. The sum of the values of the Green function of `D(z, r)` at the points of a uniformly
 separated set where the averaging fails grows arbitrarily slowly in `r`. -/
 theorem B4 {Λ : Set X} (hΛ : Λ ⊆ S.carrier) (hsep : IsUniformlySeparated S.carrier Λ) {s a η : ℝ}
-    (hs : s < 1)
-    (ha : 0 < a) (hη : 0 < η) : ∃ C : ℝ, ∀ z ∈ S.carrier, ∀ r > 0,
+    (hs : s < 1) (hη : 0 < η) : ∃ C : ℝ, ∀ z ∈ S.carrier, ∀ r > 0,
       ∑' l : ↥(Λ ∩ bad S s a r z ∩ {w | 1 / 2 < dS S z w}), ENNReal.ofReal (P S r z l) ≤
         ENNReal.ofReal (η * r + C) := by
   have hne : (Finset.univ : Finset (Fin S.numEnds)).Nonempty :=

@@ -29,11 +29,6 @@ variable [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [BorelSpace X] {S : FiniteSurfac
 
 /-! ### Distance to the centre in the ends -/
 
-/-- The distance of a point of the disc to the centre. -/
-theorem two_mul_hyperbolicDist_zero (ζ : ℂ) :
-    2 * TauCeti.hyperbolicDist 0 ζ = 2 * Real.artanh ‖ζ‖ := by
-  rw [TauCeti.hyperbolicDist_comm, TauCeti.hyperbolicDist_zero_right]
-
 /-- A point farther from the centre than `t` has modulus larger than `t`. -/
 theorem lt_norm_of_two_mul_hyperbolicDist_lt {t : ℝ} {ζ : ℂ} (ht : 0 ≤ t) (ht1 : t < 1)
     (hζ : ‖ζ‖ < 1) (h : 2 * TauCeti.hyperbolicDist 0 (t : ℂ) < 2 * TauCeti.hyperbolicDist 0 ζ) :
