@@ -67,7 +67,7 @@ private theorem discMass_smul (c : ℝ≥0) (μ : Measure ℂ) (R : ℝ) (ζ : �
 
 /-- E3: `LCp` is stable under a small change of the measure. -/
 theorem LCp_of_measure_close {R ε s : ℝ} (hR : 3 ≤ R) (hε : 0 < ε) (hε' : ε < 1) (hs : s < 1)
-    {c θ : ℝ≥0} (hc : 0 < c)
+    {c θ : ℝ≥0}
     (hθ : (θ : ℝ) ≤ ε * c / 4) {μ μ' : Measure ℂ} {s₁ : ℝ} (hs₁ : s₁ < 1)
     (h₁ : c • areaDisc.restrict {ζ | s₁ < ‖ζ‖} ≤ μ') (h₂ : μ.restrict {ζ | s₁ < ‖ζ‖} ≤ μ' +
     θ • areaDisc)
