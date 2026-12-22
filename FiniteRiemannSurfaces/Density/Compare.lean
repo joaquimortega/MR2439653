@@ -5,7 +5,7 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import FiniteRiemannSurfaces.Density.Green
+public import FiniteRiemannSurfaces.Density.MeanValue
 
 /-!
 # The densities of the surface and of the discs (blueprint M14, parts C-E)
@@ -22,10 +22,6 @@ open Disc
 
 variable {X : Type} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X] [T2Space X]
   [PreconnectedSpace X] [MeasurableSpace X] [BorelSpace X]
-
-theorem C1 {R : ℝ} (hR : 1 ≤ R) {l : ℂ} (hl : l ∈ 𝔻) {u : ℂ → ℝ} {U : Set ℂ} (hU : IsOpen U)
-    (hsub : ∀ w ∈ 𝔻, dd w l ≤ R → w ∈ U) (hu : InnerProductSpace.HarmonicOnNhd u U) :
-    ∫ w, u w * kap R w l ∂areaDisc = (∫ w, kap R 0 w ∂areaDisc) * u l := sorry
 
 /-- E3: `LCp` is stable under a small change of the measure. -/
 theorem LCp_of_measure_close {R ε s : ℝ} (hR : 3 ≤ R) (hε : 0 < ε) (hε' : ε < 1) (hs : s < 1)
