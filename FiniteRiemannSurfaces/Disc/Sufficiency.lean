@@ -19,6 +19,14 @@ open scoped Manifold ENNReal NNReal ComplexConjugate Laplacian Real
 
 namespace FRS.Disc
 
+/-- A pseudohyperbolic disc, cut with the unit disc, is measurable. -/
+private theorem measurableSet_disc (l : ℂ) (t : ℝ) :
+    MeasurableSet {z ∈ 𝔻 | TauCeti.pseudoHyperbolicExpr l z < t} := by
+  have h : Measurable fun z : ℂ ↦ TauCeti.pseudoHyperbolicExpr l z := by
+    simp only [TauCeti.pseudoHyperbolicExpr_def]
+    fun_prop
+  exact measurableSet_ball.inter (measurableSet_lt h measurable_const)
+
 /-- The measure `dm1` of a pseudohyperbolic disc of radius `t` is at most a constant times
 `1 - ‖l‖ ^ 2`. -/
 private theorem dm1_pseudoDisc_le {l : ℂ} (hl : l ∈ 𝔻) {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) :
@@ -26,11 +34,8 @@ private theorem dm1_pseudoDisc_le {l : ℂ} (hl : l ∈ 𝔻) {t : ℝ} (ht : t 
       ENNReal.ofReal ((1 + t) / (1 - t) * (π * t ^ 2 / (1 - t ^ 2))) *
         ENNReal.ofReal (1 - ‖l‖ ^ 2) := by
   have hl1 := mem_ball_zero_iff.1 hl
-  set s := {z ∈ 𝔻 | TauCeti.pseudoHyperbolicExpr l z < t} with hs
-  have hsm : MeasurableSet s := by
-    refine measurableSet_ball.inter (measurableSet_lt ?_ measurable_const)
-    simp only [TauCeti.pseudoHyperbolicExpr_def]
-    fun_prop
+  set s := {z ∈ 𝔻 | TauCeti.pseudoHyperbolicExpr l z < t}
+  have hsm : MeasurableSet s := measurableSet_disc l t
   have hK0 : 0 ≤ (1 + t) / (1 - t) * (1 - ‖l‖ ^ 2) :=
     mul_nonneg (div_nonneg (by linarith [ht.1]) (by linarith [ht.2]))
       (by nlinarith [norm_nonneg l])
@@ -48,6 +53,7 @@ private theorem dm1_pseudoDisc_le {l : ℂ} (hl : l ∈ 𝔻) {t : ℝ} (ht : t 
     rw [inv_pow, ← div_eq_mul_inv, div_le_div_iff₀ h0 (pow_pos h0 2), one_mul, sq]
     exact mul_le_mul_of_nonneg_right h2 h0.le
   have h3 : hyperbolicArea s ≤ ENNReal.ofReal (π * t ^ 2 / (1 - t ^ 2)) := by
+    rw [mul_div_assoc]
     refine (measure_mono fun z hz ↦ ?_).trans_eq
       (hyperbolicArea_setOf_pseudoHyperbolicExpr_lt hl1 ht.1.le ht.2)
     exact ⟨hz.1, by rw [TauCeti.pseudoHyperbolicExpr_comm]; exact hz.2⟩
@@ -62,10 +68,10 @@ private theorem lintegral_cnt1 {Λ : Set ℂ} (hΛ : Λ.Countable) (f : ℂ → 
     (.of_forall fun _ ↦ ENNReal.ofReal_lt_top), lintegral_countable _ hΛ]
   simp
 
-/-- A function supported in disjoint small discs around the points of `Λ`, and dominated on each of
+/-- A function supported in small discs around the points of `Λ`, and dominated on each of
 them by its value at the centre of `u`, has `L^p` norm controlled by the norm of `u` on `Λ`. -/
 private theorem eLpNorm_dm1_le_cnt1 {Λ : Set ℂ} (hΛ : Λ.Countable) (hΛD : Λ ⊆ 𝔻)
-    {D : ℂ → Set ℂ} (hDm : ∀ l, MeasurableSet (D l)) (hD : Λ.PairwiseDisjoint D) {M : ℝ}
+    {D : ℂ → Set ℂ} (hDm : ∀ l, MeasurableSet (D l)) {M : ℝ}
     (hM : ∀ l ∈ Λ, dm1 (D l) ≤ ENNReal.ofReal M * ENNReal.ofReal (1 - ‖l‖ ^ 2))
     {h u : ℂ → ℂ} {K : ℝ≥0} (hb : ∀ l ∈ Λ, ∀ z ∈ D l, ‖h z‖ₑ ≤ K * ‖u l‖ₑ)
     (h0 : ∀ z ∈ 𝔻, (∀ l ∈ Λ, z ∉ D l) → h z = 0) (hh : AEStronglyMeasurable h dm1)
@@ -89,13 +95,12 @@ private theorem eLpNorm_dm1_le_cnt1 {Λ : Set ℂ} (hΛ : Λ.Countable) (hΛD : 
         exact hc
       have h2 := lintegral_cnt1 hΛ (({l} : Set ℂ).indicator 1)
       rw [lintegral_indicator_one (measurableSet_singleton l), h1] at h2
-      have h3 := ENNReal.tsum_eq_zero.1 h2.symm ⟨l, hl⟩
+      have h3 := tsum_eq_zero_iff.1 h2.symm ⟨l, hl⟩
       have h4 : 0 < 1 - ‖l‖ ^ 2 := by
         have := mem_ball_zero_iff.1 (hΛD hl)
         nlinarith [norm_nonneg l]
       simp [(ENNReal.ofReal_pos.2 h4).ne'] at h3
-      exact absurd h3 (not_le.2 h4)
-    refine eLpNormEssSup_le_of_ae_enorm_bound (haeD.mono fun z hz ↦ ?_)
+    refine eLpNormEssSup_le_of_ae_eNorm_bound (haeD.mono fun z hz ↦ ?_)
     by_cases hz' : ∃ l ∈ Λ, z ∈ D l
     · obtain ⟨l, hl, hzl⟩ := hz'
       refine (hb l hl z hzl).trans (mul_le_mul' ?_ (hat l hl))
@@ -118,7 +123,7 @@ private theorem eLpNorm_dm1_le_cnt1 {Λ : Set ℂ} (hΛ : Λ.Countable) (hΛD : 
       refine haeD.mono fun z hz ↦ ?_
       by_cases hz' : ∃ l ∈ Λ, z ∈ D l
       · obtain ⟨l, hl, hzl⟩ := hz'
-        refine le_trans ?_ (ENNReal.le_tsum ⟨l, hl⟩)
+        refine le_trans ?_ (le_tsum _ ⟨l, hl⟩)
         rw [indicator_of_mem hzl]
         exact ENNReal.rpow_le_rpow (hb l hl z hzl) hpr0.le
       · rw [h0 z hz (by simpa using hz'), eNorm_zero, ENNReal.zero_rpow_of_pos hpr0]
@@ -126,10 +131,9 @@ private theorem eLpNorm_dm1_le_cnt1 {Λ : Set ℂ} (hΛ : Λ.Countable) (hΛD : 
     refine (lintegral_mono_ae hpt).trans ?_
     rw [lintegral_tsum fun l : Λ ↦ (measurable_const.indicator (hDm l)).aemeasurable,
       lintegral_cnt1 hΛ, ← ENNReal.tsum_mul_left]
-    refine tsum_le_tsum' fun l ↦ ?_
-  
+    refine tsum_le_tsum fun l ↦ ?_
     rw [lintegral_indicator_const (hDm l), ENNReal.mul_rpow_of_nonneg _ _ hpr0.le]
-    refine (mul_le_mul_right (hM l l.2) _).trans ?_
+    refine (mul_le_mul_right (hM l l.property) _).trans ?_
     have hMm : ENNReal.ofReal M ≤ ENNReal.ofReal (max 1 M) :=
       ENNReal.ofReal_le_ofReal (le_max_right _ _)
     refine le_trans (mul_le_mul_right (mul_le_mul_left hMm _) _) (le_of_eq ?_)
@@ -202,21 +206,18 @@ theorem interp_of_discSum_le (c C : ℝ≥0) (hc : 0 < c) (δ ε : ℝ) (hδ : 0
   have : Countable Λ := hΛc.to_subtype
   -- the local phases
   have hH : ∀ l : Λ, ∃ H : ℂ → ℂ, DifferentiableOn ℂ H (𝔻 ∩ {z | dd z l < 1}) ∧
-      ∀ z ∈ 𝔻, dd z l < 1 → |(H z).re - φ z| ≤ A := fun l ↦ hA c φ μ h l (hΛ.1 l.2)
+      ∀ z ∈ 𝔻, dd z l < 1 → |(H z).re - φ z| ≤ A := fun l ↦ hA c φ μ h l (hΛ.1 l.property)
   choose H hHd hHA using hH
   -- the discs
   set D : ℂ → Set ℂ := fun l ↦ {z ∈ 𝔻 | TauCeti.pseudoHyperbolicExpr l z < t} with hD
-  have hDm : ∀ l, MeasurableSet (D l) := fun l ↦ by
-    refine measurableSet_ball.inter (measurableSet_lt ?_ measurable_const)
-    simp only [TauCeti.pseudoHyperbolicExpr_def]
-    fun_prop
+  have hDm : ∀ l, MeasurableSet (D l) := fun l ↦ measurableSet_disc l t
   have hDdd : ∀ l ∈ Λ, ∀ z ∈ 𝔻, TauCeti.pseudoHyperbolicExpr l z < t ↔ dd z l < δ' / 4 := by
     intro l hl z hz
     have hz1 := mem_ball_zero_iff.1 hz
     have hl1 := mem_ball_zero_iff.1 (hΛ.1 hl)
     rw [dd, TauCeti.hyperbolicDist_comm, show δ' / 4 = 2 * (δ' / 8) by ring,
-      mul_lt_mul_iff_right₀ two_pos, TauCeti.hyperbolicDist_lt_iff_pseudoHyperbolicExpr_lt_tanh
-        hl1 hz1]
+      mul_lt_mul_iff_right₀ two_pos]
+    exact (TauCeti.hyperbolicDist_lt_iff_pseudoHyperbolicExpr_lt_tanh hz1 hl1).symm
   have hself : ∀ l : ℂ, dd l l = 0 := fun l ↦ by
     rw [dd, TauCeti.hyperbolicDist_def, TauCeti.pseudoHyperbolicExpr_def]
     simp
@@ -226,27 +227,21 @@ theorem interp_of_discSum_le (c C : ℝ≥0) (hc : 0 < c) (δ ε : ℝ) (hδ : 0
     rw [TauCeti.hyperbolicDist_comm a z] at this
     simp only [dd]
     linarith
-  have hDdisj : Λ.PairwiseDisjoint D := by
-    intro a ha b hb hab
-    refine Set.disjoint_left.2 fun z hza hzb ↦ ?_
-    have h1 := (hDdd a ha z hza.1).1 hza.2
-    have h2 := (hDdd b hb z hzb.1).1 hzb.2
-    have := htri z hza.1 a ha b hb
-    have := hΛ'.2 a ha b hb hab
-    linarith
   have hcont : ∀ z ∈ 𝔻, ∀ a ∈ 𝔻, ContinuousAt (fun w ↦ dd w a) z := by
     intro z hz a ha
     have hc3 : ContinuousAt (fun w ↦ TauCeti.pseudoHyperbolicExpr w a) z := by
       simp only [TauCeti.pseudoHyperbolicExpr_def]
-      exact (ContinuousAt.div (by fun_prop) (by fun_prop)
-        (TauCeti.one_sub_conj_mul_ne_zero_of_mem_ball ha hz)).norm
+      refine (ContinuousAt.div (f := fun w : ℂ ↦ w - a) (g := fun w : ℂ ↦ 1 - conj a * w) ?_ ?_
+        (TauCeti.one_sub_conj_mul_ne_zero_of_mem_ball hz ha)).norm
+      · exact continuousAt_id.sub continuousAt_const
+      · exact continuousAt_const.sub (continuousAt_const.mul continuousAt_id)
     have hlt := TauCeti.pseudoHyperbolicExpr_lt_one_of_norm_lt_one
       (mem_ball_zero_iff.1 hz) (mem_ball_zero_iff.1 ha)
     have h0 := TauCeti.pseudoHyperbolicExpr_nonneg z a
     unfold dd
     simp only [TauCeti.hyperbolicDist_def, Real.artanh]
     refine continuousAt_const.mul (ContinuousAt.log ?_ ?_)
-    · exact ((continuousAt_const.add hc3).div (continuousAt_const.sub hc3) (by linarith)).sqrt
+    · exact ((continuousAt_const.add hc3).div (continuousAt_const.sub hc3) (sub_ne_zero.2 hlt.ne')).sqrt
     · exact (Real.sqrt_pos.2 (div_pos (by linarith) (by linarith))).ne'
   have hnear : ∀ z ∈ 𝔻, ∀ a ∈ 𝔻, ∀ r, dd z a < r → 𝔻 ∩ {w | dd w a < r} ∈ 𝓝 z :=
     fun z hz a ha r h ↦
@@ -270,19 +265,22 @@ theorem interp_of_discSum_le (c C : ℝ≥0) (hc : 0 < c) (δ ε : ℝ) (hδ : 0
   -- near a point of the disc only one term can be nonzero
   have hloc : ∀ z ∈ 𝔻, ∀ l : Λ, dd z l < δ' / 2 → u₀ =ᶠ[𝓝 z] g₁ l := by
     intro z hz l hl
-    filter_upwards [hnear z hz l (hΛ.1 l.2) _ hl] with w hw
+    filter_upwards [hnear z hz l (hΛ.1 l.property) _ hl] with w hw
     obtain ⟨hwD, hwl : dd w l < δ' / 2⟩ := hw
     refine tsum_eq_single l fun l' hl' ↦ ?_
     have hfar : 3 * δ' / 16 ≤ dd w l' := by
-      have h2 := hΛ'.2 l l.2 l' l'.2 fun e ↦ hl' (Subtype.ext e.symm)
-      have h3 := htri w hwD l l.2 l' l'.2
+      have h2 := hΛ'.2 l l.property l' l'.property fun e ↦ hl' (Subtype.ext e.symm)
+      have h3 := htri w hwD l l.property l' l'.property
       linarith
-    simp only [hg₁, hχ0 l' l'.2 w hwD hfar, Complex.ofReal_zero, zero_mul]
+    simp only [hg₁, hχ0 l' l'.property w hwD hfar, Complex.ofReal_zero, zero_mul]
   have hzero' : ∀ z ∈ 𝔻, (∀ l ∈ Λ, δ' / 4 ≤ dd z l) → u₀ =ᶠ[𝓝 z] fun _ ↦ 0 := by
     intro z hz hfar
     have h1 : ∀ᶠ w in 𝓝 z, w ∈ 𝔻 ∧ ∀ l ∈ Λ, 3 * δ' / 16 ≤ dd w l := by
       have h2 : ∀ᶠ w in 𝓝 z, dd w z < δ' / 16 :=
-        (hcont z hz z hz).eventually_lt_const (by rw [hself]; positivity)
+        (hcont z hz z hz).eventually_lt_const (by
+          change dd z z < _
+          rw [hself]
+          positivity)
       filter_upwards [h2, isOpen_ball.mem_nhds hz] with w hw hwD
       refine ⟨hwD, fun l hl ↦ ?_⟩
       have h4 := TauCeti.hyperbolicDist_triangle hz (hΛ.1 hl) hwD
@@ -292,11 +290,11 @@ theorem interp_of_discSum_le (c C : ℝ≥0) (hc : 0 < c) (δ ε : ℝ) (hδ : 0
       linarith
     filter_upwards [h1] with w hw
     refine (tsum_congr fun l : Λ ↦ ?_).trans tsum_zero
-    simp only [hg₁, hχ0 l l.2 w hw.1 (hw.2 l l.2), Complex.ofReal_zero, zero_mul]
+    simp only [hg₁, hχ0 l l.property w hw.1 (hw.2 l l.property), Complex.ofReal_zero, zero_mul]
   have hg₁s : ∀ (l : Λ), ∀ z ∈ 𝔻, dd z l < 1 → ContDiffAt ℝ 1 (g₁ l) z := by
     intro l z hz hl
-    have hl1 := mem_ball_zero_iff.1 (hΛ.1 l.2)
-    have hopen := hnear z hz l (hΛ.1 l.2) 1 hl
+    have hl1 := mem_ball_zero_iff.1 (hΛ.1 l.property)
+    have hopen := hnear z hz l (hΛ.1 l.property) 1 hl
     have hHs : ContDiffAt ℝ 1 (H l) z :=
       (((hHd l).analyticAt hopen).contDiffAt (n := 1)).restrict_scalars ℝ
     have hφs : ContDiffAt ℝ 1 (discInvolution l) z :=
@@ -324,7 +322,7 @@ theorem interp_of_discSum_le (c C : ℝ≥0) (hc : 0 < c) (δ ε : ℝ) (hδ : 0
     have he := hloc z hz l hl2
     refine ⟨?_, he.eq_of_nhds⟩
     rw [dbar_congr he]
-    have hl1 := mem_ball_zero_iff.1 (hΛ.1 l.2)
+    have hl1 := mem_ball_zero_iff.1 (hΛ.1 l.property)
     have hd1 : dd z l < 1 := hl2.trans_le (by linarith [min_le_right δ 1])
     have hφs : DifferentiableAt ℝ (discInvolution l) z :=
       ((differentiableOn_discInvolution hl1).differentiableAt
@@ -334,16 +332,16 @@ theorem interp_of_discSum_le (c C : ℝ≥0) (hc : 0 < c) (δ ε : ℝ) (hδ : 0
       exact ((hXs.differentiable (by simp)).differentiableAt).comp z (hφs.norm_sq ℂ)
     have hhol : DifferentiableAt ℂ (fun w ↦ v l * cexp (H l w - H l l)) z := by
       have hH' : DifferentiableAt ℂ (H l) z :=
-        (hHd l).differentiableAt (hnear z hz l (hΛ.1 l.2) 1 hd1)
+        (hHd l).differentiableAt (hnear z hz l (hΛ.1 l.property) 1 hd1)
       exact (hH'.sub_const _).cexp.const_mul _
-    rw [show g₁ l = (fun w ↦ (χ l w : ℂ)) * fun w ↦ v l * cexp (H l w - H l l) from rfl,
-      dbar_mul hχd (hhol.restrictScalars ℝ), dbar_eq_zero_of_differentiableAt hhol, mul_zero,
-      zero_add, mul_comm]
+    change dbar (fun w ↦ (χ l w : ℂ) * (v l * cexp (H l w - H l l))) z = _
+    rw [dbar_mul hχd (hhol.restrictScalars ℝ), dbar_eq_zero_of_differentiableAt hhol, mul_zero,
+      add_zero]
   have hdbar0 : ∀ z ∈ 𝔻, ∀ l : Λ, dd z l < δ' / 8 → dbar u₀ z = 0 := by
     intro z hz l hl
     have hχe : (fun w ↦ (χ l w : ℂ)) =ᶠ[𝓝 z] fun _ ↦ 1 := by
-      filter_upwards [hnear z hz l (hΛ.1 l.2) _ hl] with w hw
-      rw [hχ1 l l.2 w hw.1 hw.2.le, Complex.ofReal_one]
+      filter_upwards [hnear z hz l (hΛ.1 l.property) _ hl] with w hw
+      rw [hχ1 l l.property w hw.1 hw.2.le, Complex.ofReal_one]
     rw [(hdbar z hz l (by linarith)).1, dbar_congr hχe, dbar_const, zero_mul]
   have hdbar_far : ∀ z ∈ 𝔻, (∀ l ∈ Λ, δ' / 4 ≤ dd z l) → dbar u₀ z = 0 := by
     intro z hz hfar
@@ -359,10 +357,12 @@ theorem interp_of_discSum_le (c C : ℝ≥0) (hc : 0 < c) (δ ε : ℝ) (hδ : 0
       ‖v l * cexp (H l z - H l l)‖ * Real.exp (-φ z) ≤ E * ‖wt φ v l‖ := by
     intro l z hz hl
     have h1 := (abs_le.1 (hHA l z hz (by linarith))).2
-    have h2 := (abs_le.1 (hHA l l (hΛ.1 l.2) (by rw [hself]; exact one_pos))).1
-    rw [norm_mul, Complex.norm_exp, Complex.sub_re, hwtn, hE, mul_assoc, mul_left_comm,
-      mul_left_comm (Real.exp (2 * A)), ← Real.exp_add, ← Real.exp_add]
-    exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 (by linarith)) (norm_nonneg _)
+    have h2 := (abs_le.1 (hHA l l (hΛ.1 l.property) (by rw [hself]; exact one_pos))).1
+    rw [norm_mul, Complex.norm_exp, Complex.sub_re, hwtn, hE, mul_assoc,
+      mul_left_comm (Real.exp (2 * A))]
+    refine mul_le_mul_of_nonneg_left ?_ (norm_nonneg _)
+    rw [← Real.exp_add, ← Real.exp_add]
+    exact Real.exp_le_exp.2 (by linarith)
   have hEK : ∀ y : ℝ, 0 ≤ y → y ≤ max 1 MX → ∀ x b : ℝ, 0 ≤ x → 0 ≤ b → x ≤ E * b →
       y * x ≤ (K₁ : ℝ) * b := by
     intro y hy hyM x b hx hb hxb
@@ -400,7 +400,7 @@ theorem interp_of_discSum_le (c C : ℝ≥0) (hc : 0 < c) (δ ε : ℝ) (hδ : 0
       ofRealCLM.differentiableAt.comp _ (hXd.comp (f := fun u : ℂ ↦ ‖u‖ ^ 2) _
         (differentiableAt_id.norm_sq ℂ))
     have e : dbar (fun w ↦ (χ l w : ℂ)) z =
-        (deriv X (‖discInvolution l z‖ ^ 2) : ℂ) * discInvolution l z *
+        ((deriv X (‖discInvolution l z‖ ^ 2) : ℝ) : ℂ) * discInvolution l z *
           conj (deriv (discInvolution l) z) := by
       rw [show (fun w ↦ (χ l w : ℂ)) = fun w ↦ (cplx fun u ↦ X (‖u‖ ^ 2)) (discInvolution l w)
         from rfl, dbar_comp_of_differentiableAt hf hhol, dbar_cplx_comp_norm_sq hXd]
@@ -459,11 +459,11 @@ theorem interp_of_discSum_le (c C : ℝ≥0) (hc : 0 < c) (δ ε : ℝ) (hδ : 0
     exact lt_irrefl _ hv
   set N := eLpNorm (wt φ v) p (cnt1 Λ) with hN
   have hn1 : eLpNorm (wt φ u₀) p dm1 ≤ K₁ * m * N := by
-    refine eLpNorm_dm1_le_cnt1 hΛc hΛ.1 hDm hDdisj (M := M)
+    refine eLpNorm_dm1_le_cnt1 hΛc hΛ.1 hDm (M := M)
       (fun l hl ↦ dm1_pseudoDisc_le (hΛ.1 hl) htI) hb1 (fun z hz h' ↦ ?_) hm1 hvm hp
     rw [wt, (hzero' z hz (hfar0 z hz h')).eq_of_nhds, zero_mul]
   have hn2 : eLpNorm h₂ p dm1 ≤ K₁ * m * N := by
-    refine eLpNorm_dm1_le_cnt1 hΛc hΛ.1 hDm hDdisj (M := M)
+    refine eLpNorm_dm1_le_cnt1 hΛc hΛ.1 hDm (M := M)
       (fun l hl ↦ dm1_pseudoDisc_le (hΛ.1 hl) htI) hb2 (fun z hz h' ↦ ?_) hm2 hvm hp
     simp only [hh₂, hdbar_far z hz (hfar0 z hz h'), zero_mul]
   have hNtop : K₁ * m * N < ∞ :=
@@ -576,7 +576,7 @@ theorem interp_of_discSum_le (c C : ℝ≥0) (hc : 0 < c) (δ ε : ℝ) (hδ : 0
       simp [hg, hdbar0 z hz.1 ⟨l, hl⟩ hz.2]
   obtain ⟨w', hw'd, hw'e⟩ := hwU.exists_differentiableOn_ae_eq hUo
   have heq : EqOn f (fun z ↦ u₀ z - F z * w' z) U := by
-    refine Measure.eqOn_open_of_ae_eq ?_ hUo (hfd.continuousOn.mono hUD)
+    refine Measure.eqOn_open_of_ae_eq (μ := volume) ?_ hUo (hfd.continuousOn.mono hUD)
       ((hu₀c.mono hUD).sub ((hFd.continuousOn.mono hUD).mul hw'd.continuousOn))
     filter_upwards [ae_restrict_of_ae_restrict_of_subset hUD hfe, hw'e] with z h1 h2
     rw [← h1, h2]
