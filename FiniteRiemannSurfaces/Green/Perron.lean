@@ -131,7 +131,7 @@ theorem poissonMod_mem_perronFamily [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [Prec
     rwa [poissonMod_of_notMem hb hx']
 
 /-- A member is at most a harmonic majorant. -/
-private theorem le_of_mem_perronFamily [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [PreconnectedSpace X]
+theorem le_of_mem_perronFamily [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [PreconnectedSpace X]
     {V : Set X} (hV : IsOpen V) {z : X} {Φ : X → ℝ}
     (hΦ : IsHarmonicOn Φ (V \ {z})) (h0 : ∀ x ∈ V \ {z}, 0 ≤ Φ x) {c : ℝ}
     (hc : ∀ᶠ x in 𝓝[≠] z, c ≤ Φ x + Real.log ‖chartAt ℂ z x - chartAt ℂ z z‖)
