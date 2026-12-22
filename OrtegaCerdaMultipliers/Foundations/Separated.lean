@@ -3,8 +3,10 @@ Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Joaquim Ortega-Cerdà
 -/
-import OrtegaCerdaMultipliers.Foundations.Basic
-import OrtegaCerdaMultipliers.Foundations.Polar
+module
+
+public import OrtegaCerdaMultipliers.Foundations.Basic
+public import OrtegaCerdaMultipliers.Foundations.Polar
 
 /-!
 # M01 (Foundations) — Uniformly separated sets in `ℂ`
@@ -21,7 +23,7 @@ are in `Foundations/Basic.lean`.
 open MeasureTheory Metric Set Complex
 open scoped ENNReal NNReal ComplexConjugate Topology
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace OC
 
@@ -136,7 +138,7 @@ theorem tsum_indicator_ball_le {R : ℝ} {N : ℕ} {z : ℂ}
   simp only [Finset.coe_map, Function.Embedding.coe_subtype, Finset.coe_filter, mem_image,
     mem_ofPred_eq] at hw
   obtain ⟨a, ⟨_, ha⟩, rfl⟩ := hw
-  exact ⟨a.2, Metric.mem_ball_comm.1 ha⟩
+  exact ⟨a.property, Metric.mem_ball_comm.1 ha⟩
 
 /-- Bounded overlap with an explicit counting hypothesis. -/
 theorem tsum_lintegral_ball_le_of_card_le [Countable Γ] {R : ℝ} {N : ℕ}

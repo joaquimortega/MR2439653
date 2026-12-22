@@ -3,10 +3,12 @@ Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Joaquim Ortega-Cerdà
 -/
-import OrtegaCerdaMultipliers.Foundations.Basic
-import OrtegaCerdaMultipliers.Foundations.Wirtinger
-import OrtegaCerdaMultipliers.Foundations.Polar
-import OrtegaCerdaMultipliers.Foundations.Separated
+module
+
+public import OrtegaCerdaMultipliers.Foundations.Basic
+public import OrtegaCerdaMultipliers.Foundations.Wirtinger
+public import OrtegaCerdaMultipliers.Foundations.Polar
+public import OrtegaCerdaMultipliers.Foundations.Separated
 
 /-!
 # M01 (Foundations) — Geometry of the unit disc: Möbius maps, invariant Laplacian, separated sets
@@ -25,7 +27,7 @@ The proofs that unfolded BOC's `pseudoHyp z ζ = ‖mobius z ζ‖` now rewrite 
 open MeasureTheory Metric Set Complex
 open scoped ENNReal NNReal ComplexConjugate Topology
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace OC
 
@@ -652,7 +654,7 @@ theorem IsDiskSeparated.exists_tsum_lintegral_le {Γ : Set ℂ} (hΓ : IsDiskSep
           simp only [Finset.coe_map, Function.Embedding.coe_subtype, Finset.coe_filter,
             mem_image, mem_ofPred_eq] at hw
           obtain ⟨a, ⟨_, _, ha⟩, rfl⟩ := hw
-          exact ⟨a.2, by rw [pseudoHyp_comm]; exact ha⟩
+          exact ⟨a.property, by rw [pseudoHyp_comm]; exact ha⟩
       _ ≤ N := hN z hz
   · have h0 : ∀ w : Γ, {z ∈ 𝔻 | pseudoHyp (w : ℂ) z < s}.indicator F z = 0 :=
       fun w ↦ indicator_of_notMem (by intro h; exact hz h.1) _

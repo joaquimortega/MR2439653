@@ -3,7 +3,9 @@ Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Joaquim Ortega-Cerdà
 -/
-import OrtegaCerdaMultipliers.Foundations.Basic
+module
+
+public import OrtegaCerdaMultipliers.Foundations.Basic
 
 /-!
 # M01 (Foundations) — Integrals in polar coordinates
@@ -37,7 +39,7 @@ General polar-coordinate formulas (auxiliary, reusable by other modules):
 open MeasureTheory Metric Set Complex
 open scoped ENNReal NNReal ComplexConjugate Topology
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace OC
 

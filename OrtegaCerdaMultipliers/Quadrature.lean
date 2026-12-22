@@ -3,7 +3,9 @@ Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Joaquim Ortega-Cerdà
 -/
-import OrtegaCerdaMultipliers.Defs
+module
+
+public import OrtegaCerdaMultipliers.Defs
 
 /-!
 # M06 — Lemma 5: moment-matching points (relaxed form)
@@ -25,6 +27,9 @@ claim is false for general measures (see the blueprint, §0), and the relaxed fo
 4. Fujiwara-type bound: all roots satisfy `|z| ≤ 2 m r`.
 5. `Λ = k • (c + Z)`; `K = {c + z + τ ζ^l : z ∈ Z, l < k}` with `ζ = e^{2πi/k}`, `k ≥ m`.
 -/
+
+@[expose] public section
+
 open Finset Polynomial MeasureTheory Metric
 namespace OC
 

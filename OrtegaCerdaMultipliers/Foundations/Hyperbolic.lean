@@ -3,7 +3,9 @@ Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Joaquim Ortega-Cerdà
 -/
-import OrtegaCerdaMultipliers.Foundations.DiscGeometry
+module
+
+public import OrtegaCerdaMultipliers.Foundations.DiscGeometry
 
 /-!
 # M01 (Foundations) — The hyperbolic distance `β = artanh ρ` on `𝔻`
@@ -30,7 +32,7 @@ For the hyperbolic distance `hypDist z w = artanh (pseudoHyp z w)` and the hyper
 open Metric Set Complex
 open scoped ComplexConjugate Topology
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace OC
 

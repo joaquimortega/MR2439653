@@ -19,3 +19,11 @@ name = "FiniteRiemannSurfaces"
 weak.linter.mathlibStandardSet = true
 weak.linter.unusedVariables.analyzeTactics = true
 weak.linter.style.longFile = 1500
+
+# Vendored from MR1949832, see OrtegaCerdaMultipliers/VENDORED.md.
+[[lean_lib]]
+name = "OrtegaCerdaMultipliers"
+[lean_lib.leanOptions]
+weak.linter.mathlibStandardSet = true
+weak.linter.unusedVariables.analyzeTactics = true
+weak.linter.style.longFile = 1500

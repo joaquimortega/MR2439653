@@ -3,7 +3,9 @@ Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Joaquim Ortega-Cerdà
 -/
-import OrtegaCerdaMultipliers.Foundations.Hyperbolic
+module
+
+public import OrtegaCerdaMultipliers.Foundations.Hyperbolic
 
 /-!
 # M01 (Foundations) — Hyperbolic geometry: lemmas requested by later modules
@@ -26,7 +28,7 @@ These are the M01-type statements that the later module docs assume but that
 open MeasureTheory Metric Set Complex
 open scoped ENNReal NNReal ComplexConjugate
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace OC
 
