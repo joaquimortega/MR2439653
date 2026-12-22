@@ -203,6 +203,7 @@ private theorem exists_path_of_chain (hp : p ∈ V) (x : ℕ → X) (f : ℕ →
       refine add_le_add ?_ (hgL ▸ hgd L s' le_rfl hs'L)
       exact hγL ▸ hγ s ⟨hs.1, hsL⟩ L ⟨hL0, le_rfl⟩ hsL
 
+omit [IsManifold 𝓘(ℂ) 1 X] in
 /-- Points at finite distance are joined by paths which are almost geodesics. -/
 theorem exists_almost_geodesic (hp : p ∈ V) {c : ℝ} (h : hypEDist V p q < ENNReal.ofReal c) :
     ∃ L ∈ Ico (0 : ℝ) c, ∃ γ : ℝ → X, ContinuousOn γ (Icc 0 L) ∧ MapsTo γ (Icc 0 L) V ∧ γ 0 = p ∧
@@ -219,6 +220,7 @@ theorem exists_almost_geodesic (hp : p ∈ V) {c : ℝ} (h : hypEDist V p q < EN
   · rw [abs_of_nonneg (sub_nonneg.2 hss), hypEDist_comm]
     exact h5 s' hs' s hs hss
 
+omit [IsManifold 𝓘(ℂ) 1 X] in
 /-- The form of the previous theorem with sums over partitions of `[0, 1]`. -/
 theorem exists_almost_geodesic_Icc (hp : p ∈ V) (h : hypEDist V p q ≠ ∞) {ε : ℝ} (hε : 0 < ε) :
     ∃ γ : ℝ → X, ContinuousOn γ (Icc 0 1) ∧ MapsTo γ (Icc 0 1) V ∧ γ 0 = p ∧ γ 1 = q ∧
@@ -250,6 +252,7 @@ theorem exists_almost_geodesic_Icc (hp : p ∈ V) (h : hypEDist V p q ≠ ∞) {
           Finset.sum_range_sub, h0, hn, sub_zero, mul_one]
     _ ≤ hypEDist V p q + ENNReal.ofReal ε := hc ▸ ENNReal.ofReal_le_ofReal hL.2.le
 
+omit [IsManifold 𝓘(ℂ) 1 X] in
 /-- Hyperbolic discs are connected. -/
 theorem isPreconnected_hypDisc (hz : z ∈ V) (r : ℝ) : IsPreconnected (hypDisc V z r) := by
   refine isPreconnected_of_forall z fun w hw ↦ ?_
