@@ -17,7 +17,7 @@ Paper: `literature/2008BLMS.pdf` (authoritative). Definitions: `FiniteRiemannSur
 | M10 Dbar | weighted sup estimate on S | Thm. 6 | M02, M07-M09 | paper |
 | M11 Interpolation | from the funnels to S | Prop. 7 | M06, M10 | paper |
 | M12 WeakLimits | uniqueness sets, weak limits, sampling | Lemma 10 (corrected), Thm. 13, Lemma 14, Thm. 9 | M08-M10 | paper, with a repair |
-| M13 DiscDensity | density theorems in the disc, sup norm, both directions | [1, 9], [14] | M07 | to be written: necessity by perturbation and Jensen, sampling by normal families |
+| M13 DiscDensity | density theorems in the disc, sup norm, both directions, all p | [1, 9], [14] | M07 | written: strict inequalities by moving the points, no weak limits |
 | M14 Densities | (1.1) on S against the disc densities, core of S included | p. 885 | M04, M05 | gap of the paper: averaging and barriers |
 | M15 Main | Theorem 1 | Thm. 1 | M11-M14 | paper |
 | M16 Lp | Theorems 16 and 17 | §4 | M07-M15 | paper "mutatis mutandis" |
