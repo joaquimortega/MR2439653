@@ -146,7 +146,7 @@ variable [IsManifold 𝓘(ℂ) 1 X] [T2Space X] (S : FiniteSurface X)
 variable (hc : IsCompact (closure S.carrier)) (hH : HasFunction (closure S.carrier))
 include hc hH
 
-omit hc in
+omit hc [IsManifold 𝓘(ℂ) 1 X] in
 /-- The first half of the comparison of distances: a short step from a point close to the circle
 is not much shorter than the step in the disc. -/
 private theorem FiniteSurface.collar_step (i : Fin S.numEnds) {R ε : ℝ} (hR : 0 < R)
@@ -333,6 +333,7 @@ private theorem FiniteSurface.collar_chain (i : Fin S.numEnds) {R ε δ : ℝ} (
   exact (hchain (min d (ENNReal.ofReal R)) (lt_min hd hy) (min_le_right _ _)).2.2.trans
     (by gcongr; exact min_le_left _ _)
 
+omit hc [IsManifold 𝓘(ℂ) 1 X] in
 /-- **The distance near an end** is close to the distance of the disc, in bounded balls. -/
 theorem FiniteSurface.hypEDist_collar (i : Fin S.numEnds) {R ε t₀ : ℝ} (hR : 0 < R) (hε : 0 < ε)
     (ht₀ : t₀ < 1) :
@@ -491,6 +492,7 @@ theorem FiniteSurface.hypEDist_collar (i : Fin S.numEnds) {R ε t₀ : ℝ} (hR 
     rw [hyperbolicDist_def, ← hp]
     nlinarith
 
+omit hc [IsManifold 𝓘(ℂ) 1 X] in
 /-- **Hyperbolic discs near an end** are close to hyperbolic discs of the unit disc. -/
 theorem FiniteSurface.hypDisc_collar (i : Fin S.numEnds) {R ε t₀ : ℝ} (hR : 0 < R) (hε : 0 < ε)
     (ht₀ : t₀ < 1) :
@@ -503,8 +505,8 @@ theorem FiniteSurface.hypDisc_collar (i : Fin S.numEnds) {R ε t₀ : ℝ} (hR :
       {ζ : ℂ | ‖ζ‖ < 1 ∧ 2 * hyperbolicDist (S.collar i x) ζ < (1 + ε) * r}
         ⊆ {ζ : ℂ | max t₀ (S.inner i) < ‖ζ‖ ∧ ‖ζ‖ < 1} := by
   have hε1 : 0 < 1 + ε := by linarith
-  obtain ⟨t₁, ht₁, h₁⟩ := S.hypEDist_collar hc hH i hR hε ht₀
-  obtain ⟨t₂, ht₂, h₂⟩ := S.hypEDist_collar hc hH i (mul_pos hε1 hR) hε ht₀
+  obtain ⟨t₁, ht₁, h₁⟩ := S.hypEDist_collar hH i hR hε ht₀
+  obtain ⟨t₂, ht₂, h₂⟩ := S.hypEDist_collar hH i (mul_pos hε1 hR) hε ht₀
   refine ⟨max t₁ t₂, ⟨ht₁.1.trans_le (le_max_left _ _), max_lt ht₁.2 ht₂.2⟩,
     fun x hx r hr ↦ ?_⟩
   have hx₁ := h₁ x (FiniteSurface.funnel_anti (le_max_left _ _) hx)
@@ -533,6 +535,7 @@ theorem FiniteSurface.hypDisc_collar (i : Fin S.numEnds) {R ε t₀ : ℝ} (hR :
   · have h := hx₂.2 ζ hζ.1 (hζ.2.trans_le (mul_le_mul_of_nonneg_left hr.2 hε1.le))
     exact ⟨h.1, hζ.1⟩
 
+omit hc [IsManifold 𝓘(ℂ) 1 X] in
 /-- The distances of the surface and of the disc have ratio close to `1` near the ends, for
 points that are close. -/
 theorem FiniteSurface.exists_dist_ratio {η : ℝ} (hη : 0 < η) :
@@ -546,7 +549,7 @@ theorem FiniteSurface.exists_dist_ratio {η : ℝ} (hη : 0 < η) :
   have hε0 : 0 < ε := lt_min hη (by norm_num)
   have hε2 : ε ≤ 1 / 2 := min_le_right _ _
   have hεη : 1 + ε ≤ 1 + η := add_le_add le_rfl (min_le_left _ _)
-  choose t ht h using fun i ↦ S.hypEDist_collar hc hH i two_pos hε0 zero_lt_one
+  choose t ht h using fun i ↦ S.hypEDist_collar hH i two_pos hε0 zero_lt_one
   obtain ⟨s, hs1, -, hs⟩ := exists_lt_one_forall_lt (fun i ↦ (ht i).2) zero_lt_one
   refine ⟨s, hs1, fun i ↦ ⟨(ht i).1.trans (hs i), fun x hx y hy hclose ↦ ?_⟩⟩
   have hxt := h i x (FiniteSurface.funnel_anti (hs i).le hx)

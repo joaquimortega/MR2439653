@@ -413,6 +413,7 @@ private theorem le_neg_log_add (i : Fin S.numEnds) {t : ℝ} (ht : S.inner i < t
     nlinarith
   linarith
 
+omit hc in
 /-- The upper bound for a pole near the boundary. -/
 private theorem exists_funnel_green_le (i : Fin S.numEnds) :
     ∃ t ∈ Ioo (S.inner i) 1, ∃ C : ℝ, ∀ z ∈ S.funnel i t, ∀ w ∈ S.carrier, w ≠ z →
@@ -428,7 +429,7 @@ private theorem exists_funnel_green_le (i : Fin S.numEnds) :
   have h00 : 0 < t₀ := hρ.1.trans h0
   have h0' : t₀ < t₀' := by rw [ht₀']; linarith
   have h0'1 : t₀' < 1 := by rw [ht₀']; linarith
-  obtain ⟨tc, htc, hcollar⟩ := S.hypEDist_collar hc hH i (R := 2) (ε := 1) (t₀ := 0)
+  obtain ⟨tc, htc, hcollar⟩ := S.hypEDist_collar hH i (R := 2) (ε := 1) (t₀ := 0)
     two_pos one_pos one_pos
   set t₁ := (max t₀' tc + 1) / 2 with ht₁
   have hmax : max t₀' tc < 1 := max_lt h0'1 htc.2
@@ -593,7 +594,7 @@ private theorem exists_funnel_green_le (i : Fin S.numEnds) :
 private theorem exists_green_carrier_le : ∃ C ≥ (0 : ℝ), ∀ z ∈ S.carrier, ∀ w ∈ S.carrier,
     w ≠ z → green S.carrier z w
       ≤ max 0 (Real.log ((hypEDist S.carrier z w).toReal)⁻¹) + C := by
-  have hfun := fun i ↦ exists_funnel_green_le S hc hH i
+  have hfun := fun i ↦ exists_funnel_green_le S hH i
   choose t ht C hC using hfun
   -- the compact part
   have : Nonempty (Fin S.numEnds) := ⟨⟨0, S.numEnds_pos⟩⟩
@@ -670,6 +671,7 @@ private theorem two_mul_hyperbolicDist_lt_iff {a ζ : ℂ} (ha : ‖a‖ < 1) (h
   rw [Real.tanh_strictMono.lt_iff_lt]
   constructor <;> intro h <;> linarith
 
+omit hc in
 /-- Near the boundary the Green function of a hyperbolic disc is close to the one of the unit
 disc. -/
 theorem FiniteSurface.green_hypDisc_collar (i : Fin S.numEnds) {R ε : ℝ} (hR : 0 < R)
@@ -683,7 +685,7 @@ theorem FiniteSurface.green_hypDisc_collar (i : Fin S.numEnds) {R ε : ℝ} (hR 
           / pseudoHyperbolicExpr (S.collar i y) (S.collar i x)) := by
   have hS := S.isOpen_carrier
   have hHS := hasFunction_carrier S hH
-  obtain ⟨t, ht, h⟩ := S.hypDisc_collar hc hH i (t₀ := 0) hR hε one_pos
+  obtain ⟨t, ht, h⟩ := S.hypDisc_collar hH i (t₀ := 0) hR hε one_pos
   refine ⟨t, ht, fun x hx r hr y hy hyx ↦ ?_⟩
   obtain ⟨hsub, hin, hout, hann⟩ := h x hx r hr
   set ψ := S.collar i

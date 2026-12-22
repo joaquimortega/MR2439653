@@ -387,7 +387,7 @@ theorem FiniteSurface.area_collar (hA : IsHypArea S.carrier A) (i : Fin S.numEnd
     (hs : s ∈ Ioo (S.inner i) 1) : ∃ B : NNReal, 1 ≤ B ∧
       B⁻¹ • areaDisc.restrict {ζ | s < ‖ζ‖} ≤ (A.restrict (S.funnel i s)).map (S.collar i) ∧
       (A.restrict (S.funnel i s)).map (S.collar i) ≤ B • areaDisc.restrict {ζ | s < ‖ζ‖} := by
-  obtain ⟨k, hk, h⟩ := S.hypDensity_collar_global hc hH i hs
+  obtain ⟨k, hk, h⟩ := S.hypDensity_collar_global hH i hs
   refine ⟨(k ^ 2).toNNReal, ?_, S.area_bounds hc hA i hs.1.le hk h⟩
   rw [Real.one_le_toNNReal]
   exact one_le_pow₀ hk

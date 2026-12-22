@@ -115,7 +115,7 @@ private theorem FiniteSurface.localize_step (i : Fin S.numEnds) :
   have hm := hdisc p (hF p hpF) f hf (interior_subset hp)
   exact (hm (mem_ball_zero_iff.2 (hw.trans_le (hσle p hpF)))).1
 
-omit hc in
+omit hc [IsManifold 𝓘(ℂ) 1 X] in
 /-- The localization on a disc of fixed radius, with the factor `3`. -/
 private theorem FiniteSurface.localize_three (i : Fin S.numEnds) :
     ∃ σ ∈ Ioo (0 : ℝ) 1, ∃ q > (0 : ℝ), ∀ f, IsDisc S.carrier f → f 0 ∈ (S.collar i).source →
@@ -150,7 +150,7 @@ private theorem FiniteSurface.localize_three (i : Fin S.numEnds) :
   norm_num at h3 ⊢
   exact h3
 
-omit hc in
+omit hc [IsManifold 𝓘(ℂ) 1 X] in
 /-- **Localization.** A disc of the surface centred near the end `i` stays, up to radius `s`, in
 the collar, and its distance to the circle grows at most by a constant factor. -/
 theorem FiniteSurface.localize (i : Fin S.numEnds) {s : ℝ} (hs : s < 1) :

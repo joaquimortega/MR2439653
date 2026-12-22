@@ -88,7 +88,7 @@ theorem FiniteSurface.moebius_mem_annulus (i : Fin S.numEnds) {a z : ℂ} {s : �
 variable (hc : IsCompact (closure S.carrier)) (hH : HasFunction (closure S.carrier))
 include hc hH
 
-omit hc in
+omit hc [IsManifold 𝓘(ℂ) 1 X] in
 /-- **The density near an end** tends to the density of the disc. -/
 theorem FiniteSurface.hypDensity_collar (i : Fin S.numEnds) {ε : ℝ} (hε : 0 < ε) :
     ∃ t ∈ Ioo (S.inner i) 1, ∀ x ∈ S.funnel i t,
@@ -175,6 +175,7 @@ theorem FiniteSurface.hypDensity_collar (i : Fin S.numEnds) {ε : ℝ} (hε : 0 
     congr 1
     field_simp
 
+omit hc [IsManifold 𝓘(ℂ) 1 X] in
 /-- Near an end, up to the circle, the density is comparable with the density of the disc. -/
 theorem FiniteSurface.hypDensity_collar_global (i : Fin S.numEnds) {t : ℝ}
     (ht : t ∈ Ioo (S.inner i) 1) : ∃ k ≥ (1 : ℝ), ∀ x ∈ S.funnel i t,

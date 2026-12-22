@@ -92,6 +92,7 @@ variable [IsManifold 𝓘(ℂ) 1 X] [T2Space X] (S : FiniteSurface X)
   (hc : IsCompact (closure S.carrier)) (hH : HasFunction (closure S.carrier))
 include hc hH
 
+omit [IsManifold 𝓘(ℂ) 1 X] in
 /-- **Completeness.** Hyperbolic discs of bounded radius around the points of a compact set lie
 in a common compact subset of the surface. -/
 theorem FiniteSurface.exists_isCompact_iUnion_hypDisc {K : Set X} (hK : IsCompact K)
@@ -100,7 +101,7 @@ theorem FiniteSurface.exists_isCompact_iUnion_hypDisc {K : Set X} (hK : IsCompac
   obtain ⟨a, ha1, -, -⟩ := exists_lt_one_forall_lt (fun i ↦ S.inner_lt_one i) zero_lt_one
   obtain ⟨t₀, ht₀, hKt⟩ := S.exists_subset_core hK hKS ha1
   have hR' : (0 : ℝ) < max R 1 := lt_max_of_lt_right one_pos
-  choose t ht h using fun i ↦ S.hypEDist_collar hc hH i hR' one_pos ht₀.2
+  choose t ht h using fun i ↦ S.hypEDist_collar hH i hR' one_pos ht₀.2
   obtain ⟨s, hs1, -, hs⟩ := exists_lt_one_forall_lt (fun i ↦ (ht i).2) zero_lt_one
   refine ⟨S.core s, sdiff_subset,
     S.isCompact_core hc hs1, fun z hz w hw ↦ ?_⟩
@@ -128,6 +129,7 @@ theorem FiniteSurface.isCompact_closedBall {z : X} (hz : z ∈ S.carrier) (R : �
   exact ((continuousOn_hypEDist S.isOpen_carrier hH z).mono hKS).preimage_isClosed_of_isClosed
     hK.isClosed isClosed_Iic
 
+omit [IsManifold 𝓘(ℂ) 1 X] in
 /-- Comparison of the distance with that of the disc in a whole funnel, for close points, and a
 lower bound for distant points. -/
 theorem FiniteSurface.hypEDist_funnel (i : Fin S.numEnds) {t : ℝ} (ht : t ∈ Ioo (S.inner i) 1) :
@@ -136,7 +138,7 @@ theorem FiniteSurface.hypEDist_funnel (i : Fin S.numEnds) {t : ℝ} (ht : t ∈ 
           ≤ hypEDist S.carrier x y ∧
         (hyperbolicDist (S.collar i x) (S.collar i y) ≤ c → hypEDist S.carrier x y
           ≤ ENNReal.ofReal (c⁻¹ * hyperbolicDist (S.collar i x) (S.collar i y))) := by
-  obtain ⟨t₁, ht₁, h₁⟩ := S.hypEDist_collar hc hH i two_pos one_pos ht.2
+  obtain ⟨t₁, ht₁, h₁⟩ := S.hypEDist_collar hH i two_pos one_pos ht.2
   set L := S.band i t t₁
   have hL : IsCompact L :=
     FiniteSurface.isCompact_band ht.1 (ht₁.2.trans (S.one_lt_inv_inner i))
@@ -232,12 +234,13 @@ theorem FiniteSurface.hypEDist_funnel (i : Fin S.numEnds) {t : ℝ} (ht : t ∈ 
         _ = 2 * A * β := by ring
         _ ≤ c⁻¹ * β := mul_le_mul_of_nonneg_right h4 hβ0
 
+omit hc [IsManifold 𝓘(ℂ) 1 X] in
 /-- Two different funnels are at positive distance. -/
 theorem FiniteSurface.hypEDist_ends {i j : Fin S.numEnds} (hij : i ≠ j) {t t' : ℝ}
     (ht : t ∈ Ioo (S.inner i) 1) :
     ∃ c > (0 : ℝ), ∀ x ∈ S.funnel i t, ∀ y ∈ S.funnel j t',
       ENNReal.ofReal c ≤ hypEDist S.carrier x y := by
-  obtain ⟨t₁, ht₁, h₁⟩ := S.hypEDist_collar hc hH i one_pos one_pos ht.2
+  obtain ⟨t₁, ht₁, h₁⟩ := S.hypEDist_collar hH i one_pos one_pos ht.2
   have hL : IsCompact (S.band i t t₁) :=
     FiniteSurface.isCompact_band ht.1 (ht₁.2.trans (S.one_lt_inv_inner i))
   obtain ⟨a, -, A, -, δ, hδ, hcomp⟩ := exists_uniform_comparison S.isOpen_carrier hH
@@ -269,10 +272,11 @@ private theorem HasDiscAt.mono {V : Set X} {r r' B B' : ℝ} {p : X} (h : HasDis
   obtain ⟨b, h1, h2, h3⟩ := hq q (hd.trans_le (ENNReal.ofReal_le_ofReal hr))
   exact ⟨b, h1, h2, h3.trans (mul_le_mul_of_nonneg_right hB ENNReal.toReal_nonneg)⟩
 
+omit hc [IsManifold 𝓘(ℂ) 1 X] in
 /-- The uniform discs near an end. -/
 private theorem FiniteSurface.discs_end (i : Fin S.numEnds) :
     ∃ t ∈ Ioo (S.inner i) 1, ∀ p ∈ S.funnel i t, HasDiscAt S.carrier (1 / 8) 2 p := by
-  obtain ⟨t₁, ht₁, h₁⟩ := S.hypEDist_collar hc hH i one_pos one_pos zero_lt_one
+  obtain ⟨t₁, ht₁, h₁⟩ := S.hypEDist_collar hH i one_pos one_pos zero_lt_one
   have hi0 := S.inner_pos i
   have hi1 := S.inner_lt_one i
   have hev : ∀ᶠ t in 𝓝[<] (1 : ℝ), t₁ < t ∧ 3 * (1 - t ^ 2) < 1 - S.inner i ^ 2 :=
@@ -434,7 +438,7 @@ theorem FiniteSurface.exists_uniform_discs :
     ∃ r₁ ∈ Ioc (0 : ℝ) 1, ∃ B ≥ (1 : ℝ), ∀ p ∈ S.carrier, ∃ h : ℂ → X, IsDisc S.carrier h ∧
       InjOn h (ball 0 1) ∧ h 0 = p ∧ ∀ q, hypEDist S.carrier p q < ENNReal.ofReal r₁ →
         ∃ b, h b = q ∧ ‖b‖ ≤ 1 / 2 ∧ ‖b‖ ≤ B * (hypEDist S.carrier p q).toReal := by
-  choose t ht h using fun i ↦ S.discs_end hc hH i
+  choose t ht h using fun i ↦ S.discs_end hH i
   obtain ⟨s, hs1, -, hs⟩ := exists_lt_one_forall_lt (fun i ↦ (ht i).2) zero_lt_one
   have hcore : IsCompact (S.core s) :=
     S.isCompact_core hc hs1

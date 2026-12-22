@@ -32,7 +32,7 @@ include hS hH
 omit hS [PreconnectedSpace X] [MeasurableSpace X] [BorelSpace X] in
 /-- **A1** (crossing). A point of a funnel is joined to a point outside it almost optimally through
 the circle which bounds the funnel. -/
-theorem A1 (i : Fin S.numEnds) {s : ℝ} (hs : S.inner i < s) (_hs' : s < 1) {p x : X} (hp :
+theorem A1 (i : Fin S.numEnds) {s : ℝ} (hs : S.inner i < s) {p x : X} (hp :
     p ∈ S.funnel i s)
     (hx : x ∈ S.carrier \ S.funnel i s) {ε : ℝ} (hε : 0 < ε) :
     ∃ u ∈ (S.collar i).source, ‖S.collar i u‖ = s ∧ dS S p u + dS S u x ≤ dS S p x + ε := by
@@ -46,7 +46,7 @@ theorem A1 (i : Fin S.numEnds) {s : ℝ} (hs : S.inner i < s) (_hs' : s < 1) {p 
   have h := h5 2 t hmono (by simp [ht]) (by simp [ht])
   simpa [ht, Finset.sum_range_succ, h3, h4] using h
 
-omit [PreconnectedSpace X] [MeasurableSpace X] [BorelSpace X] in
+omit [PreconnectedSpace X] [MeasurableSpace X] [BorelSpace X] hS in
 /-- **A2.** For two points of the same end the distance of the surface is that of the disc up to
 a factor close to `1` and a bounded error. -/
 theorem A2 {s₀ : ℝ} (h₀ : ∀ i, S.inner i < s₀) (h₁ : s₀ < 1) {η : ℝ} (hη : 0 < η) (hη' : η ≤
@@ -54,7 +54,7 @@ theorem A2 {s₀ : ℝ} (h₀ : ∀ i, S.inner i < s₀) (h₁ : s₀ < 1) {η :
     ∃ C : ℝ, ∀ i, ∀ p ∈ S.funnel i s₀, ∀ q ∈ S.funnel i s₀,
       (1 - η) * dd (S.collar i p) (S.collar i q) - C ≤ dS S p q ∧
       dS S p q ≤ (1 + η) * dd (S.collar i p) (S.collar i q) + C := by
-  obtain ⟨sN, hsN, h4⟩ := N4 S hS hH hη
+  obtain ⟨sN, hsN, h4⟩ := N4 S hH hη
   obtain ⟨s, hs, hs1⟩ := exists_between (max_lt hsN h₁)
   obtain ⟨hsNs, hs₀s⟩ := max_lt_iff.1 hs
   have hη0 : 0 ≤ 1 + η := by linarith
@@ -140,7 +140,7 @@ theorem A2 {s₀ : ℝ} (h₀ : ∀ i, S.inner i < s₀) (h₁ : s₀ < 1) {η :
     have h2 : (1 + η) * E ≤ 2 * E := mul_le_mul_of_nonneg_right (by linarith) hE0
     linarith
 
-omit [PreconnectedSpace X] [MeasurableSpace X] [BorelSpace X] in
+omit [PreconnectedSpace X] [MeasurableSpace X] [BorelSpace X] hS in
 /-- **A3.** The distance from a point outside an end to a point of it. -/
 theorem A3 {s₀ : ℝ} (h₀ : ∀ i, S.inner i < s₀) (h₁ : s₀ < 1) {η : ℝ} (hη : 0 < η) (hη' : η ≤
     1 / 4) :
@@ -154,7 +154,7 @@ theorem A3 {s₀ : ℝ} (h₀ : ∀ i, S.inner i < s₀) (h₁ : s₀ < 1) {η :
     ((Finset.sup'_lt_iff hne).2 fun i _ ↦ h₀ i : Finset.univ.sup' hne S.inner < s₀)
   have h₀'' : ∀ i, S.inner i < s₀' := fun i ↦
     (Finset.le_sup' S.inner (Finset.mem_univ i)).trans_lt h₀'
-  obtain ⟨C, hC⟩ := A2 S hS hH h₀'' (hs.trans h₁) hη hη'
+  obtain ⟨C, hC⟩ := A2 S hH h₀'' (hs.trans h₁) hη hη'
   set e := 2 * Real.artanh s₀
   refine ⟨C + 2 * e + 1, fun i z hz ↦ ?_⟩
   have hs0 : 0 < s₀ := (S.inner_mem i).1.trans (h₀ i)
@@ -183,7 +183,7 @@ theorem A3 {s₀ : ℝ} (h₀ : ∀ i, S.inner i < s₀) (h₁ : s₀ < 1) {η :
   have hx1 : ‖S.collar i x‖ < 1 := hx.2.2
   have h01 : ‖(0 : ℂ)‖ < 1 := by simp
   constructor
-  · obtain ⟨u, hu, huv, h⟩ := A1 S hH i (h₀ i) h₁ hx hz one_pos
+  · obtain ⟨u, hu, huv, h⟩ := A1 S hH i (h₀ i) hx hz one_pos
     have huΓ : u ∈ Γ := ⟨hu, huv.ge, huv.le⟩
     have huS := hΓS huΓ
     have h2 : dS S z u₀ ≤ dS S u z := (hmin huΓ).trans_eq (hmet.2.1 _ _)
@@ -208,10 +208,10 @@ theorem A3 {s₀ : ℝ} (h₀ : ∀ i, S.inner i < s₀) (h₁ : s₀ < 1) {η :
     have h6 : (1 + η) * e ≤ 2 * e := mul_le_mul_of_nonneg_right (by linarith) he0
     linarith
 
-omit [PreconnectedSpace X] [MeasurableSpace X] [BorelSpace X] in
+omit [PreconnectedSpace X] [MeasurableSpace X] [BorelSpace X] hS [IsManifold 𝓘(ℂ) 1 X] in
 /-- **A4.** Near the boundary the discs of a fixed radius of the surface are close to those of the
 disc. -/
-theorem A4 {R η : ℝ} (hR : 1 ≤ R) (hη : 0 < η) (_hη' : η ≤ 1) : ∃ s < (1 : ℝ), ∀ i,
+theorem A4 {R η : ℝ} (hR : 1 ≤ R) (hη : 0 < η) : ∃ s < (1 : ℝ), ∀ i,
     ∀ p ∈ S.funnel i s,
     (∀ w ∈ 𝔻, dd (S.collar i p) w < R / (1 + η) → w ∈ S.collar i ''
     ((S.collar i).source ∩ hypDisc S.carrier p R)) ∧
@@ -220,7 +220,7 @@ theorem A4 {R η : ℝ} (hR : 1 ≤ R) (hη : 0 < η) (_hη' : η ≤ 1) : ∃ s
   have hne : (Finset.univ : Finset (Fin S.numEnds)).Nonempty :=
     ⟨⟨0, S.numEnds_pos⟩, Finset.mem_univ _⟩
   have hR0 : 0 < R := one_pos.trans_le hR
-  choose t ht h using fun i ↦ S.hypDisc_collar hS hH i hR0 hη (t₀ := 1 / 2) (by norm_num)
+  choose t ht h using fun i ↦ S.hypDisc_collar hH i hR0 hη (t₀ := 1 / 2) (by norm_num)
   refine ⟨Finset.univ.sup' hne t, (Finset.sup'_lt_iff hne).2 fun i _ ↦ (ht i).2,
     fun i p hp ↦ ?_⟩
   have hp' : p ∈ S.funnel i (t i) :=
@@ -313,7 +313,7 @@ theorem A5 {Λ : Set X} (hΛ : Λ ⊆ S.carrier) (hs : IsUniformlySeparated S.ca
     intro l hl
     obtain ⟨z, hz, h⟩ := mem_iUnion₂.1 (hcov hl.2)
     exact mem_iUnion₂.2 ⟨z, hz, hl.1, h⟩
-  obtain ⟨sN, hsN, h4⟩ := N4 S hS hH one_pos
+  obtain ⟨sN, hsN, h4⟩ := N4 S hH one_pos
   obtain ⟨s, hs, hs1⟩ := exists_between (max_lt hsN hs₀)
   obtain ⟨hsNs, hs₀s⟩ := max_lt_iff.1 hs
   have hi : ∀ i, ∃ δ > (0 : ℝ), ∀ a ∈ S.pts i s₀ Λ, ∀ b ∈ S.pts i s₀ Λ, a ≠ b → δ ≤ dd a b := by

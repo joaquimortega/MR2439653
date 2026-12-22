@@ -81,7 +81,7 @@ private theorem FiniteSurface.areaBounds_end (hA : IsHypArea S.carrier A) (i : F
   set s := (1 + S.inner i) / 2 with hs
   have hsm : s ∈ Ioo (S.inner i) 1 := ⟨by rw [hs]; linarith, by rw [hs]; linarith⟩
   have hR : (0 : ℝ) < max a 1 := lt_max_of_lt_left ha
-  obtain ⟨t, ht, h⟩ := S.hypDisc_collar hc hH i hR one_pos hsm.2
+  obtain ⟨t, ht, h⟩ := S.hypDisc_collar hH i hR one_pos hsm.2
   obtain ⟨B, hB1, hlo, hup⟩ := S.area_collar hc hH hA i hsm
   have hB0 : B ≠ 0 := (zero_lt_one.trans_le hB1).ne'
   -- the bounds for one disc

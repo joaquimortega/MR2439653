@@ -800,7 +800,7 @@ theorem exists_isAssociatedWeight [BorelSpace X] [IsManifold 𝓘(ℂ) 1 X] [T2S
   -- the bounds
   obtain ⟨c, C, hc0, hcC⟩ := HasBoundedLaplacian.of_mem_maximalAtlas S.isOpen_carrier h hb
   obtain ⟨hlo, hup⟩ := hcC e hem
-  obtain ⟨k, hk1, hk⟩ := S.hypDensity_collar_global hc hf i (t := r₀) ⟨h0, h01⟩
+  obtain ⟨k, hk1, hk⟩ := S.hypDensity_collar_global hf i (t := r₀) ⟨h0, h01⟩
   have hk0 : 0 < k := one_pos.trans_le hk1
   set d : ℂ → ℝ≥0∞ := fun ζ ↦ hypDensity S.carrier e (e.symm ζ) ^ 2
   set w : ℂ → ℝ≥0∞ := fun ζ ↦ ENNReal.ofReal ((1 - ‖ζ‖ ^ 2)⁻¹ ^ 2) with hw'

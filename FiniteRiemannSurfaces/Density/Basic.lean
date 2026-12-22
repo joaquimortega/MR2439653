@@ -147,20 +147,20 @@ theorem N2 {p q : X} (hp : p ∈ S.carrier) (hq : q ∈ S.carrier) {ε : ℝ} (h
   rwa [ENNReal.toReal_sum htop, ENNReal.toReal_add (hfin p hp q hq) ENNReal.ofReal_ne_top,
     ENNReal.toReal_ofReal hε.le] at h
 
-omit [PreconnectedSpace X] [MeasurableSpace X] [BorelSpace X] in
+omit [PreconnectedSpace X] [MeasurableSpace X] [BorelSpace X] [IsManifold 𝓘(ℂ) 1 X] in
 /-- **N3.** The discs of radius `r` around the points of a compact set lie in a compact set. -/
 theorem N3 {K : Set X} (hK : IsCompact K) (hKS : K ⊆ S.carrier) (r : ℝ) :
     ∃ L ⊆ S.carrier, IsCompact L ∧ ∀ z ∈ K, hypDisc S.carrier z r ⊆ L :=
   S.exists_isCompact_iUnion_hypDisc hS hH hK hKS r
 
-omit [PreconnectedSpace X] [MeasurableSpace X] [BorelSpace X] in
+omit [PreconnectedSpace X] [MeasurableSpace X] [BorelSpace X] hS in
 /-- **N4.** Near the ends the distance of the surface and that of the collar have ratio close
 to `1`, at small scales. -/
 theorem N4 {η : ℝ} (hη : 0 < η) : ∃ s < (1 : ℝ), ∀ i, ∀ p ∈ S.funnel i s, ∀ q ∈ S.funnel i s,
     (dS S p q ≤ 1 ∨ dd (S.collar i p) (S.collar i q) ≤ 1) →
       dd (S.collar i p) (S.collar i q) ≤ (1 + η) * dS S p q ∧
       dS S p q ≤ (1 + η) * dd (S.collar i p) (S.collar i q) := by
-  obtain ⟨s, hs, h⟩ := S.exists_dist_ratio hS hH hη
+  obtain ⟨s, hs, h⟩ := S.exists_dist_ratio hH hη
   refine ⟨s, hs, fun i p hp q hq hor ↦ ?_⟩
   unfold dd at hor ⊢
   have hfin : hypEDist S.carrier p q ≠ ∞ :=
@@ -409,11 +409,11 @@ theorem G4 {A : Measure X} (hA : IsHypArea S.carrier A) :
       ∫⁻ w in hypDisc S.carrier z a, ENNReal.ofReal (green S.carrier z w) ∂A ≤ C :=
   S.exists_integral_green_le hS hH hA
 
-omit [MeasurableSpace X] [BorelSpace X] in
+omit [MeasurableSpace X] [BorelSpace X] hS in
 /-- **G5.** On a compact set the Green functions of the large discs are bounded below. -/
 theorem G5 {K : Set X} (hK : IsCompact K) (hKS : K ⊆ S.carrier) : ∃ κ > (0 : ℝ), ∃ r₁ : ℝ, ∀ r ≥ r₁,
     ∀ z ∈ K, ∀ w ∈ K, z ≠ w → κ ≤ P S r z w := by
-  obtain ⟨r₁, κ, hκ, h⟩ := S.exists_le_green hS hH hK hKS
+  obtain ⟨r₁, κ, hκ, h⟩ := S.exists_le_green hH hK hKS
   exact ⟨κ, hκ, r₁, fun r hr z hz w hw hzw ↦ h r hr z hz w hw hzw.symm⟩
 
 omit hS hH [MeasurableSpace X] [BorelSpace X] in
