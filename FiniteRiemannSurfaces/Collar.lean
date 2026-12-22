@@ -10,6 +10,8 @@ public import FiniteRiemannSurfaces.Collar.Localize
 public import FiniteRiemannSurfaces.Collar.Density
 public import FiniteRiemannSurfaces.Collar.Distance
 public import FiniteRiemannSurfaces.Collar.Compact
+public import FiniteRiemannSurfaces.Collar.Area
+public import FiniteRiemannSurfaces.Collar.AreaDisc
 
 /-!
 # The metric near the ends (blueprint M04)
