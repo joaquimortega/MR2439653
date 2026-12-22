@@ -26,6 +26,11 @@ namespace FRS.Disc
 theorem dd_eq_artanh (z a : ℂ) : dd z a = 2 * Real.artanh ‖discInvolution a z‖ := by
   rw [dd, TauCeti.hyperbolicDist_def, norm_discInvolution]
 
+/-- The distance `dd` is nonnegative. -/
+theorem dd_nonneg (z w : ℂ) : 0 ≤ dd z w := by
+  rw [dd_eq_artanh]
+  exact mul_nonneg zero_le_two (Real.artanh_nonneg (norm_nonneg _))
+
 /-- The modulus of `discInvolution a z` is `tanh (dd z a / 2)`. -/
 theorem norm_discInvolution_eq_tanh {z a : ℂ} (hz : z ∈ 𝔻) (ha : a ∈ 𝔻) :
     ‖discInvolution a z‖ = Real.tanh (dd z a / 2) := by
