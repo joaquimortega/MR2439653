@@ -195,12 +195,12 @@ theorem D2_osc (A : ℝ) : ∃ C_D : ℝ≥0, ∀ φ : ℂ → ℝ, ∀ l ∈ �
 /-- D2, sum over a separated set; `f` is holomorphic only near the points of `Λ` (used by M11,
     `HasPP`). -/
 theorem D2_sum (C : ℝ≥0) {δ : ℝ} (hδ : 0 < δ) : ∃ K : ℝ≥0, ∀ c φ μ, IsDW c C φ μ → ∀ Λ, Sep δ Λ →
-    ∀ p : ℝ≥0∞, 1 ≤ p → ∀ f, AEStronglyMeasurable f (volume.restrict 𝔻) →
+    ∀ p : ℝ≥0∞, 1 ≤ p → ∀ f,
       (∀ l ∈ Λ, DifferentiableOn ℂ f (𝔻 ∩ {z | dd z l < 1 / 2})) →
       eLpNorm (wt φ f) p (cnt1 Λ) ≤ K * eLpNorm ((𝔻 ∩ {z | ∃ l ∈ Λ, dd z l < 1 / 2}).indicator
       (wt φ f)) p dm1 := by
   obtain ⟨C_D, hD⟩ := D2_value C
-  refine ⟨(max 1 (pack δ (1 / 2))).toNNReal * C_D, fun c φ μ h Λ hΛ p hp f _ hf ↦ ?_⟩
+  refine ⟨(max 1 (pack δ (1 / 2))).toNNReal * C_D, fun c φ μ h Λ hΛ p hp f hf ↦ ?_⟩
   rw [ENNReal.coe_mul]
   exact eLpNorm_cnt1_le_of_local hδ hΛ hp (wt φ f) (wt φ f) C_D fun l hl ↦
     hD c φ μ h l (hΛ.1 hl) p hp f (hf l hl)
@@ -212,9 +212,7 @@ theorem D2_plancherel (C : ℝ≥0) {δ : ℝ} (hδ : 0 < δ) : ∃ K : ℝ≥0,
     (wt φ f) p dm1 := by
   obtain ⟨K, hK⟩ := D2_sum C hδ
   refine ⟨K, fun c φ μ h Λ hΛ p hp f hf ↦ ?_⟩
-  have hm : AEStronglyMeasurable f (volume.restrict 𝔻) :=
-    hf.1.continuousOn.aestronglyMeasurable measurableSet_ball
-  refine (hK c φ μ h Λ hΛ p hp f hm fun l _ ↦ hf.1.mono inter_subset_left).trans
+  refine (hK c φ μ h Λ hΛ p hp f fun l _ ↦ hf.1.mono inter_subset_left).trans
     (mul_le_mul_right ?_ _)
   have hU : MeasurableSet (𝔻 ∩ {z | ∃ l ∈ Λ, dd z l < 1 / 2}) := by
     have e : 𝔻 ∩ {z | ∃ l ∈ Λ, dd z l < 1 / 2} = ⋃ l ∈ Λ, 𝔻 ∩ {z | dd z l < 1 / 2} := by
