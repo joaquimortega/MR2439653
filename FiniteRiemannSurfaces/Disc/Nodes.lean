@@ -32,6 +32,7 @@ theorem sum_circleNode (b : ℂ) (τ : ℝ) : ∑ l ∈ Finset.range 12, circleN
   simp only [circleNode, Finset.sum_add_distrib, ← Finset.mul_sum]
   rw [h, mul_zero, add_zero, Finset.sum_const, Finset.card_range, nsmul_eq_mul, Nat.cast_ofNat]
 
+/-- The powers of the twelfth root of unity as exponentials. -/
 private theorem root_eq_exp (l : ℕ) :
     exp (2 * Real.pi * I / (12 : ℕ)) ^ l = exp (I * (2 * Real.pi * l / 12 : ℝ)) := by
   rw [← exp_natCast_mul]
@@ -39,6 +40,7 @@ private theorem root_eq_exp (l : ℕ) :
   push_cast
   ring
 
+/-- The twelfth roots of unity have modulus one. -/
 private theorem norm_root (l : ℕ) : ‖exp (2 * Real.pi * I / (12 : ℕ)) ^ l‖ = 1 := by
   rw [root_eq_exp, mul_comm, norm_exp_ofReal_mul_I]
 
@@ -54,6 +56,7 @@ theorem circleNode_mem {b : ℂ} (hb : b ∈ 𝔻) {τ : ℝ} (hτ0 : 0 ≤ τ) 
     circleNode b τ l ∈ 𝔻 ∧ hypDist b (circleNode b τ l) ≤ 6 * τ :=
   mem_disc_and_hypDist_le hb hτ0 hτ (norm_circleNode_sub hb hτ0 l).le
 
+/-- A lower bound for the sines of the multiples of `π / 12`. -/
 private theorem one_sixth_le_sin {j : ℕ} (h1 : 1 ≤ j) (h2 : j ≤ 11) :
     1 / 6 ≤ Real.sin (Real.pi * j / 12) := by
   have key : ∀ m : ℕ, 1 ≤ m → m ≤ 6 → 1 / 6 ≤ Real.sin (Real.pi * m / 12) := by
@@ -73,6 +76,7 @@ private theorem one_sixth_le_sin {j : ℕ} (h1 : 1 ≤ j) (h2 : j ≤ 11) :
     rwa [show Real.pi * (((12 : ℕ) : ℝ) - j) / 12 = Real.pi - Real.pi * j / 12 by
       push_cast; ring, Real.sin_pi_sub] at this
 
+/-- Distinct twelfth roots of unity are at distance at least `1 / 3`. -/
 private theorem one_third_le_norm_root_sub {l k : ℕ} (hkl : k < l) (hl : l < 12) :
     1 / 3 ≤ ‖exp (2 * Real.pi * I / (12 : ℕ)) ^ l - exp (2 * Real.pi * I / (12 : ℕ)) ^ k‖ := by
   obtain ⟨j, rfl⟩ : ∃ j, l = k + j := ⟨l - k, by lia⟩

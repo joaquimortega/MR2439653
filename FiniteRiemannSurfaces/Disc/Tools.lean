@@ -22,6 +22,7 @@ namespace FRS
 
 open OC (𝔻)
 
+/-- The hyperbolic distances of the two libraries agree. -/
 private theorem hypDist_eq_hyperbolicDist (z w : ℂ) :
     OC.hypDist z w = TauCeti.hyperbolicDist z w := by
   have h : ‖1 - conj w * z‖ = ‖1 - conj z * w‖ := by
@@ -30,8 +31,10 @@ private theorem hypDist_eq_hyperbolicDist (z w : ℂ) :
   rw [TauCeti.hyperbolicDist_def, OC.hypDist, OC.pseudoHyp,
     TauCeti.pseudoHyperbolicExpr_def, norm_div, h]
 
+/-- The hyperbolic areas of the two libraries agree. -/
 private theorem hypArea_eq_hyperbolicArea : OC.hypArea = hyperbolicArea := rfl
 
+/-- A weight in the sense of the toolkit is one in the sense of `OC`. -/
 private theorem toOCWeight {ψ : ℂ → ℝ} {μ : Measure ℂ} (h : IsSubharmonicWeight (ball 0 1) ψ μ) :
     OC.IsSubharmonicWeight 𝔻 ψ μ :=
   ⟨h.continuousOn, h.measure_lt_top, h.measure_compl, h.integral_mul_laplacian⟩
