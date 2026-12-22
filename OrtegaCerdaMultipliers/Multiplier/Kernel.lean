@@ -3,8 +3,10 @@ Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Joaquim Ortega-Cerdà
 -/
-import OrtegaCerdaMultipliers.Multiplier.Basic
-import OrtegaCerdaMultipliers.Multiplier.Defs
+module
+
+public import OrtegaCerdaMultipliers.Multiplier.Basic
+public import OrtegaCerdaMultipliers.Multiplier.Defs
 
 /-!
 # M08 (Multiplier) — Taylor remainders, polynomial form, moment cancellation
@@ -20,7 +22,7 @@ Reconciliation: the disc geometry lemmas of §2.2 (`norm_sub_le_of_hypDist_le`,
 open MeasureTheory Metric Set Complex
 open scoped ENNReal NNReal ComplexConjugate
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace OC
 

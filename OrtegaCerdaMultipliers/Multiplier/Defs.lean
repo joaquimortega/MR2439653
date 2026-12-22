@@ -3,8 +3,10 @@ Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Joaquim Ortega-Cerdà
 -/
-import OrtegaCerdaMultipliers.Doubling.Quant
-import OrtegaCerdaMultipliers.Foundations.HyperbolicExtra
+module
+
+public import OrtegaCerdaMultipliers.Doubling.Quant
+public import OrtegaCerdaMultipliers.Foundations.HyperbolicExtra
 
 /-!
 # M08 (Multiplier) — Definitions
@@ -22,7 +24,7 @@ quantitative M03/M05 lemmas are stated with them; `hypArea` is in M01
 open MeasureTheory Metric Set Complex
 open scoped ENNReal NNReal ComplexConjugate
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace OC
 

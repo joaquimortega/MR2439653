@@ -3,9 +3,11 @@ Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Joaquim Ortega-Cerdà
 -/
-import OrtegaCerdaMultipliers.Multiplier.Basic
-import OrtegaCerdaMultipliers.Multiplier.Defs
-import OrtegaCerdaMultipliers.Partition.Lemma4
+module
+
+public import OrtegaCerdaMultipliers.Multiplier.Basic
+public import OrtegaCerdaMultipliers.Multiplier.Defs
+public import OrtegaCerdaMultipliers.Partition.Lemma4
 
 /-!
 # M08 (Multiplier) — Geometry of cells and nodes
@@ -16,7 +18,7 @@ See `blueprint/M08_Multiplier.md` §2.3, §3.3.
 open MeasureTheory Metric Set Complex
 open scoped ENNReal NNReal ComplexConjugate
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace OC
 
@@ -408,7 +410,7 @@ private theorem cells_count_disc {ν : Measure ℂ} {N : ℕ} {η A K₀ K₁ C�
     refine h1.trans ?_
     rw [div_le_iff₀ hsa2]
     have hexp : Real.exp b ^ 2 ≤ Real.exp (2 * Kb * max R₀ 0) := by
-      rw [← Real.exp_nat_mul]; exact Real.exp_le_exp.2 (by push_cast; linarith)
+      rw [← Real.exp_natCast_mul]; exact Real.exp_le_exp.2 (by push_cast; linarith)
     have hba : b / a = Kb * C₁ / η := by
       rw [hb, ha]; field_simp
     calc Real.sinh b ^ 2 ≤ (b * Real.exp b) ^ 2 := by

@@ -3,9 +3,11 @@ Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Joaquim Ortega-Cerdà
 -/
-import OrtegaCerdaMultipliers.Multiplier.Basic
-import OrtegaCerdaMultipliers.Multiplier.Cells
-import OrtegaCerdaMultipliers.Quadrature
+module
+
+public import OrtegaCerdaMultipliers.Multiplier.Basic
+public import OrtegaCerdaMultipliers.Multiplier.Cells
+public import OrtegaCerdaMultipliers.Quadrature
 
 /-!
 # M08 (Multiplier) — Node configurations from M06 (Lemma 5)
@@ -16,7 +18,7 @@ See `blueprint/M08_Multiplier.md` §2.7, §3.10.
 open MeasureTheory Metric Set Complex
 open scoped ENNReal NNReal ComplexConjugate
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace OC
 

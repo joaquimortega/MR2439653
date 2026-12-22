@@ -3,9 +3,11 @@ Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Joaquim Ortega-Cerdà
 -/
-import OrtegaCerdaMultipliers.SeveralMultipliers
-import OrtegaCerdaMultipliers.Regularization
-import OrtegaCerdaMultipliers.ModelKernels
+module
+
+public import OrtegaCerdaMultipliers.SeveralMultipliers
+public import OrtegaCerdaMultipliers.Regularization
+public import OrtegaCerdaMultipliers.ModelKernels
 
 /-!
 # M11 (Theorem2) — Theorem 2 (disc): weighted `L^p` and sup estimates; the bridge to BOC
@@ -30,7 +32,7 @@ constants (`measClassDisc_of_le_hypArea`).  Generic helpers live in the namespac
 open MeasureTheory Metric Set Complex
 open scoped ENNReal NNReal ComplexConjugate
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace OC
 

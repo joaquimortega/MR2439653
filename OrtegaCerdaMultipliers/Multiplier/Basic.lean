@@ -3,7 +3,9 @@ Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Joaquim Ortega-Cerdà
 -/
-import OrtegaCerdaMultipliers.Multiplier.Defs
+module
+
+public import OrtegaCerdaMultipliers.Multiplier.Defs
 
 /-!
 # M08 (Multiplier) — Elementary auxiliary lemmas
@@ -15,7 +17,7 @@ closed hyperbolic balls, and similar small facts used throughout M08.
 open MeasureTheory Metric Set Complex
 open scoped ENNReal NNReal ComplexConjugate
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace OC
 
@@ -98,7 +100,7 @@ theorem exp_quarter_le : Real.exp (1 / 4) ≤ 4 / 3 := by
   by_contra h
   push Not at h
   have h4 : (4 / 3 : ℝ) ^ 4 < Real.exp (1 / 4) ^ 4 := pow_lt_pow_left₀ h (by norm_num) (by norm_num)
-  rw [← Real.exp_nat_mul] at h4
+  rw [← Real.exp_natCast_mul] at h4
   norm_num at h4
   have := Real.exp_one_lt_d9
   linarith

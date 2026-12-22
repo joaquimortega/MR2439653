@@ -3,9 +3,11 @@ Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Joaquim Ortega-Cerdà
 -/
-import OrtegaCerdaMultipliers.Multiplier.Kernel
-import OrtegaCerdaMultipliers.Multiplier.Cells
-import OrtegaCerdaMultipliers.Multiplier.NearField
+module
+
+public import OrtegaCerdaMultipliers.Multiplier.Kernel
+public import OrtegaCerdaMultipliers.Multiplier.Cells
+public import OrtegaCerdaMultipliers.Multiplier.NearField
 
 /-!
 # M08 (Multiplier) — Per-cell bounds and the non-near sum (§3.4, §3.7)
@@ -22,7 +24,7 @@ shared by `Potential.lean` and `Estimates.lean`:
 open MeasureTheory Metric Set Complex
 open scoped ENNReal NNReal ComplexConjugate
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace OC
 
@@ -437,7 +439,7 @@ theorem abs_cellPot_le_disc_far (A B R₀ M₀ : ℝ) (N : ℕ) (hA : 0 < A) (hB
     have h2 := hcomp ξ hξ
     have hzξ : 0 < ‖z - ξ‖ := norm_pos_iff.2 (sub_ne_zero.2 (hξz ξ hξ).symm)
     have he : Real.exp (6 * sr) = Real.exp (2 * sr) ^ 3 := by
-      rw [← Real.exp_nat_mul]; ring_nf
+      rw [← Real.exp_natCast_mul]; ring_nf
     rw [div_le_div_iff₀ (by positivity) (by positivity), he]
     have h3 : (t₀ * ‖1 - conj z * ξ‖) ^ 2 ≤ ‖z - ξ‖ ^ 2 := by
       gcongr
@@ -461,7 +463,7 @@ theorem abs_cellPot_le_disc_far (A B R₀ M₀ : ℝ) (N : ℕ) (hA : 0 < A) (hB
     have hζc := norm_sub_le_mul_exp hc hζ.1 hζ.2
     have hζc2 : ‖ζ - c i‖ ^ 2 ≤ (sr * Real.exp (2 * sr) * (1 - ‖c i‖ ^ 2)) ^ 2 := by gcongr
     have he10 : Real.exp (6 * sr) * Real.exp (2 * sr) ^ 2 ≤ Real.exp (10 * S₀) := by
-      rw [← Real.exp_nat_mul, ← Real.exp_add]
+      rw [← Real.exp_natCast_mul, ← Real.exp_add]
       exact Real.exp_le_exp.2 (by push_cast; nlinarith)
     calc Bd * ‖ζ - c i‖ ^ 2 ≤ Bd * (sr * Real.exp (2 * sr) * (1 - ‖c i‖ ^ 2)) ^ 2 := by
           gcongr

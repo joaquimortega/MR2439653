@@ -3,10 +3,12 @@ Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Joaquim Ortega-Cerdà
 -/
-import OrtegaCerdaMultipliers.Potential.Local
-import OrtegaCerdaMultipliers.LogModulus
-import OrtegaCerdaMultipliers.Doubling.Quant
-import OrtegaCerdaMultipliers.Foundations.HyperbolicExtra
+module
+
+public import OrtegaCerdaMultipliers.Potential.Local
+public import OrtegaCerdaMultipliers.LogModulus
+public import OrtegaCerdaMultipliers.Doubling.Quant
+public import OrtegaCerdaMultipliers.Foundations.HyperbolicExtra
 
 /-!
 # M04 (Regularization) — Lemma 6: regularization of the weight
@@ -41,7 +43,7 @@ M11/M12 are the corollaries `lemma6_disc_hypArea`, `lemma6_plane_volume`.
 open MeasureTheory Metric Set Complex
 open scoped ENNReal NNReal ComplexConjugate
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace OC
 
@@ -865,7 +867,7 @@ theorem smoothedDensity_plane_ge (hφ : IsSubharmonicWeight univ φ μ) (hR : 0 
   have hCpos : 0 < (C : ℝ) := by
     by_contra hc
     have hc0 : C = 0 := by
-      have := le_antisymm (not_lt.1 hc) C.2
+      have := le_antisymm (not_lt.1 hc) C.property
       exact_mod_cast this
     apply hμB0
     have h1 : (1 : ℝ≥0∞) ≤ 0 := by
@@ -937,7 +939,7 @@ theorem smoothedDensity_plane_le (hφ : IsSubharmonicWeight univ φ μ) (hR : 0 
       rw [ENNReal.ofReal_of_nonpos hk0]
   have hμB : μ B ≠ ∞ := (hφ.measure_ball_lt_top x _).ne
   have hw : ∫⁻ ζ in B, w ζ ∂μ ≤ ENNReal.ofReal ((C : ℝ) / 2) :=
-    setLIntegral_inv_two_mul_le (m := fun ζ ↦ μ (ball ζ R)) hBm hμB C.2
+    setLIntegral_inv_two_mul_le (m := fun ζ ↦ μ (ball ζ R)) hBm hμB C.property
       fun ζ hζ ↦ measure_ball_le_of_mem hR hC hζ
   calc smoothedDensity (μ.withDensity w) (fun _ ↦ R) x
       ≤ ∫⁻ ζ, B.indicator (fun _ ↦ ENNReal.ofReal c) ζ ∂(μ.withDensity w) := lintegral_mono hk
@@ -999,15 +1001,15 @@ theorem localPot_plane_le_of (hφ : IsSubharmonicWeight univ φ μ) (hd : IsLoca
       ENNReal.ofReal (C * C_L / 2) := by
     rw [hrestr]
     refine (lintegral_withDensity_le_lintegral_mul _ hwm _).trans ?_
-    exact setLIntegral_inv_two_mul_mul_le (m := fun ζ ↦ μ (ball ζ R)) hBm hμB C.2
+    exact setLIntegral_inv_two_mul_mul_le (m := fun ζ ↦ μ (ball ζ R)) hBm hμB C.property
       (fun ζ hζ ↦ measure_ball_le_of_mem hR hC hζ) (hL z)
   have hbound0 : σ B ≤ ENNReal.ofReal ((C : ℝ) / 2) := by
     rw [hσdef, withDensity_apply _ hBm]
-    exact setLIntegral_inv_two_mul_le (m := fun ζ ↦ μ (ball ζ R)) hBm hμB C.2
+    exact setLIntegral_inv_two_mul_le (m := fun ζ ↦ μ (ball ζ R)) hBm hμB C.property
       fun ζ hζ ↦ measure_ball_le_of_mem hR hC hζ
   have hM : 0 ≤ potConstPlane C C_L C₀ := by
     unfold potConstPlane
-    have := C.2
+    have := C.property
     positivity
   have hfin : ENNReal.ofReal (localPot σ (fun _ ↦ R) z) ≤
       ENNReal.ofReal (potConstPlane C C_L C₀) := by
@@ -1026,7 +1028,7 @@ theorem localPot_plane_le_of (hφ : IsSubharmonicWeight univ φ μ) (hd : IsLoca
       _ ≤ ENNReal.ofReal a₁ * ENNReal.ofReal (C * C_L / 2) +
             ENNReal.ofReal a₀ * ENNReal.ofReal ((C : ℝ) / 2) := by gcongr
       _ = ENNReal.ofReal (potConstPlane C C_L C₀) := by
-          have := C.2
+          have := C.property
           rw [← ENNReal.ofReal_mul ha₁0, ← ENNReal.ofReal_mul ha₀0,
             ← ENNReal.ofReal_add (by positivity) (by positivity)]
           rfl
@@ -1139,7 +1141,7 @@ theorem exists_disc_consts {μ : Measure ℂ} (hd : IsLocallyDoublingDisc μ) {R
   obtain ⟨CL, hCL⟩ := christ_lemma23_disc hd r₂
   have hr₁ := r₁_pos
   refine ⟨C₁ * ((R + r₁) / r₁) ^ s₁, C₂ * (max R (2 * r₂) / R) ^ s₂, CL, by positivity,
-    mul_pos hC₂ (Real.rpow_pos_of_pos (div_pos (hR.trans_le (le_max_left _ _)) hR) _), CL.2,
+    mul_pos hC₂ (Real.rpow_pos_of_pos (div_pos (hR.trans_le (le_max_left _ _)) hR) _), CL.property,
     fun x hx ↦ ?_, fun x hx ↦ ?_, fun z hz ↦ ?_⟩
   · exact hrp₁ x x (R + r₁) r₁ hx hx hr₁ (by linarith) le_rfl
       (by rw [hypDist_self]; positivity)
@@ -1161,7 +1163,7 @@ theorem exists_disc_consts_quant (Cd : ℝ≥0) {R : ℝ} (hR : 0 < R) :
   obtain ⟨CL, hCL⟩ := christ_disc_quant Cd R r₂
   have hr₁ := r₁_pos
   refine ⟨C₁ * ((R + r₁) / r₁) ^ s₁, C₂ * (max R (2 * r₂) / R) ^ s₂, CL, by positivity,
-    mul_pos hC₂ (Real.rpow_pos_of_pos (div_pos (hR.trans_le (le_max_left _ _)) hR) _), CL.2,
+    mul_pos hC₂ (Real.rpow_pos_of_pos (div_pos (hR.trans_le (le_max_left _ _)) hR) _), CL.property,
     fun μ hμ ↦ ⟨fun x hx ↦ ?_, fun x hx ↦ ?_, fun z hz ↦ ?_⟩⟩
   · have hdbl := hμ.measClassM_discPull.doubling
     have := hrp₁ (discPull μ) hdbl (HDisc.mk x hx) (HDisc.mk x hx) (R + r₁) r₁ hr₁ (by linarith)
@@ -1206,7 +1208,7 @@ theorem localPot_plane_le {φ : ℂ → ℝ} {μ : Measure ℂ} (hφ : IsSubharm
   obtain ⟨CL, hCL⟩ := christ_lemma23_plane hd R
   obtain ⟨C₀, hC₀, hpot⟩ := exists_localPot_le
   refine ⟨Reg.potConstPlane C CL C₀, fun z ↦
-    Reg.localPot_plane_le_of hφ hd hR hm hC CL.2 hC₀ hpot (fun z ↦ ?_) z⟩
+    Reg.localPot_plane_le_of hφ hd hR hm hC CL.property hC₀ hpot (fun z ↦ ?_) z⟩
   have := hCL z R hR le_rfl
   rwa [← ENNReal.ofReal_coe_nnreal] at this
 

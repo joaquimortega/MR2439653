@@ -3,8 +3,10 @@ Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Joaquim Ortega-Cerdà
 -/
-import OrtegaCerdaMultipliers.Multiplier.CellBounds
-import OrtegaCerdaMultipliers.LogModulusWeak
+module
+
+public import OrtegaCerdaMultipliers.Multiplier.CellBounds
+public import OrtegaCerdaMultipliers.LogModulusWeak
 
 /-!
 # M08 (Multiplier) — Abstract assembly of the properties of the potential `S`
@@ -19,7 +21,7 @@ hypotheses packaged in `MultPotData`; `Potential.lean` then builds these data fo
 open MeasureTheory Metric Set Complex Filter Topology
 open scoped ENNReal NNReal ComplexConjugate
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace OC
 

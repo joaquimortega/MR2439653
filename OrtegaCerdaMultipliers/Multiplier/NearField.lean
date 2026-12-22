@@ -3,9 +3,11 @@ Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Joaquim Ortega-Cerdà
 -/
-import OrtegaCerdaMultipliers.Multiplier.Basic
-import OrtegaCerdaMultipliers.Multiplier.Cells
-import OrtegaCerdaMultipliers.ModelKernels
+module
+
+public import OrtegaCerdaMultipliers.Multiplier.Basic
+public import OrtegaCerdaMultipliers.Multiplier.Cells
+public import OrtegaCerdaMultipliers.ModelKernels
 
 /-!
 # M08 (Multiplier) — The area-counting near-field lemma and the far-field sums
@@ -16,7 +18,7 @@ See `blueprint/M08_Multiplier.md` §2.4, §3.5, §3.6.
 open MeasureTheory Metric Set Complex
 open scoped ENNReal NNReal ComplexConjugate
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace OC
 
@@ -283,7 +285,7 @@ theorem nearField_sum_le_disc (Cd : ℝ≥0) (R₀ η A δ : ℝ) (hη : 0 < η)
       have h3 : Real.sinh b ^ 2 ≤ b ^ 2 * Real.exp 3 := by
         have := sinh_le_mul_exp hb0.le
         have h4 : Real.exp b ^ 2 ≤ Real.exp 3 := by
-          rw [← Real.exp_nat_mul]; exact Real.exp_le_exp.2 (by push_cast; linarith)
+          rw [← Real.exp_natCast_mul]; exact Real.exp_le_exp.2 (by push_cast; linarith)
         calc Real.sinh b ^ 2 ≤ (b * Real.exp b) ^ 2 := by gcongr
           _ = b ^ 2 * Real.exp b ^ 2 := by ring
           _ ≤ b ^ 2 * Real.exp 3 := by gcongr
@@ -404,7 +406,7 @@ private theorem farDisc_lintegral_ge {z a : ℂ} {r s S : ℝ} (hz : z ∈ 𝔻)
     hcomp.trans (by gcongr)
   have h3 : ‖1 - conj z * w‖ ^ 3 ≤ Real.exp (6 * S) * ‖1 - conj z * a‖ ^ 3 := by
     have : Real.exp (6 * S) = Real.exp (2 * S) ^ 3 := by
-      rw [← Real.exp_nat_mul]; ring_nf
+      rw [← Real.exp_natCast_mul]; ring_nf
     rw [this, ← mul_pow]; gcongr
   rw [Real.exp_neg, div_le_div_iff₀ (pow_pos hD 3) (pow_pos hDw 3)]
   have := Real.exp_pos (6 * S)

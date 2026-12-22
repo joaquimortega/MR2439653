@@ -3,9 +3,11 @@ Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Joaquim Ortega-Cerdà
 -/
-import OrtegaCerdaMultipliers.Multiplier.Potential
-import OrtegaCerdaMultipliers.Multiplier.Estimates
-import OrtegaCerdaMultipliers.Multiplier.Nodes
+module
+
+public import OrtegaCerdaMultipliers.Multiplier.Potential
+public import OrtegaCerdaMultipliers.Multiplier.Estimates
+public import OrtegaCerdaMultipliers.Multiplier.Nodes
 
 /-!
 # M08 (Multiplier) — Theorem 4: multipliers in `𝔻` and `ℂ`
@@ -19,7 +21,7 @@ cells + `Nodes.lean`), and the comparator statements `theorem4_disc`, `theorem4_
 open MeasureTheory Metric Set Complex
 open scoped ENNReal NNReal ComplexConjugate
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace OC
 
@@ -71,7 +73,7 @@ theorem exp_bounds_of_log {S d ρ ρ' Cρ C₁ : ℝ} {M : ℕ} (hd : 0 < d) (h�
   have hdρ' : 0 < d / ρ' := div_pos hd hρ'
   constructor
   · have h1 : Real.exp (M * Real.log (d / ρ') - C₁) = (d / ρ') ^ M / Real.exp C₁ := by
-      rw [Real.exp_sub, Real.exp_nat_mul, Real.exp_log hdρ']
+      rw [Real.exp_sub, Real.exp_natCast_mul, Real.exp_log hdρ']
     have h2 : (d / ρ) / Cρ ≤ d / ρ' := by
       rw [div_div]; exact div_le_div_of_nonneg_left hd.le hρ' (by linarith)
     have h3 : ((d / ρ) / Cρ) ^ M ≤ (d / ρ') ^ M :=

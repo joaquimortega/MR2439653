@@ -3,10 +3,12 @@ Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Joaquim Ortega-Cerdà
 -/
-import OrtegaCerdaMultipliers.Multiplier.CellBounds
-import OrtegaCerdaMultipliers.Multiplier.Assembly
-import OrtegaCerdaMultipliers.Potential.Fundamental
-import OrtegaCerdaMultipliers.LogModulusWeak
+module
+
+public import OrtegaCerdaMultipliers.Multiplier.CellBounds
+public import OrtegaCerdaMultipliers.Multiplier.Assembly
+public import OrtegaCerdaMultipliers.Potential.Fundamental
+public import OrtegaCerdaMultipliers.LogModulusWeak
 
 /-!
 # M08 (Multiplier) — Convergence, continuity and Laplacian of the potential `S`
@@ -19,7 +21,7 @@ These are the fields of M07's `IsWeakLogModulus` for `v = ψ + S`.
 open MeasureTheory Metric Set Complex Filter Topology
 open scoped ENNReal NNReal ComplexConjugate
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace OC
 
