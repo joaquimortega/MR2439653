@@ -89,7 +89,7 @@ private theorem IsWeightedNorm.restrict {V W : Set X} {N : (X → ℂ) → ℝ�
 
 omit [T2Space X] in
 /-- The length of a smooth form is measurable. -/
-private theorem measOn_lengthC
+theorem measOn_lengthC
     {V : Set X} (hV : IsOpen V) (hc : IsCompact (closure V)) {η : Form01 X}
     (hη : η.IsSmoothOn V) : MeasOn V (η.lengthC V) := by
   have e : V.indicator (η.lengthC V)
