@@ -276,7 +276,8 @@ private theorem eLpNorm_indicator_disc_le {M : ℝ} (hM : 0 ≤ M) {a : ℂ} (ha
     have : Measurable (discInvolution a) := by unfold discInvolution; fun_prop
     exact measurableSet_ball.inter (measurableSet_le this.norm measurable_const)
   refine (eLpNorm_indicator_const_le _ _ hDm.nullMeasurableSet).trans ?_
-  rw [one_div p.toReal, ← ofReal_norm, Real.norm_of_nonneg (mul_nonneg hk (Real.rpow_nonneg h1.le _))]
+  rw [one_div p.toReal, ← ofReal_norm,
+    Real.norm_of_nonneg (mul_nonneg hk (Real.rpow_nonneg h1.le _))]
   refine (mul_le_mul_right (ENNReal.rpow_le_rpow hd he0) _).trans ?_
   rw [ENNReal.ofReal_rpow_of_nonneg (mul_nonneg hM h1.le) he0,
     ← ENNReal.ofReal_mul (mul_nonneg hk (Real.rpow_nonneg h1.le _))]
@@ -285,28 +286,32 @@ private theorem eLpNorm_indicator_disc_le {M : ℝ} (hM : 0 ≤ M) {a : ℂ} (ha
   have h2 : M ^ (p.toReal)⁻¹ ≤ max 1 M :=
     (Real.rpow_le_rpow hM (le_max_right 1 M) he0).trans
       ((Real.rpow_le_rpow_of_exponent_le (le_max_left 1 M) he1).trans_eq (Real.rpow_one _))
-  have h3 := (Real.rpow_pos_of_pos h1 (p.toReal)⁻¹).ne'
+  have := (Real.rpow_pos_of_pos h1 (p.toReal)⁻¹).ne'
   calc k * ((1 - ‖a‖ ^ 2) ^ (p.toReal)⁻¹)⁻¹ * (M ^ (p.toReal)⁻¹ * (1 - ‖a‖ ^ 2) ^ (p.toReal)⁻¹)
       = k * M ^ (p.toReal)⁻¹ := by field_simp
     _ ≤ k * max 1 M := mul_le_mul_of_nonneg_left h2 hk
 
-/-- C9: peak functions. -/
-theorem C9 (c C : ℝ≥0) (hc : 0 < c) : ∃ K₁ : ℝ≥0, ∀ φ μ, IsDW c C φ μ →
-    ∀ p : ℝ≥0∞, 1 ≤ p → ∀ z ∈ 𝔻, ∃ f, MemP p φ f ∧
-      f z = (Real.exp (φ z) * (1 - ‖z‖ ^ 2) ^ (-(p.toReal)⁻¹) : ℝ) ∧ eLpNorm (wt φ f) p dm1 ≤
-      K₁ := by
-  obtain ⟨A, hA⟩ := C7 C 2
-  obtain ⟨M, hM0, hM⟩ := dm1_disc_le
-  obtain ⟨N, hN0, hN⟩ := exists_bound_deriv_bump
-  obtain ⟨B, hB⟩ := FRS.dbar_smooth_disc (a := 4 * c) (b := 4 * C) (by positivity) dm1 rfl
-  set k₀ : ℝ := Real.exp (2 * A) with hk₀
+/-- The data of the `∂̄` problem of C9: a smooth cut-off `u₀` of the local model of the peak
+function at `z`, and `g` with `discInvolution z * g = ∂̄u₀`. -/
+private theorem exists_datum {A N : ℝ} (hN0 : 0 ≤ N)
+    (hN : ∀ x ∈ Icc (0 : ℝ) 1, ‖deriv bump x‖ ≤ N) (φ : ℂ → ℝ) {z : ℂ} (hz : z ∈ 𝔻) (H : ℂ → ℂ)
+    (hH : DifferentiableOn ℂ H (𝔻 ∩ {w | dd w z < 2}))
+    (hHA : ∀ w ∈ 𝔻, dd w z < 2 → |(H w).re - φ w| ≤ A) (t : ℝ) :
+    ∃ u₀ g : ℂ → ℂ, ContDiffOn ℝ (⊤ : ℕ∞) u₀ 𝔻 ∧ ContDiffOn ℝ (⊤ : ℕ∞) g 𝔻 ∧
+      (∀ w ∈ 𝔻, discInvolution z w * g w = dbar u₀ w) ∧
+      u₀ z = (Real.exp (φ z) * (1 - ‖z‖ ^ 2) ^ (-t) : ℝ) ∧
+      (∀ w ∈ 𝔻, ‖u₀ w‖ * Real.exp (-φ w) ≤
+        ‖{w | w ∈ 𝔻 ∧ ‖discInvolution z w‖ ≤ 1 / 2}.indicator
+          (fun _ ↦ Real.exp (2 * A) * (1 - ‖z‖ ^ 2) ^ (-t)) w‖) ∧
+      ∀ w ∈ 𝔻, ‖g w * ((1 - ‖w‖ ^ 2) * Real.exp (-φ w) : ℝ)‖ ≤
+        ‖{w | w ∈ 𝔻 ∧ ‖discInvolution z w‖ ≤ 1 / 2}.indicator
+          (fun _ ↦ 6 * N * Real.exp (2 * A) * (1 - ‖z‖ ^ 2) ^ (-t)) w‖ := by
+  have hz1 := mem_ball_zero_iff.1 hz
+  have hzpos := one_sub_sq_pos hz
+  set k₀ : ℝ := Real.exp (2 * A)
   set k₁ : ℝ := 6 * N * Real.exp (2 * A) with hk₁
   have hk₀0 : 0 ≤ k₀ := (Real.exp_pos _).le
   have hk₁0 : 0 ≤ k₁ := by positivity
-  refine ⟨(k₀ * max 1 M).toNNReal + B * (k₁ * max 1 M).toNNReal, fun φ μ h p hp z hz ↦ ?_⟩
-  have hz1 := mem_ball_zero_iff.1 hz
-  have hzpos := one_sub_sq_pos hz
-  obtain ⟨H, hH, hHA⟩ := hA c φ μ h z hz
   set ψ := discInvolution z with hψ
   have hψd : ∀ w ∈ 𝔻, DifferentiableAt ℂ ψ w := fun w hw ↦
     (differentiableOn_discInvolution hz1).differentiableAt (isOpen_ball.mem_nhds hw)
@@ -315,12 +320,12 @@ theorem C9 (c C : ℝ≥0) (hc : 0 < c) : ∃ K₁ : ℝ≥0, ∀ φ μ, IsDW c 
     ((differentiableOn_discInvolution hz1).contDiffOn isOpen_ball).restrict_scalars ℝ
   have hψ1 : ∀ w ∈ 𝔻, ‖ψ w‖ < 1 := fun w hw ↦
     mem_ball_zero_iff.1 (mapsTo_discInvolution hz1 hw)
-  set V : ℝ := Real.exp (φ z) * (1 - ‖z‖ ^ 2) ^ (-(p.toReal)⁻¹) with hV
+  set V : ℝ := Real.exp (φ z) * (1 - ‖z‖ ^ 2) ^ (-t) with hV
   have hV0 : 0 ≤ V := mul_nonneg (Real.exp_pos _).le (Real.rpow_nonneg hzpos.le _)
   set X : ℂ → ℂ := fun w ↦ (bump (‖ψ w‖ ^ 2) : ℂ) with hX
   set G : ℂ → ℂ := fun w ↦ (V : ℂ) * Complex.exp (H w - H z) with hG
   set u₀ : ℂ → ℂ := fun w ↦ X w * G w with hu₀
-  set U := 𝔻 ∩ {w | dd w z < 2} with hU
+  set U := 𝔻 ∩ {w | dd w z < 2}
   have hUo : IsOpen U := isOpen_disc_dd hz 2
   have htanh : 1 / 2 < Real.tanh (2 / 2) := by
     rw [div_self two_ne_zero, Real.tanh_eq_sinh_div_cosh, lt_div_iff₀ (Real.cosh_pos _),
@@ -365,7 +370,7 @@ theorem C9 (c C : ℝ≥0) (hc : 0 < c) : ∃ K₁ : ℝ≥0, ∀ φ μ, IsDW c 
     exact (differentiableAt_iff_dbar_eq_zero (h7.restrictScalars ℝ)).1 h7
   -- the bound for the weighted value of `G`
   have hGbound : ∀ w ∈ U, ‖G w‖ * Real.exp (-φ w) ≤
-      Real.exp (2 * A) * (1 - ‖z‖ ^ 2) ^ (-(p.toReal)⁻¹) := by
+      Real.exp (2 * A) * (1 - ‖z‖ ^ 2) ^ (-t) := by
     intro w hw
     have h1 := hHA w hw.1 hw.2
     have h2 := hHA z hz (by
@@ -373,7 +378,7 @@ theorem C9 (c C : ℝ≥0) (hc : 0 < c) : ∃ K₁ : ℝ≥0, ∀ φ μ, IsDW c 
       exact (by norm_num : (0 : ℝ) < 1 / 2).trans htanh)
     rw [abs_le] at h1 h2
     have e : ‖G w‖ * Real.exp (-φ w) =
-        Real.exp (φ z + ((H w).re - (H z).re) - φ w) * (1 - ‖z‖ ^ 2) ^ (-(p.toReal)⁻¹) := by
+        Real.exp (φ z + ((H w).re - (H z).re) - φ w) * (1 - ‖z‖ ^ 2) ^ (-t) := by
       rw [hG]
       simp only [norm_mul, Complex.norm_real, Real.norm_of_nonneg hV0, Complex.norm_exp,
         Complex.sub_re]
@@ -409,9 +414,9 @@ theorem C9 (c C : ℝ≥0) (hc : 0 < c) : ∃ K₁ : ℝ≥0, ∀ φ μ, IsDW c 
       have h2 := hψs.contDiffAt (isOpen_ball.mem_nhds hw)
       simp only [hg, div_eq_mul_inv]
       exact h1.mul (h2.inv h0)
-  set D := {w | w ∈ 𝔻 ∧ ‖ψ w‖ ≤ 1 / 2} with hD
+  set D := {w | w ∈ 𝔻 ∧ ‖ψ w‖ ≤ 1 / 2}
   have hgb : ∀ w ∈ 𝔻, ‖g w * ((1 - ‖w‖ ^ 2) * Real.exp (-φ w) : ℝ)‖ ≤
-      ‖D.indicator (fun _ ↦ k₁ * (1 - ‖z‖ ^ 2) ^ (-(p.toReal)⁻¹)) w‖ := by
+      ‖D.indicator (fun _ ↦ k₁ * (1 - ‖z‖ ^ 2) ^ (-t)) w‖ := by
     intro w hw
     have hwpos := one_sub_sq_pos hw
     by_cases h0 : dbar u₀ w = 0
@@ -459,11 +464,62 @@ theorem C9 (c C : ℝ≥0) (hc : 0 < c) : ∃ K₁ : ℝ≥0, ∀ φ μ, IsDW c 
       Real.norm_of_nonneg (mul_nonneg hwpos.le (Real.exp_nonneg _))]
     calc ‖dbar X w‖ * ‖G w‖ * ‖(ψ w)⁻¹‖ * ((1 - ‖w‖ ^ 2) * Real.exp (-φ w))
         = ‖dbar X w‖ * (1 - ‖w‖ ^ 2) * (‖G w‖ * Real.exp (-φ w)) * ‖(ψ w)⁻¹‖ := by ring
-      _ ≤ 2 * N * (Real.exp (2 * A) * (1 - ‖z‖ ^ 2) ^ (-(p.toReal)⁻¹)) * 3 := by
+      _ ≤ 2 * N * (Real.exp (2 * A) * (1 - ‖z‖ ^ 2) ^ (-t)) * 3 := by
           refine mul_le_mul (mul_le_mul h5 (hGbound w hwU) (by positivity) (by positivity)) h11
             (norm_nonneg _) (mul_nonneg (by positivity)
               (mul_nonneg (Real.exp_pos _).le (Real.rpow_nonneg hzpos.le _)))
-      _ = k₁ * (1 - ‖z‖ ^ 2) ^ (-(p.toReal)⁻¹) := by rw [hk₁]; ring
+      _ = k₁ * (1 - ‖z‖ ^ 2) ^ (-t) := by rw [hk₁]; ring
+  have hu₀b : ∀ w ∈ 𝔻, ‖u₀ w‖ * Real.exp (-φ w) ≤
+      ‖D.indicator (fun _ ↦ k₀ * (1 - ‖z‖ ^ 2) ^ (-t)) w‖ := by
+    intro w hw
+    by_cases h2 : ‖ψ w‖ ≤ 1 / 2
+    · have hwD : w ∈ D := ⟨hw, h2⟩
+      rw [indicator_of_mem hwD, Real.norm_of_nonneg
+        (mul_nonneg hk₀0 (Real.rpow_nonneg hzpos.le _))]
+      have h3 : ‖X w‖ ≤ 1 := by
+        rw [hX]
+        simp only [Complex.norm_real, bump,
+          Real.norm_of_nonneg (Real.smoothTransition.nonneg _)]
+        exact Real.smoothTransition.le_one _
+      rw [hu₀]
+      simp only [norm_mul, mul_assoc]
+      refine (mul_le_of_le_one_left (by positivity) h3).trans ?_
+      exact hGbound w (hmemU w hw h2)
+    · have h3 := (hfar w hw (not_le.1 h2)).self_of_nhds
+      rw [h3, norm_zero, zero_mul]
+      exact norm_nonneg _
+  have hu₀z : u₀ z = (V : ℂ) := by
+    have h1 : ψ z = 0 := discInvolution_self z
+    have h2 : bump (‖ψ z‖ ^ 2) = 1 :=
+      Real.smoothTransition.one_of_one_le (by rw [h1, norm_zero]; norm_num)
+    have h3 : bump 0 = 1 := by simpa [h1] using h2
+    simp [hu₀, hX, hG, h1, h3]
+  exact ⟨u₀, g, hu₀s, hgs, hψg, hu₀z, hu₀b, hgb⟩
+
+/-- C9: peak functions. -/
+theorem C9 (c C : ℝ≥0) (hc : 0 < c) : ∃ K₁ : ℝ≥0, ∀ φ μ, IsDW c C φ μ →
+    ∀ p : ℝ≥0∞, 1 ≤ p → ∀ z ∈ 𝔻, ∃ f, MemP p φ f ∧
+      f z = (Real.exp (φ z) * (1 - ‖z‖ ^ 2) ^ (-(p.toReal)⁻¹) : ℝ) ∧ eLpNorm (wt φ f) p dm1 ≤
+      K₁ := by
+  obtain ⟨A, hA⟩ := C7 C 2
+  obtain ⟨M, hM0, hM⟩ := dm1_disc_le
+  obtain ⟨N, hN0, hN⟩ := exists_bound_deriv_bump
+  obtain ⟨B, hB⟩ := FRS.dbar_smooth_disc (a := 4 * c) (b := 4 * C) (by positivity) dm1 rfl
+  set k₀ : ℝ := Real.exp (2 * A)
+  set k₁ : ℝ := 6 * N * Real.exp (2 * A)
+  have hk₀0 : 0 ≤ k₀ := (Real.exp_pos _).le
+  have hk₁0 : 0 ≤ k₁ := by positivity
+  refine ⟨(k₀ * max 1 M).toNNReal + B * (k₁ * max 1 M).toNNReal, fun φ μ h p hp z hz ↦ ?_⟩
+  have hz1 := mem_ball_zero_iff.1 hz
+  obtain ⟨H, hH, hHA⟩ := hA c φ μ h z hz
+  obtain ⟨u₀, g, hu₀s, hgs, hψg, hu₀z, hu₀b, hgb⟩ :=
+    exists_datum hN0 hN φ hz H hH hHA (p.toReal)⁻¹
+  set ψ := discInvolution z
+  have hψd : ∀ w ∈ 𝔻, DifferentiableAt ℂ ψ w := fun w hw ↦
+    (differentiableOn_discInvolution hz1).differentiableAt (isOpen_ball.mem_nhds hw)
+  have hψc : ContinuousOn ψ 𝔻 := (differentiableOn_discInvolution hz1).continuousOn
+  have hψ1 : ∀ w ∈ 𝔻, ‖ψ w‖ < 1 := fun w hw ↦
+    mem_ball_zero_iff.1 (mapsTo_discInvolution hz1 hw)
   have hφc := h.weight.continuousOn
   have hmeas : ∀ (v : ℂ → ℂ), ContinuousOn v 𝔻 → AEStronglyMeasurable v dm1 := fun v hv ↦
     (hv.aestronglyMeasurable measurableSet_ball).mono_ac dm1_absolutelyContinuous
@@ -505,25 +561,8 @@ theorem C9 (c C : ℝ≥0) (hc : 0 < c) : ∃ K₁ : ℝ≥0, ∀ φ μ, IsDW c 
     exact add_eq_right.1 h4
   have hwu₀ : eLpNorm (wt φ u₀) p dm1 ≤ ENNReal.ofReal (k₀ * max 1 M) := by
     refine (eLpNorm_mono_ae (hmeas _ (continuousOn_wt hφc hu₀s.continuousOn))
-      (hae.mono fun w hw ↦ ?_)).trans
+      (hae.mono fun w hw ↦ (norm_wt φ u₀ w).trans_le (hu₀b w hw))).trans
       (eLpNorm_indicator_disc_le hM0 hz (hM z hz) hk₀0 hp)
-    rw [norm_wt]
-    by_cases h2 : ‖ψ w‖ ≤ 1 / 2
-    · have hwD : w ∈ D := ⟨hw, h2⟩
-      rw [← hψ, ← hD, indicator_of_mem hwD, Real.norm_of_nonneg
-        (mul_nonneg hk₀0 (Real.rpow_nonneg hzpos.le _))]
-      have h3 : ‖X w‖ ≤ 1 := by
-        rw [hX]
-        simp only [Complex.norm_real, bump,
-          Real.norm_of_nonneg (Real.smoothTransition.nonneg _)]
-        exact Real.smoothTransition.le_one _
-      rw [hu₀]
-      simp only [norm_mul, mul_assoc]
-      refine (mul_le_of_le_one_left (by positivity) h3).trans ?_
-      exact hGbound w (hmemU w hw h2)
-    · have h3 := (hfar w hw (not_le.1 h2)).self_of_nhds
-      rw [h3, norm_zero, zero_mul]
-      exact norm_nonneg _
   have hwu : eLpNorm (wt φ u) p dm1 ≤ B * ENNReal.ofReal (k₁ * max 1 M) :=
     (hest p hp).trans (mul_le_mul_right hF _)
   have hwf : eLpNorm (wt φ f) p dm1 ≤
@@ -543,10 +582,7 @@ theorem C9 (c C : ℝ≥0) (hc : 0 < c) : ∃ K₁ : ℝ≥0, ∀ φ μ, IsDW c 
     exact add_le_add hwu₀ (h1.trans hwu)
   refine ⟨f, ⟨hfd, hwf.trans_lt ENNReal.coe_lt_top⟩, ?_, hwf⟩
   have h1 : ψ z = 0 := discInvolution_self z
-  have h2 : bump (‖ψ z‖ ^ 2) = 1 :=
-    Real.smoothTransition.one_of_one_le (by rw [h1, norm_zero]; norm_num)
-  have h3 : bump 0 = 1 := by simpa [h1] using h2
-  simp [hf, hu₀, hX, hG, h1, h3]
+  simp [hf, h1, hu₀z]
 
 /-! ### The Lipschitz bound -/
 
@@ -564,7 +600,7 @@ theorem lipschitz_wt (C : ℝ≥0) : ∃ C_L ≥ (1 : ℝ), ∀ c φ μ, IsDW c 
     rw [eLpNorm_top_wt hφc hf.1.continuousOn]
     exact iSup_congr fun v ↦ iSup_congr fun _ ↦ enorm_mul_exp f v
   have htop : nrm φ 𝔻 f ≠ ∞ := hnrm ▸ hf.2.ne
-  set N := (nrm φ 𝔻 f).toReal with hN
+  set N := (nrm φ 𝔻 f).toReal
   have hN0 : 0 ≤ N := ENNReal.toReal_nonneg
   have hle : ∀ v ∈ 𝔻, ‖wt φ f v‖ ≤ N := fun v hv ↦ by
     have h1 : ‖wt φ f v‖ₑ ≤ nrm φ 𝔻 f :=
@@ -596,7 +632,7 @@ theorem lipschitz_wt (C : ℝ≥0) : ∃ C_L ≥ (1 : ℝ), ∀ c φ μ, IsDW c 
     rwa [hw'1, Real.artanh_tanh, ← hw'1] at h3
   have h' := isDW_comp h hz
   have hsub : ball (0 : ℂ) (1 / 2) ⊆ 𝔻 := ball_subset_ball (by norm_num)
-  set g := f ∘ discInvolution z with hg
+  set g := f ∘ discInvolution z
   have hgd : DifferentiableOn ℂ g (ball 0 (1 / 2)) :=
     hf.1.comp ((differentiableOn_discInvolution hz1).mono hsub)
       ((mapsTo_discInvolution hz1).mono_left hsub)
