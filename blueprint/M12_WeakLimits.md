@@ -9,11 +9,11 @@ Agent B, 2026-12-22. Nothing is proved in Lean. [S] = the statement elaborates i
   With Lemma B, Theorem 9 follows from Theorem 13 and Lemma 14, and Lemma 10 is not needed at all.
 - Theorem 13 and Lemma 14 are true as printed, with slips of sign and notation.
 - **Decision for M15.** Theorem 9 is proved *through weak limits*, as in the paper: Lemma B + Theorem 13 + Lemma 14 (sections B-F). The fallback V1-V2 of M15 is not needed; keep it only in case the Lean work on section C (zooms) turns out too long. It would cost about 700 lines (500, and 200 for G7 in M05) in place of
-  the 1540 of B-F here, but it would lose Theorem 13 and Lemma 14, which are results of the paper.
+  the 1585 of B-F here, but it would lose Theorem 13 and Lemma 14, which are results of the paper.
 - Only `p = ∞` here: the paper has no sampling theorem in `L^p` (Theorems 16 and 17 are interpolation and `∂̄`), so this module uses the sup norm forms (`theorem6`, `HasDbarSup.exists_holomorphic`) and is not touched by the parameter `N` of M10.
 
 ## Imports
-M08-M11; `TauCeti` files `HolomorphicFunctions/Montel/Basic`, `Topology/ContinuousMap/Ascoli`, `MeasureTheory/Measure/Prokhorov`, `Annulus/ThreeCircles`, `Geometry/Manifold/ContMDiff/Analytic`; `AnalysisToolkit/Weights/GlobalPotentialDisc`.
+M08-M11; `TauCeti` files `HolomorphicFunctions/Montel/Basic`, `Topology/ContinuousMap/Ascoli`, `MeasureTheory/Measure/Prokhorov`, `Annulus/ThreeCircles` (B1, Step 3), `Geometry/Manifold/ContMDiff/Analytic`; `AnalysisToolkit/Weights/GlobalPotentialDisc`. All are compiled in the shared store (`Annulus/ThreeCircles` since the last store build).
 
 ## Definitions [S]
 ```lean
@@ -58,10 +58,10 @@ zeros of `f`, `c` a constant (flux through `|ζ| = a`). For `r = ρ_m`, `log(ρ_
 theorem lemma10 (h : IsGoodPair S φ μ) (hΛ : Λ ⊆ S.carrier) (hf : ∀ K ⊆ S.carrier, IsCompact K → (Λ ∩ K).Finite)
     (t : Fin S.numEnds → ℝ) (ht : ∀ i, t i ∈ Ioo (S.inner i) 1) (φ' : Fin S.numEnds → ℂ → ℝ) (μ' : Fin S.numEnds → Measure ℂ)
     (h' : ∀ i, IsAssociatedWeight S i φ μ (φ' i) (μ' i)) :
-    IsUniquenessSet S.carrier φ Λ ↔ ∃ i, IsUniquenessSet (ball 0 1) (φ' i) (S.collar i '' (Λ ∩ funnel S i (t i)))
+    IsUniquenessSet S.carrier φ Λ ↔ ∃ i, IsUniquenessSet (ball 0 1) (φ' i) (S.collar i '' (Λ ∩ S.funnel i (t i)))
 ```
 *Proof, by negation as in the paper.* Write `Λ_i = ψ_i(Λ ∩ funnel i t_i)`.
-**(from `S` to `D_i`)** Let `0 ≠ f ∈ A_φ(S)`, `f = 0` on `Λ`; fix `i`. We construct `0 ≠ h ∈ A_{φ'_i}(D)` with `h = 0` on `Λ_i`. `F = f ∘ ψ_i.symm` is holomorphic on `{inner_i < |ζ| < 1}` and not identically 0 (identity theorem on `S`, connected: `TauCeti.eqOn_of_preconnected_of_eventuallyEq_of_contMDiffAt`).
+**(from `S` to `D_i`)** Let `0 ≠ f ∈ A_φ(S)`, `f = 0` on `Λ`; fix `i`. We construct `0 ≠ h ∈ A_{φ'_i}(D)` with `h = 0` on `Λ_i`. `F = f ∘ ψ_i.symm` is holomorphic on `{inner_i < |ζ| < 1}` and not identically 0 (identity theorem on `S`, connected: `TauCeti.eqOn_of_preconnected_of_eventuallyEq_of_contMDiffAt`, which asks `IsManifold 𝓘(ℂ) ω X`: from the instance with 1 by `IsManifold.of_ne_zero`, `TauCeti/Geometry/Manifold/Complex/Analytic`).
 G2 of M09: `F` zero-free on `{α < |ζ| < β}`, `t_i < α < β < 1`. G1: `F = ζ^k e^L` there. Let `α < α' < β' < β`, `θ` smooth radial, 0 for `|ζ| ≤ α'`, 1 for `|ζ| ≥ β'`. `G = 1` for `|ζ| ≤ α'`, `= e^{θL}` on the annulus, `= ζ^{-k}F` for `|ζ| ≥ β'`: smooth on `D`, `dbar G = G·L dbar θ`. `u = cauchyTransform(L dbar θ)`, bounded, smooth.
 `h₁ = G e^{-u}` is holomorphic on `D`, `|h₁| ≤ C|F| ≤ C'e^{φ'_i}` for `|ζ| ≥ β'`, bounded for `|ζ| ≤ β'`: `h₁ ∈ A_{φ'_i}(D)`; `h₁ ≠ 0` as `|h₁| ≥ C^{-1}` for `|ζ| ≤ α'`. `h₁ = 0` at the points of `Λ_i` with `|ζ| ≥ β'`. The other points of `Λ_i` are in the compact `t_i ≤ |ζ| ≤ β'`: finitely many (`hf`); multiply `h₁` by
 `∏ discInvolution λ`. This is G3 for the finite surface `unitDisc`, so in Lean: `exists_glue` for `P = unitDisc (inner_i)` and `g = F`. Then (a), (b) of G3 give the bounds.
@@ -75,12 +75,12 @@ G2 of M09: `F` zero-free on `{α < |ζ| < β}`, `t_i < α < β < 1`. G1: `F = ζ
 **B1 [S].** *A sampling set is a uniqueness set for every funnel.*
 ```lean
 theorem eq_zero_of_isSampling (h : IsGoodPair S φ μ) (hΛ : IsSampling S.carrier φ Λ) (i : Fin S.numEnds) {t : ℝ}
-    (ht : t ∈ Ioo (S.inner i) 1) {f : X → ℂ} (hf : MemA (funnel S i t) φ f) (h0 : ∀ l ∈ Λ ∩ funnel S i t, f l = 0) :
-    ∀ x ∈ funnel S i t, f x = 0
+    (ht : t ∈ Ioo (S.inner i) 1) {f : X → ℂ} (hf : MemA (S.funnel i t) φ f) (h0 : ∀ l ∈ Λ ∩ S.funnel i t, f l = 0) :
+    ∀ x ∈ S.funnel i t, f x = 0
 ```
 *Proof.* `ζ = ψ_i x`, `τ = 2 artanh|ζ|`, `τ₀ = 2 artanh t`; `e^{-τ} = (1-|ζ|)/(1+|ζ|)`, so `¼(1-|ζ|²) ≤ e^{-τ} ≤ 1-|ζ|²`. `C_s ≥ 1`: constant of sampling; `C₆`: Theorem 6; `k`: N1 for `t`; `ℓ`: D3 (M10). `T = max(1, (C_s+1)C₆ℓk)`, `α = (log 2)/T`. **`α` does not depend on `f`.**
-*Step 1 (gain of decay).* For every `f` as in the statement there is `C` with `|f| ≤ C e^{φ}e^{-ατ}` on the funnel. Let `N(s) = sup{|f|e^{-φ} : τ ≥ s}`, `s > τ₀` (finite, nonincreasing). `χ` = cut-off of D3 for `s, T`; `p = χf`, extended by 0, is smooth on `S`, `dbarLen p ≤ (ℓk/2T)N(s)e^φ`. D2: `g` holomorphic on `S`,
-`|g - p| ≤ εe^φ`, `ε = C₆ℓkN(s)/(2T)`. `g ∈ A_φ(S)`. On `Λ`, `p = 0` (either `χ = 0` or `f = 0`), so `|g| ≤ εe^φ` there, and `Λ` is sampling: `|g| ≤ C_sεe^φ` on `S`. Where `τ ≥ s+T`, `p = f`: `|f| ≤ (C_s+1)εe^φ ≤ ½N(s)e^φ`. So `N(s+T) ≤ ½N(s)`, `N(s+jT) ≤ 2^{-j}N(s)`. For `τ ∈ [s+jT, s+(j+1)T)`: `2^{-j} ≤ 2^{1+s/T}e^{-ατ}`.
+*Step 1 (gain of decay).* For every `f` as in the statement there is `C` with `|f| ≤ C e^{φ}e^{-ατ}` on the funnel. Let `N(s) = sup{|f|e^{-φ} : τ ≥ s}`, `s > τ₀` (finite, nonincreasing). `χ` = cut-off of D3 for `s, T`; `p = χf`, extended by 0, is smooth on `S`, `length ∂̄p ≤ (ℓk/2T)N(s)e^φ`. D2: `g` holomorphic on `S`,
+`|g - p| ≤ εe^φ` on `S`, `ε = C₆ℓkN(s)/(2T)`. Replace `g` by `S.carrier.indicator g`: it is still in `A_φ(S)`, and `supNorm Λ φ g` sees only `Λ ∩ S` (`Λ ⊆ S` is not assumed in B1; rv4 F7). On `Λ ∩ S`, `p = 0` (either `χ = 0` or `f = 0`), so `|g| ≤ εe^φ` there, and `Λ` is sampling: `|g| ≤ C_sεe^φ` on `S`. Where `τ ≥ s+T`, `p = f`: `|f| ≤ (C_s+1)εe^φ ≤ ½N(s)e^φ`. So `N(s+T) ≤ ½N(s)`, `N(s+jT) ≤ 2^{-j}N(s)`. For `τ ∈ [s+jT, s+(j+1)T)`: `2^{-j} ≤ 2^{1+s/T}e^{-ατ}`.
 For `τ < s` use boundedness. ∎(1)
 *Step 2 (all orders).* For every `m ≥ 1`: `|f| ≤ C_m e^φ e^{-mατ}`. Induction; `m = 1` is Step 1. Given `m`: the weight `ψ(z) = mα log(1/(1-|z|²))` on `D` has `Δψ = 4mα/(1-|z|²)²`, so measure `4mα•hyperbolicArea` (`isSubharmonicWeight_of_contDiffOn`). M07-D1: `h_1..h_n` holomorphic, `|h_j| ≤ C(1-|z|²)^{-mα}`, and `max_j|h_j| ≥ C^{-1}(1-|z|²)^{-mα}`
 everywhere. `f_j = f·(h_j∘ψ_i)` satisfies `|f_j| ≤ C_mC e^φ` (as `e^{-τ} ≤ 1-|ζ|²`), and vanishes on `Λ ∩ funnel`. Step 1 for `f_j`: `|f_j| ≤ C'e^φe^{-ατ}`. At each point choose `j` with `|h_j|` large: `|f| ≤ C''(1-|ζ|²)^{mα}e^φe^{-ατ} ≤ C_{m+1}e^φe^{-(m+1)ατ}` (as `1-|ζ|² ≤ 4e^{-τ}`). ∎(2)
@@ -94,19 +94,21 @@ with `mα > γ`: `|F_j| ≤ C e^{φ-φ'}(1-|ζ|²)^{mα-γ} → 0` as `|ζ| → 
 ---
 ## C. Tools for weak limits
 
-**C1 (potentials).** Let `ν ≤ b•A` on `D`. (a) `(discPotential ν, ν)` is a weight on `D`. (b) For `s < 1`: `|discPotential ν| ≤ M(s,b)` on `closedBall 0 s`. (c) If `ν_n ≤ b•A`, `VagueDisc ν_n ν`, then `ν ≤ b•A` and `discPotential ν_n → discPotential ν` uniformly on `closedBall 0 s`.
+**C1 (potentials).** Let `ν ≤ b•A` on `D`. (a) `(discPotential ν, ν)` is a weight on `D`. (b) For `s < 1`: `|discPotential ν| ≤ M(s,b)` on `closedBall 0 s`. (c) If `ν_n ≤ b•A`, `VagueDisc ν_n ν`, **`ν Dᶜ = 0` and `ν K < ∞` for every compact `K ⊆ D`**, then `ν ≤ b•A` and `discPotential ν_n → discPotential ν` uniformly on `closedBall 0 s`.
 *Proof.* Let `K` = `discPotentialKernel`, `|z| ≤ s`. `abs_discPotentialKernel_le` and `|1 - conj ζ z| ≥ 1-s`, `ρ(ζ,z) ≥ |ζ-z|/2` give `|K(z,ζ)|(1-|ζ|²)^{-2} ≤ c_s(1 + log(2/|ζ-z|))`, `c_s = (4/π)(1-s)^{-2}`. So
 (i) `∫_{|ζ-z|<δ}|K|dν ≤ bc_sπδ²(3/2 + log(2/δ))`; (ii) `∫_{s'<|ζ|<1}|K|dν ≤ bc_sπ(1-s'²)(1 + log(4/(1-s)))` for `s' ≥ (1+s)/2`; (iii) `∫_D|K|dν ≤ M(s,b)`: this is (b).
 Let `K_{δ,s'} = K(z,ζ)·(1-cut(|ζ-z|/δ))·cut'(|ζ|)`, cut-offs that remove `|ζ-z| < δ/2` and `|ζ| > s''`: continuous on `closedBall 0 s × ℂ`, support in `ζ` in a fixed compact of `D`. So `z ↦ ∫K_{δ,s'}(z,ζ)dν` is continuous, and equicontinuous for all `ν ≤ b•A`. By (i), (ii) `discPotential ν` is a uniform limit of these on `closedBall 0 s`:
 continuous. The equation is `integral_discPotential_mul_laplacian` (`∫(1-|ζ|²)²dν ≤ bπ < ∞`). (a) done.
 (c) `ν(U) ≤ liminf ν_n(U) ≤ bA(U)` for `U` open (test functions `χ ↑ 1_U`; both measures are regular), so `ν ≤ b•A`. For fixed `z`, `∫K_{δ,s'}(z,·)dν_n → ∫K_{δ,s'}(z,·)dν`; uniform in `z` by equicontinuity and a finite net; the errors (i), (ii) are uniform in `n`. ∎ 230 lines.
+The two hypotheses on `ν` cannot be dropped (rv4 F3): `VagueDisc` does not see mass outside `D`, and `∫χdν = 0` if `χ` is not integrable. Examples with `ν_n = 0`: `ν = δ_2`, or `ν = ∞•volume.restrict D`. In D2 they are fields of `IsSubharmonicWeight`; in D1 they come from the compactness theorem on the subtype `D` (the limit is locally finite; push it forward to `ℂ`).
 The same argument with `≥`: if `a•A ≤ ν_n` on `ball 0 r_n`, `r_n → 1`, then `a•A ≤ ν` (`IsCompact.measure_le_of_tendsto_integral`-type inequality on compacts). 20 lines.
 
-**C2 (limits of point sets).** Let `P_n ⊂ D` be such that for each `s < 1` there are `δ_s > 0`, `n_s` with: for `n ≥ n_s` two different points of `P_n ∩ closedBall 0 s` are at distance `≥ δ_s`.
-(a) There are a subsequence and `P ⊂ D`, finite in compacts, with `VagueDisc (count.restrict P_n) (count.restrict P)`. (b) If `VagueDisc (count.restrict P_n) (count.restrict P)` and `λ ∈ P`, there are `λ_n ∈ P_n` for large `n`, `λ_n → λ`. (c) If moreover `λ_{n_j} ∈ P_{n_j}`, `λ_{n_j} → λ ∈ D`, `n_j → ∞`, then `λ ∈ P`.
-*Proof.* (a) The masses on compacts are bounded: `TauCeti.exists_subseq_tendsto_integral_of_iSup_measure_ne_top` gives a subsequence and a limit `σ`. (That lemma lives on a locally compact space: apply it on the subtype `D`, or to the restrictions to `closedBall 0 (1-1/j)` and a diagonal.) Let `w ∈ D`, `δ` less than half the separation near `w`. In
+**C2 (limits of point sets).** Let `P_n ⊂ D` be such that for each `s < 1` there are `δ_s > 0`, `n_s` with: for `n ≥ n_s` two different points of `P_n ∩ closedBall 0 s` are at distance `≥ δ_s`. For (a) let also **each `P_n` be finite in compacts of `D`**.
+(a) There are a subsequence and `P ⊂ D`, finite in compacts, with `VagueDisc (count.restrict P_n) (count.restrict P)`. (b) Let `P ⊂ D` be **finite in compacts of `D`**. If `VagueDisc (count.restrict P_n) (count.restrict P)` and `λ ∈ P`, there are `λ_n ∈ P_n` for large `n`, `λ_n → λ`. (c) If moreover `λ_{n_j} ∈ P_{n_j}`, `λ_{n_j} → λ ∈ D`, `n_j → ∞`, then `λ ∈ P`.
+*Proof.* (a) The masses on a compact `K` are finite for each `n` and uniformly bounded for `n ≥ n_s`, so their supremum is finite: `TauCeti.exists_subseq_tendsto_integral_of_iSup_measure_ne_top` gives a subsequence and a limit `σ`. (That lemma lives on a locally compact space: apply it on the subtype `D`, or to the restrictions to `closedBall 0 (1-1/j)` and a diagonal.) Let `w ∈ D`, `δ` less than half the separation near `w`. In
 `closedBall w δ` there is at most one point `λ_n` of `P_n`, `n` large. Pass to a further subsequence (depending on `w`): either there is none, and `σ = 0` on `ball w δ`; or `λ_n → λ ∈ closedBall w δ` and `∫χdσ = χ(λ)` for `χ` supported in `ball w δ`: `σ = δ_λ` or `0` there. So `σ` is locally 0 or a Dirac mass, `σ = count.restrict {w : σ{w} = 1}`.
 (b) `χ` a bump at `λ` with small support containing no other point of `P`: `∫χ → 1`. (c) If `λ ∉ P`, a bump at `λ` with support disjoint from `P` has `∫χd(count.restrict P) = 0` but `≥ χ(λ_{n_j}) → 1`. ∎ 130 lines.
+(If `P` is not finite in compacts, (b) is false: `P_n = ∅`, `P = D`; no `χ ≠ 0` is integrable for `count.restrict D`. In all uses `P = Λ'` of `IsWeakLimit`, whose definition contains the finiteness, or `P` comes from (a).)
 
 **C3 (zooms).** Let `S` be a good surface.
 (a) *Existence.* `z_n` escapes, `z_n ∈ funnel i t` for all `n` ⟹ there is a zoom at `z_n` with sources in `funnel i t`. *Proof.* `ζ_n = ψ_i z_n`, `|ζ_n| → 1`. `r_n = (|ζ_n|-t)/(1-t|ζ_n|) → 1`: the pseudo-hyperbolic disc of centre `ζ_n` and radius `r_n` does not meet `closedBall 0 t`. `e_n = B_n ∘ ψ_i` restricted, `B_n(ζ) = (ζ-ζ_n)/(1-conj ζ_n ζ)`; in the
@@ -114,13 +116,13 @@ maximal atlas (composition with a biholomorphic map: `TauCeti … transOpenParti
 (b) *Every escaping sequence* has a subsequence in one funnel (N5, pigeonhole).
 (c) *Compact control.* For a zoom with `z_n ∈ funnel i t` for all `n`, and `R > 0`, there is `s < 1` with `hypDisc S z_n R ⊆ e_n.symm '' ball 0 s` for large `n`. *Proof.* Let `ε > 0` with `(1+ε)²R < R+1`, `σ = tanh((R+1)/(2(1+ε)))`. For large `n`, `hypDisc_collar` (M04, radii up to `R+1`) gives
 `{2β(ζ_n,·) < (R+1)/(1+ε)} ⊆ ψ_i(hypDisc S z_n (R+1)) ⊆ ψ_i(e_n.source)` and `ψ_i(hypDisc S z_n R) ⊆ {2β(ζ_n,·) < (1+ε)R}`. Let `m` be the Möbius map of `D` with `m(0) = ζ_n`. `H(w) = e_n(ψ_i.symm(m(σw)))` maps `D` into `D`, `H(0) = 0`, so `|H(w)| ≤ |w|` (Schwarz). A point `x ∈ hypDisc S z_n R` is `ψ_i.symm(m(σw))` with
-`|w| ≤ s := tanh((1+ε)R/2)/σ < 1`; so `|e_n x| ≤ s`. Conversely `e_n.symm '' ball 0 s ⊆ hypDisc S z_n (R_s)` with
+`|w| ≤ s' := tanh((1+ε)R/2)/σ < 1`; so `|e_n x| ≤ s'`, and `s = (1+s')/2` will do for the open ball. Conversely `e_n.symm '' ball 0 s ⊆ hypDisc S z_n (R_s)` with
 `R_s = 2 artanh((1+s)/2)`, once `s/r_n < (1+s)/2` (N7: `e_n.symm` contracts).
 (d) *Shrinking.* If `0 < r_n' ≤ r_n`, `r_n' → 1`, the restrictions of `e_n` to `e_n⁻¹(ball 0 r_n')` form a zoom (by (c)); `VagueDisc` limits do not change (the support of a test function is in `ball 0 r_n'` eventually). A subsequence of a zoom is a zoom.
 (e) *Densities.* In the chart `e_n`, `κ_n(w) = hypDensity S e_n (e_n.symm w)`: `κ_n(w) ≤ 2r_n/(r_n²-|w|²)`; and for `s < 1`, for large `n`, `κ_n(w) ≥ ½·2/(1-|w|²)` on `|w| ≤ s`. *Proof.* First: the disc `v ↦ e_n.symm(…)` of `U`, N7. Second: for `x = e_n.symm w`, `hypDisc S x 2 ⊆ hypDisc S z_n (R_s+2) ⊆ U`, so N9' gives
 `κ_S ≥ tanh(1) κ_U`, `tanh 1 > ½`, and `κ_U` in the chart is the density of `ball 0 r_n`, `≥ 2/(1-|w|²)`.
 (f) *Measures.* With `r_n' = 2r_n - 1` (large `n`) and `ν_n = ((μ.restrict U).map e_n).restrict (ball 0 r_n')`: `ν_n ≤ b•A` with `b = 64C`. *Proof.* `|w| < r_n'` ⟹ `1-|w| ≤ 2(r_n-|w|)` ⟹ `1-|w|² ≤ (4/r_n)(r_n²-|w|²)` ⟹ `κ_n ≤ 8/(1-|w|²)`; E3' of M08 for the chart `e_n`. And `ν_n ≥ c•A` on `ball 0 s` for large `n`, by (e).
-(g) *Points.* `Λ` uniformly separated ⟹ `P_n = e_n(Λ ∩ U)` satisfies the hypothesis of C2. *Proof.* `d_S ≥ ε` and N7 (`e_n.symm` contracts): `2β_{ball 0 r_n}(w,w') ≥ ε`, so `|w-w'| ≥ δ_s` for `|w|,|w'| ≤ s`. ∎ 220 lines in all.
+(g) *Points.* If `r_n` is replaced by a smaller radius (d), or for the zooms of (a), `e_n.source` has compact closure in `S`; so `P_n` is finite (M11, I5). `Λ` uniformly separated ⟹ `P_n = e_n(Λ ∩ U)` satisfies the hypothesis of C2. *Proof.* `d_S ≥ ε` and N7 (`e_n.symm` contracts): `2β_{ball 0 r_n}(w,w') ≥ ε`, so `|w-w'| ≥ δ_s` for `|w|,|w'| ≤ s`. ∎ 220 lines in all.
 
 ---
 ## D. Theorem 13 [S]
@@ -130,7 +132,8 @@ theorem theorem13 (h : IsGoodPair S φ μ) (hΛ : Λ ⊆ S.carrier) (hs : IsUnif
       ∀ φ' Λ', IsWeakLimit S.carrier μ Λ φ' Λ' → IsUniquenessSet (ball 0 1) φ' Λ'
 ```
 **D1 (←).** Suppose `Λ` is not sampling. For `n ≥ 1` there is `f_n ∈ A_φ(S)` with `‖f_n‖_S > n‖f_n‖_Λ`; normalize: `‖f_n‖_S = 1`, `|f_n| ≤ (1/n)e^φ` on `Λ`; `z_n ∈ S` with `|f_n(z_n)| ≥ ½e^{φ(z_n)}`.
-*Case 1: `z_n` does not escape.* Some compact `K ⊆ S` contains `z_n` for infinitely many `n`. The `f_n` are locally bounded on `S`, so equicontinuous on `S` (in charts, `TauCeti.IsLocallyBoundedOn.equicontinuousOn`); `exists_strictMono_tendstoLocallyUniformlyOn_of_equicontinuousOn` (S is second countable, locally compact) gives a subsequence with
+*Case 1: `z_n` does not escape.* Some compact `K ⊆ S` contains `z_n` for infinitely many `n`. The `f_n` are locally bounded on `S`, so equicontinuous on `S` (chart by chart, `TauCeti.IsLocallyBoundedOn.equicontinuousOn`, which is for normed spaces); `exists_strictMono_tendstoLocallyUniformlyOn_of_equicontinuousOn` asks `[LocallyCompactSpace] [SecondCountableTopology]` for the whole space, which `X` may not have, so apply it **on the subtype `S`**: `closure S` is compact, hence
+covered by finitely many chart sources, each homeomorphic to an open set of `ℂ` (`TopologicalSpace.secondCountableTopology_of_countable_cover`), and `ChartedSpace.locallyCompactSpace` (30 lines). It gives a subsequence with
 `f_n → f` locally uniformly and `z_n → z* ∈ K`. `f` is holomorphic, `|f| ≤ e^φ`, `f = 0` on `Λ`, `|f(z*)| ≥ ½e^{φ(z*)}`: against (i).
 *Case 2: `z_n` escapes.* C3(a),(b): after a subsequence, a zoom `e_n`, radii `r_n`; let `r_n' = 2r_n - 1 > 0`. `ν_n` from C3(f). A subsequence of `ν_n` converges vaguely to `ν*` (same compactness as C2), `ν* ≤ b•A`. `P_n → Λ*` for a further subsequence, C3(g), C2(a). `φ* = discPotential ν*`: by C1, C3(d), `IsWeakLimit S μ Λ φ* Λ*`.
 `u_n = discPotential ν_n`. `φ∘e_n.symm - u_n` is harmonic on `ball 0 r_n'` (`IsSubharmonicWeight.harmonicOnNhd_sub`, both have Laplacian `ν_n` there), so `= Re g_n`, `g_n` holomorphic (`InnerProductSpace.HarmonicOnNhd.exists_analyticOnNhd_ball_re_eq`).
@@ -141,7 +144,7 @@ So `h ∈ A_{φ*}(D)`, `h = 0` on `Λ*`, `h ≠ 0`: against (ii). ∎ 260 lines.
 **D2 (→).** `‖f‖_S ≤ C_s‖f‖_Λ`. (i) is clear. (ii) Let `(φ*, Λ*)` be a weak limit, with `z, r, e, ν*`; `f ∈ A_{φ*}(D)`, `f = 0` on `Λ*`, and suppose `f(w₀) ≠ 0`. (The paper assumes `f(0) = 1`; but `f(0)` may be 0. No translation is needed.) Scale: `|f| ≤ e^{φ*}`; `m = |f(w₀)|e^{-φ*(w₀)} > 0`.
 1. *Weights.* `ν_n, u_n, g_n, r_n'` as in D1. `ν_n → ν*` vaguely, so `ν* ≤ b•A`, `φ* - discPotential ν* = Re g*`, `g*` holomorphic on `D`. With `G_n = g_n - g*` on `ball 0 r_n'`: `φ_n - Re G_n - φ* = u_n - discPotential ν* → 0` locally uniformly (`φ_n = φ∘e_n.symm`). This makes precise "`|φ_n - φ*| ≤ 1/n`", which is true only after adding a harmonic function.
 2. *Cut-off.* `τ₀ = 2artanh|w₀|`, `T ≥ 1` to be chosen, `χ(w) = 1 - Θ((2artanh|w| - τ₀)/T)`, `Θ = Real.smoothTransition`: 1 for `2artanh|w| ≤ τ₀`, 0 for `|w| ≥ s := tanh((τ₀+T)/2)`; `|dbar χ| ≤ (ℓ/T)/(1-|w|²)`. (At `w = 0`, where `2artanh|w|` is not smooth, `χ = 1` near 0 if `τ₀ > 0`; so replace `τ₀` by `max(τ₀, 1)`.)
-3. *Transplant.* For large `n`, `s < r_n'` and `|φ_n - Re G_n - φ*| ≤ log 2` on `|w| ≤ s`. `p_n = (f e^{G_n}χ)∘e_n` on `U = e_n.source`, 0 elsewhere in `S`: smooth on `S` (compact support in `U`). `|f e^{G_n}| ≤ e^{φ*+Re G_n} ≤ 2e^{φ_n}`, so by C3(e) `dbarLen S p_n ≤ 2e^{φ}·(ℓ/T)(1/(1-|w|²))/(½·2/(1-|w|²)) = (2ℓ/T)e^φ`.
+3. *Transplant.* For large `n`, `s < r_n'` and `|φ_n - Re G_n - φ*| ≤ log 2` on `|w| ≤ s`. `p_n = (f e^{G_n}χ)∘e_n` on `U = e_n.source`, 0 elsewhere in `S`: smooth on `S` (compact support in `U`). `|f e^{G_n}| ≤ e^{φ*+Re G_n} ≤ 2e^{φ_n}`, so by C3(e) `length ∂̄p_n ≤ 2e^{φ}·(ℓ/T)(1/(1-|w|²))/(½·2/(1-|w|²)) = (2ℓ/T)e^φ`.
 4. *Correction.* D2 of M10: `q_n` holomorphic on `S`, `|q_n - p_n| ≤ (2ℓC₆/T)e^φ`.
 5. *On `Λ`.* `η_n = sup{|f|e^{-φ*} : w ∈ P_n, |w| ≤ s} → 0`: otherwise `λ_{n_j} → λ`, `|λ| ≤ s`, `|f(λ)| > 0`, but `λ ∈ Λ*` by C2(c). So `|p_n| ≤ 2η_ne^φ` on `Λ`, `‖q_n‖_Λ ≤ 2η_n + 2ℓC₆/T`.
 6. *At `x_n = e_n.symm w₀`*: `|p_n|e^{-φ} ≥ m/2`, so `‖q_n‖_S ≥ m/2 - 2ℓC₆/T`.
@@ -150,7 +153,7 @@ So `h ∈ A_{φ*}(D)`, `h = 0` on `Λ*`, `h ≠ 0`: against (ii). ∎ 260 lines.
 
 ---
 ## E. Lemma 14 [S]
-`IsWeakLimit S.carrier μ Λ φ₀ Λ₀ ↔ ∃ i, IsWeakLimit (ball 0 1) (μ' i) (S.collar i '' (Λ ∩ funnel S i (t i))) φ₀ Λ₀`, for associated `(φ' i, μ' i)`, `t i ∈ (inner i, 1)`, `Λ` separated.
+`IsWeakLimit S.carrier μ Λ φ₀ Λ₀ ↔ ∃ i, IsWeakLimit (ball 0 1) (μ' i) (S.collar i '' (Λ ∩ S.funnel i (t i))) φ₀ Λ₀`, for associated `(φ' i, μ' i)`, `t i ∈ (inner i, 1)`, `Λ` separated.
 *Proof.* Let `s_i ≥ t_i` be such that `μ'_i = ψ_i(μ)` on `{s_i < |ζ| < 1}`.
 (→) `z, r, e` for `(φ₀,Λ₀)`. Subsequence: `z_n ∈ funnel i s_i` (C3(b)). *Claim:* for each `ρ < 1`, `e_n.symm '' ball 0 ρ ⊆ funnel i s_i` for large `n`: it is in `hypDisc S z_n R_ρ` (C3(c)), and N4'. A diagonal choice gives `r_n' → 1` with `e_n.symm '' ball 0 r_n' ⊆ funnel i s_i`; shrink (C3(d)) and drop finitely many `n`. Then
 `e_n' = e_n ∘ ψ_i.symm`, with source `ψ_i(e_n.source)`, is a chart of `ℂ` onto `ball 0 r_n'`. It is a zoom of `D` at `ζ_n = ψ_i z_n`: `hypDisc D ζ_n R ⊆ ψ_i(hypDisc S z_n R'')` for large `n` (N2': the upper estimate `d_S ≤ C·2β` on discs near the circle), and this is in the source. `ζ_n` escapes. The two measures are equal: `(μ'_i.restrict source').map e_n' = (μ.restrict source).map e_n`,
@@ -164,10 +167,10 @@ Only *comparability* of the two metrics on discs of fixed radius near the end is
 theorem theorem9 (h : IsGoodPair S φ μ) (hΛ : Λ ⊆ S.carrier) (hs : IsUniformlySeparated S.carrier Λ)
     (t : Fin S.numEnds → ℝ) (ht : ∀ i, t i ∈ Ioo (S.inner i) 1) (φ' : Fin S.numEnds → ℂ → ℝ) (μ' : Fin S.numEnds → Measure ℂ)
     (h' : ∀ i, IsAssociatedWeight S i φ μ (φ' i) (μ' i)) :
-    IsSampling S.carrier φ Λ ↔ ∀ i, IsSampling (ball 0 1) (φ' i) (S.collar i '' (Λ ∩ funnel S i (t i)))
+    IsSampling S.carrier φ Λ ↔ ∀ i, IsSampling (ball 0 1) (φ' i) (S.collar i '' (Λ ∩ S.funnel i (t i)))
 ```
 *Proof.* `Λ_i = ψ_i(Λ ∩ funnel i t_i)`, separated in `D` (N2); `(D, φ'_i)` is a good pair (M10-D4), with `P_i = unitDisc (inner i)`, so Theorem 13 and B1 apply to it.
-(→) Fix `i`. Theorem 13 for `S`: all `(φ₀,Λ₀) ∈ W(S)` have the uniqueness property; by Lemma 14 so do those of `W(D, φ'_i, Λ_i) ⊆ W(S)`. *`Λ_i` is a uniqueness set for `A_{φ'_i}(D)`:* let `f ∈ A_{φ'_i}(D)`, `f = 0` on `Λ_i`. `f∘ψ_i ∈ A_φ(funnel S i t_i)` (`|φ'_i∘ψ_i - φ| ≤ C`) vanishes on `Λ ∩ funnel`; by **B1 for `S`** it is 0;
+(→) Fix `i`. Theorem 13 for `S`: all `(φ₀,Λ₀) ∈ W(S)` have the uniqueness property; by Lemma 14 so do those of `W(D, φ'_i, Λ_i) ⊆ W(S)`. *`Λ_i` is a uniqueness set for `A_{φ'_i}(D)`:* let `f ∈ A_{φ'_i}(D)`, `f = 0` on `Λ_i`. `f∘ψ_i ∈ A_φ(S.funnel i t_i)` (`|φ'_i∘ψ_i - φ| ≤ C`) vanishes on `Λ ∩ funnel`; by **B1 for `S`** it is 0;
 so `f = 0` on an open annulus, hence on `D`. Theorem 13 (←) for `D`: `Λ_i` is sampling.
 (←) Theorem 13 for each `D`: all elements of `W(D, φ'_i, Λ_i)`, and by Lemma 14 all of `W(S)`, have the uniqueness property. *`Λ` is a uniqueness set for `A_φ(S)`:* let `f ∈ A_φ(S)`, `f = 0` on `Λ`. Take one end `i` (`numEnds_pos`). `f∘ψ_i.symm` on the funnel `{t_i < |ζ| < 1}` of `P_i` vanishes on `Λ_i`, which is sampling for `D`; by **B1 for `D`** it is 0. `S` is
 connected: `f = 0`. (Or by the corrected Lemma 10: only one `i` is needed.) Theorem 13 (←) for `S`. ∎ 80 lines.
@@ -182,10 +185,10 @@ All of these are now in the interfaces of M03, M04 (posted after this module was
 - **N7** `hypEDist_map_le`, monotonicity in the domain (M03, 2) and the transport M03, 12; for `hypDensity` the same two facts and the value `2r/(r²-|w|²)` on `ball 0 r` (scale; 15 lines, to be added to M03 or here).
 - **N4'** and **N2'**: `hypDisc_collar` and `hypEDist_collar` with `ε = 1`: for `x` far in the end, `hypDisc S x R ⊆ {y ∈ funnel i t | 2β < 2R}`, and `2β(ψ_i x, ζ) < R` implies `|ζ| > t`, `d_S ≤ 2·2β`.
 - **N9'** `hypDisc V x η ⊆ U ⊆ V` ⟹ `tanh(η/2)·hypDensity U e x ≤ hypDensity V e x`. *Proof (here, 20 lines):* a disc `f` of `V` with `f 0 = x` satisfies `hypEDist V x (f v) ≤ 2 artanh|v| < η` for `|v| < ρ = tanh(η/2)`, so `v ↦ f(ρv)` is a disc of `U`, and its derivative at 0 is `ρ` times that of `f`.
-- They require `HasFunction (closure S.carrier)` (M02): it is a field of `IsGoodPair` (M10).
+- They require `HasFunction (closure S.carrier)` (defined in M01): it is a field of `IsGoodPair` (M10).
 
 ## Size
-A 190, B 250, C 600, D 460, E 150, F 80: about **1730 lines**. This is the largest of my modules. Order: B (independent of C-E, and the mathematical risk), then C, D, E, F, and A last.
+A 190, B 255, C 610, D 490, E 150, F 80: about **1775 lines**. This is the largest of my modules. Order: B (independent of C-E, and the mathematical risk), then C, D, E, F, and A last.
 
 ## Risks
 1. C2 and C1 (measure theory with vague limits on the open disc): long but standard.
@@ -202,4 +205,5 @@ A 190, B 250, C 600, D 460, E 150, F 80: about **1730 lines**. This is the large
 - *Condition (i) in Theorem 13* follows from the other conditions a posteriori (via Theorem 9 and M15); kept as in the paper.
 - *Lean:* `IsWeakLimit` uses Bochner integrals, 0 when not integrable; for large `n` the test function has support in `ball 0 (r n)`, where the measures are finite on compacts, so there is no junk in the limit.
 - *Separation in Lemma 14* is used only to have `(Λ₀ ∩ closedBall 0 s).Finite`, which is part of the definition; probably superfluous.
+- *Junk values:* C1(c) and C2(b) are false without the finiteness hypotheses on the limit; `IsWeakLimit`, Theorem 13 and Lemma 14 contain them.
 - **Proved on paper:** A-F, given the Needs. **Only expected:** the sizes.
