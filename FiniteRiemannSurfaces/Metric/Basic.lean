@@ -133,11 +133,11 @@ theorem exists_chain {c : ℝ} (h : hypEDist V p q < ENNReal.ofReal c) :
 end Disc
 
 section Metric
-variable [hX : IsManifold 𝓘(ℂ) 1 X] {V W : Set X} {p q z w : X}
+variable [IsManifold 𝓘(ℂ) 1 X] {V W : Set X} {p q z w : X}
 
+omit [IsManifold 𝓘(ℂ) 1 X] in
 /-- The distance is symmetric. -/
 theorem hypEDist_comm : hypEDist V p q = hypEDist V q p := by
-  have _ := hX -- not needed, but part of the statement
   suffices h : ∀ p q : X, hypEDist V p q ≤ hypEDist V q p from le_antisymm (h p q) (h q p)
   intro p q
   conv_rhs => rw [hypEDist]
@@ -153,16 +153,16 @@ theorem hypEDist_comm : hypEDist V p q = hypEDist V q p := by
   simp only [e1, e2]
   exact discDist_comm
 
+omit [IsManifold 𝓘(ℂ) 1 X] in
 /-- The distance from a point to itself vanishes, even outside `V`. -/
 theorem hypEDist_self (p : X) : hypEDist V p p = 0 := by
-  have _ := hX -- not needed, but part of the statement
   exact nonpos_iff_eq_zero.1 <| iInf_le_of_le 0 <| iInf_le_of_le (fun _ ↦ p) <|
     iInf₂_le_of_le rfl rfl (by simp)
 
+omit [IsManifold 𝓘(ℂ) 1 X] in
 /-- The triangle inequality. -/
 theorem hypEDist_triangle (p q w : X) :
     hypEDist V p w ≤ hypEDist V p q + hypEDist V q w := by
-  have _ := hX -- not needed, but part of the statement
   conv_rhs => rw [hypEDist, hypEDist]
   simp only [ENNReal.iInf_add, ENNReal.add_iInf, le_iInf_iff]
   intro m y g0 gm n x h0 hn
@@ -179,9 +179,9 @@ theorem hypEDist_triangle (p q w : X) :
   rw [Finset.mem_range] at hi
   simp [hx', hi.le, Nat.succ_le_of_lt hi]
 
+omit [IsManifold 𝓘(ℂ) 1 X] in
 /-- A finite positive distance forces both points to lie in `V`. -/
 theorem mem_of_hypEDist_ne_top (h : hypEDist V p q ≠ ∞) (hpq : p ≠ q) : p ∈ V ∧ q ∈ V := by
-  have _ := hX -- not needed, but part of the statement
   have h' : hypEDist V p q < ENNReal.ofReal ((hypEDist V p q).toReal + 1) := by
     rw [ENNReal.ofReal_add ENNReal.toReal_nonneg zero_le_one, ENNReal.ofReal_toReal h]
     exact ENNReal.lt_add_right h (by simp)
@@ -196,13 +196,13 @@ theorem mem_of_hypEDist_ne_top (h : hypEDist V p q ≠ ∞) (hpq : p ≠ q) : p 
     rw [mem_ball_zero_iff, Complex.norm_real, Real.norm_of_nonneg ht.1]
     exact ht.2
 
+omit [IsManifold 𝓘(ℂ) 1 X] in
 /-- Holomorphic maps do not increase the distance. -/
 theorem hypEDist_map_le {Y : Type} [TopologicalSpace Y]
     [ChartedSpace ℂ Y] {V' : Set Y} {F : X → Y}
     (hF : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) F V) (hV : IsOpen V) (hm : MapsTo F V V') :
     hypEDist V' (F p) (F q) ≤ hypEDist V p q := by
-  have _ := hX -- not needed, but part of the statement
-  have _ := hV -- the same for the openness of `V`
+  have _ := hV -- not needed; kept because the interface has it
   conv_rhs => rw [hypEDist]
   simp only [le_iInf_iff]
   intro n x h0 hn
@@ -321,11 +321,11 @@ theorem isDisc_chart (he : e ∈ charts X) {c : ℂ} {r : ℝ} (hr : 0 < r)
   have h2 : DifferentiableOn ℂ (fun w : ℂ ↦ c + r * w) (ball 0 1) := by fun_prop
   exact h1.comp (mdifferentiableOn_iff_differentiableOn.2 h2) fun w hw ↦ (h _ (hm hw)).1
 
+omit [IsManifold 𝓘(ℂ) 1 X] in
 /-- Change of chart for the density. -/
 theorem hypDensity_change {e e' : OpenPartialHomeomorph X ℂ} (he : e ∈ charts X)
     (he' : e' ∈ charts X) {x : X} (hx : x ∈ e.source) (hx' : x ∈ e'.source) :
     hypDensity V e x = hypDensity V e' x * ENNReal.ofReal ‖deriv (e' ∘ e.symm) (e x)‖ := by
-  have _ : IsManifold 𝓘(ℂ) 1 X := inferInstance -- not needed, but part of the statement
   set k := ‖deriv (e' ∘ e.symm) (e x)‖ with hk
   have h1 := deriv_transition_mul he he' hx hx'
   have hk0 : 0 < k := norm_pos_iff.2 (right_ne_zero_of_mul_eq_one h1)

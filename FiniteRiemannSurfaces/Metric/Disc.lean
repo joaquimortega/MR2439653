@@ -104,9 +104,9 @@ end UnitDisc
 variable {X : Type} [TopologicalSpace X] [ChartedSpace ℂ X]
 
 section Geodesic
-variable [hX : IsManifold 𝓘(ℂ) 1 X] {V : Set X} {p q z : X}
+variable [IsManifold 𝓘(ℂ) 1 X] {V : Set X} {p q z : X}
 
-omit hX in
+omit [IsManifold 𝓘(ℂ) 1 X] in
 /-- Along the real radius of a disc the distance is at most the difference of the arc lengths. -/
 private theorem hypEDist_radius_le {f : ℂ → X} (hf : IsDisc V f) (u v : ℝ) (hu : 0 ≤ u)
     (hv : 0 ≤ v) :

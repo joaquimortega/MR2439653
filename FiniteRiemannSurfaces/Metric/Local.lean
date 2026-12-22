@@ -22,13 +22,13 @@ namespace FRS
 variable {X : Type} [TopologicalSpace X] [ChartedSpace ℂ X]
 
 section Local
-variable [hX : IsManifold 𝓘(ℂ) 1 X] {V : Set X} {p : X}
+variable [IsManifold 𝓘(ℂ) 1 X] {V : Set X} {p : X}
 
+omit [IsManifold 𝓘(ℂ) 1 X] in
 /-- The density is upper semicontinuous. -/
 theorem isOpen_hypDensity_lt (hV : IsOpen V) {e : OpenPartialHomeomorph X ℂ} (he : e ∈ charts X)
     (c : ℝ≥0∞) : IsOpen {x ∈ e.source | hypDensity V e x < c} := by
-  have _ := hX -- not needed, but part of the statement
-  have _ := hV -- the same for the openness of `V`
+  have _ := hV -- not needed; kept because the interface has it
   rw [isOpen_iff_mem_nhds]
   rintro x ⟨hx, hlt⟩
   simp only [hypDensity, iInf_lt_iff] at hlt
@@ -109,11 +109,11 @@ theorem measurable_hypDensity (hV : IsOpen V) {e : OpenPartialHomeomorph X ℂ} 
   exact e.open_target.measurableSet.compl.union
     (e.isOpen_inter_preimage_symm (isOpen_hypDensity_lt hV he c)).measurableSet
 
+omit [IsManifold 𝓘(ℂ) 1 X] in
 /-- Discs which start near `p` stay near `p` on a fixed smaller disc. -/
 theorem exists_mapsTo_of_isDisc [T2Space X]
     (hH : HasFunction (closure V)) (hp : p ∈ closure V) {N : Set X} (hN : N ∈ 𝓝 p) :
     ∃ U ∈ 𝓝 p, ∃ σ ∈ Ioo (0 : ℝ) 1, ∀ f, IsDisc V f → f 0 ∈ U → MapsTo f (ball 0 σ) N := by
-  have _ := hX -- not needed, but part of the statement
   obtain ⟨H, W, M₀, hWo, hVW, hHd, hHM, hHc⟩ := hH
   set M := max M₀ 1
   have _ : 0 < M := lt_of_lt_of_le one_pos (le_max_right _ _)
