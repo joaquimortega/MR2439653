@@ -31,13 +31,13 @@ private theorem tanh_pos'' {x : ℝ} (h : 0 < x) : 0 < Real.tanh x := by
   simpa using tanh_strictMono' h
 
 /-- The square of the hyperbolic tangent is monotone on the nonnegative numbers. -/
-private theorem tanh_sq_mono {x y : ℝ} (hx : 0 ≤ x) (h : x ≤ y) :
+theorem tanh_sq_le_tanh_sq {x y : ℝ} (hx : 0 ≤ x) (h : x ≤ y) :
     Real.tanh x ^ 2 ≤ Real.tanh y ^ 2 := by
   have h0 : 0 ≤ Real.tanh x := by simpa using tanh_strictMono'.monotone hx
   exact pow_le_pow_left₀ h0 (tanh_strictMono'.monotone h) 2
 
 /-- The square of the hyperbolic tangent is strictly monotone on the nonnegative numbers. -/
-private theorem tanh_sq_strictMono {x y : ℝ} (hx : 0 ≤ x) (h : x < y) :
+theorem tanh_sq_lt_tanh_sq {x y : ℝ} (hx : 0 ≤ x) (h : x < y) :
     Real.tanh x ^ 2 < Real.tanh y ^ 2 := by
   have h0 : 0 ≤ Real.tanh x := by simpa using tanh_strictMono'.monotone hx
   exact pow_lt_pow_left₀ (tanh_strictMono' h) h0 two_ne_zero
@@ -73,8 +73,8 @@ theorem C1 {R θ : ℝ} (hR : 2 ≤ R) (hθ : 0 < θ) (hθ' : θ ≤ 1) : ∃ q 
   set xR := Real.tanh (R / 2) ^ 2
   set b := Real.tanh ((R + 1) / 2) ^ 2
   set L := Real.log (Real.tanh (R / 2))
-  have h01 : x₀ < x₁ := tanh_sq_strictMono (by norm_num) (by norm_num)
-  have hRb : xR < b := tanh_sq_strictMono (by linarith) (by linarith)
+  have h01 : x₀ < x₁ := tanh_sq_lt_tanh_sq (by norm_num) (by norm_num)
+  have hRb : xR < b := tanh_sq_lt_tanh_sq (by linarith) (by linarith)
   have h14 : 0 < Real.tanh (1 / 4) := tanh_pos'' (by norm_num)
   have hx1 : 0 < x₁ := pow_pos h14 2
   have hRpos : 0 < Real.tanh (R / 2) := tanh_pos'' (by linarith)
@@ -122,7 +122,7 @@ theorem C1 {R θ : ℝ} (hR : 2 ≤ R) (hθ : 0 < θ) (hθ' : θ ≤ 1) : ∃ q 
     linarith [(hg' x).2]
   have hQd : ∀ d, 1 / 2 ≤ d → Q (Real.tanh (d / 2) ^ 2) = gR R d := by
     intro d hd
-    have h1 : x₁ ≤ Real.tanh (d / 2) ^ 2 := tanh_sq_mono (by norm_num) (by linarith)
+    have h1 : x₁ ≤ Real.tanh (d / 2) ^ 2 := tanh_sq_le_tanh_sq (by norm_num) (by linarith)
     simp only [hQ, max_eq_left h1, Real.log_pow, gR]
     congr 1
     push_cast
@@ -137,7 +137,7 @@ theorem C1 {R θ : ℝ} (hR : 2 ≤ R) (hθ : 0 < θ) (hθ' : θ ≤ 1) : ∃ q 
     simp only [hq, hχ, Real.smoothTransition.zero_of_nonpos this, zero_mul, mul_zero]
   · simp only [hq, hχ, smoothCutoff_of_ge hRb hx, mul_zero]
   · have hd0 : 0 ≤ d / 2 := by linarith [show (0 : ℝ) ≤ d by linarith]
-    have h1 : x₁ ≤ Real.tanh (d / 2) ^ 2 := tanh_sq_mono (by norm_num) (by linarith)
+    have h1 : x₁ ≤ Real.tanh (d / 2) ^ 2 := tanh_sq_le_tanh_sq (by norm_num) (by linarith)
     rcases le_or_gt (Real.tanh (d / 2) ^ 2) xR with h2 | h2
     · have hχd : χ (Real.tanh (d / 2) ^ 2) = 1 := by
         have h3 : 1 ≤ (Real.tanh (d / 2) ^ 2 - x₀) / (x₁ - x₀) := by
@@ -150,7 +150,7 @@ theorem C1 {R θ : ℝ} (hR : 2 ≤ R) (hθ : 0 < θ) (hθ' : θ ≤ 1) : ∃ q 
       · linarith [(hg' (Real.tanh (d / 2) ^ 2)).2]
     · have hRd : R ≤ d := by
         by_contra h
-        exact absurd (tanh_sq_mono hd0 (show d / 2 ≤ R / 2 by linarith)) (not_le.2 h2)
+        exact absurd (tanh_sq_le_tanh_sq hd0 (show d / 2 ≤ R / 2 by linarith)) (not_le.2 h2)
       have hgR : gR R d = 0 := by
         refine max_eq_left (sub_nonpos.2 ?_)
         exact Real.log_le_log hRpos (tanh_strictMono'.monotone (by linarith))
@@ -158,7 +158,7 @@ theorem C1 {R θ : ℝ} (hR : 2 ≤ R) (hθ : 0 < θ) (hθ' : θ ≤ 1) : ∃ q 
       have := hqle (Real.tanh (d / 2) ^ 2)
       rwa [hQd d hd] at this
   · have h1 : Real.tanh (d / 2) ^ 2 ≤ x₁ :=
-      tanh_sq_mono (by linarith [hd.1]) (by linarith [hd.2])
+      tanh_sq_le_tanh_sq (by linarith [hd.1]) (by linarith [hd.2])
     have h2 : Q (Real.tanh (d / 2) ^ 2) ≤ 2 := by
       simp only [hQ, max_eq_right h1]
       simp only [hx₁, Real.log_pow]
@@ -234,7 +234,7 @@ theorem C2 (c C : ℝ≥0) (hc : 0 < c) {δ ε : ℝ} (hδ : 0 < δ) (hε : 0 < 
         refine (ENNReal.ofReal_le_ofReal hle).trans (ENNReal.ofReal_add_le.trans ?_)
         refine add_le_add le_rfl (le_trans ?_ le_self_add)
         rw [indicator_of_mem (show l ∈ S₁ from h'')]
-      · have : qk q z l = 0 := hqb _ (tanh_sq_mono (by linarith) (by linarith))
+      · have : qk q z l = 0 := hqb _ (tanh_sq_le_tanh_sq (by linarith) (by linarith))
         rw [this, ENNReal.ofReal_zero]
         exact zero_le
     · have h4 : qk q z l ≤ 4 := hq2 _ ⟨hd, h'⟩
