@@ -271,7 +271,6 @@ theorem isUniquenessSet_of_isWeakLimit (h : IsGoodPair S φ μ) (hΛ : Λ ⊆ S.
   obtain ⟨-, hQfin, z, r, e₀, ν', hz, he₀, hwφ', hνlim₀, hQlim₀⟩ := hw
   refine fun f hf h0 w₀ hw₀ ↦ by_contra fun hfw ↦ ?_
   obtain ⟨b, N, ρ, e, he, hνb, -, hνpres, hQpres⟩ := exists_shrunk_zoom h hs hz he₀
-  have hzN : Escapes S.carrier fun n ↦ z (n + N) := hz.comp (tendsto_add_atTop_nat N)
   obtain ⟨hνlim, hQlim⟩ := And.intro (hνpres _ hνlim₀) (hQpres _ hQlim₀)
   have hν'b := le_smul_hyperbolicArea_of_vagueDisc hνb hνlim hwφ'.measure_compl
     hwφ'.measure_lt_top
@@ -319,7 +318,7 @@ theorem isUniquenessSet_of_isWeakLimit (h : IsGoodPair S φ μ) (hΛ : Λ ⊆ S.
   rw [Metric.tendstoUniformlyOn_iff] at h1
   obtain ⟨n, hun, hsρ, hdens, hsmall⟩ := ((h1 (Real.log 2) (Real.log_pos one_lt_two)).and
     ((he.tendsto_radius.eventually_const_lt hs1).and
-      ((he.eventually_le_hypDensity h.hasFunction hzN hs1).and
+      ((he.eventually_le_hypDensity hs1).and
         (eventually_norm_le_of_vanishing hQfin hsep hQlim hfd.continuousOn hwφ'.continuousOn h0
           hs1 hε0)))).exists
   clear h1

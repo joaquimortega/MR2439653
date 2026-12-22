@@ -108,7 +108,7 @@ theorem exists_shrunk_zoom (h : IsGoodPair S φ μ)
     have h1 := (((he.tendsto_radius.comp hshift).const_mul 2).sub_const 1).mul hct
     rw [show (2 * 1 - 1) * 1 = (1 : ℝ) by norm_num] at h1
     exact h1
-  have he' := (he.comp hshift).restrict h.hasFunction (hz.comp hshift)
+  have he' := (he.comp hshift).restrict h.isCompact_closure h.hasFunction (hz.comp hshift)
     (fun n ↦ ⟨hρ0 n, (hρr n).le⟩) hρ1
   refine ⟨b.toNNReal, N, ρ, fun n ↦ zoomRestr (e (n + N)) (ρ n), he', fun n ↦ ?_, fun n ↦ ?_,
     fun ν hν ↦ ?_, fun ν hν ↦ ?_⟩
@@ -124,6 +124,7 @@ theorem exists_shrunk_zoom (h : IsGoodPair S φ μ)
   · simp_rw [count_zoomRestr]
     exact (vagueDisc_restrict_ball_iff hρ1).2 (hν.comp hshift)
 
+omit [T2Space X] in
 /-- In a zoom the weight differs from the potential of its measure by the real part of a
 holomorphic function. -/
 theorem exists_re_eq_sub_discPotential (h : IsGoodPair S φ μ) {z : ℕ → X} {r : ℕ → ℝ}

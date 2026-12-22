@@ -190,7 +190,8 @@ private theorem exists_weakLimit_not_unique (h : IsGoodPair S φ μ)
     ∃ φ' Λ', IsWeakLimit S.carrier μ Λ φ' Λ' ∧ ¬IsUniquenessSet (ball 0 1) φ' Λ' := by
   -- a zoom in one funnel
   choose t ht using fun i : Fin S.numEnds ↦ exists_between (S.inner_mem i).2
-  obtain ⟨i, ψ, hψ, hfun⟩ := FiniteSurface.exists_subseq_mem_funnel hz fun i ↦ (ht i).2
+  obtain ⟨i, ψ, hψ, hfun⟩ := FiniteSurface.exists_subseq_mem_funnel h.isCompact_closure hz
+    fun i ↦ (ht i).2
   have hzψ := hz.comp hψ.tendsto_atTop
   obtain ⟨r₀, e₀, he₀, -⟩ := exists_isZoom h.hasFunction i (ht i) hfun hzψ
   obtain ⟨b, N, ρ, e, he, hνb, hPfin, -, -⟩ := exists_shrunk_zoom h hs hzψ he₀
