@@ -1,6 +1,6 @@
-# M07 DiscTools: multipliers and dbar in the disc, ported from MR1949832
+# M07 DiscTools: multipliers and dbar in the disc, from the ported MR1949832
 
-Agent B, 2026-12-22. **Nothing here is proved in Lean.** The statements marked [S] elaborate (`scratch/bpB_Skeleton.lean`, proofs `sorry`). "Proved" below means proved on paper.
+Agent B, 2026-12-22. **Only D3 is proved in Lean (scratch).** The statements marked [S] elaborate (`scratch/bpB_Skeleton.lean`, proofs `sorry`). "Proved" below means proved on paper.
 
 ## Purpose
 Paper: [13] (multiplier with separated zeros, used in Lemma 5) and [8, Theorem 2] (sup estimate for dbar, used in Theorem 6).
@@ -10,42 +10,21 @@ Three facts, with constants that depend only on the bounds `a, b` of the Laplaci
 3. smooth solutions of `dbar u = g` with a sup estimate (from OC `theorem2_uniform`).
 
 ## Imports
-`OrtegaCerdaMultipliers.Theorem2` (vendored; it imports `SeveralMultipliers`), `AnalysisToolkit`, `TauCeti.Analysis.Complex.Wirtinger.DolbeaultLemma`. No dependence on M01-M06.
+`OrtegaCerdaMultipliers.Theorem2` (vendored; it imports `SeveralMultipliers`), `AnalysisToolkit`, `TauCeti.Analysis.Complex.Wirtinger.DolbeaultLemma`. No dependence on M01-M06, except that `Disc/Dbar.lean` (D3) takes `areaDisc` from M04.
 
-## Part A. The port, v4.36.0 -> v4.37.0-rc2
-Source: `/data/lean/papers-lean/MR1949832/OrtegaCerdaMultipliers/` (read only: copy). The closure of `theorem2_uniform` is 44 files, 25343 lines, importing only Mathlib and each other.
-**Recommendation: copy the 44 files unchanged, namespace `OC`, as a second `lean_lib OrtegaCerdaMultipliers` of this project, and repair what breaks.** Do not rewrite them on the toolkit: the overlap is
-real (table below) but the doubling, partition and multiplier files use the `OC` versions everywhere; replacing them would touch thousands of lines. Only the bridges of Part B speak both languages.
-
-Order (each group builds after the previous ones; run one build per group):
-| # | Files | Remarks |
-|---|---|---|
-| 1 | `Defs` | `module`; no proofs of weight. If the project is `module`, keep `public import` |
-| 2 | `Foundations/Basic`, `Wirtinger`, `Polar`, `Separated`, `Pompeiu`, `DiscGeometry`, `Hyperbolic`, `HyperbolicExtra` | not modules |
-| 3 | `Quadrature`, `LogModulus` | `LogModulus` is a `module` |
-| 4 | `Potential/Radial`, `Fundamental`, `Weyl`, `Local`, then `LogModulusWeak` | |
-| 5 | `Doubling/AbstractBase`, `Abstract`, `Uniform`, `Plane`, `Line`, `HypDisc`, `Export`, `Quant` | |
-| 6 | `Partition/Rectangles`, `Cayley`, `LineCuts`, `Lemma4` | the longest files |
-| 7 | `ModelKernelsBase`, `ModelKernels` | |
-| 8 | `Multiplier/Defs`, `Basic`, `Cells`, `Kernel`, `NearField`, `Nodes`, `CellBounds`, `Estimates`, `Assembly`, `Potential`, `Theorem4` | |
-| 9 | `Regularization`, `SeveralMultipliers`, `Theorem2` | goal |
-
-Expected breakage: renamed or deprecated lemmas (`add_apply`, `smul_apply`), `simp` normal forms, instance names. A non-module file may import a module, not conversely: the project files that import `OC` must
-not be `module`s, or all 44 files get `module` and `public` headers. *Decide this first*: `Defs.lean` of this project is a `module`; M07 and later files need not be.
-Cost, a guess (no file was compiled with v4.37): 150-600 changed lines.
-
-What the library (v0.2.0) already has, **not** to be used as a replacement but useful if a file does not port: Wirtinger calculus, Pompeiu, Weyl (`Complex/WeakDbar`), `Complex/LogModulus`, radial and local potentials
-(`Weights/RadialKernel`, `LocalPotential`), doubling measures and mass radius (`Measures/LocallyDoubling`, `MassRadius`), moment matching (`Measures/MomentMatching`). Not in the library: `Partition/*`, `Multiplier/*`,
-`ModelKernels*`, `Regularization`, `SeveralMultipliers`, `Theorem2`, and the classes with explicit constants of `Doubling/Quant`.
+## Part A. The port (done)
+The 44 files (25343 lines, the import closure of `OrtegaCerdaMultipliers/Theorem2.lean` of MR1949832) are in this project, as the second `lean_lib OrtegaCerdaMultipliers`, namespace `OC`, ported from v4.36.0 to v4.37.0-rc2.
+**All of them are now `module`s with `public import`**, so M07 and every file that uses them can be modules too. No statement changed. List and changes: `OrtegaCerdaMultipliers/VENDORED.md`. Import `OrtegaCerdaMultipliers.Theorem2`.
+The overlap with the toolkit (Wirtinger calculus, Pompeiu, Weyl, doubling measures) is left as it is; the bridges of Part B are the only place where both languages meet.
 
 ## Part B. Bridges
 Write `D = ball (0:ℂ) 1`, `β = TauCeti.hyperbolicDist` (artanh, so half of the distance of the paper), `A = hyperbolicArea`.
 
 **B1.** `OC.hypDist z w = TauCeti.hyperbolicDist z w`. OC: artanh(|z-w|/|1-conj z * w|); TauCeti: artanh |(z-w)/(1-conj w * z)|. Equal: `norm_div`, and `1 - conj w * z = conj (1 - conj z * w)` has the same norm.
-**B2.** `OC.hypArea = AnalysisToolkit.hyperbolicArea` (both are `dm/(1-|z|²)²` on `D`). Unfold; congruence of densities.
+**B2.** `OC.hypArea = AnalysisToolkit.hyperbolicArea` (both are `dm/(1-|z|²)²` on `D`): `rfl` (compiled).
 **B3.** `AnalysisToolkit.IsSubharmonicWeight D ψ μ → OC.IsSubharmonicWeight D ψ μ`: the four fields one by one (`measure_lt_top -> finite_of_compact`, `measure_compl -> carried`, `integral_mul_laplacian -> laplacian_eq`).
-**B4.** `OC.dbar = AnalysisToolkit.dbar` and `OC.IsWeakDbarSol = AnalysisToolkit.IsWeakDbarSol`: same formula, `rfl` or `funext; simp`.
-About 60 lines.
+**B4.** `OC.dbar = AnalysisToolkit.dbar` and `OC.IsWeakDbarSol = AnalysisToolkit.IsWeakDbarSol`: same text; `rfl` (compiled as part of D3).
+About 40 lines.
 
 ## Part C. Separated zeros
 
@@ -109,21 +88,39 @@ The constants `Cd, R₀` come from `measClassDisc_of_le_hypArea` and depend only
 `eLpNorm (u e^{-ψ}) p m₁ ≤ C · eLpNorm (g(1-|z|²)e^{-ψ}) p m₁` for **every** `p ≥ 1`, `m₁ = dm/(1-|z|²)` on `D`. *Proof.* Steps 1-3 above, with `p` in place of `∞` in step 1 (the hypothesis of `OC.theorem2_uniform` is exactly "finite for some `p`"); `u = u₀` a.e.
 No pointwise bound of `g` is assumed; this matters, as the data of Theorem 17 have none. Prove D2' first; D2 is the case `p = ∞` plus step 4. ∎ 10 lines more than D2.
 
-**D3 (for M13, M16: `DbarEstimate`, their N1).** For `0 < a` there is `C` such that for `ψ, μ` as above and `f` measurable on `D` with finite right side for some `p ≥ 1` there is `u`, `IsWeakDbarSol D u f`, with
-`eLpNorm (u e^{-ψ}) p m₁ ≤ C · eLpNorm (f(1-|z|²)e^{-ψ}) p m₁` for all `p ≥ 1`, `m₁ = OC.discMeasure`. *Proof.* `OC.measClassDisc_of_le_hypArea`, `OC.theorem2_uniform`, B1-B4. ∎ 20 lines.
+**D3 [S] `dbarEstimate : DbarEstimate` (the form of M13; N1 of M13, rv3 F8). Compiled in a scratch file: no `sorry`, the 3 standard axioms.**
+The definitions `𝔻, IsDW, dm1, wt, DbarEstimate` are those of M13 (namespace `FRS.Disc`). As M13 imports M07, **they are placed here** (file `Disc/Dbar.lean`, the last part of M07) and leave M13. The area `4•hyperbolicArea` is `areaDisc` of M04, its only definition; `areaD` of M13 is the same measure
+(rename it there, or `local notation "areaD" => areaDisc`). Only `Disc/Dbar.lean` imports M04 for this; Parts B, C, D1, D2 depend on no file of the project but `Defs`.
+Data are only measurable, `p` runs over `[1,∞]`, one `u` for all `p`.
+```lean
+theorem hypArea_eq : OC.hypArea = AnalysisToolkit.hyperbolicArea := rfl
+theorem smul_areaDisc (c : ℝ≥0) : c • areaDisc = ENNReal.ofReal (4 * c) • OC.hypArea := by
+  rw [areaDisc, hypArea_eq, smul_smul]
+  have : ENNReal.ofReal (4 * c) = ((c * 4 : ℝ≥0) : ℝ≥0∞) := by
+    rw [← ENNReal.ofReal_coe_nnreal]; congr 1; push_cast; ring
+  rw [this]; rfl
+theorem dbarEstimate : DbarEstimate := by
+  intro c C hc
+  have ha : (0 : ℝ) < 4 * c := by positivity
+  obtain ⟨B, hB⟩ := OC.theorem2_uniform ((4 * C : ℝ).toNNReal * 16 / (4 * c : ℝ).toNNReal)
+    ((2 * ⌈1 / ((4 * c : ℝ) * Real.pi)⌉₊ + 1) * 1) (by positivity)
+  refine ⟨B, fun φ μ h f hf hp ↦ ?_⟩
+  have M : OC.MeasClassDisc μ _ _ := OC.measClassDisc_of_le_hypArea (b := 4 * C) ha
+    (smul_areaDisc c ▸ h.lower) (smul_areaDisc C ▸ h.upper)
+  exact hB φ μ ⟨h.weight.1, h.weight.2, h.weight.3, h.weight.4⟩ M.doubling M.mass f hf hp
+```
+(The projections `.1`-`.4` are the fields `continuousOn, measure_lt_top, measure_compl, integral_mul_laplacian`; use the names, for the linter.) The same proof with real `a, b` gives step 1 of D2 and D2'.
 
 ## Interface
-`exists_multiplier_disc`, `exists_multipliers_disc`, `dbar_sup_disc`, `dbar_smooth_disc` (D2'), D3 (used by M13 and M16), and the bridges B1-B4.
+`exists_multiplier_disc`, `exists_multipliers_disc`, `dbar_sup_disc`, `dbar_smooth_disc` (D2'), `dbarEstimate` (D3, for M13) with its definitions, and the bridges B1-B4.
 
 ## Dependencies, size, risks
-- Size: 25343 vendored lines (repairs unknown), plus about B 60, C 260, D 100 = 420 new lines.
-- Risk 1 (main): the port. Mitigation: groups 1-9 above, one build each; do it before anything else of M08-M12 is written, since those files need only the three statements of the interface.
-- Risk 2: 7 GB memory cap with `Partition/Lemma4` and `Multiplier/Potential` (not measured with v4.37).
-- Risk 3: the recursion C4 is awkward; the finite statement inside it is easy.
+- Size: B 40, C 260, D 110 = **410 new lines**. The port is done.
+- Risk: the recursion C4 is awkward; the finite statement inside it is easy.
 
 ## Attack
 - `n = 0`: then no index exists, but the cells are indexed by `ℕ`; so `n ≥ 1`. The argument does not use it (`P ≥ 1`; with `n ≥ 1`, `P ≥ 13` as used in C5; prove `n ≥ 1` from `col 0 : Fin n`).
 - Two nodes of far cells might coincide with a node of the same cell: excluded by C5, which treats all pairs.
 - Is `ρ(c_i) > 0`? Yes, `≥ ρ₋`.
 - The theorem does not say that the zeros avoid a compact set: not needed, see M09 (the zeros inside a disc are discarded there).
-- Proved on paper: B, C, D. Only expected: that the 44 files port with small changes.
+- Proved on paper: B1, C, D1, D2, D2'. Compiled: B2-B4 as far as D3 needs them, and D3.
