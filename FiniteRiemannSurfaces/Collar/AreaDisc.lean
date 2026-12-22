@@ -334,7 +334,7 @@ theorem FiniteSurface.area_hypDisc (hA : IsHypArea S.carrier A) {a : ℝ} (ha : 
   choose t ht h using fun i ↦ S.areaBounds_end hc hH hA i ha
   obtain ⟨s, hs1, -, hs⟩ := exists_lt_one_forall_lt (fun i ↦ (ht i).2) zero_lt_one
   have hcore : IsCompact (S.core s) :=
-    S.isCompact_core hc hH (fun i ↦ (ht i).1.trans (hs i)) hs1
+    S.isCompact_core hc hs1
   have h0 : HasAreaBounds S.carrier A a ∅ := ⟨0, 1, one_pos, by simp⟩
   have hsub : ∀ N N' : Set X, N ⊆ N' → HasAreaBounds S.carrier A a N' →
       HasAreaBounds S.carrier A a N := fun N N' hNN ⟨C, c, hc, h⟩ ↦

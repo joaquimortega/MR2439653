@@ -146,6 +146,7 @@ variable [IsManifold 𝓘(ℂ) 1 X] [T2Space X] (S : FiniteSurface X)
 variable (hc : IsCompact (closure S.carrier)) (hH : HasFunction (closure S.carrier))
 include hc hH
 
+omit hc in
 /-- The first half of the comparison of distances: a short step from a point close to the circle
 is not much shorter than the step in the disc. -/
 private theorem FiniteSurface.collar_step (i : Fin S.numEnds) {R ε : ℝ} (hR : 0 < R)
@@ -162,7 +163,7 @@ private theorem FiniteSurface.collar_step (i : Fin S.numEnds) {R ε : ℝ} (hR :
     rw [hT, Real.tanh_eq_sinh_div_cosh]
     exact div_nonneg (Real.sinh_nonneg_iff.2 (by positivity)) (Real.cosh_pos _).le
   have hs0 : 0 < s := hT0.trans_lt hTs
-  obtain ⟨B, -, δ, hδ, hloc⟩ := S.localize hc hH i hs1
+  obtain ⟨B, -, δ, hδ, hloc⟩ := S.localize hH i hs1
   refine ⟨δ, hδ, fun x y hxs _ hxQ hxy ↦ ?_⟩
   -- the bound for one disc whose length is smaller than `R`
   have main : ∀ f, IsDisc S.carrier f → ∀ a ∈ ball (0 : ℂ) 1, ∀ b ∈ ball (0 : ℂ) 1,
@@ -344,7 +345,7 @@ theorem FiniteSurface.hypEDist_collar (i : Fin S.numEnds) {R ε t₀ : ℝ} (hR 
           ≤ ENNReal.ofReal ((1 + ε) * (2 * hyperbolicDist (S.collar i x) ζ)) := by
   have hi0 := S.inner_pos i
   have hi1 := S.inner_lt_one i
-  obtain ⟨δ, hδ, hstep⟩ := S.collar_step hc hH i hR hε
+  obtain ⟨δ, hδ, hstep⟩ := S.collar_step hH i hR hε
   set T := Real.tanh (R / 2) with hT
   have hT1 : T < 1 := Real.tanh_lt_one _
   set T' := Real.tanh ((1 + ε) * R / 2) with hT'

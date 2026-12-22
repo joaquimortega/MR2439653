@@ -142,13 +142,9 @@ variable [IsManifold 𝓘(ℂ) 1 X] [T2Space X] (S : FiniteSurface X)
   (hc : IsCompact (closure S.carrier)) (hH : HasFunction (closure S.carrier))
 include hc hH
 
+omit [IsManifold 𝓘(ℂ) 1 X] [T2Space X] hH in
 /-- The core of the surface is compact. -/
-theorem FiniteSurface.isCompact_core {t : ℝ} (ht : ∀ i, S.inner i < t) (h1 : t < 1) :
-    IsCompact (S.core t) := by
-  -- these belong to the statement, although this proof does not need them
-  have _ := hH
-  have _ : IsManifold 𝓘(ℂ) 1 X ∧ T2Space X := ⟨inferInstance, inferInstance⟩
-  have _ := ht
+theorem FiniteSurface.isCompact_core {t : ℝ} (h1 : t < 1) : IsCompact (S.core t) := by
   set U : Set X := ⋃ i, {x ∈ (S.collar i).source | t < ‖S.collar i x‖}
   have hUo : IsOpen U := isOpen_iUnion fun i ↦
     (S.collar i).isOpen_inter_preimage (isOpen_lt continuous_const continuous_norm)
@@ -198,13 +194,10 @@ theorem FiniteSurface.exists_band_bound {K : Set X} (hK : IsCompact K) (hKS : K 
       (hmax ⟨hx, hxs, hax, (FiniteSurface.norm_lt_of_mem_carrier hxs (hKS hx)).le⟩)
   · exact le_max_of_le_left hax
 
+omit [IsManifold 𝓘(ℂ) 1 X] hc hH in
 /-- A compact subset of the surface is contained in a core. -/
 theorem FiniteSurface.exists_subset_core {K : Set X} (hK : IsCompact K) (hKS : K ⊆ S.carrier)
     {t₀ : ℝ} (ht₀ : t₀ < 1) : ∃ t ∈ Ioo t₀ 1, K ⊆ S.core t := by
-  -- these belong to the statement, although this proof does not need them
-  have _ := hH
-  have _ := hc
-  have _ : IsManifold 𝓘(ℂ) 1 X := inferInstance
   choose b hb1 hb using fun i ↦ S.exists_band_bound hK hKS i
   obtain ⟨t, ht1, ht0, htb⟩ := exists_lt_one_forall_lt hb1 ht₀
   refine ⟨t, ⟨ht0, ht1⟩, fun x hx ↦ ⟨hKS hx, fun hxf ↦ ?_⟩⟩

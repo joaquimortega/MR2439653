@@ -182,7 +182,7 @@ private theorem funnel_subset (i : Fin S.numEnds) (t : ℝ) : S.funnel i t ⊆ S
 
 omit [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [PreconnectedSpace X] hc hH in
 /-- Points of the closed unit disc outside an inner circle lie in the target of the collar. -/
-private theorem mem_collar_target (i : Fin S.numEnds) {ζ : ℂ} (h : S.inner i < ‖ζ‖)
+private theorem mem_collar_target_of_le (i : Fin S.numEnds) {ζ : ℂ} (h : S.inner i < ‖ζ‖)
     (h1 : ‖ζ‖ ≤ 1) : ζ ∈ (S.collar i).target := by
   rw [S.collar_target]
   have h2 := S.inner_mem i
@@ -200,7 +200,7 @@ private theorem le_of_notMem_funnel (i : Fin S.numEnds) {t : ℝ} (ht : S.inner 
   have hA : IsCompact A :=
     (isCompact_closedBall 0 1).inter_right (isClosed_le continuous_const continuous_norm)
   have hAt : A ⊆ ψ.target := fun ζ hζ ↦
-    mem_collar_target S i (ht.trans_le hζ.2) (mem_closedBall_zero_iff.1 hζ.1)
+    mem_collar_target_of_le S i (ht.trans_le hζ.2) (mem_closedBall_zero_iff.1 hζ.1)
   have hB : IsCompact (ψ.symm '' A) := hA.image_of_continuousOn (ψ.continuousOn_symm.mono hAt)
   have hmemA : ∀ y ∈ ψ.symm '' A, y ∈ ψ.source ∧ t ≤ ‖ψ y‖ := by
     rintro _ ⟨ζ, hζ, rfl⟩
@@ -335,7 +335,7 @@ private theorem le_neg_log_add (i : Fin S.numEnds) {t : ℝ} (ht : S.inner i < t
     have hAc : IsCompact A :=
       (isCompact_closedBall 0 1).inter_right (isClosed_le continuous_const continuous_norm)
     have hAt : A ⊆ ψ.target := fun ζ hζ ↦
-      mem_collar_target S i (ht.trans_le hζ.2) (mem_closedBall_zero_iff.1 hζ.1)
+      mem_collar_target_of_le S i (ht.trans_le hζ.2) (mem_closedBall_zero_iff.1 hζ.1)
     have hB : IsCompact (ψ.symm '' A) := hAc.image_of_continuousOn (ψ.continuousOn_symm.mono hAt)
     set L := (K ∩ ψ.symm '' A) \ N
     have hL : IsCompact L := (hK.inter hB).diff hNo
@@ -453,7 +453,7 @@ private theorem exists_funnel_green_le (i : Fin S.numEnds) :
     intro t ht ht1 ζ hζ
     rw [mem_sphere_zero_iff_norm] at hζ
     have hζt : ζ ∈ ψ.target :=
-      mem_collar_target S i (hζ ▸ ht) (hζ ▸ (ht1.trans h11).le)
+      mem_collar_target_of_le S i (hζ ▸ ht) (hζ ▸ (ht1.trans h11).le)
     have hs := ψ.map_target hζt
     have he := ψ.right_inv hζt
     refine ⟨(S.mem_carrier_iff i _ hs).2 ?_, fun h ↦ ?_, hs, he⟩
@@ -468,7 +468,7 @@ private theorem exists_funnel_green_le (i : Fin S.numEnds) :
     intro t ht ht1
     have hsub : sphere (0 : ℂ) t ⊆ ψ.target := fun ζ hζ ↦ by
       rw [mem_sphere_zero_iff_norm] at hζ
-      exact mem_collar_target S i (hζ ▸ ht) (hζ ▸ (ht1.trans h11).le)
+      exact mem_collar_target_of_le S i (hζ ▸ ht) (hζ ▸ (ht1.trans h11).le)
     have hcont : ContinuousOn (fun ζ ↦ green S.carrier z (ψ.symm ζ)) (sphere (0 : ℂ) t) :=
       hg.continuousOn.comp (ψ.continuousOn_symm.mono hsub) fun ζ hζ ↦
         ⟨(hcircle t ht ht1 ζ hζ).1, (hcircle t ht ht1 ζ hζ).2.1⟩
@@ -603,8 +603,7 @@ private theorem exists_green_carrier_le : ∃ C ≥ (0 : ℝ), ∀ z ∈ S.carri
   set t₂ := (T + 1) / 2 with ht₂
   have hTt₂ : T < t₂ := by rw [ht₂]; linarith
   have ht₂1 : t₂ < 1 := by rw [ht₂]; linarith
-  have hcore := S.isCompact_core hc hH (t := t₂)
-    (fun i ↦ (ht i).1.trans ((htT i).trans_lt hTt₂)) ht₂1
+  have hcore := S.isCompact_core hc ht₂1
   have hnhds : ∀ z₀ ∈ S.core t₂, ∃ U ∈ 𝓝 z₀, ∃ C : ℝ, ∀ z ∈ U, ∀ w ∈ S.carrier, w ≠ z →
       green S.carrier z w ≤ max 0 (Real.log ((hypEDist S.carrier z w).toReal)⁻¹) + C :=
     fun z₀ hz₀ ↦ exists_nhds_green_le S hH hz₀.1
@@ -713,7 +712,7 @@ theorem FiniteSurface.green_hypDisc_collar (i : Fin S.numEnds) {R ε : ℝ} (hR 
   rw [← h1] at hin
   rw [← h2] at hout hann
   have hD₂t : D₂ ⊆ ψ.target := fun ζ hζ ↦
-    mem_collar_target S i ((le_max_right _ _).trans_lt (hann hζ).1) (hann hζ).2.le
+    mem_collar_target_of_le S i ((le_max_right _ _).trans_lt (hann hζ).1) (hann hζ).2.le
   have hD₁₂ : D₁ ⊆ D₂ := hin.trans hout
   have hD₁t : D₁ ⊆ ψ.target := hD₁₂.trans hD₂t
   have hopen : ∀ T : ℝ, {ζ : ℂ | ‖ζ‖ < 1 ∧ pseudoHyperbolicExpr ζ a < T} ⊆ ψ.target →

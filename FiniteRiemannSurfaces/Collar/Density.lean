@@ -88,6 +88,7 @@ theorem FiniteSurface.moebius_mem_annulus (i : Fin S.numEnds) {a z : ℂ} {s : �
 variable (hc : IsCompact (closure S.carrier)) (hH : HasFunction (closure S.carrier))
 include hc hH
 
+omit hc in
 /-- **The density near an end** tends to the density of the disc. -/
 theorem FiniteSurface.hypDensity_collar (i : Fin S.numEnds) {ε : ℝ} (hε : 0 < ε) :
     ∃ t ∈ Ioo (S.inner i) 1, ∀ x ∈ S.funnel i t,
@@ -100,7 +101,7 @@ theorem FiniteSurface.hypDensity_collar (i : Fin S.numEnds) {ε : ℝ} (hε : 0 
   set s := (1 + ε)⁻¹ with hs
   have hs0 : 0 < s := by positivity
   have hs1 : s < 1 := inv_lt_one_of_one_lt₀ (by linarith)
-  obtain ⟨B, -, δ, hδ, hloc⟩ := S.localize hc hH i hs1
+  obtain ⟨B, -, δ, hδ, hloc⟩ := S.localize hH i hs1
   have hev : ∀ᶠ t in 𝓝[<] (1 : ℝ), S.inner i < t ∧ 1 * (1 - t ^ 2) < δ ∧
       (1 + s) / (1 - s) * (1 - t ^ 2) < 1 - S.inner i ^ 2 :=
     (eventually_nhdsWithin_of_eventually_nhds (eventually_gt_nhds hi1)).and
@@ -181,7 +182,7 @@ theorem FiniteSurface.hypDensity_collar_global (i : Fin S.numEnds) {t : ℝ}
           ≤ hypDensity S.carrier (S.collar i) x ∧
         hypDensity S.carrier (S.collar i) x
           ≤ ENNReal.ofReal (k * (2 / (1 - ‖S.collar i x‖ ^ 2))) := by
-  obtain ⟨t₁, ht₁, h₁⟩ := S.hypDensity_collar hc hH i one_pos
+  obtain ⟨t₁, ht₁, h₁⟩ := S.hypDensity_collar hH i one_pos
   have hL : IsCompact (S.band i t t₁) :=
     FiniteSurface.isCompact_band ht.1 (ht₁.2.trans (S.one_lt_inv_inner i))
   obtain ⟨a, ha, A, -, hb⟩ := exists_hypDensity_bounds S.isOpen_carrier hH (S.collar_mem i) hL

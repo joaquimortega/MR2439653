@@ -98,12 +98,12 @@ theorem FiniteSurface.exists_isCompact_iUnion_hypDisc {K : Set X} (hK : IsCompac
     (hKS : K ⊆ S.carrier) (R : ℝ) :
     ∃ K' ⊆ S.carrier, IsCompact K' ∧ ∀ z ∈ K, hypDisc S.carrier z R ⊆ K' := by
   obtain ⟨a, ha1, -, -⟩ := exists_lt_one_forall_lt (fun i ↦ S.inner_lt_one i) zero_lt_one
-  obtain ⟨t₀, ht₀, hKt⟩ := S.exists_subset_core hc hH hK hKS ha1
+  obtain ⟨t₀, ht₀, hKt⟩ := S.exists_subset_core hK hKS ha1
   have hR' : (0 : ℝ) < max R 1 := lt_max_of_lt_right one_pos
   choose t ht h using fun i ↦ S.hypEDist_collar hc hH i hR' one_pos ht₀.2
   obtain ⟨s, hs1, -, hs⟩ := exists_lt_one_forall_lt (fun i ↦ (ht i).2) zero_lt_one
   refine ⟨S.core s, sdiff_subset,
-    S.isCompact_core hc hH (fun i ↦ (ht i).1.trans (hs i)) hs1, fun z hz w hw ↦ ?_⟩
+    S.isCompact_core hc hs1, fun z hz w hw ↦ ?_⟩
   refine ⟨hw.1, fun hwf ↦ ?_⟩
   obtain ⟨i, hi⟩ := mem_iUnion.1 hwf
   have hwz : hypEDist S.carrier w z < ENNReal.ofReal (max R 1) := by
@@ -234,11 +234,9 @@ theorem FiniteSurface.hypEDist_funnel (i : Fin S.numEnds) {t : ℝ} (ht : t ∈ 
 
 /-- Two different funnels are at positive distance. -/
 theorem FiniteSurface.hypEDist_ends {i j : Fin S.numEnds} (hij : i ≠ j) {t t' : ℝ}
-    (ht : t ∈ Ioo (S.inner i) 1) (ht' : t' ∈ Ioo (S.inner j) 1) :
+    (ht : t ∈ Ioo (S.inner i) 1) :
     ∃ c > (0 : ℝ), ∀ x ∈ S.funnel i t, ∀ y ∈ S.funnel j t',
       ENNReal.ofReal c ≤ hypEDist S.carrier x y := by
-  -- this belongs to the statement, although the proof does not need it
-  have _ := ht'
   obtain ⟨t₁, ht₁, h₁⟩ := S.hypEDist_collar hc hH i one_pos one_pos ht.2
   have hL : IsCompact (S.band i t t₁) :=
     FiniteSurface.isCompact_band ht.1 (ht₁.2.trans (S.one_lt_inv_inner i))
@@ -439,7 +437,7 @@ theorem FiniteSurface.exists_uniform_discs :
   choose t ht h using fun i ↦ S.discs_end hc hH i
   obtain ⟨s, hs1, -, hs⟩ := exists_lt_one_forall_lt (fun i ↦ (ht i).2) zero_lt_one
   have hcore : IsCompact (S.core s) :=
-    S.isCompact_core hc hH (fun i ↦ (ht i).1.trans (hs i)) hs1
+    S.isCompact_core hc hs1
   obtain ⟨r, hr, B, hB, hcomp⟩ : ∃ r > (0 : ℝ), ∃ B ≥ (1 : ℝ),
       ∀ x ∈ S.core s, HasDiscAt S.carrier r B x := by
     refine hcore.induction_on (p := fun N ↦ ∃ r > (0 : ℝ), ∃ B ≥ (1 : ℝ),

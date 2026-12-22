@@ -20,20 +20,6 @@ namespace FRS
 
 variable {X : Type} [TopologicalSpace X] [ChartedSpace ℂ X]
 
-/-- A holomorphic disc precomposed with a holomorphic self-map of the unit disc is a disc. -/
-theorem IsDisc.comp {V : Set X} {f : ℂ → X} (hf : IsDisc V f) {m : ℂ → ℂ}
-    (hm : DifferentiableOn ℂ m (ball 0 1)) (hmaps : MapsTo m (ball 0 1) (ball 0 1)) :
-    IsDisc V (f ∘ m) :=
-  ⟨hf.1.comp (mdifferentiableOn_iff_differentiableOn.2 hm) hmaps, hf.2.comp hmaps⟩
-
-/-- A holomorphic disc read in a chart is holomorphic. -/
-theorem IsDisc.differentiableAt_chart [IsManifold 𝓘(ℂ) 1 X] {V : Set X} {f : ℂ → X}
-    (hf : IsDisc V f) {e : OpenPartialHomeomorph X ℂ} (he : e ∈ charts X) {w : ℂ}
-    (hw : w ∈ ball (0 : ℂ) 1) (hfw : f w ∈ e.source) : DifferentiableAt ℂ (e ∘ f) w := by
-  have h1 := ((contMDiffOn_of_mem_maximalAtlas he).mdifferentiableOn
-    one_ne_zero).mdifferentiableAt (e.open_source.mem_nhds hfw)
-  exact (h1.comp w (hf.1.mdifferentiableAt (isOpen_ball.mem_nhds hw))).differentiableAt
-
 /-- Multiplication by `s ∈ [0, 1]` maps the unit disc into itself. -/
 theorem mapsTo_ofReal_mul_ball {s : ℝ} (hs : 0 ≤ s) (hs1 : s ≤ 1) :
     MapsTo (fun w : ℂ ↦ (s : ℂ) * w) (ball 0 1) (ball 0 1) := fun w hw ↦ by
@@ -44,7 +30,7 @@ theorem mapsTo_ofReal_mul_ball {s : ℝ} (hs : 0 ≤ s) (hs1 : s ≤ 1) :
 section Collar
 variable [IsManifold 𝓘(ℂ) 1 X] [T2Space X] (S : FiniteSurface X)
 
-omit [T2Space X] in
+omit [IsManifold 𝓘(ℂ) 1 X] [T2Space X] in
 /-- A disc of the surface that stays in a collar up to radius `s` gives a map of the unit disc
 into itself after rescaling. -/
 theorem FiniteSurface.rescaled_disc {i : Fin S.numEnds} {f : ℂ → X} (hf : IsDisc S.carrier f)
@@ -64,7 +50,7 @@ theorem FiniteSurface.rescaled_disc {i : Fin S.numEnds} {f : ℂ → X} (hf : Is
 variable (hc : IsCompact (closure S.carrier)) (hH : HasFunction (closure S.carrier))
 include hc hH
 
-omit hc in
+omit [IsManifold 𝓘(ℂ) 1 X] hc in
 /-- One step of the localization: discs centred near the end `i` stay in the collar up to a
 fixed radius. -/
 private theorem FiniteSurface.localize_step (i : Fin S.numEnds) :
@@ -164,14 +150,13 @@ private theorem FiniteSurface.localize_three (i : Fin S.numEnds) :
   norm_num at h3 ⊢
   exact h3
 
+omit hc in
 /-- **Localization.** A disc of the surface centred near the end `i` stays, up to radius `s`, in
 the collar, and its distance to the circle grows at most by a constant factor. -/
 theorem FiniteSurface.localize (i : Fin S.numEnds) {s : ℝ} (hs : s < 1) :
     ∃ B ≥ (1 : ℝ), ∃ δ > (0 : ℝ), ∀ f, IsDisc S.carrier f → f 0 ∈ (S.collar i).source →
       1 - ‖S.collar i (f 0)‖ ^ 2 < δ → ∀ w, ‖w‖ ≤ s → f w ∈ (S.collar i).source ∧
         1 - ‖S.collar i (f w)‖ ^ 2 ≤ B * (1 - ‖S.collar i (f 0)‖ ^ 2) := by
-  -- this belongs to the statement, although the proof does not need it
-  have _ := hc
   obtain ⟨σ, hσ, q, hq, h⟩ := S.localize_three hH i
   set τ := Real.artanh σ
   have hτ0 : 0 < τ := Real.artanh_pos hσ

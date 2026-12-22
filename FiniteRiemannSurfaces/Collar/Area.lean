@@ -208,12 +208,10 @@ include hc hH
 section
 variable [MeasurableSpace X] [BorelSpace X] {A : Measure X}
 
-omit hc hH in
+omit [T2Space X] hc hH in
 /-- A finite surface has a hyperbolic area. -/
 theorem FiniteSurface.exists_isHypArea (hc : IsCompact (closure S.carrier)) :
     ∃ A : Measure X, IsHypArea S.carrier A := by
-  -- this belongs to the statement, although the proof does not need it
-  have _ : T2Space X := inferInstance
   obtain ⟨n, c, F, hcA, hF, hsub, hd, hU⟩ := S.exists_partition hc
   set g : Fin n → ℂ → ℝ≥0∞ := fun k ζ ↦ hypDensity S.carrier (c k) ((c k).symm ζ) ^ 2
   set ν : Fin n → Measure X := fun k ↦
@@ -408,7 +406,7 @@ theorem FiniteSurface.area_collar_ratio (hA : IsHypArea S.carrier A) (i : Fin S.
   have hεη : ε ≤ η / 3 := min_le_left _ _
   have hsq : (1 + ε) ^ 2 ≤ 1 + η := by
     nlinarith
-  obtain ⟨t, ht, h⟩ := S.hypDensity_collar hc hH i hε0
+  obtain ⟨t, ht, h⟩ := S.hypDensity_collar hH i hε0
   refine ⟨t, ht, fun s hs ↦ ?_⟩
   obtain ⟨h1, h2⟩ := S.area_bounds hc hA i (ht.1.le.trans hs.1) (k := 1 + ε) (by linarith)
     fun x hx ↦ h x (FiniteSurface.funnel_anti hs.1 hx)
