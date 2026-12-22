@@ -1,7 +1,8 @@
 # M13 DiscDensity: the density theorems in the disc
 
 Status words: **[P]** proved here on paper, step by step; **[P/std]** a standard fact, proof indicated, not written in full; **[N]** needed from another module; **[E]** only expected.
-Statements marked (sk) typecheck, with `sorry`, in `scratch/bpC_M13.lean`. Constants marked (num) were also checked numerically.
+Statements marked (sk) typecheck, with `sorry`, in `scratch/bpC_M13.lean` or `bpC_M13b.lean`. Constants marked (num) were also checked numerically.
+Revised after `reviews/rv3_densities.md` (F3, F4, F5, F8, F9, F10).
 
 ## Purpose
 The paper quotes the disc theorems from [1, 9] and [14]. No finished project has them in sup norm for continuous weights. This module proves them, for `Δφ` comparable to the hyperbolic area:
@@ -22,61 +23,73 @@ Strictness comes from moving the points: `g` changes by a factor `1 ± cη`, uni
 From M07 only **one** thing is used: the `∂̄` estimate with uniform constants (N1). The multiplier theorem is not used.
 
 ## Imports
-`FiniteRiemannSurfaces.Defs`, M03 (disc metric), M05 (Green function of a disc), M07 (`∂̄` in the disc), `TauCeti.Analysis.Complex.{PrescribedZeros, JensenFormula, Conformal.Laplacian, Conformal.Hyperbolic.Triangle, Conformal.Poincare.Ball}`. The `.olean` files of these five exist in the store.
-`TauCeti.Analysis.Complex.Poisson.Integral` is **not** compiled in the store; the proofs below avoid it.
+`FiniteRiemannSurfaces.Defs`, `Norms.lean` (the abstract norms and I1; section `Norms.lean` of M10), M03 (disc metric), M04 (`areaDisc`), M05 (Green function of a disc), M07 (`Disc/Dbar.lean`: `dbarEstimate` and the definitions below), `TauCeti.Analysis.Complex.{PrescribedZeros, JensenFormula, Conformal.Laplacian, Conformal.Hyperbolic.Triangle, Conformal.Poincare.Ball}`. The `.olean` files of these five exist in the store.
+All files of the project, the vendored `OrtegaCerdaMultipliers` included, are modules: `module`, `public import`. Part A uses neither M07 nor `Norms`; M14 needs only Part A, so a file `DiscDensity/Kernel.lean` for Part A shortens its imports.
 
 ## Notation and definitions (sk)
 Curvature -1. The library has `hyperbolicDist = artanh ρ` and `hyperbolicArea = dm/(1-|z|²)²` (curvature -4), hence the factors 2 and 4.
+**Imported, not defined here:** `areaDisc = 4 • hyperbolicArea` (M04); `𝔻 = ball 0 1`, `IsDW c C φ μ` (fields `weight : IsSubharmonicWeight 𝔻 φ μ`, `lower : c • areaDisc ≤ μ`, `upper : μ ≤ C • areaDisc`), `dm1 = dm/(1-|z|²)` on `𝔻`, `wt φ f z = f z * e^{-φ z}` and `DbarEstimate` (M07, file `Disc/Dbar.lean`, namespace `FRS.Disc`). The skeletons contain copies.
 ```lean
 namespace FRS.Disc
-noncomputable abbrev 𝔻 : Set ℂ := ball (0 : ℂ) 1
 noncomputable def dd (z w : ℂ) : ℝ := 2 * TauCeti.hyperbolicDist z w
 noncomputable def gR (R d : ℝ) : ℝ := max 0 (Real.log (Real.tanh (R/2)) - Real.log (Real.tanh (d/2)))
-noncomputable def areaD : Measure ℂ := (4 : ℝ≥0) • AnalysisToolkit.hyperbolicArea
 noncomputable def kap (R : ℝ) (z w : ℂ) : ℝ := if 1/2 < dd z w then gR R (dd z w) else 0
 noncomputable def discSum (R : ℝ) (Λ : Set ℂ) (z : ℂ) : ℝ≥0∞ := ∑' l : Λ, ENNReal.ofReal (kap R z l)
 noncomputable def discMass (R : ℝ) (μ : Measure ℂ) (z : ℂ) : ℝ≥0∞ :=
   (∫⁻ w in 𝔻, ENNReal.ofReal (kap R z w) ∂μ) / ENNReal.ofReal (2 * Real.pi)
-structure IsDW (c C : ℝ≥0) (φ : ℂ → ℝ) (μ : Measure ℂ) : Prop where
-  weight : AnalysisToolkit.IsSubharmonicWeight 𝔻 φ μ
-  lower : c • areaD ≤ μ
-  upper : μ ≤ C • areaD
-noncomputable def dm1 : Measure ℂ := (volume.restrict 𝔻).withDensity fun z ↦ ENNReal.ofReal (1/(1-‖z‖^2))
 noncomputable def cnt1 (Λ : Set ℂ) : Measure ℂ :=
   (Measure.count.restrict Λ).withDensity fun z ↦ ENNReal.ofReal (1-‖z‖^2)
-noncomputable def wt (φ : ℂ → ℝ) (f : ℂ → ℂ) : ℂ → ℂ := fun z ↦ f z * (Real.exp (-φ z) : ℂ)
 def MemP (p : ℝ≥0∞) (φ) (f : ℂ → ℂ) : Prop := DifferentiableOn ℂ f 𝔻 ∧ eLpNorm (wt φ f) p dm1 < ∞
 def IsInterpWith (p) (φ) (Λ : Set ℂ) (K : ℝ≥0) : Prop := ∀ v, eLpNorm (wt φ v) p (cnt1 Λ) < ∞ →
   ∃ f, MemP p φ f ∧ (∀ l ∈ Λ, f l = v l) ∧ eLpNorm (wt φ f) p dm1 ≤ K * eLpNorm (wt φ v) p (cnt1 Λ)
-def IsInterpP (p) (φ) (Λ) : Prop := ∀ v, eLpNorm (wt φ v) p (cnt1 Λ) < ∞ → ∃ f, MemP p φ f ∧ ∀ l ∈ Λ, f l = v l
+-- constant `K`, sup norms of `Defs`; no hypothesis on `Λ`
+def IsInterpSup (φ : ℂ → ℝ) (Λ : Set ℂ) (K : ℝ≥0) : Prop := ∀ v : ℂ → ℂ, supNorm Λ φ v < ∞ →
+  ∃ f, DifferentiableOn ℂ f 𝔻 ∧ (∀ l ∈ Λ, f l = v l) ∧ supNorm 𝔻 φ f ≤ K * supNorm Λ φ v
 def Sep (δ : ℝ) (Λ : Set ℂ) : Prop := Λ ⊆ 𝔻 ∧ ∀ a ∈ Λ, ∀ b ∈ Λ, a ≠ b → δ ≤ dd a b
 ```
 On paper: `ν = μ/2π`, `h(d) = -log tanh(d/2)`, `t_R = tanh(R/2)`, `N_R(z) = discSum`, `F_R(z) = discMass`, `Φ_R(z) = ∫ gR R (dd z w) dν(w)` (no cut at 1/2), `φ_a(z) = (a-z)/(1-āz)` = `discInvolution a`.
-`p = ∞`: `dm1` has the null sets of `dm` on `𝔻` and `cnt1 Λ` charges every point of `Λ ⊆ 𝔻`, so both norms are the suprema of the paper (for `f` continuous).
+`p = ∞`: `dm1` has the null sets of `dm` on `𝔻` and `cnt1 Λ` charges every point of `Λ ⊆ 𝔻`, so both norms are the suprema of the paper: for `dm1` if `f` is continuous, for `cnt1 Λ` if `Λ` is **countable**. In this Mathlib `eLpNorm f p μ = ∞` when `f` is not a.e. strongly measurable, so this needs a proof (`eLpNorm_top_dm1`, `eLpNorm_top_cnt1` below).
 
 ## Interface
 ```lean
-theorem interp_of_discSum_le (hD : DbarEstimate) (c C : ℝ≥0) (hc : 0 < c) (δ ε : ℝ) (hδ : 0 < δ) (hε : 0 < ε) :
+theorem interp_of_discSum_le (c C : ℝ≥0) (hc : 0 < c) (δ ε : ℝ) (hδ : 0 < δ) (hε : 0 < ε) :
   ∃ R₀ : ℝ, ∀ R ≥ R₀, ∃ K : ℝ≥0, ∀ φ μ, IsDW c C φ μ → ∀ Λ, Sep δ Λ →
     (∀ z ∈ 𝔻, discSum R Λ z ≤ ENNReal.ofReal (1 - ε) * discMass R μ z) → ∀ p, 1 ≤ p → IsInterpWith p φ Λ K   -- (sk)
-theorem discSum_le_of_interp (hD) (c C) (hc : 0 < c) (h : IsDW c C φ μ) (hδ : 0 < δ) (hΛ : Sep δ Λ) (hp : 1 ≤ p)
-  (hI : IsInterpP p φ Λ) : ∃ η B : ℝ, 0 < η ∧ ∀ z ∈ 𝔻, ∀ R > 1,
+theorem discSum_le_of_interp (c C : ℝ≥0) (hc : 0 < c) (hδ : 0 < δ) (K : ℝ≥0) : ∃ η B : ℝ, 0 < η ∧
+  ∀ φ μ, IsDW c C φ μ → ∀ Λ, Sep δ Λ → ∀ p, 1 ≤ p → IsInterpWith p φ Λ K → ∀ z ∈ 𝔻, ∀ R > 1,
     ENNReal.ofReal (1 + η) * discSum R Λ z ≤ discMass R μ z + ENNReal.ofReal B                                -- (sk)
+theorem disc_interpWith_iff (hc : 0 < c) (h : IsDW c C φ μ) (hδ : 0 < δ) (hΛ : Sep δ Λ) (hp : 1 ≤ p) :
+  (∃ K, IsInterpWith p φ Λ K) ↔ FRS.upperDensity 𝔻 μ Λ < 1                                                   -- (sk); for M16
 theorem disc_interpolating_iff (hΛ : Λ ⊆ 𝔻) (hw : IsWeight 𝔻 φ μ) (hb : HasBoundedLaplacian 𝔻 μ) :
   IsInterpolating 𝔻 φ Λ ↔ IsUniformlySeparated 𝔻 Λ ∧ FRS.upperDensity 𝔻 μ Λ < 1                              -- (sk)
 theorem disc_sampling_iff (hE : E ⊆ 𝔻) (hw) (hb) :
   IsSampling 𝔻 φ E ↔ ∃ Λ ⊆ E, IsUniformlySeparated 𝔻 Λ ∧ 1 < FRS.lowerDensity 𝔻 μ Λ                         -- (sk)
-theorem disc_interpP_iff (h : IsDW c C φ μ) (hc : 0 < c) (hΛ : Sep δ Λ) (hδ : 0 < δ) (hp : 1 ≤ p) :
-  IsInterpP p φ Λ ↔ FRS.upperDensity 𝔻 μ Λ < 1                                                               -- for M16
 ```
-Also exported: Part A (kernel, areas, packing), `lipschitz_wt` (E1), `cutoffDisc` (E3), `greenRep` and `jensen_weight` (B1, B2), `weight_comp_discInvolution` (N2).
+The hypothesis is interpolation **with a constant**. The passage from interpolation to a constant is I1 of M11: for the sup norm it is D1 here; for `p < ∞` it is P3 of M16 (from `isWeightedNorm_lpNorm` and `isDataNorm_eLpNorm` of `LpNorm.lean`), the only place that uses it. M13 does not import `LpNorm.lean`, which imports M13 (D2).
+Also exported: Part A (kernel, areas, packing), D2 in local form (`D2_value`, `D2_sum`: for `HasPP` in `LpNorm.lean`), `lipschitz_wt` (E1), `cutoffDisc` (E3), `greenRep` and `jensen_weight` (B1, B2), `weight_comp_discInvolution` (N2).
 
 ## Needs
-- **N1 (M07)** `DbarEstimate` (sk): for `0 < c`, `C` there is `B` such that for every `(φ, μ)` with `IsDW c C φ μ` and measurable `f` whose right side is finite for some `p`, there is `u` with `IsWeakDbarSol 𝔻 u f` and, for **every** `p ∈ [1,∞]`, `‖u e^{-φ}‖_{L^p(dm1)} ≤ B ‖f (1-|z|²) e^{-φ}‖_{L^p(dm1)}`.
-  This is `OC.theorem2_uniform` with `OC.measClassDisc_of_le_hypArea` (both exist, v4.36). `discMeasure = dm1` and `hypArea = hyperbolicArea` (statement of `theorem2_uniform` read again: one `u` for all `p`, measurable data).
-  **For Theorem 1 (`p = ∞`) the interface statement `dbar_sup_disc` of M07 is enough**: the data are smooth in C8 (`∂̄u₀/F`, zero near `Λ`) and in E5 (`f_t ∂̄X`, compact support). The solution is then smooth and C8 step 6, E5 step 4 are simpler. The general form is the statement `dbar_disc_eLpNorm` that M07 mentions at the end of D2; it is needed only for `p < ∞` (M16).
+- **N1 (M07, its D3)** `theorem dbarEstimate : DbarEstimate` (sk): for `0 < c`, `C` there is `B` such that for every `(φ, μ)` with `IsDW c C φ μ` and measurable `f` whose right side is finite for some `p`, there is `u` with `IsWeakDbarSol 𝔻 u f` and, for **every** `p ∈ [1,∞]`, `‖u e^{-φ}‖_{L^p(dm1)} ≤ B ‖f (1-|z|²) e^{-φ}‖_{L^p(dm1)}`.
+  **[proved in Lean]**, standard axioms only: M07, D3.
+  For Theorem 1 the statement `dbar_sup_disc` of M07 would be enough: the data are smooth in C8 (`∂̄u₀/F`, zero near `Λ`) and in E5 (`f_t ∂̄X`, compact support); C8 step 6 and E5 step 4 are then simpler.
+- **N1' (`Norms.lean`)** The exact statements used here, with the names of the section `Norms.lean` of M10 (`X` a surface, `V Λ : Set X`, `m` a measure):
+```lean
+theorem isWeightedNorm_supNorm (hV : IsOpen V) (hφ : ContinuousOn φ V) : IsWeightedNorm V (supNorm V φ)
+theorem isDataNorm_supNorm (Λ : Set X) (φ : X → ℝ) : IsDataNorm Λ (supNorm Λ φ)                                   -- no hypothesis on Λ
+theorem isInterpN_supNorm_iff (hΛ : Λ ⊆ V) : IsInterpN V (supNorm V φ) Λ (supNorm Λ φ) ↔ IsInterpolating V φ Λ
+theorem IsInterpN.exists_const (hV : IsOpen V) (hN : IsWeightedNorm V N) (hD : IsDataNorm Λ₀ D) (h₀ : Λ ⊆ Λ₀) (hΛ : Λ ⊆ V)      -- I1, with V = 𝔻, Λ₀ = Λ
+  (h : IsInterpN V N Λ D) : ∃ K : ℝ≥0, ∀ v : X → ℂ, D (Λ.indicator v) < ⊤ →
+    ∃ f, MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) f V ∧ (∀ l ∈ Λ, f l = v l) ∧ N (V.indicator f) ≤ K * D (Λ.indicator v)
+-- the next three are proved in Lean (`scratch/bpB_Skeleton.lean`)
+theorem aestronglyMeasurable_of_countable (hΛ : Λ.Countable) (hm : m Λᶜ = 0) (v : α → ℂ) : AEStronglyMeasurable v m    -- `[MeasurableSingletonClass α]`
+theorem eLpNorm_top_eq_supNorm_of_countable (hΛ : Λ.Countable) (hm : m Λᶜ = 0) (hpos : ∀ l ∈ Λ, m {l} ≠ 0) (v : X → ℂ) :
+  eLpNorm (fun x ↦ v x * ((Real.exp (-φ x) : ℝ) : ℂ)) ∞ m = supNorm Λ φ v
+theorem eLpNorm_top_eq_supNorm_of_isOpen (hV : IsOpen V) (hφ : ContinuousOn φ V) (hm : m Vᶜ = 0) (hpos : ∀ U ⊆ V, IsOpen U → U.Nonempty → m U ≠ 0)
+  {f : X → ℂ} (hf : ContinuousOn f V) : eLpNorm (fun x ↦ f x * ((Real.exp (-φ x) : ℝ) : ℂ)) ∞ m = supNorm V φ f
+```
+  Side conditions here: `cnt1 Λ Λᶜ = 0`, `cnt1 Λ {l} = ofReal (1-|l|²) ≠ 0` for `l ∈ Λ ⊆ 𝔻`; `dm1 𝔻ᶜ = 0`, `dm1 U ≠ 0` for `U ⊆ 𝔻` open, not empty (`withDensity` of a positive function). 15 lines.
 - **N2 (M08, E1)** pull-back of a weight by a biholomorphic map `ψ : Ω' → Ω` of plane open sets: `IsSubharmonicWeight Ω φ μ → IsSubharmonicWeight Ω' (φ ∘ ψ) ((μ.restrict Ω).map ψ⁻¹)`. Used with `ψ = φ_a`. Proof: `∫ φ(ψ z) Δχ(z) dm = ∫ φ Δ(χ∘ψ⁻¹) dm` by `laplacian_comp_eq_norm_deriv_sq_smul` and the change of variables. Consequence: `IsDW c C` is invariant under `φ_a`, by `lintegral_hyperbolicArea_comp_discInvolution`.
-- **N3 (M03, M05)** in the disc, `X = ℂ`: `hypEDist 𝔻 z w = ofReal (dd z w)`; `hypDensity 𝔻 (refl) ζ = ofReal (2/(1-|ζ|²))`; for `w ≠ z`, `green (hypDisc 𝔻 z r) z w = gR r (dd z w)`.
+- **N3 (M03, M05)** in the disc, `X = ℂ`: `hypEDist 𝔻 z w = ofReal (dd z w)`; `hypDensity 𝔻 (refl) ζ = ofReal (2/(1-|ζ|²))`; for `z, w ∈ 𝔻`, `w ≠ z`, `r > 0`: `green (hypDisc 𝔻 z r) z w = gR r (dd z w)` (`green_chart_disc` of M05 inside the disc, `green_eq_zero` outside). For `‖w‖ ≥ 1` `dd` is junk; it is never used there.
   With these, `IsWeight 𝔻 φ μ ∧ HasBoundedLaplacian 𝔻 μ → ∃ c C, 0 < c ∧ IsDW c C φ μ` (`atlas ℂ ℂ` has one chart).
 
 ---
@@ -95,7 +108,11 @@ Also exported: Part A (kernel, areas, packing), `lipschitz_wt` (E1), `cutoffDisc
 `∫ (gR (R+1) - gR R)(dd z w) dA(w) = 4π log (cosh((R+1)/2)/cosh(R/2)) ≤ 2π`.
 *Proof.* Invariance reduces to `z = 0`. In the variable `x = |w|²`, `dA` becomes `4π dx/(1-x)²` (`map_norm_sub_sq_volume`), with primitive `4πx/(1-x)`. Integrate by parts `∫₀^{t²} ½ log(t²/x) 4π dx/(1-x)² = ∫₀^{t²} 2π dx/(1-x) = 2π log 1/(1-t²)`. ∎
 
-**A5 [P].** For `IsDW c C φ μ`: `(c/2π) a_R ≤ F_R(z) ≤ (C/2π) a_R`; `0 ≤ Φ_R(z) - F_R(z) ≤ C/π`; `0 ≤ Φ_{R+1}(z) - Φ_R(z) ≤ C`. So `F_R(z) → ∞` uniformly in `z`, like `(c/2π)(2πR) = cR` up to a constant.
+**A5 [P].** `R ≥ 1`, `z ∈ 𝔻`, `μ` **any** measure.
+(`A5_upper`) If `μ ≤ C • areaDisc`: `F_R(z) ≤ (C/2π) a_R ≤ CR`; `0 ≤ Φ_R(z) - F_R(z) ≤ C/π`; `0 ≤ Φ_{R+1}(z) - Φ_R(z) ≤ C`, `0 ≤ F_{R+1}(z) - F_R(z) ≤ C` (stated with `2C`).
+(`A5_lower`) If `c • areaDisc.restrict {w | dd z w < R} ≤ μ`: `F_R(z) ≥ (c/2π) a_R ≥ c(R-2)`.
+*Proof.* `kap R z` vanishes where `dd z w ≥ R`. Then A4: `a_R ≤ 4π log cosh(R/2) ≤ 2πR`, `a_R ≥ 4π log cosh(R/2) - 2 ≥ 2πR - 4π log 2 - 2`, and `2 log 2 + 1/π < 2`. ∎
+For `IsDW c C φ μ` both apply (`A5`, proved in the skeleton from the two parts): `F_R(z) → ∞` uniformly in `z`. M14 applies them to `push i s₀ μ`, which is 0 on `{‖ζ‖ ≤ s₀}`, for `z` near the circle.
 
 **A6 [P] (packing).** `Sep δ Λ` implies `#(Λ ∩ {w | dd z w < R}) ≤ P(δ,R) := sinh²((R+δ/2)/2)/sinh²(δ/4)` for `z ∈ 𝔻`.
 *Proof.* The discs of radius `δ/2` around the points are disjoint, lie in the disc of radius `R + δ/2`, and `A(D(z,r)) = 4π sinh²(r/2)`. Use `hyperbolicArea_setOf_hyperbolicDist_lt`, `pairwiseDisjoint_dBall`, `encard_mul_le_measure`. ∎
@@ -106,14 +123,14 @@ So `Λ` is countable, finite in compact subsets of `𝔻`, and closed and discre
 
 For `0 < t < 1`, `D_t = ball 0 t`, put `G_t(z,w) = log (‖t² - w̄ z‖/(t ‖z - w‖)) ≥ 0` for `z, w ∈ D_t`.
 
-**B1 [P] `greenRep`.** `IsSubharmonicWeight 𝔻 φ μ`, `μ ≤ C•areaD`, `0 < t < 1`. There is `H` holomorphic on `D_t` with, for **every** `z ∈ D_t`,
+**B1 [P] `greenRep`.** `IsSubharmonicWeight 𝔻 φ μ`, `μ ≤ C•areaDisc`, `0 < t < 1`. There is `H` holomorphic on `D_t` with, for **every** `z ∈ D_t`,
 `Re H(z) = φ(z) + (2π)⁻¹ ∫_{D_t} G_t(z,w) dμ(w)`.
 *Proof.*
 1. `μ(D_t) < ∞`: `D_t` is in a compact subset of `𝔻` (`IsSubharmonicWeight.measure_lt_top`).
 2. `IsSubharmonicWeight.exists_harmonicOnNhd_sub_ae_eq` with `a = 0`, `R = t`: `φ = H₀ + (2π)⁻¹ ∫_{D_t} log(‖z-w‖/2t) dμ(w)` a.e. on `D_t`, `H₀` harmonic.
 3. Adding `(2π)⁻¹∫ G_t dμ`, the terms `log ‖z-w‖` cancel: a.e. on `D_t`, `φ + (2π)⁻¹∫G_t dμ = H₀ + J`, `J(z) = (2π)⁻¹ ∫_{D_t} log(‖t² - w̄z‖/(2t²)) dμ(w)`.
 4. `J` is the real part of `(2π)⁻¹∫ [Log(1 - w̄z/t²) - log 2] dμ(w)`. Here `|w̄z/t²| < 1`, so the principal branch is holomorphic in `z`, and it is bounded for `z` in a compact subset of `D_t`. Hence the integral is holomorphic (differentiation under the integral, `hasDerivAt_integral_of_dominated_loc_of_deriv_le`).
-5. Everywhere, not only a.e.: both sides are continuous on `D_t`. For the potential: `μ = ρ dm` on `D_t` with `0 ≤ ρ ≤ 4C/(1-t²)²` (`μ ≤ C•areaD`, Radon-Nikodym), so `∫_{D_t} log ‖z-w‖ dμ(w)` is, for `z ∈ D_t`, the convolution of the integrable function `log‖·‖ 1_{‖·‖≤2}` with the bounded function `ρ1_{D_t}`; `BddAbove.continuous_convolution_right_of_integrable` needs one of them continuous, so approximate the kernel by `max(log‖·‖, -n) 1_{‖·‖ ≤ 2}` cut off continuously, with uniform convergence `≤ sup ρ ∫(log + n)⁻`.
+5. Everywhere, not only a.e.: both sides are continuous on `D_t`. For the potential: `μ = ρ dm` on `D_t` with `0 ≤ ρ ≤ 4C/(1-t²)²` (`μ ≤ C•areaDisc`, Radon-Nikodym), so `∫_{D_t} log ‖z-w‖ dμ(w)` is, for `z ∈ D_t`, the convolution of the integrable function `log‖·‖ 1_{‖·‖≤2}` with the bounded function `ρ1_{D_t}`; `BddAbove.continuous_convolution_right_of_integrable` needs one of them continuous, so approximate the kernel by `max(log‖·‖, -n) 1_{‖·‖ ≤ 2}` cut off continuously, with uniform convergence `≤ sup ρ ∫(log + n)⁻`.
 6. `HarmonicOnNhd.exists_analyticOnNhd_ball_re_eq` gives `H`. ∎
 
 **B2 [P] `jensen_weight`.** For `0 < s < 1`: `circleAverage φ 0 s - φ 0 = (2π)⁻¹ ∫_{|w|<s} log(s/‖w‖) dμ(w)`, that is `Φ_R(0)` for `s = t_R`.
@@ -134,7 +151,7 @@ For `0 < t < 1`, `D_t = ball 0 t`, put `G_t(z,w) = log (‖t² - w̄ z‖/(t ‖
 *Proof.* `Q(x) = max 0 (log t_R - ½ log max(x,x₁))`, `x₁ = tanh²(1/4)`, is uniformly continuous on `ℝ` and equals `gR R d` for `d ≥ 1/2`. `UniformContinuous.exists_contDiff_dist_le` gives smooth `g`, `|g-Q| < θ`.
 Put `q(x) = (g(x)+θ) · smoothTransition((x-x₀)/(x₁-x₀)) · smoothCutoff (t_R²) b x`. For `x₁ ≤ x ≤ t_R²` both factors are 1 and `q = g+θ ∈ [Q, Q+2θ]`. For `x ≥ t_R²`, `Q = 0` and `0 ≤ q ≤ 2θ`. For `x ≤ x₁`, `0 ≤ q ≤ Q + 2θ ≤ h(1/2) + 2`. ∎
 
-**C2 [P].** Let `S_q(z) = Σ_{λ∈Λ} q(ρ(z,λ)²)`, `M_q(z) = ∫ q(ρ(z,w)²) dν(w)`. Given `c, C, δ, ε` there is `R₀` such that for `R ≥ R₀`, with `θ = 1/(2 max(1, P(δ,R+1)))`: if `N_R ≤ (1-ε)F_R` on `𝔻` then `S_q ≤ (1-ε/2) M_q` on `𝔻`.
+**C2 [P].** Let `S_q(z) = Σ_{λ∈Λ} q(ρ(z,λ)²)`, `M_q(z) = ∫ q(ρ(z,w)²) dν(w)`. Let `0 < ε < 1` (in C8 and Part F replace `ε` by `min ε (1/2)`: the hypothesis is weaker). Given `c, C, δ, ε` there is `R₀` such that for `R ≥ R₀`, with `θ = 1/(2 max(1, P(δ,R+1)))`: if `N_R ≤ (1-ε)F_R` on `𝔻` then `S_q ≤ (1-ε/2) M_q` on `𝔻`.
 *Proof.* By C1, `M_q ≥ F_R`. `S_q ≤ N_R + 2θ P(δ,R+1) + 4 P(δ,1) ≤ N_R + C₂`, `C₂ = 1 + 4P(δ,1)`. So `S_q ≤ (1-ε)F_R + C₂ ≤ (1-ε/2)F_R ≤ (1-ε/2)M_q` as soon as `(ε/2)F_R ≥ C₂`; by A5 this holds if `(ε/2)(c/2π)a_R ≥ C₂`, which fixes `R₀`. From here `R`, `q` are fixed; all constants depend on `c, C, δ, ε, R`. ∎
 
 **C3 [P] (profile and potential).** `a = ∫ q(|w|²) dA(w) > 0`, `prof(x) = 4π q(x)/((1-x)² a)` for `x < 1`, 0 for `x ≥ b`. Then `IsRadialProfile prof b`: it is 0 near 0 (this is why `q` vanishes near 0) and `∫₀^b prof = 1` by the change of variable of A4.
@@ -174,23 +191,35 @@ Continuity: `V(z) = ∫ φ(φ_z(w)) radialKernel prof (w) dm(w) - φ(z)`: apply 
 *Proof.* `Λ = {z}`, `δ = 1`, `ε = 1/2`: `N_R ≤ h(1/2) ≤ 2 ≤ ½F_R` for `R` large by A5. ∎
 
 ---
-# Part D. Interpolation, necessity (about 800 lines)
+# Part D. Interpolation, necessity (about 710 lines)
 
-**D1 [P/std] (constant of interpolation).** `IsDW c C φ μ`, `Λ ⊆ 𝔻` countable, `1 ≤ p`: `IsInterpP p φ Λ → ∃ K, IsInterpWith p φ Λ K`.
-*Proof.* Open mapping. Model in the plane: `BD.interpConst_lt_top` (MR1655834, `BasicNecessary.lean:725`) and `FockBanach.lean`; the same proof with `dm1`, `cnt1`.
-`A = MemP` modulo nothing is a normed space (a holomorphic function is determined by its class); complete, because of the local estimate `|f(z)| ≤ C(z)‖fe^{-φ}‖_p`, locally uniform in `z`, so an `L^p` limit is a.e. a locally uniform limit. `Y = Lp ℂ p (cnt1 Λ)`. Let `W ⊆ A × Y` be the closed subspace of pairs with `y_λ = f(λ)e^{-φ(λ)}`; the projection `W → Y` is surjective by hypothesis; `ContinuousLinearMap.exists_preimage_norm_le`. ∎
+**D1 [P, given I1] (constant of interpolation, sup norm).** `φ` continuous on `𝔻`, `Λ ⊆ 𝔻` **arbitrary**: `IsInterpolating 𝔻 φ Λ → ∃ K, IsInterpSup φ Λ K`.
+*Proof.* `isInterpN_supNorm_iff`, then `IsInterpN.exists_const` with `N = supNorm 𝔻 φ`, `D = supNorm Λ φ`, `Λ₀ = Λ`; `mdifferentiableOn_iff_differentiableOn`; `supNorm 𝔻 φ (𝔻.indicator f) = supNorm 𝔻 φ f`, the same on `Λ`. ∎ (20 lines)
+**Order of the argument for `p = ∞` (not circular):** D1 (no hypothesis on `Λ`) → D7 (`Sep`) → A6 (`LocFin`, so countable) → `isInterpWith_top_iff` (`IsInterpWith ∞ φ Λ K`) → D6.
 
-**D2 [P] (local oscillation).** There is `C_D(C)`: for `f ∈ MemP p φ`, `λ ∈ 𝔻`, `dd λ λ' ≤ η ≤ 1/8` and `F_λ = f e^{-H_λ}` (C7): `(1-|λ|²)^{1/p} |F_λ(λ') - F_λ(λ)| ≤ C_D η ‖fe^{-φ}1_{D(λ,1/2)}‖_{L^p(dm1)}`.
-*Proof.* Move `λ` to 0. `|F_λ| ≤ e^{C₇}|f|e^{-φ}`. `sup_{D(0,1/4)}|F| ≤ C‖F‖_{L^p(D(0,1/2))}` (`enorm_le_max_mul_eLpNorm_ball`, constant uniform in `p`), then `norm_sub_le_of_norm_le_closedBall`. On `D(λ,1/2)`, `1-|z|² ≃ 1-|λ|²` and `dm1 ≃ (1-|λ|²) dA`. ∎
-In the same way `(1-|λ|²)^{1/p}|f(λ)|e^{-φ(λ)} ≤ C_D‖fe^{-φ}1_{D(λ,1/2)}‖_p`; if `Sep δ Λ`, every point is in at most `P(δ,1/2)` of the discs, so `‖f e^{-φ}‖_{ℓ^p(cnt1 Λ)} ≤ C_D P(δ,1/2) ‖fe^{-φ}‖_p`.
+**D7 [P] (separation).** `IsInterpSup φ Λ K`, `IsDW c C φ μ`, `Λ ⊆ 𝔻`: `Sep δ Λ` with `δ = min(1/8, 1/(2C_L max(K,1)))`, `C_L` of E1.
+*Proof.* `λ ≠ λ'` in `Λ`, data `v = e^{φ(λ)}` at `λ`, 0 elsewhere: `supNorm Λ φ v = 1`. So `f(λ) = e^{φ(λ)}`, `f(λ') = 0`, `|f| ≤ Ke^{φ}`; E1 gives `1 ≤ C_L K dd λ λ'`. ∎ (E1 does not depend on Part D.)
+
+**Dictionary at `p = ∞` [P].** `eLpNorm_top_dm1`, `eLpNorm_top_cnt1`, `isInterpWith_top_iff`: `eLpNorm_top_eq_supNorm_of_isOpen` for `dm1`, `eLpNorm_top_eq_supNorm_of_countable` for `cnt1 Λ`, with the side conditions of N1'; `wt φ f` is by definition the function in them. ∎ (40 lines)
+In C8, D3, D4 the data are functions on a countable set: `aestronglyMeasurable_of_countable` gives their measurability, once and for all.
+
+**D2 [P] (local estimates; `f` holomorphic only near the point).** Let `D(λ) = 𝔻 ∩ {z | dd z λ < 1/2}`, `f` holomorphic on `D(λ)`, `λ ∈ 𝔻`, and `‖·‖_λ = ‖1_{D(λ)} · ‖_{L^p(dm1)}`.
+(`D2_value`) `(1-|λ|²)^{1/p}|f(λ)|e^{-φ(λ)} ≤ C_D‖fe^{-φ}‖_λ`, `C_D = C_D(C)`.
+(`D2_osc`) If `|Re H - φ| ≤ A` on `{dd z λ < 1}`, `H` holomorphic there (C7), `F = fe^{-H}`, `dd λ' λ ≤ η ≤ 1/8`: `(1-|λ|²)^{1/p}|F(λ') - F(λ)| ≤ C_D(A) η ‖fe^{-φ}‖_λ`.
+*Proof for `p < ∞`.* Move `λ` to 0. `D(0) = ball 0 r₀`, `r₀ = tanh(1/4)`. `|F| ≤ e^{A}|f|e^{-φ}`. For `|w| ≤ r₁ = tanh(1/8)`, `enorm_le_max_mul_eLpNorm_ball` on `B(w, r₀-r₁)` (it asks `p ≠ ∞`; the constant is uniform in `p`): `|F(w)| ≤ C‖F‖_{L^p(B(0,r₀))}`.
+With `w = 0`: the value. For the oscillation, `norm_sub_le_of_norm_le_closedBall` between the radii `tanh(1/16) < r₁`. On `D(λ)`, `1-|z|² ≃ 1-|λ|²` and `dm1 ≃ (1-|λ|²)dA` with universal constants; their power `1/p ≤ 1` is bounded uniformly in `p`.
+*`p = ∞`.* The factor is 1 (`p.toReal⁻¹ = 0`), and `|F| ≤ e^A‖fe^{-φ}‖_λ` everywhere on `D(λ)`, being continuous (`eLpNorm_top_eq_supNorm_of_isOpen`). The rest is the same. ∎
+(`D2_sum`) `Sep δ Λ`, `f` a.e. measurable on `𝔻` and holomorphic on `D(λ)` for each `λ ∈ Λ`: `‖fe^{-φ}‖_{ℓ^p(cnt1 Λ)} ≤ K‖1_{∪D(λ)}fe^{-φ}‖_{L^p(dm1)}`, `K = C_D max(1,P(δ,1/2))`. *Proof.* `p < ∞`: sum the `p`-th powers of `D2_value`; every point is in at most `P(δ,1/2)` of the `D(λ)` (A6). `p = ∞`: `D2_value` alone. ∎
+(`D2_plancherel`) For `f ∈ MemP p φ` this gives `‖fe^{-φ}‖_{ℓ^p(cnt1 Λ)} ≤ K‖fe^{-φ}‖_p`.
+`D2_sum` is what `HasPP` of M11 needs: there `u` is holomorphic on `{dd 0 z > s}`, and `D(λ)` lies in it if `dd 0 λ > s+1`.
 
 **D3 [P] (stability).** `Sep δ Λ`, `IsInterpWith p φ Λ K`. There is `η₀ = η₀(c,C,δ,K) ≤ min(δ/4,1/8)` such that for every `Λ₁ ⊆ Λ` and `e : Λ₁ → 𝔻` with `dd (e λ) λ ≤ η₀`: `e` is injective and `IsInterpWith p φ (e '' Λ₁) (K')`, `K' = K'(K,C)`.
 *Proof.* Injective: `dd (eλ)(eλ₁) ≥ δ - 2η₀ > 0`. Let `v'` be data on `e''Λ₁`, norm `N`. Put `v_λ = v'_{eλ}e^{H_λ(λ)-H_λ(eλ)}` on `Λ₁`, 0 on `Λ∖Λ₁`; its norm is `≤ C'N` (C7, and `1-|λ|² ≃ 1-|eλ|²`). Take `f` with `f = v` on `Λ`, norm `≤ KC'N`.
-Error at `eλ`: `|f(eλ) - v'_{eλ}|e^{-φ(eλ)} ≤ e^{C₇}|F_λ(eλ) - F_λ(λ)|`, as `v'_{eλ}e^{-H_λ(eλ)} = F_λ(λ)`. By D2 and the bounded overlap the `ℓ^p` norm of the error is `≤ C''η₀KC'N ≤ N/2` for `η₀` small. Iterate: `f = Σf_k`, errors `2^{-k}N`, total norm `≤ 2KC'N`. The series converges in `MemP` and pointwise.
+Error at `eλ`: `|f(eλ) - v'_{eλ}|e^{-φ(eλ)} ≤ e^{C₇}|F_λ(eλ) - F_λ(λ)|`, as `v'_{eλ}e^{-H_λ(eλ)} = F_λ(λ)`. By `D2_osc` and the bounded overlap the `ℓ^p` norm of the error is `≤ C''η₀KC'N ≤ N/2` for `η₀` small. Iterate: `f = Σf_k`, errors `2^{-k}N`, total norm `≤ 2KC'N`. The series converges in `MemP` and pointwise.
 Model: `BD.lemma6` and `exists_interpolant_of_contraction_step` (MR1655834, `InterpStability/Lemma6Aux.lean`). ∎
 
 **D4 [P] (test function).** In D3 let `z ∈ 𝔻`, `Λ₁ = {λ ∈ Λ | dd z λ > 1/2}`, and `e` with `dd z (eλ) ≥ 1/4`. There is `f ∈ MemP p φ`, `f = 0` on `e''Λ₁`, `f(z) = e^{φ(z)}(1-|z|²)^{-1/p}`, `‖fe^{-φ}‖_p ≤ K₂(c,C,δ,K)`.
-*Proof.* `f₀` from C9. `|φ_z(eλ)| ≥ tanh(1/8) =: σ`. The data `f₀(eλ)/φ_z(eλ)` have norm `≤ σ⁻¹C‖f₀e^{-φ}‖_p` (D2, `e''Λ₁` is `δ/2`-separated). Let `f₁` interpolate them with norm `≤ K'σ⁻¹CK₁`. Take `f = f₀ - φ_z f₁`; `φ_z(z) = 0` and `|φ_z| ≤ 1`. ∎
+*Proof.* `f₀` from C9. `|φ_z(eλ)| ≥ tanh(1/8) =: σ`. The data `f₀(eλ)/φ_z(eλ)` have norm `≤ σ⁻¹C‖f₀e^{-φ}‖_p` (`D2_plancherel`, `e''Λ₁` is `δ/2`-separated). Let `f₁` interpolate them with norm `≤ K'σ⁻¹CK₁`. Take `f = f₀ - φ_z f₁`; `φ_z(z) = 0` and `|φ_z| ≤ 1`. ∎
 
 **D5 [P] (Jensen with an `L^p` bound, no loss).** `f ∈ MemP p φ`, `f(0) = e^{φ(0)}`, `‖fe^{-φ}‖_p ≤ K₂`, `K₂ ≥ 1`, `f = 0` on `Z ⊆ 𝔻`, `Z` finite in compacts, `0 ∉ Z`. For `R ≥ 1`: `Σ_{a∈Z} gR R (dd 0 a) ≤ log K₂ + Φ_{R+1}(0)`.
 *Proof.* Let `m(s) = circleAverage((|f|e^{-φ})^p) 0 s`, `p < ∞`. Polar coordinates: `∫₀¹ (2πs/(1-s²)) m(s) ds ≤ K₂^p`. On `I = [t_R, t_{R+1}]` the weight has mass `2π log(cosh((R+1)/2)/cosh(R/2)) ≥ 1` for `R ≥ 1` (num: 1.97 at `R = 1`, increasing). So some `s ∈ I` has `m(s) ≤ K₂^p`.
@@ -199,12 +228,9 @@ For `p = ∞`: `|f| ≤ K₂e^{φ}` everywhere, take `s = t_R`. ∎
 *Why this matters:* the pointwise bound `|f| ≤ C e^{φ}(1-|z|²)^{-1/p}` would lose `R/p` and give the wrong density. The mean over a ring loses nothing.
 
 **D6 [P] Theorem `discSum_le_of_interp`.**
-*Proof.* `K` from D1, `η = η₀` from D3. Fix `z`. Let `eλ` be the point of the geodesic from `z` to `λ` with `dd z (eλ) = dd z λ - η` (for `z = 0`: `eλ = tanh((d-η)/2) λ/|λ|`; `hyperbolicDist_radial`). For `λ ∈ Λ₁`, `d > 1/2`, so `dd z (eλ) > 1/4`. Take `f` of D4.
+*Proof.* `K` is given, `η = η₀` from D3; `η` and `B` depend on `c, C, δ, K` only. Fix `z`. Let `eλ` be the point of the geodesic from `z` to `λ` with `dd z (eλ) = dd z λ - η` (for `z = 0`: `eλ = tanh((d-η)/2) λ/|λ|`; `hyperbolicDist_radial`). For `λ ∈ Λ₁`, `d > 1/2`, so `dd z (eλ) > 1/4`. Take `f` of D4.
 Move `z` to 0. For `p < ∞` the norm changes by the factor `(1-|z|²)/|1-z̄w|²` in `dm1`; it is absorbed in the weight: `f̃ = f∘φ_z`, `φ̃(w) = φ(φ_z w) + (2/p)log|1-z̄w| - (1/p)log(1-|z|²)`, which differs from `φ∘φ_z` by a harmonic function, so it has the same measure. Then `‖f̃e^{-φ̃}‖_p = ‖fe^{-φ}‖_p` and `f̃(0) = e^{φ̃(0)}`.
 D5, A2, A5: `(1+η/2)N_R(z) ≤ Σ_{Λ₁} gR R (dd z (eλ)) ≤ log K₂ + Φ_{R+1}(z) ≤ F_R(z) + log K₂ + C + C/π`. ∎
-
-**D7 [P] (separation).** `p = ∞`, `IsInterpWith ∞ φ Λ K`: `Sep δ Λ` with `δ = min(1/8, 1/(2C_L max(K,1)))`, `C_L` of E1.
-*Proof.* `λ ≠ λ'`: `f(λ) = e^{φ(λ)}`, `f(λ') = 0`, `|f| ≤ Ke^{φ}`; E1 gives `1 ≤ C_L K dd λ λ'` when `dd λ λ' ≤ 1/8`. ∎
 
 ---
 # Part E. Sampling, `p = ∞` (about 900 lines)
@@ -249,8 +275,8 @@ Without this average the lemma fails to control `N_R(z)`: near a point of `Λ` t
 # Part F. The four theorems with the definitions of `Defs.lean` (about 250 lines)
 By N3, `densityRatio 𝔻 μ Λ r z = discSum r Λ z / Φ_r(z)`, and `F_r ≤ Φ_r ≤ F_r + C/π`. `IsUniformlySeparated 𝔻 Λ ↔ ∃ δ > 0, Sep δ Λ` (discs `D(l,ε)` disjoint ⟹ `l' ∉ D(l,ε)` ⟹ `dd l l' ≥ ε`; conversely `ε = δ/2`). `MemA 𝔻 φ f ↔ MemP ∞ φ f` (`mdifferentiableOn_iff_differentiableOn`; ess sup = sup for continuous functions).
 `FRS.upperDensity 𝔻 μ Λ = AnalysisToolkit.upperDensity 𝔻 (densityRatio 𝔻 μ Λ) atTop` by `rfl`; the same for the lower one. So `upperDensity_lt_iff`, `lt_lowerDensity_iff` apply.
-- **F1 [P]** interpolating ⟹ D7, and by D6 the ratio is `≤ (1+η)⁻¹(1 + B/F_r) ≤ (1+η/2)⁻¹` for `r ≥ r₀`, all `z` ⟹ `D⁺ < 1`.
-- **F2 [P]** `D⁺ < 1` ⟹ `∃ε, R₁`: `N_r ≤ (1-3ε)Φ_r ≤ (1-3ε)F_r + C/π ≤ (1-2ε)F_r` for `r ≥ R₁`. Take `R ≥ max(R₁,R₀)` in `interp_of_discSum_le`.
+- **F1 [P]** interpolating ⟹ (D1, D7, `isInterpWith_top_iff`) `Sep δ Λ` and `IsInterpWith ∞ φ Λ K`; by D6 the ratio is `≤ (1+η)⁻¹(1 + B/F_r) ≤ (1+η/2)⁻¹` for `r ≥ r₀`, all `z` ⟹ `D⁺ < 1`.
+- **F2 [P]** (converse; it ends with `isInterpWith_top_iff`) `D⁺ < 1` ⟹ `∃ε, R₁`: `N_r ≤ (1-3ε)Φ_r ≤ (1-3ε)F_r + C/π ≤ (1-2ε)F_r` for `r ≥ R₁`. Take `R ≥ max(R₁,R₀)` in `interp_of_discSum_le`.
 - **F3 [P]** sampling ⟹ E7: ratio `≥ (F_r - B')/((1-η/9)(F_r + C/π)) → (1-η/9)⁻¹` uniformly ⟹ `D⁻ > 1`.
 - **F4 [P]** `D⁻(Λ) > 1` ⟹ `N_r ≥ (1+ε)Φ_r ≥ (1+ε)F_r` for `r ≥ R₁`. E4 needs `R` large, so take `R` as in E4(1) and `≥ R₁`. `‖f‖ ≤ η⁻¹‖f‖_Λ ≤ η⁻¹‖f‖_E`.
 
@@ -264,21 +290,23 @@ By N3, `densityRatio 𝔻 μ Λ r z = discSum r Λ z / Φ_r(z)`, and `F_r ≤ Φ
 - *E5: the constant of N1 is for the class `(c,C)`,* invariant under `φ_a`. Good.
 - *E7: `eλ` could leave the disc of radius `R`.* Then `gR R = 0`; covered by A3.
 
+- *Is a non-measurable `v` harmful?* Without `aestronglyMeasurable_of_countable`, `eLpNorm (wt φ v) p (cnt1 Λ)` could be `∞` for data of finite sup norm, and `IsInterpWith ∞` would be weaker than interpolation. For `Λ` countable this does not happen; `Λ` is countable once it is separated.
+
 ## Size and risks
 | Part | Lines |
 |---|---|
-| A, B | 350 + 350 |
+| A, B | 360 + 350 |
 | C | 1100 |
-| D | 800 |
+| D | 710 (D1 is now I1 of M11: -150; dictionary and local D2: +60) |
 | E | 900 |
 | F | 250 |
-| **total** | **about 3700** (range 3000-4800) |
+| **total** | **about 3670** (range 3000-4700); `Norms.lean` (305, M10) and `dbarEstimate` (M07) are counted there |
 
-Risks: (1) N1 must be ported from v4.36 with the uniform constant and all `p`. (2) C6 step 3 (extension of `τ₁` across `Λ`) is short on paper, fiddly in Lean; alternative: `IsWeakLogModulus.exists_analyticOnNhd_norm_eq_exp_ball`, with `τ₁` a continuous solution of `Δτ₁ = ω`. (3) D1: completeness of the space for general `p`; for `p = ∞` alone it is much shorter. (4) `eLpNorm` with `p = ∞` and `p < ∞` in C8 and D3: write a lemma for sums over disjoint discs, once. (5) Moving a point to 0 is used everywhere: write one lemma "`IsDW` and `MemP` are invariant" first.
+Risks: (1) N1 is no longer a risk: ported and proved. (2) C6 step 3 (extension of `τ₁` across `Λ`) is short on paper, fiddly in Lean; alternative: `IsWeakLogModulus.exists_analyticOnNhd_norm_eq_exp_ball`, with `τ₁` a continuous solution of `Δτ₁ = ω`. (3) I1 (`Norms.lean`) is needed for Theorem 1. (4) `eLpNorm` with `p = ∞` and `p < ∞` in C8 and D3: write a lemma for sums over disjoint discs, once. (5) Moving a point to 0 is used everywhere: write one lemma "`IsDW` and `MemP` are invariant" first.
 If M16 is postponed, take `p = ∞` in C and D: about 500 lines less.
 
 ## Lean statements of the lemmas
-All of these elaborate (`scratch/bpC_M13b.lean`, every proof is `sorry`; preamble and definitions as in `scratch/bpC_M13.lean`). The names are those of the text; C8 = `interp_of_discSum_le`, D6 = `discSum_le_of_interp`, E1 = `lipschitz_wt`, E3 = `cutoffDisc`. That they elaborate says nothing about their truth: the proofs are those above.
+All of these elaborate (`scratch/bpC_M13b.lean`; every proof is `sorry`, except `A5`, which follows from its two parts; preamble and definitions as in `scratch/bpC_M13.lean`). The names are those of the text; C8 = `interp_of_discSum_le`, D6 = `discSum_le_of_interp`, E1 = `lipschitz_wt`, E3 = `cutoffDisc`. That they elaborate says nothing about their truth: the proofs are those above.
 ```lean
 /-- `h(d) = -log tanh (d/2)`, the Green function of the disc at distance `d`. -/
 noncomputable def hh (d : ℝ) : ℝ := -Real.log (Real.tanh (d / 2))
@@ -301,33 +329,46 @@ theorem A2 {R d η : ℝ} (hR : 0 < R) (hd : 1 / 2 < d) (hη : 0 < η) (hη' : �
 theorem A3 {R d η : ℝ} (hR : 0 < R) (hd : 1 / 2 < d) (hη : 0 < η) (hη' : η ≤ 1) :
     gR R (d + η) ≤ (1 - η / 9) * gR R d := sorry
 theorem A4 {R : ℝ} (hR : 0 < R) {z : ℂ} (hz : z ∈ 𝔻) :
-    ∫ w, gR R (dd z w) ∂areaD = 4 * Real.pi * Real.log (Real.cosh (R / 2)) := sorry
+    ∫ w, gR R (dd z w) ∂areaDisc = 4 * Real.pi * Real.log (Real.cosh (R / 2)) := sorry
 theorem A4_kap {R : ℝ} (hR : 0 < R) {z : ℂ} (hz : z ∈ 𝔻) :
-    4 * Real.pi * Real.log (Real.cosh (R / 2)) - 2 ≤ ∫ w, kap R z w ∂areaD ∧
-      ∫ w, kap R z w ∂areaD ≤ 4 * Real.pi * Real.log (Real.cosh (R / 2)) := sorry
+    4 * Real.pi * Real.log (Real.cosh (R / 2)) - 2 ≤ ∫ w, kap R z w ∂areaDisc ∧
+      ∫ w, kap R z w ∂areaDisc ≤ 4 * Real.pi * Real.log (Real.cosh (R / 2)) := sorry
+/-- A5, upper bounds: any measure. -/
+theorem A5_upper {C : ℝ≥0} {μ : Measure ℂ} (h : μ ≤ C • areaDisc) {R : ℝ} (hR : 1 ≤ R) {z : ℂ} (hz : z ∈ 𝔻) :
+    discMass R μ z ≤ ENNReal.ofReal (C * R) ∧
+      (∫⁻ w in 𝔻, ENNReal.ofReal (gR R (dd z w)) ∂μ) / ENNReal.ofReal (2 * Real.pi) ≤
+        discMass R μ z + ENNReal.ofReal (C / Real.pi) ∧
+      discMass (R + 1) μ z ≤ discMass R μ z + ENNReal.ofReal (2 * C) := sorry
+/-- A5, lower bound: `μ` is bounded below only on the disc `D(z, R)`. -/
+theorem A5_lower {c : ℝ≥0} {μ : Measure ℂ} {R : ℝ} (hR : 1 ≤ R) {z : ℂ} (hz : z ∈ 𝔻)
+    (h : c • areaDisc.restrict {w | dd z w < R} ≤ μ) : ENNReal.ofReal (c * (R - 2)) ≤ discMass R μ z := sorry
 theorem A5 {c C : ℝ≥0} {φ : ℂ → ℝ} {μ : Measure ℂ} (h : IsDW c C φ μ) {R : ℝ} (hR : 1 ≤ R) {z : ℂ}
     (hz : z ∈ 𝔻) :
     ENNReal.ofReal (c * (R - 2)) ≤ discMass R μ z ∧ discMass R μ z ≤ ENNReal.ofReal (C * R) ∧
       (∫⁻ w in 𝔻, ENNReal.ofReal (gR R (dd z w)) ∂μ) / ENNReal.ofReal (2 * Real.pi) ≤
         discMass R μ z + ENNReal.ofReal (C / Real.pi) ∧
-      discMass (R + 1) μ z ≤ discMass R μ z + ENNReal.ofReal (2 * C) := sorry
+      discMass (R + 1) μ z ≤ discMass R μ z + ENNReal.ofReal (2 * C) := by
+  refine ⟨A5_lower hR hz (le_trans (Measure.le_iff'.2 fun s ↦ ?_) h.lower), A5_upper h.upper hR hz⟩
+  simp only [smul_apply, ENNReal.smul_def, smul_eq_mul]
+  gcongr
+  exact Measure.restrict_le_self
 theorem A6 {δ R : ℝ} {Λ : Set ℂ} (hδ : 0 < δ) (hR : 0 < R) (hΛ : Sep δ Λ) {z : ℂ} (hz : z ∈ 𝔻) :
     (Λ ∩ {w | dd z w < R}).Finite ∧ ((Λ ∩ {w | dd z w < R}).ncard : ℝ) ≤ pack δ R := sorry
 theorem Sep.locFin {δ : ℝ} {Λ : Set ℂ} (hδ : 0 < δ) (hΛ : Sep δ Λ) : LocFin Λ := sorry
 
 -- Part B
 theorem greenRep {C : ℝ≥0} {φ : ℂ → ℝ} {μ : Measure ℂ}
-    (h : AnalysisToolkit.IsSubharmonicWeight 𝔻 φ μ) (hC : μ ≤ C • areaD) {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) :
+    (h : AnalysisToolkit.IsSubharmonicWeight 𝔻 φ μ) (hC : μ ≤ C • areaDisc) {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) :
     ∃ H : ℂ → ℂ, DifferentiableOn ℂ H (ball 0 t) ∧ ∀ z ∈ ball (0 : ℂ) t,
       (H z).re = φ z + (2 * Real.pi)⁻¹ * ∫ w in ball (0 : ℂ) t, Gt t z w ∂μ := sorry
 theorem jensen_weight {C : ℝ≥0} {φ : ℂ → ℝ} {μ : Measure ℂ}
-    (h : AnalysisToolkit.IsSubharmonicWeight 𝔻 φ μ) (hC : μ ≤ C • areaD) {s : ℝ} (hs : s ∈ Ioo (0 : ℝ) 1) :
+    (h : AnalysisToolkit.IsSubharmonicWeight 𝔻 φ μ) (hC : μ ≤ C • areaDisc) {s : ℝ} (hs : s ∈ Ioo (0 : ℝ) 1) :
     Real.circleAverage φ 0 s - φ 0 =
       (2 * Real.pi)⁻¹ * ∫ w in ball (0 : ℂ) s, Real.log (s / ‖w‖) ∂μ := sorry
 theorem torsion {R : ℝ} (hR : 0 < R) {ζ : ℂ} (hζ : ζ ∈ ball (0 : ℂ) (tR R)) :
-    ∫ w in ball (0 : ℂ) (tR R), Gt (tR R) ζ w ∂areaD =
+    ∫ w in ball (0 : ℂ) (tR R), Gt (tR R) ζ w ∂areaDisc =
         4 * Real.pi * Real.log (Real.cosh (R / 2) / Real.cosh (dd 0 ζ / 2)) ∧
-      ∫ w in ball (0 : ℂ) (tR R), Gt (tR R) ζ w ∂areaD ≤ 2 * Real.pi * (R - dd 0 ζ) := sorry
+      ∫ w in ball (0 : ℂ) (tR R), Gt (tR R) ζ w ∂areaDisc ≤ 2 * Real.pi * (R - dd 0 ζ) := sorry
 theorem jensen_fun {s : ℝ} (hs : 0 < s) {f : ℂ → ℂ} (hf : AnalyticOnNhd ℂ f (closedBall 0 s))
     (h0 : f 0 ≠ 0) (Z : Finset ℂ) (hZ : ∀ a ∈ Z, a ∈ ball (0 : ℂ) s ∧ f a = 0) :
     Real.log ‖f 0‖ + ∑ a ∈ Z, Real.log (s / ‖a‖) ≤ Real.circleAverage (fun z ↦ Real.log ‖f z‖) 0 s := sorry
@@ -355,7 +396,7 @@ theorem C2 (c C : ℝ≥0) (hc : 0 < c) {δ ε : ℝ} (hδ : 0 < δ) (hε : 0 < 
           ((∫⁻ w in 𝔻, ENNReal.ofReal (qk q z w) ∂μ) / ENNReal.ofReal (2 * Real.pi)) := sorry
 /-- the profile of C3 -/
 noncomputable def prof (q : ℝ → ℝ) (x : ℝ) : ℝ :=
-  if x < 1 then 4 * Real.pi * q x / ((1 - x) ^ 2 * ∫ w, q (‖w‖ ^ 2) ∂areaD) else 0
+  if x < 1 then 4 * Real.pi * q x / ((1 - x) ^ 2 * ∫ w, q (‖w‖ ^ 2) ∂areaDisc) else 0
 theorem C3 {q : ℝ → ℝ} {x₀ b : ℝ} (hq : ContDiff ℝ (⊤ : ℕ∞) q) (h0 : ∀ x, 0 ≤ q x) (hx₀ : 0 < x₀)
     (hb : b ∈ Ioo x₀ 1) (h₁ : ∀ x ≤ x₀, q x = 0) (h₂ : ∀ x ≥ b, q x = 0) (hne : ∃ x, q x ≠ 0) :
     AnalysisToolkit.IsRadialProfile (prof q) b := sorry
@@ -363,7 +404,7 @@ theorem C4 {q : ℝ → ℝ} {b : ℝ} (hp : AnalysisToolkit.IsRadialProfile (pr
     (hw : w ∈ 𝔻) {χ : ℂ → ℝ} (hχ : ContDiff ℝ (⊤ : ℕ∞) χ) (hc : HasCompactSupport χ) (hs : tsupport χ ⊆ 𝔻) :
     ∫ z, AnalysisToolkit.radialPotential (prof q) b (AnalysisToolkit.discInvolution w z) *
         Laplacian.laplacian χ z =
-      ∫ z in 𝔻, 4 * qk q z w / ((1 - ‖z‖ ^ 2) ^ 2 * ∫ w, q (‖w‖ ^ 2) ∂areaD) * χ z - χ w := sorry
+      ∫ z in 𝔻, 4 * qk q z w / ((1 - ‖z‖ ^ 2) ^ 2 * ∫ w, q (‖w‖ ^ 2) ∂areaDisc) * χ z - χ w := sorry
 /-- the averaged potential of C5 -/
 noncomputable def Vq (q : ℝ → ℝ) (b : ℝ) (μ : Measure ℂ) (z : ℂ) : ℝ :=
   ∫ w in 𝔻, AnalysisToolkit.radialPotential (prof q) b (AnalysisToolkit.discInvolution w z) ∂μ
@@ -382,20 +423,45 @@ theorem C6 (c C : ℝ≥0) (hc : 0 < c) {δ : ℝ} (hδ : 0 < δ) {ε : ℝ≥0}
         ∀ z ∈ 𝔻, (∀ l ∈ Λ, δ / 8 ≤ dd z l) → C₆⁻¹ * Real.exp (φ z - τ z) ≤ ‖F z‖ := sorry
 theorem C7 (C : ℝ≥0) (r : ℝ) : ∃ A : ℝ, ∀ c φ μ, IsDW c C φ μ → ∀ a ∈ 𝔻, ∃ H : ℂ → ℂ,
     DifferentiableOn ℂ H (𝔻 ∩ {z | dd z a < r}) ∧ ∀ z ∈ 𝔻, dd z a < r → |(H z).re - φ z| ≤ A := sorry
-theorem C9 (hD : DbarEstimate) (c C : ℝ≥0) (hc : 0 < c) : ∃ K₁ : ℝ≥0, ∀ φ μ, IsDW c C φ μ →
+theorem C9 (c C : ℝ≥0) (hc : 0 < c) : ∃ K₁ : ℝ≥0, ∀ φ μ, IsDW c C φ μ →
     ∀ p : ℝ≥0∞, 1 ≤ p → ∀ z ∈ 𝔻, ∃ f, MemP p φ f ∧
       f z = (Real.exp (φ z) * (1 - ‖z‖ ^ 2) ^ (-(p.toReal)⁻¹) : ℝ) ∧ eLpNorm (wt φ f) p dm1 ≤ K₁ := sorry
 
 -- Part D
-theorem D1 {c C : ℝ≥0} {φ : ℂ → ℝ} {μ : Measure ℂ} (h : IsDW c C φ μ) {Λ : Set ℂ} (hΛ : LocFin Λ)
-    {p : ℝ≥0∞} (hp : 1 ≤ p) (hI : IsInterpP p φ Λ) : ∃ K, IsInterpWith p φ Λ K := sorry
+/-- D1, from I1 of M11 (`Norms.lean`). `Λ` is arbitrary. -/
+theorem D1 {φ : ℂ → ℝ} (hφ : ContinuousOn φ 𝔻) {Λ : Set ℂ} (hΛ : Λ ⊆ 𝔻) (h : IsInterpolating 𝔻 φ Λ) :
+    ∃ K, IsInterpSup φ Λ K := sorry
+theorem D7 (C K : ℝ≥0) : ∃ δ > (0 : ℝ), ∀ c φ μ, IsDW c C φ μ → ∀ Λ ⊆ 𝔻, IsInterpSup φ Λ K → Sep δ Λ := sorry
+/-- the dictionary of the norms at `p = ∞` -/
+theorem eLpNorm_top_dm1 {φ : ℂ → ℝ} (hφ : ContinuousOn φ 𝔻) {f : ℂ → ℂ} (hf : ContinuousOn f 𝔻) :
+    eLpNorm (wt φ f) ∞ dm1 = supNorm 𝔻 φ f := sorry
+theorem eLpNorm_top_cnt1 {Λ : Set ℂ} (hΛ : Λ ⊆ 𝔻) (hc : Λ.Countable) (φ : ℂ → ℝ) (v : ℂ → ℂ) :
+    eLpNorm (wt φ v) ∞ (cnt1 Λ) = supNorm Λ φ v := sorry
+theorem isInterpWith_top_iff {φ : ℂ → ℝ} (hφ : ContinuousOn φ 𝔻) {Λ : Set ℂ} (hΛ : LocFin Λ) (K : ℝ≥0) :
+    IsInterpWith ∞ φ Λ K ↔ IsInterpSup φ Λ K := sorry
+/-- D2, value at a point; `f` is holomorphic only on `D(l, 1/2)`. For `p = ∞` the factor is `1`. -/
+theorem D2_value (C : ℝ≥0) : ∃ C_D : ℝ≥0, ∀ c φ μ, IsDW c C φ μ → ∀ l ∈ 𝔻, ∀ p : ℝ≥0∞, 1 ≤ p →
+    ∀ f, DifferentiableOn ℂ f (𝔻 ∩ {z | dd z l < 1 / 2}) →
+      ENNReal.ofReal ((1 - ‖l‖ ^ 2) ^ (p.toReal)⁻¹) * ‖wt φ f l‖ₑ ≤
+        C_D * eLpNorm ((𝔻 ∩ {z | dd z l < 1 / 2}).indicator (wt φ f)) p dm1 := sorry
+/-- D2, oscillation with a local phase `H` (C7). -/
+theorem D2_osc (A : ℝ) : ∃ C_D : ℝ≥0, ∀ φ : ℂ → ℝ, ∀ l ∈ 𝔻, ∀ H : ℂ → ℂ,
+    DifferentiableOn ℂ H (𝔻 ∩ {z | dd z l < 1}) → (∀ z ∈ 𝔻, dd z l < 1 → |(H z).re - φ z| ≤ A) →
+    ∀ p : ℝ≥0∞, 1 ≤ p → ∀ f, DifferentiableOn ℂ f (𝔻 ∩ {z | dd z l < 1 / 2}) → ∀ η ≤ (1 / 8 : ℝ), ∀ l' ∈ 𝔻, dd l' l ≤ η →
+      ENNReal.ofReal ((1 - ‖l‖ ^ 2) ^ (p.toReal)⁻¹) * ‖f l' * exp (-H l') - f l * exp (-H l)‖ₑ ≤
+        C_D * ENNReal.ofReal η * eLpNorm ((𝔻 ∩ {z | dd z l < 1 / 2}).indicator (wt φ f)) p dm1 := sorry
+/-- D2, sum over a separated set; `f` is holomorphic only near the points of `Λ` (used by M11, `HasPP`). -/
+theorem D2_sum (C : ℝ≥0) {δ : ℝ} (hδ : 0 < δ) : ∃ K : ℝ≥0, ∀ c φ μ, IsDW c C φ μ → ∀ Λ, Sep δ Λ →
+    ∀ p : ℝ≥0∞, 1 ≤ p → ∀ f, AEStronglyMeasurable f (volume.restrict 𝔻) →
+      (∀ l ∈ Λ, DifferentiableOn ℂ f (𝔻 ∩ {z | dd z l < 1 / 2})) →
+      eLpNorm (wt φ f) p (cnt1 Λ) ≤ K * eLpNorm ((𝔻 ∩ {z | ∃ l ∈ Λ, dd z l < 1 / 2}).indicator (wt φ f)) p dm1 := sorry
 theorem D2_plancherel (C : ℝ≥0) {δ : ℝ} (hδ : 0 < δ) : ∃ K : ℝ≥0, ∀ c φ μ, IsDW c C φ μ → ∀ Λ, Sep δ Λ →
     ∀ p : ℝ≥0∞, 1 ≤ p → ∀ f, MemP p φ f → eLpNorm (wt φ f) p (cnt1 Λ) ≤ K * eLpNorm (wt φ f) p dm1 := sorry
 theorem D3 (C : ℝ≥0) {δ : ℝ} (hδ : 0 < δ) (K : ℝ≥0) : ∃ η₀ > (0 : ℝ), ∃ K' : ℝ≥0, η₀ ≤ δ / 4 ∧ η₀ ≤ 1 / 8 ∧
     ∀ c φ μ, IsDW c C φ μ → ∀ Λ, Sep δ Λ → ∀ p : ℝ≥0∞, 1 ≤ p → IsInterpWith p φ Λ K →
       ∀ Λ₁ ⊆ Λ, ∀ e : ℂ → ℂ, (∀ l ∈ Λ₁, e l ∈ 𝔻 ∧ dd (e l) l ≤ η₀) →
         InjOn e Λ₁ ∧ IsInterpWith p φ (e '' Λ₁) K' := sorry
-theorem D4 (hD : DbarEstimate) (c C : ℝ≥0) (hc : 0 < c) {δ : ℝ} (hδ : 0 < δ) (K : ℝ≥0) : ∃ K₂ : ℝ≥0,
+theorem D4 (c C : ℝ≥0) (hc : 0 < c) {δ : ℝ} (hδ : 0 < δ) (K : ℝ≥0) : ∃ K₂ : ℝ≥0,
     ∀ φ μ, IsDW c C φ μ → ∀ Λ', Sep δ Λ' → ∀ p : ℝ≥0∞, 1 ≤ p → IsInterpWith p φ Λ' K →
       ∀ z ∈ 𝔻, (∀ l ∈ Λ', 1 / 4 ≤ dd z l) → ∃ f, MemP p φ f ∧ (∀ l ∈ Λ', f l = 0) ∧
         f z = (Real.exp (φ z) * (1 - ‖z‖ ^ 2) ^ (-(p.toReal)⁻¹) : ℝ) ∧ eLpNorm (wt φ f) p dm1 ≤ K₂ := sorry
@@ -404,8 +470,6 @@ theorem D5 {c C : ℝ≥0} {φ : ℂ → ℝ} {μ : Measure ℂ} (h : IsDW c C �
     (hn : eLpNorm (wt φ f) p dm1 ≤ K₂) {Z : Set ℂ} (hZ : LocFin Z) (hz : ∀ a ∈ Z, f a = 0) {R : ℝ}
     (hR : 1 ≤ R) : ∑' a : Z, ENNReal.ofReal (gR R (dd 0 a)) ≤ ENNReal.ofReal (Real.log K₂) +
       (∫⁻ w in 𝔻, ENNReal.ofReal (gR (R + 1) (dd 0 w)) ∂μ) / ENNReal.ofReal (2 * Real.pi) := sorry
-theorem D7 (C : ℝ≥0) (K : ℝ≥0) : ∃ δ > (0 : ℝ), ∀ c φ μ, IsDW c C φ μ → ∀ Λ ⊆ 𝔻,
-    IsInterpWith ∞ φ Λ K → Sep δ Λ := sorry
 
 -- Part E
 theorem lipschitz_wt (C : ℝ≥0) : ∃ C_L ≥ (1 : ℝ), ∀ c φ μ, IsDW c C φ μ → ∀ f, MemP ∞ φ f →
@@ -421,17 +485,14 @@ theorem cutoffDisc : ∃ C_X > (0 : ℝ), ∀ a ∈ 𝔻, ∀ L ≥ (1 : ℝ), �
 theorem E4 (c C : ℝ≥0) (hc : 0 < c) {δ ε : ℝ} (hδ : 0 < δ) (hε : 0 < ε) : ∃ R₀ : ℝ, ∀ R ≥ R₀, ∃ K : ℝ≥0,
     ∀ φ μ, IsDW c C φ μ → ∀ Λ, Sep δ Λ →
       (∀ z ∈ 𝔻, ENNReal.ofReal (1 + ε) * discMass R μ z ≤ discSum R Λ z) → IsSampW φ Λ K := sorry
-theorem E5 (hD : DbarEstimate) (c C : ℝ≥0) (hc : 0 < c) (K : ℝ≥0) : ∃ m₀ : ℝ, ∀ φ μ, IsDW c C φ μ →
+theorem E5 (c C : ℝ≥0) (hc : 0 < c) (K : ℝ≥0) : ∃ m₀ : ℝ, ∀ φ μ, IsDW c C φ μ →
     ∀ Λ, LocFin Λ → IsSampW φ Λ K → ∀ t ∈ Ioo (0 : ℝ) 1, ∀ ζ ∈ ball (0 : ℂ) t \ Λ,
       (2 * Real.pi)⁻¹ * ∫ w in ball (0 : ℂ) t, Gt t ζ w ∂μ - ∑' l : ↥(Λ ∩ ball (0 : ℂ) t), Gt t ζ l ≤ m₀ := sorry
-theorem E6 (hD : DbarEstimate) (c C : ℝ≥0) (hc : 0 < c) (K : ℝ≥0) : ∃ m₀ : ℝ, ∀ φ μ, IsDW c C φ μ →
+theorem E6 (c C : ℝ≥0) (hc : 0 < c) (K : ℝ≥0) : ∃ m₀ : ℝ, ∀ φ μ, IsDW c C φ μ →
     ∀ Λ, LocFin Λ → IsSampW φ Λ K → ∀ z ∈ 𝔻, ∀ R ≥ (1 : ℝ),
       discMass R μ z ≤ discSum R Λ z +
         ENNReal.ofReal (m₀ + 2 * (Λ ∩ {w | dd z w ≤ 1 / 2}).ncard) := sorry
-theorem E7 (hD : DbarEstimate) (c C : ℝ≥0) (hc : 0 < c) (K : ℝ≥0) (hK : 1 ≤ K) : ∃ δ > (0 : ℝ), ∃ η > (0 : ℝ), ∃ B : ℝ,
+theorem E7 (c C : ℝ≥0) (hc : 0 < c) (K : ℝ≥0) (hK : 1 ≤ K) : ∃ δ > (0 : ℝ), ∃ η > (0 : ℝ), ∃ B : ℝ,
     ∀ φ μ, IsDW c C φ μ → ∀ E ⊆ 𝔻, IsSampW φ E K → ∃ Λ ⊆ E, Sep δ Λ ∧ ∀ z ∈ 𝔻, ∀ R ≥ (1 : ℝ),
       discMass R μ z ≤ ENNReal.ofReal (1 - η / 9) * discSum R Λ z + ENNReal.ofReal B := sorry
-theorem disc_interpP_iff {c C : ℝ≥0} (hc : 0 < c) {φ : ℂ → ℝ} {μ : Measure ℂ} (h : IsDW c C φ μ)
-    {Λ : Set ℂ} {δ : ℝ} (hδ : 0 < δ) (hΛ : Sep δ Λ) {p : ℝ≥0∞} (hp : 1 ≤ p) :
-    IsInterpP p φ Λ ↔ FRS.upperDensity 𝔻 μ Λ < 1 := sorry
 ```
