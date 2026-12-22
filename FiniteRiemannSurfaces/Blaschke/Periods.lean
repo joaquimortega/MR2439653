@@ -42,8 +42,10 @@ private def U : Fin V.m ⊕ Fin S.numEnds → Set X := Sum.elim V.B fun i ↦ S.
 the logarithm differ. -/
 private structure IsSol (k : Fin V.m → Fin V.m → Fin S.numEnds → ℤ) (y : V.Unknown → ℝ) :
     Prop where
+  /-- The relation on triple intersections of balls. -/
   triple : ∀ a b d, (V.B a ∩ V.B b ∩ V.B d).Nonempty →
     y (.inl (a, b)) + y (.inl (b, d)) - y (.inl (a, d)) = 0
+  /-- The relation on the intersections of two balls with a collar set. -/
   double : ∀ a b i, (V.B a ∩ V.B b ∩ S.outer i V.t).Nonempty →
     y (.inl (a, b)) - y (.inr (.inl (a, i))) + y (.inr (.inl (b, i)))
       - k a b i * y (.inr (.inr i)) = 0
@@ -67,17 +69,21 @@ private theorem eq_of_mem_outer {i j : Fin S.numEnds} {x : X} {t : ℝ} (hi : x 
   by_contra h
   exact (S.disjoint_collar h).ne_of_mem hi.1 hj.1 rfl
 
+/-- The set `t < |ζ|` of a collar is open. -/
 private theorem isOpen_outer (i : Fin S.numEnds) (t : ℝ) : IsOpen (S.outer i t) :=
   (S.collar i).continuousOn.norm.isOpen_inter_preimage (S.collar i).open_source isOpen_Ioi
 
+/-- The members of the cover are open. -/
 private theorem isOpen_U (a : Fin V.m ⊕ Fin S.numEnds) : IsOpen (V.U a) := by
   rcases a with a | i
   · exact (V.chartBall a).isOpen
   · exact isOpen_outer i _
 
+/-- The radius of the sets around the boundary curves is positive. -/
 private theorem t_pos : 0 < V.t :=
   (S.inner_mem ⟨0, S.numEnds_pos⟩).1.trans ((V.inner_lt _).trans V.t'_lt)
 
+/-- A point of `S` near a boundary curve is in the annulus of that curve. -/
 private theorem mem_funnel {i : Fin S.numEnds} {x : X} (hx : x ∈ S.outer i V.t)
     (hS : x ∈ S.carrier) : x ∈ S.funnel i V.t' :=
   ⟨hx.1, V.t'_lt.trans hx.2, (S.mem_carrier_iff i x hx.1).1 hS⟩

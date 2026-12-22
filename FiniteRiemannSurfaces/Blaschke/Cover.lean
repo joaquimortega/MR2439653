@@ -38,8 +38,11 @@ structure CollarCover (S : FiniteSurface X) where
   t : ℝ
   /-- The inner radius of the annuli that contain the balls which meet these sets. -/
   t' : ℝ
+  /-- The annuli are inside the collars. -/
   inner_lt : ∀ i, S.inner i < t'
+  /-- The annuli are larger than the sets around the curves. -/
   t'_lt : t' < t
+  /-- The sets around the curves contain the boundary. -/
   t_lt : t < 1
   /-- The number of balls. -/
   m : ℕ
@@ -49,14 +52,23 @@ structure CollarCover (S : FiniteSurface X) where
   L : Fin m → Fin S.numEnds → X → ℂ
   /-- A bound of the branches. -/
   M : ℝ
+  /-- Each member is a chart ball. -/
   chartBall : ∀ a, IsChartBall (B a)
+  /-- The balls are in `S`. -/
   subset : ∀ a, B a ⊆ S.carrier
+  /-- The balls and the collar sets cover the closure of `S`. -/
   cover : closure S.carrier ⊆ (⋃ a, B a) ∪ ⋃ i, S.outer i t
+  /-- A ball that meets a collar set is in the annulus. -/
   subset_funnel : ∀ a i, (B a ∩ S.outer i t).Nonempty → B a ⊆ S.funnel i t'
+  /-- The branches are holomorphic. -/
   holo : ∀ a i, (B a ∩ S.outer i t).Nonempty → MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (L a i) (B a)
+  /-- They are logarithms of the collar coordinate. -/
   exp_eq : ∀ a i, (B a ∩ S.outer i t).Nonempty → ∀ x ∈ B a, Complex.exp (L a i x) = S.collar i x
+  /-- They are bounded. -/
   norm_le : ∀ a i, (B a ∩ S.outer i t).Nonempty → ∀ x ∈ B a, ‖L a i x‖ ≤ M
+  /-- Two balls that meet lie in a common chart ball in `S`. -/
   star : ∀ a b, (B a ∩ B b).Nonempty → ∃ D, IsChartBall D ∧ D ⊆ S.carrier ∧ B a ⊆ D ∧ B b ⊆ D
+  /-- Two branches differ by an integral multiple of `2πi`. -/
   branch : ∀ a b i, (B a ∩ S.outer i t).Nonempty → (B b ∩ S.outer i t).Nonempty →
     (B a ∩ B b).Nonempty → ∃ k : ℤ, ∀ x ∈ B a ∩ B b,
       L a i x - L b i x = k * (2 * Real.pi * Complex.I)
@@ -95,8 +107,11 @@ private theorem exists_log_ball {c : ℂ} {δ : ℝ} (hδ : δ < ‖c‖) (hc : 
 and if they meet the set around a boundary curve they lie in the annulus and carry a bounded
 branch of the logarithm. -/
 private structure IsGoodBall (S : FiniteSurface X) (t t' : ℝ) (D : Set X) : Prop where
+  /-- It is a chart ball. -/
   chartBall : IsChartBall D
+  /-- It is in `S`. -/
   subset : D ⊆ S.carrier
+  /-- The annulus and the branch of the logarithm at a boundary curve. -/
   end_ : ∀ i, (D ∩ S.outer i t).Nonempty → D ⊆ S.funnel i t' ∧
     ∃ l : X → ℂ, MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) l D ∧ (∀ x ∈ D, Complex.exp (l x) = S.collar i x) ∧
       ∀ x ∈ D, ‖l x‖ ≤ -Real.log t' + 2 * Real.pi
@@ -189,7 +204,7 @@ private theorem exists_isGoodBall [T2Space X] (S : FiniteSurface X) {t t' : ℝ}
     exact ((hDN hyD).2 (hQmem i y hyi.1 hyi.2.le h1.le)).elim
 
 /-- **The cover** (M06, part B). -/
-theorem nonempty_collarCover [CompactSpace X] [T2Space X] [ConnectedSpace X] (S : FiniteSurface X) :
+theorem nonempty_collarCover [CompactSpace X] [T2Space X] (S : FiniteSurface X) :
     Nonempty (CollarCover S) := by
   classical
   have : Nonempty (Fin S.numEnds) := ⟨⟨0, S.numEnds_pos⟩⟩
@@ -201,13 +216,7 @@ theorem nonempty_collarCover [CompactSpace X] [T2Space X] [ConnectedSpace X] (S 
   have ht' : ∀ i, S.inner i < t' := fun i ↦ (hi₀ i).trans_lt (by rw [ht'def]; linarith)
   have htt : t' < t := by rw [ht'def, htdef]; linarith
   have ht1 : t < 1 := by rw [htdef]; linarith
-  have hinner : ∀ i, S.inner i < t := fun i ↦ (ht' i).trans htt
-  -- the core is compact
-  have hne : closure S.carrier ≠ univ := by
-    obtain ⟨p, hp⟩ := S.exists_notMem_closure
-    exact fun h ↦ hp (h ▸ mem_univ p)
-  have hK : IsCompact (S.core t) := S.isCompact_core isClosed_closure.isCompact
-    (hasFunction_of_closure_ne_univ hne) hinner ht1
+  have hK : IsCompact (S.core t) := S.isCompact_core isClosed_closure.isCompact ht1
   -- a Lebesgue number for the good balls
   let : UniformSpace X := uniformSpaceOfCompactR1
   obtain ⟨V, hV, hVD⟩ := lebesgue_number_lemma

@@ -51,7 +51,7 @@ theorem FiniteSurface.exists_one_zero {z : X} (hz : z ∈ S.carrier) :
       ∀ w ∈ S.carrier, w ≠ z → k w ≠ 0 :=
   S.exists_one_zero_aux hz
 
-omit [IsManifold 𝓘(ℂ) 1 X] [CompactSpace X] [ConnectedSpace X] in
+omit [IsManifold 𝓘(ℂ) 1 X] [CompactSpace X] [T2Space X] [ConnectedSpace X] in
 /-- The closure of a finite surface is not all of a compact surface, so it carries a bounded
 holomorphic function that is nowhere locally constant. -/
 private theorem closure_carrier_ne_univ : closure S.carrier ≠ univ := by
@@ -68,8 +68,7 @@ theorem FiniteSurface.exists_blaschke :
   have hne := closure_carrier_ne_univ S
   obtain ⟨k, hk, hkz, hk', hk0⟩ := S.exists_one_zero hz
   obtain ⟨u, hu, hug⟩ := exists_harmonic_green_add_log S.isOpen_carrier
-    (fun h ↦ hne (by rw [h, closure_univ])) ((hasFunction_of_closure_ne_univ hne).mono
-      subset_closure) hz hk hkz hk' hk0
+    ((hasFunction_of_closure_ne_univ hne).mono subset_closure) hz hk hkz hk' hk0
   obtain ⟨f, hf, hf0, hfC⟩ := hC (-u) fun e he x hx ↦ (hu e he x hx).neg
   refine ⟨f * k, fun x hx ↦ ?_, by rw [Pi.mul_apply, hkz, mul_zero], ?_, fun w hw hwz ↦ ?_⟩
   · have ho := S.isOpen_carrier.mem_nhds hx
@@ -102,7 +101,6 @@ theorem FiniteSurface.exists_blaschke_bounds :
       ∀ ε > 0, ∀ w ∈ S.carrier, ENNReal.ofReal ε ≤ hypEDist S.carrier z w → c ε ≤ ‖h w‖ := by
   obtain ⟨C, hC⟩ := S.exists_blaschke
   have hne := closure_carrier_ne_univ S
-  have hne' : S.carrier ≠ univ := fun h ↦ hne (by rw [h, closure_univ])
   have hH := hasFunction_of_closure_ne_univ hne
   have hg : ∀ ε : ℝ, ∃ Cg : ℝ, 0 < ε → ∀ z ∈ S.carrier, ∀ w,
       ENNReal.ofReal ε ≤ hypEDist S.carrier z w → green S.carrier z w ≤ Cg := by
@@ -120,7 +118,7 @@ theorem FiniteSurface.exists_blaschke_bounds :
     · rw [hhz, norm_zero]
       exact (Real.exp_pos C).le
     obtain ⟨h0, h1⟩ := hh0 w hw hwz
-    have h2 := green_nonneg S.isOpen_carrier hne' (hH.mono subset_closure) hz w
+    have h2 := green_nonneg S.isOpen_carrier (hH.mono subset_closure) hz w
     rw [← Real.exp_log (norm_pos_iff.2 h0)]
     exact Real.exp_le_exp.2 (by linarith [(abs_le.1 h1).2])
   · have hwz : w ≠ z := by
