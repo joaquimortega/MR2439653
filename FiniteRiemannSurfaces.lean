@@ -15,6 +15,8 @@ public import FiniteRiemannSurfaces.Extension
 public import FiniteRiemannSurfaces.GoodPair
 public import FiniteRiemannSurfaces.Multiplier
 public import FiniteRiemannSurfaces.Dbar
+public import FiniteRiemannSurfaces.CutOff
+public import FiniteRiemannSurfaces.MultiplierLp
 public import FiniteRiemannSurfaces.Interpolation
 public import FiniteRiemannSurfaces.WeakLimits
 public import FiniteRiemannSurfaces.LpNorm

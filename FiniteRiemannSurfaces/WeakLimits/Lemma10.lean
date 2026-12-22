@@ -345,6 +345,7 @@ private theorem exists_disc_of_surface
     rw [← h, norm_zero] at this
     linarith
 
+omit [BorelSpace X] in
 /-- From the discs to the surface: functions of all the discs that vanish on the sets `Λ_i` and not
 identically give such a function of the surface. -/
 private theorem exists_surface_of_discs (h : IsGoodPair S φ μ) (hΛ : Λ ⊆ S.carrier)
@@ -511,6 +512,7 @@ private theorem exists_surface_of_discs (h : IsGoodPair S φ μ) (hΛ : Λ ⊆ S
     refine norm_pos_iff.1 (lt_of_lt_of_le (mul_pos (inv_pos.2 hC0) (norm_pos_iff.2 ?_)) h2)
     exact hne i _ ((hαα' i).trans hxV.2.1) hxV.2.2
 
+omit [BorelSpace X] in
 /-- **Lemma 10**, corrected. -/
 theorem lemma10 (h : IsGoodPair S φ μ) (hΛ : Λ ⊆ S.carrier)
     (hf : ∀ K ⊆ S.carrier, IsCompact K → (Λ ∩ K).Finite) (t : Fin S.numEnds → ℝ)
