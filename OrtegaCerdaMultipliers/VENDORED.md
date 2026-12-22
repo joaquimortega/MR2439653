@@ -48,3 +48,8 @@ They were written for Lean v4.36.0; here they are ported to v4.37.0-rc2. The fir
 - `OrtegaCerdaMultipliers/Regularization.lean`
 - `OrtegaCerdaMultipliers/SeveralMultipliers.lean`
 - `OrtegaCerdaMultipliers/Theorem2.lean`
+
+## Changes made in the port
+Module headers (`module`, `public import`, `@[expose] public section`); numeric projections `.1`/`.2` replaced by the named ones (new linter);
+two renamed lemmas (`Real.exp_natCast_mul`, `MeasurableEmbedding.subtypeVal`). No statement or definition changed as a term: the only textual
+changes in them are `.1`/`.2` to `.val`/`.property` in `HDisc.isOpen_iff_hypDist` and in the `MetricSpace HDisc` instance.
