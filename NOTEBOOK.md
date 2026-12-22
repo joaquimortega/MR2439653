@@ -20,3 +20,4 @@ Ortega-Cerdà, *Interpolating and sampling sequences in finite Riemann surfaces*
 - **N-11, deviation.** The collar theorem (§2.1) is replaced by a localization argument near the ends (Schwarz-Pick and one bounded nonconstant function near the closure of `S`), because uniformization is not available
   (`blueprint/M04_Collar.md`).
 - **N-12, not included.** First sentence of Lemma 3 (a solution without bounds for every form): needs Runge; the paper uses the lemma only for compact support.
+- **N-13, restriction.** Theorems 6 and 17 are stated for smooth forms, with classical solutions; the paper does not state the regularity of the data. This is enough for every use in the paper.
