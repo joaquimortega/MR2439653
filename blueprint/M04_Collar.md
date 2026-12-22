@@ -1,7 +1,7 @@
 # M04 Collar: the metric near the ends, completeness, areas
 
 File `FiniteRiemannSurfaces/Collar.lean` (split `Collar/Localize`, `Collar/Compare`, `Collar/Area`). Paper: §2.1 (collar theorem, funnels, "the quotient of the metrics tends to 1 at the boundary").
-[T] = type-checked in `scratch/bpA_Interface.lean` (there with `[CompactSpace X]`; use the hypotheses below). All proofs complete on paper.
+[T] = type-checked in `scratch/bpA_Interface.lean` (partly with `[CompactSpace X]` there; use the hypotheses below; the section `Needs` has them: `exists_dist_ratio`, `exists_isCompact_iUnion_hypDisc`, `area_collar_ratio`, `area_hypDisc`). All proofs complete on paper.
 
 ## Notes on the paper
 - **Deviation.** The paper takes the collar theorem (a funnel is `{e^{-π²/ℓ}…<|z|<1}` with an explicit metric), which needs uniformization. Not in Mathlib nor Tau Ceti. Here `D_i` is the unit disc in the given collar coordinate and
@@ -30,6 +30,10 @@ theorem hypEDist_collar (i) (hR : 0 < R) (hε : 0 < ε) (ht₀ : t₀ < 1) : ∃
     ENNReal.ofReal (2 * hyperbolicDist (S.collar i x) (S.collar i y)) ≤ ENNReal.ofReal (1 + ε) * hypEDist S.carrier x y) ∧
   ∀ ζ : ℂ, ‖ζ‖ < 1 → 2 * hyperbolicDist (S.collar i x) ζ < R → max t₀ (S.inner i) < ‖ζ‖ ∧
     hypEDist S.carrier x ((S.collar i).symm ζ) ≤ ENNReal.ofReal ((1 + ε) * (2 * hyperbolicDist (S.collar i x) ζ))
+theorem exists_dist_ratio (hη : 0 < η) : ∃ s < 1, ∀ i, S.inner i < s ∧ ∀ x ∈ S.funnel i s, ∀ y ∈ S.funnel i s,                                              -- M14 N4 as asked
+  (hypEDist S.carrier x y ≤ 1 ∨ 2 * hyperbolicDist (S.collar i x) (S.collar i y) ≤ 1) →
+  ENNReal.ofReal (2 * hyperbolicDist (S.collar i x) (S.collar i y)) ≤ ENNReal.ofReal (1 + η) * hypEDist S.carrier x y ∧
+  hypEDist S.carrier x y ≤ ENNReal.ofReal ((1 + η) * (2 * hyperbolicDist (S.collar i x) (S.collar i y)))
 theorem hypDisc_collar (i) (hR) (hε) (ht₀) : ∃ t ∈ Ioo (S.inner i) 1, ∀ x ∈ S.funnel i t, ∀ r ∈ Ioc 0 R, hypDisc S.carrier x r ⊆ S.funnel i t₀ ∧
   {ζ | ‖ζ‖ < 1 ∧ 2 * hyperbolicDist (S.collar i x) ζ < r / (1 + ε)} ⊆ S.collar i '' hypDisc S.carrier x r ∧
   S.collar i '' hypDisc S.carrier x r ⊆ {ζ | ‖ζ‖ < 1 ∧ 2 * hyperbolicDist (S.collar i x) ζ < (1 + ε) * r}
@@ -42,8 +46,10 @@ theorem exists_uniform_discs : ∃ r₁ ∈ Ioc (0 : ℝ) 1, ∃ B ≥ (1 : ℝ)
   ∀ q, hypEDist S.carrier p q < ENNReal.ofReal r₁ → ∃ b, h b = q ∧ ‖b‖ ≤ 1 / 2 ∧ ‖b‖ ≤ B * (hypEDist S.carrier p q).toReal                                -- M15 N4
 -- areas (`IsHypArea` of M14 should be defined here)
 theorem exists_isHypArea : ∃ A : Measure X, IsHypArea S.carrier A
-theorem area_collar (A hyperbolic area) : N5 of M14 and its form with factor 1 ± θ near the circle (M16)
-theorem area_hypDisc : (∃ C, ∀ z ∈ S, ∀ ρ ∈ Ioc 0 1, A (hypDisc S z ρ) ≤ ENNReal.ofReal (C * ρ ^ 2)) ∧ ∀ a > 0, (∃ C < ∞, ∀ z ∈ S, A (hypDisc S z a) ≤ C) ∧ ∃ c > 0, ∀ z ∈ S, c ≤ A (hypDisc S z a)
+-- `AD` = area of the disc for the density 2/(1-|ζ|²), i.e. 4 • AnalysisToolkit.hyperbolicArea; push i s A = (A.restrict (S.funnel i s)).map (S.collar i)
+theorem area_collar (hA : IsHypArea S.carrier A) (i) (s₀ ∈ Ioo (S.inner i) 1) : ∃ B : ℝ≥0, 1 ≤ B ∧ B⁻¹ • AD.restrict {s₀ < ‖ζ‖} ≤ push i s₀ A ∧ push i s₀ A ≤ B • AD.restrict {s₀ < ‖ζ‖}      -- M14 N5
+theorem area_collar_ratio (hA) (i) (hη : 0 < η) : ∃ s₁ ∈ Ioo (S.inner i) 1, ∀ s₀ ∈ Ico s₁ 1, (the same with B = 1 + η)                                       -- M14 N5, M16 N2
+theorem area_hypDisc (hA) : (∃ C                       -- M14 N6 is the last two, ∀ z ∈ S, ∀ ρ ∈ Ioc 0 1, A (hypDisc S z ρ) ≤ ENNReal.ofReal (C * ρ ^ 2)) ∧ ∀ a > 0, (∃ C < ∞, ∀ z ∈ S, A (hypDisc S z a) ≤ C) ∧ ∃ c > 0, ∀ z ∈ S, c ≤ A (hypDisc S z a)
 ```
 
 ## Proofs
@@ -77,9 +83,10 @@ Finally `k = ⌈artanh s/τ⌉₊`, `B = 3^k`, `δ = q/3^k`. ∎ (150 lines)
 `Q(x_{j+1}) ≤ D Q(x) < 1 - m²`. At the end `y ∈ E_i(m)`, `2 hyperbolicDist ζ_x ζ_y ≤ (1+ε)c'`; `c' → d(x,y)`.
 *Second part.* `p = pseudoHyperbolicExpr ζ_x ζ < T`. `1 - ‖ζ‖² ≤ D Q(x) < 1 - m²` gives `m < ‖ζ‖`. `f(w) = ψ.symm (φ(s w))`, with `φ` a Möbius map, `φ 0 = ζ_x`, `φ p = ζ` (M03 (1)). As in 3 (with `D₁`), it is a disc of `S`; `f 0 = x`, `f (p/s) = ψ.symm ζ`, `p/s < 1`. So `d ≤ 2 artanh(p/s) ≤ (1+ε) 2 artanh p`. ∎ (150 lines)
 *`hypDisc_collar`*: read 4 for `r ≤ R` (first part: `d < r` ⇒ `d_𝔻 ≤ (1+ε)d < (1+ε)r`; second: `d_𝔻 < r/(1+ε) ≤ R` ⇒ `d ≤ (1+ε) d_𝔻 < r`). (20 lines)
-*M14 N4* follows with `R = 2`, `ε = η`: if `d ≤ 1` the first part, and then `d_𝔻 ≤ 1+η < 2` and the second part; if `d_𝔻 ≤ 1` the second part, and then the first.
+*`exists_dist_ratio` (M14 N4)*: `R = 2`, `ε = min η ½`, `t₀ = 0`, `s` the largest of the finitely many `t_i`. If `d ≤ 1` the first part, and then `d_𝔻 ≤ 3/2 < 2` and the second part; if `d_𝔻 ≤ 1` the second part, and then the first.
 
 **5. Completeness.** *`exists_isCompact_iUnion_hypDisc`.* `K ⊆ core t₀` with `t₀ > ρ_i` for all `i` (0). For each `i`, 4 with `R+1` (or `max R 1`), `ε = 1`, `t₀` gives `t_i`; `t = max_i t_i`. Let `z ∈ K`, `d(z,w) < R`. If `w ∈ E_i(t)`, then by symmetry `d(w,z) < R+1` and 4 gives `z ∈ E_i(t₀)`, contradiction. So `w ∈ core t =: K'`, compact.
+So `closure (hypDisc S z R) ⊆ K' ⊆ S` is compact (M14 N3).
 *`isCompact_closedBall`*: with `K = {z}` and radius `R+1`: the closed ball is `core t ∩ {w | d(z,w) ≤ R}`; `d(z,·)` is continuous on `S ⊇ core t` (M03 (9)), so it is closed in the compact `core t` (`ContinuousOn.preimage_isClosed_of_isClosed`). ∎ (50 lines)
 
 **6. `hypEDist_funnel`.** Let `β = β(x,y)`, `R = 2`, `ε = 1`, `t₁` from 4 (`t₀ := t`). *Case `x ∈ E_i(t₁)`.* If `d < 1`: `2β ≤ 2d`, so `d ≥ β`. If `β ≤ 1/2`: `d ≤ 4β`. *Case `t < ‖ζ_x‖ ≤ t₁`*, `x` in the compact `L = {t ≤ ‖ζ‖ ≤ t₁}`. By 5 there is a compact `L' ⊆ S` with `y ∈ L'` if `d(x,y) < 1`; so `β ≤ β₀` then
@@ -92,13 +99,17 @@ If `d < δ` (`≤ 1`): `d ≥ (a/C)β`. If `δ ≤ d < 1`: `d ≥ (δ/β₀) β`
 
 **8. Areas.** *Existence*: finitely many `e_1..e_m ∈ atlas` cover `closure S`. `F_k = S ∩ e_k.source \ ⋃_{j<k} e_j.source`; `A = Σ_k ((volume.restrict (e_k '' F_k)).withDensity (κ_{e_k}² ∘ e_k.symm)).map e_k.symm`. For `e ∈ charts X`, `Y ⊆ e.target` measurable: `A(e.symm '' Y) = Σ_k ∫_{e_k(F_k ∩ e.symm '' Y)} κ_{e_k}² = Σ_k ∫_{e(F_k) ∩ Y} κ_e²`
 (`lintegral_image_eq_lintegral_abs_det_fderiv_mul`, real Jacobian `= ‖derivative‖²`, `hypDensity_change`) `= ∫_{Y ∩ e(S)} κ_e²`. Measurability from M03 (6). ∎ (110 lines) So the identity of `IsHypArea` holds for all `e ∈ charts X`, in particular for `ψ`; the same argument for a given `A` with the identity on `atlas` only.
-*N5*: in the coordinate `ψ` the density of `A` is `κ_S²`, and 3 compares it with `(2/(1-|ζ|²))²`: factor `(1+ε)^{±2}` near the circle, `k^{±2}` on `E_i(t)`. (25 lines)
+*N5*: in the coordinate `ψ` the density of `A` is `κ_S²`, and 3 compares it with `(2/(1-|ζ|²))²`: factor `(1+ε)^{±2}` near the circle, `k^{±2}` on `E_i(t)`; for `area_collar_ratio` take `(1+ε)² ≤ 1+η`. (30 lines)
+The part of N5 about `μ` (`c₁A ≤ μ ≤ C₁A`, `c₁A_D ≤ push i s₀ μ ≤ C₁A_D`): the change of charts for `μ` is M08 E3'; together with `area_collar` it gives the claim with constants `c/B`, `CB`. Not repeated here.
 *`area_hypDisc`.* The area of a disc of radius `a` in `𝔻` is `4π sinh²(a/2)` (M13, or `AnalysisToolkit.Disc.Area`). For `z ∈ E_i(t₁)`, 4 with `R = max a 1`, `ε = 1`: `A(D(z,a)) ≤ 4 · 4π sinh²(a)` and `≥ ¼ · 4π sinh²(a/4)`, and `≤ C a²` for `a ≤ 1`. For `z` in the compact `core t₁`: `D(z,a)` lies in a compact `K' ⊆ S` (5), with `A(K') < ∞`
 (density bounded on compact subsets of charts, M03 (8)); it contains `e.symm '' ball (e z) (min(a,δ')/A')`, whose area is `≥ c`; for `ρ < δ`, `D(z,ρ) ⊆ {‖e·-e z‖ ≤ ρ/a₀}`, area `≤ Cρ²`; for `δ ≤ ρ ≤ 1`, `≤ A(K')ρ²/δ²`. ∎ (90 lines)
+
+## Needs of M14 and M16
+N3 (compactness), N4, N5, N6: provided in the form asked. The ratio in N4 and N5 tends to 1, not only comparability; both are uniform in the point.
 
 ## What M14 proves itself
 The comparison of large distances `(1-η)d_𝔻 - C ≤ d_S ≤ (1+η)d_𝔻 + C` is M14 A2; it needs only 4 (as N4) and M03 (10).
 
 ## Size and risks
-60+150+25+90+170+50+120+60+225 = **950 lines**. Risks: (a) `localize` is the heart; its proof has been checked line by line on paper, but not compiled. (b) M08, M09, M14 want slightly different forms of 4 and 6; fix them before the implementation. (c) 8 is measure bookkeeping; `exists_isHypArea` is only needed if M14 does not take `A` as `∃`.
+60+150+25+90+170+50+120+60+245 = **970 lines**. Risks: (a) `localize` is the heart; its proof has been checked line by line on paper, but not compiled. (b) M08, M09, M14 want slightly different forms of 4 and 6; fix them before the implementation. (c) 8 is measure bookkeeping; `exists_isHypArea` is only needed if M14 does not take `A` as `∃`.
 No unproved step.

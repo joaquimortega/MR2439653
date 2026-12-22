@@ -16,3 +16,7 @@ Ortega-Cerdà, *Interpolating and sampling sequences in finite Riemann surfaces*
 - **N-08, gap (paper).** Proof of Lemma 10: the quotient on the annulus can have a winding number, so it need not have a logarithm; a factor `ζ^{-k}` repairs it.
 - **N-09, slips (paper).** Thm. 6: a constant is missing in `sup⟨w_k⟩e^{-φ} ≤ sup⟨w⟩e^{-φ}`, and `∂ū` should be `∂̄u`. Prop. 7: `h = fχ - u`, and `g`, `h` are mixed. Thm. 13: `e^{-φ_n - Re g_n}`; `Σ` should be `Λ`; `f(0) = 1`
   cannot be assumed. Prop. 4: `log|h_z| + g`, and at the end `g(z,w) < C(ε)`.
+- **N-10, sign (paper).** Prop. 4: the bound must be `|log|h_z| + g(z,·)| ≤ C`, with `C` independent of `z` (proof on paper in `blueprint/M06_Blaschke.md`; [16, Lemma 1] is not needed: integral cocycles on a finite cover).
+- **N-11, deviation.** The collar theorem (§2.1) is replaced by a localization argument near the ends (Schwarz-Pick and one bounded nonconstant function near the closure of `S`), because uniformization is not available
+  (`blueprint/M04_Collar.md`).
+- **N-12, not included.** First sentence of Lemma 3 (a solution without bounds for every form): needs Runge; the paper uses the lemma only for compact support.

@@ -18,7 +18,7 @@ M01; `TauCeti.Analysis.Complex.RiemannSurface.{Divisor.Cohomology.Vanishing, Div
 def HasFunction (A : Set X) : Prop := ∃ (H : X → ℂ) (W : Set X) (M : ℝ), IsOpen W ∧ A ⊆ W ∧
   MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) H W ∧ (∀ x ∈ A, ‖H x‖ ≤ M) ∧ ∀ x ∈ W, ∀ c : ℂ, ∀ᶠ y in 𝓝[≠] x, H y ≠ c
 theorem hasFunction_of_closure_ne_univ {S : Set X} (h : closure S ≠ univ) : HasFunction (closure S)
-theorem exists_dbar_operator {S K : Set X} (hS : IsOpen S) (hne : closure S ≠ univ) (hK : IsCompact K) (hKS : K ⊆ S) :
+theorem exists_dbar_operator {S K K' : Set X} (hS : IsOpen S) (hne : closure S ≠ univ) (hK : IsCompact K) (hK' : IsCompact K') (hKK' : K ⊆ interior K') (hKS : K' ⊆ S) :
   ∃ (m : ℕ) (τ : Fin m → OpenPartialHomeomorph X ℂ) (r : Fin m → ℝ) (T : Form01 X → X → ℂ),
     (∀ j, τ j ∈ charts X ∧ (τ j).source ⊆ S ∧ 0 < r j ∧ closedBall 0 (2 * r j) ⊆ (τ j).target) ∧
     (∀ ω η, ω.IsAdm K → η.IsAdm K → T (ω + η) = T ω + T η) ∧
@@ -29,6 +29,8 @@ theorem exists_dbar_operator {S K : Set X} (hS : IsOpen S) (hne : closure S ≠ 
       (∀ M : ℝ, 0 ≤ M → (∀ j, ∀ x ∈ (τ j).source, ‖τ j x‖ ≤ r j → ‖ω.coeff (τ j) x‖ ≤ M) →
         ∀ x, ‖T ω x‖ ≤ 6 * (∑ j, r j) * M) ∧
       ∀ x, ENNReal.ofReal ‖T ω x‖ ≤ 12 * m * ⨆ y ∈ K, ω.length S y
+-- the same T, for M16 N5; `A` with `IsHypArea S A`, `LEN = (ω.length S ·).toReal`, `1 ≤ p < ∞`; to be proved inside the same theorem (one existential for T):
+      eLpNorm (T ω) p (A.restrict K') ≤ C_p * eLpNorm LEN p (A.restrict K)  ∧  ∀ x ∈ S \ K', ENNReal.ofReal ‖T ω x‖ ≤ C₁ * eLpNorm LEN 1 (A.restrict K)
 theorem exists_bounded_cousin {S : Set X} (hS : IsOpen S) (hne : closure S ≠ univ) {ι : Type} [Finite ι] {U : ι → Set X}
   (hU : ∀ a, IsOpen (U a)) (hcov : closure S ⊆ ⋃ a, U a) (hfr : ∀ a b, a ≠ b → U a ∩ U b ∩ frontier S = ∅) :
   ∃ C : ℝ, ∀ c : ι → ι → X → ℂ, (∀ a b, MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (c a b) (U a ∩ U b ∩ S)) →
@@ -57,7 +59,7 @@ continuous at the points of `S`, holomorphic where `h x ∉ closedBall 0 r`, and
 
 **D. `exists_dbar_operator`.** For `w ∈ K` take `q_w` (simple pole at `w`, no pole on `closure S` except `w`), and `h_w, τ_w, r_w` from `exists_coordinate` [C]:
 `w ∈ τ_w.source ⊆ S`, `τ_w w = 0`, `h_w = τ_w` on `τ_w.source`, `closedBall 0 (2r_w) ⊆ τ_w.target`, and (*) `x ∈ S`, `h_w x = z`, `‖z‖ ≤ r_w` ⇒ `x ∈ τ_w.source`.
-Let `V_w = τ_w.source ∩ τ_w ⁻¹' ball 0 r_w` (open, contains `w`). `IsCompact.elim_nhds_subcover` gives `w_1..w_m`; index by `Fin m`. Let `χ_j` be a smooth partition of unity on the closed set `K` subordinate to `V_j`
+These properties remain true for a smaller `r_w`, so we may also assume `V_w := τ_w.source ∩ τ_w ⁻¹' ball 0 r_w ⊆ interior K'` (open, contains `w`). `IsCompact.elim_nhds_subcover` gives `w_1..w_m`; index by `Fin m`. Let `χ_j` be a smooth partition of unity on the closed set `K` subordinate to `V_j`
 (`SmoothPartitionOfUnity.exists_isSubordinate` for `𝓘(ℝ, ℂ)`, with the real structure from `IsManifold.restrictScalars_of_ne_zero`); `0 ≤ χ_j ≤ 1`, `Σ χ_j = 1` on `K`. Define
 `f_j ω = (τ_j).target.indicator (fun ζ ↦ χ_j (τ_j.symm ζ) * ω.coeff τ_j (τ_j.symm ζ))`, `T ω x = Σ_j localSol h_j (f_j ω) x`.
 1. *`f_j` is admissible for C.* `L_j = τ_j '' tsupport χ_j` is compact in `ball 0 r_j` (`tsupport χ_j` is closed in the compact `X` and contained in `V_j`). `f_j = 0` off `L_j`. It is measurable (`IsAdm.meas` and `χ_j` continuous) and
@@ -73,7 +75,7 @@ Let `V_w = τ_w.source ∩ τ_w ⁻¹' ball 0 r_w` (open, contains `w`). `IsComp
    `T = 0`. If it is finite, `‖localSol h_j f_j‖ ≤ 6 r_j (2/r_j) sup = 12 sup`. Add `m` terms. ∎ (170 lines)
 
 **E. `exists_bounded_cousin`.** Let `χ_b` (`b ∈ ι`) be a smooth partition of unity on the closed set `closure S`, `tsupport χ_b ⊆ U_b`. Put
-`K = closure S ∩ ⋃_{a≠b} (tsupport χ_a ∩ tsupport χ_b)`. It is a finite union of closed sets, so compact, and `K ⊆ S`: a point of `K` is in `closure S ∩ U_a ∩ U_b`, and not in `frontier S` by `hfr`; `closure S \ frontier S = S` for `S` open. Take `T, τ_j, r_j` from D for `S, K`.
+`K = closure S ∩ ⋃_{a≠b} (tsupport χ_a ∩ tsupport χ_b)`. It is a finite union of closed sets, so compact, and `K ⊆ S`: a point of `K` is in `closure S ∩ U_a ∩ U_b`, and not in `frontier S` by `hfr`; `closure S \ frontier S = S` for `S` open. Take `T, τ_j, r_j` from D for `S, K` and a compact `K'` with `K ⊆ interior K' ⊆ K' ⊆ S` (`exists_compact_between`).
 *The constant.* For each `j, b`, the function `x ↦ ‖(Form01.dbar χ_b).coeff τ_j x‖` is continuous on the compact `τ_j.symm '' closedBall 0 r_j`, so bounded, say by `M_{jb}`; let `M₀ = max_j Σ_b M_{jb}`, `n = card ι`, and
 `C = 1 + 6 (Σ_j r_j) n M₀`. It depends only on `S, U, χ, T`.
 *Given `c`*, put `c⁰_ab = c_ab` on `U_a ∩ U_b ∩ S`, `0` elsewhere. `c⁰_aa = 0` (cocycle with `a=b=d`), and on `S ∩ U_a ∩ U_b`, `c⁰_ab = -c⁰_ba`. Define `s_a = Σ_b χ_b c⁰_ab` and the form
@@ -88,10 +90,13 @@ Let `V_w = τ_w.source ∩ τ_w ⁻¹' ball 0 r_w` (open, contains `w`). `IsComp
 **F. `hasCompactDbar`.** Let `K ⊆ S` be compact, `η` smooth on `S` with coefficients zero on `S \ K`, `len η ≤ B` on `S`. Let `η' = mulFun (S.indicator 1) η`. It is smooth on `X`: on the open `S` it is `η`; if `x ∉ S`, then `x ∉ K`, and on the open set `Kᶜ`, `η' = 0`
 (on `S \ K` by hypothesis, off `S` by definition). So `η'` is admissible, `u = T η'` solves the equation on `S`, is smooth there, and `|u| ≤ 12 m B`. `C = 12 m`. ∎ (25 lines)
 
-**G. `L^p` bounds (asked by M16, N5; only for Theorems 16-17).** `K' ⊆ S` a compact neighbourhood of `K`, `1 ≤ p < ∞`, `A` an area on `X` comparable to `dm` in charts on compact sets. For `ω` admissible: `‖Tω‖_{L^p(K')} ≤ C‖ω‖_{L^p(K)}` and `sup_{S \ K'}|Tω| ≤ C‖ω‖_{L¹(K)}`.
-*Proof.* One `j`. `L_j ⊆ ball 0 r_j` is compact; `δ = dist(L_j, {‖ζ‖ ≥ r_j}) > 0`. If `x ∈ S`, `h_j x ∉ ball 0 r_j`: `|localSol| ≤ ‖f_j‖₁/(πδ)` directly from the integral. If `h_j x ∈ ball 0 r_j`, then `x ∈ τ_j.source` by (*) and the value is `C f_j(τ_j x)`; on
-`ball 0 r_j`, `|C f_j| ≤ k * |f_j|` with `k = 1/(π|ζ|)` on `ball 0 (2r_j)`, `‖k‖₁ = 4 r_j`, and Young's inequality `‖k * f‖_p ≤ ‖k‖₁‖f‖_p` (Jensen with the measure `k dm/‖k‖₁` and Tonelli; 40 lines, look first in Mathlib for a convolution version). For the second claim, choose the `V_j ⊆ interior K'`
-at the start of D: if `x ∉ K'` then `x ∉ V_j`, and (*) gives `h_j x ∉ ball 0 r_j`. (So D must take a neighbourhood of `K` as an extra argument if G is wanted.) `L¹ ≤ L^p` on `K` by Hölder. For data only in `L^p`, `f_j ∈ L¹` with bounded support is enough for `isWeakDbarSol_cauchyTransform`. **[P]**, 120 lines, not needed for Theorem 1.
+**G. `L^p` bounds (M16, N5; only for Theorems 16-17).** The two bounds above, for the same `T` and every `ω` with `IsAdm K`, `1 ≤ p < ∞`, constants depending on `K, K', S, p, T` only.
+*Proof.* One `j`; add over `j`. On `closedBall 0 r_j` (compact in `τ_j.target`) the density of `A` in `τ_j` and `κ = hypDensity S τ_j` lie between two positive constants (M03 (8)), so `A ≃ dm` and `‖f_j‖ ≤ C LEN∘τ_j.symm`; hence `‖f_j‖_{L^p(dm)} ≤ C‖LEN‖_{L^p(K)}`, and for `p = 1`.
+`L_j = τ_j '' tsupport χ_j` is compact in `ball 0 r_j`; `δ_j = dist(L_j, {‖ζ‖ ≥ r_j}) > 0`.
+(a) *`x ∈ S`, `x ∉ V_j`.* Then `h_j x ∉ ball 0 r_j` (if `h_j x = ζ` with `‖ζ‖ < r_j`, (*) gives `x ∈ τ_j.source`, `τ_j x = ζ`, so `x ∈ V_j`). If `h_j x = ∞` the value is `0`; if not, `‖C f_j(h_j x)‖ ≤ π⁻¹∫‖f_j‖/‖h_j x - ζ‖ ≤ ‖f_j‖₁/(πδ_j)`. As `V_j ⊆ K'` for all `j`, this is the second bound; and on `K' \ V_j` it gives the first one, since `A(K') < ∞` and `‖·‖_{L¹(K)} ≤ C‖·‖_{L^p(K)}` (Hölder).
+(b) *`x ∈ V_j`.* The value is `C f_j(τ_j x)`, `‖τ_j x‖ < r_j`. There `|C f_j| ≤ k ⋆ |f_j|`, `k(ζ) = 1/(π|ζ|)` on `ball 0 (2r_j)`, `0` elsewhere, `‖k‖₁ = 4r_j`. Young: `‖k ⋆ |f_j|‖_p ≤ ‖k‖₁‖f_j‖_p` (`eLpNorm_convolution_le` in `TauCeti/Analysis/Convolution/Young.lean`, compiled in the store). Go back with `A ≃ dm`. ∎ (130 lines) **[P]**
+*Not provided:* data that are only in `L^p`, not locally bounded. The formula for `T` and the bounds extend to them (`f_j ∈ L¹`), but `T` is then additive only a.e., `Tω` is not continuous, and the weak equation needs M01 Lemma 7 for `L¹_loc` functions (same change of variables with `integrableOn_image_iff_integrableOn_abs_det_fderiv_smul`; about 80 more lines).
+It is not needed if Theorem 17 is stated for smooth forms, as M16 itself proposes. **Recommendation: do that.**
 
 ## Attack
 - In E the first bound of D (coefficients in the charts of `T`), not the Poincaré length, makes the constant independent of `c` without any estimate of the metric.
@@ -100,5 +105,5 @@ at the start of D: if `x ∉ K'` then `x ∉ V_j`, and (*) gives `h_j x ∉ ball
 - Partition of unity on `closure S`, not on `X`: outside `closure S` the sum may be less than 1; not used there.
 
 ## Size and risks
-320 (compiled, to be moved) + 60 + 40 + 170 + 190 + 25 = **805 lines**, 485 new (and 120 for G, only for §4 of the paper). Risk: medium-low, only length. No unproved step.
+320 (compiled, to be moved) + 60 + 40 + 170 + 190 + 25 = **805 lines**, 485 new (and 130 for G, only for §4 of the paper; then M02 imports M03 for `hypDensity` bounds, or G goes in a separate file). Risk: medium-low, only length. No unproved step.
 Comparator: `exists_simple_pole` has no constant with `windingNumber` (checked in lemma3_route.md); repeat the check for the final theorem.

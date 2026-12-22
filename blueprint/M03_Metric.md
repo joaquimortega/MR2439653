@@ -3,6 +3,7 @@
 File `FiniteRiemannSurfaces/Metric.lean` (split: `Metric/Basic`, `Metric/Disc`, `Metric/Local`). Paper: §1, §2.1. [T] = type-checked in `scratch/bpA_Interface.lean`; all proofs below are complete on paper.
 
 ## Notes
+- **Needs of M14:** N1 = `hypEDist_ne_top`, `_comm`, `_triangle`, `continuousOn_hypEDist` (and joint continuity); N2 = `exists_almost_geodesic_Icc`; N3: discs open here, the two compactness statements are in M04 (5), because they use the collars.
 - `hypEDist`, `hypDensity` in `Defs.lean` are usable. They are the Kobayashi distance and the Royden density; **nothing in the project needs that they are the Poincaré metric given by uniformization**, nor that `hypEDist` is the integrated form of `hypDensity`.
 - *Continuity of `hypDensity` is not proved* and not needed: it is upper semicontinuous, which gives measurability. For a general open `V` of a compact `X` only this and local bounds are claimed.
 - **Dependency different from the overview:** the local lower bounds need a bounded nonconstant function, `HasFunction (closure V)` (defined in M02). For `closure S ≠ univ`, `X` compact, this is `hasFunction_of_closure_ne_univ`; for `𝔻 ⊆ ℂ` it is `H = id`.
@@ -37,6 +38,8 @@ theorem continuousOn_hypEDist [T2Space X] (hV : IsOpen V) (hH : HasFunction (clo
 theorem isOpen_hypDisc [T2Space X] (hV : IsOpen V) (hH : HasFunction (closure V)) (z : X) (r : ℝ) : IsOpen (hypDisc V z r)
 theorem exists_almost_geodesic (hp : p ∈ V) (h : hypEDist V p q < ENNReal.ofReal c) : ∃ L ∈ Ico (0 : ℝ) c, ∃ γ : ℝ → X, ContinuousOn γ (Icc 0 L) ∧
   MapsTo γ (Icc 0 L) V ∧ γ 0 = p ∧ γ L = q ∧ ∀ s ∈ Icc 0 L, ∀ s' ∈ Icc 0 L, hypEDist V (γ s) (γ s') ≤ ENNReal.ofReal |s - s'|     -- M14, N2
+theorem exists_almost_geodesic_Icc (hp : p ∈ V) (h : hypEDist V p q ≠ ∞) (hε : 0 < ε) : ∃ γ : ℝ → X, ContinuousOn γ (Icc 0 1) ∧ MapsTo γ (Icc 0 1) V ∧     -- M14 N2 as asked
+  γ 0 = p ∧ γ 1 = q ∧ ∀ (n : ℕ) (t : ℕ → ℝ), Monotone t → t 0 = 0 → t n = 1 → ∑ k ∈ Finset.range n, hypEDist V (γ (t k)) (γ (t (k + 1))) ≤ hypEDist V p q + ENNReal.ofReal ε
 theorem isPreconnected_hypDisc (hz : z ∈ V) (r : ℝ) : IsPreconnected (hypDisc V z r)
 ```
 
@@ -82,11 +85,11 @@ Joint continuity on `V × V` in the same way (10 lines).
 
 **10. `exists_almost_geodesic`.** Prove by induction on `n`: a chain of discs `(f_i, t_i)_{i<n}` from `p` to `q` gives `γ` on `[0, L]`, `L = Σ 2 artanh t_i`, with the four properties. `n = 0`: `L = 0`, `γ = p`. Step: `γ` on `[0,L]` from `p` to `x_n`, and `γ' s = f_n (tanh ((s - L)/2))` for `L ≤ s ≤ L' = L + 2 artanh t_n`;
 `γ'(L) = f_n 0 = x_n`, `γ'(L') = x_{n+1}`. Glue with `if s ≤ L`: `ContinuousOn.if'` or `ContinuousOn.union_of_isClosed`. Lipschitz: both parameters in the second part: `d ≤ 2 artanh (pseudo (tanh u) (tanh v)) = 2|u - v|` (`hyperbolicDist_radial`, `Real.artanh_tanh`); one in each part: triangle through `x_n`. ∎ (90 lines)
-For M14 N2: for a partition of `[0,L]`, `Σ d(γ t_k, γ t_{k+1}) ≤ Σ |t_{k+1} - t_k| = L`; reparametrize `[0,1]` linearly.
+*Form of M14 N2 (`exists_almost_geodesic_Icc`)*: apply it with `c = d(p,q) + ε` and `γ₁ u = γ (L u)`: `Σ d(γ₁ t_k, γ₁ t_{k+1}) ≤ Σ L (t_{k+1} - t_k) = L < d(p,q) + ε`. (15 lines)
 
 **11. `isPreconnected_hypDisc`.** `isPreconnected_of_forall z`: for `w ∈ D = hypDisc V z r` take `γ` from 10 with `c = r`. `d(z, γ s) ≤ s ≤ L < r`, so `γ '' Icc 0 L ⊆ D` is preconnected and contains `z, w`. If `r ≤ 0`, `D = ∅`. ∎ (15 lines)
 
 **12. Transport.** `F : V → V'` holomorphic bijection with holomorphic inverse: `hypEDist V' (F p) (F q) = hypEDist V p q`, `F '' hypDisc V z r = hypDisc V' (F z) r`. From `hypEDist_map_le` twice. (20 lines)
 
 ## Size and risks
-About **720 lines**. Risks: `ℝ≥0∞` bookkeeping in 1, 2, 8 (state the chain lemma once, in `ℝ`, and always use it); real-analytic part is easy. No unproved step.
+About **735 lines**. Risks: `ℝ≥0∞` bookkeeping in 1, 2, 8 (state the chain lemma once, in `ℝ`, and always use it); real-analytic part is easy. No unproved step.
