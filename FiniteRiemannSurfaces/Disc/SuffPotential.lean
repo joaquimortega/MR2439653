@@ -509,7 +509,7 @@ private theorem integrable_prod_qk {q : ℝ → ℝ} {b : ℝ}
   exact ENNReal.mul_lt_top ENNReal.coe_lt_top hχint.2
 
 /-- A test function of the disc times the average of the kernel is integrable. -/
-theorem integrable_mul_average {q : ℝ → ℝ} {R : ℝ} (_hR : 0 < R)
+theorem integrable_mul_average {q : ℝ → ℝ} {R : ℝ}
     (hp : IsRadialProfile (prof q) (Real.tanh ((R + 1) / 2) ^ 2)) (hq : Continuous q)
     (h0 : ∀ x, 0 ≤ q x) {c C : ℝ≥0} {φ : ℂ → ℝ} {μ : Measure ℂ} (h : IsDW c C φ μ) {χ : ℂ → ℝ}
     (hχ : Continuous χ) (hc : HasCompactSupport χ) (hs : tsupport χ ⊆ 𝔻) :

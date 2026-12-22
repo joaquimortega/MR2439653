@@ -349,7 +349,7 @@ private theorem integral_tau_mul_laplacian {δ R : ℝ} (hδ : 0 < δ) (hR : 0 <
   rw [hzeros, hχμ, Finset.sum_congr rfl hC4, Finset.sum_sub_distrib]
   -- integrability for the area of the disc
   have hM : Integrable (fun z ↦ χ z * ((∫ w in 𝔻, qk q z w ∂μ) / a)) areaDisc :=
-    integrable_mul_average hR hp hq hq0 h hχ.continuous hc hs
+    integrable_mul_average hp hq hq0 h hχ.continuous hc hs
   have hk : ∀ l ∈ L, Integrable (fun z ↦ χ z * qk q z l / a) areaDisc := fun l _ ↦ by
     exact (integrable_mul_qk hq hχ.continuous hc hs l).div_const _
   have e : (fun z ↦ χ z * (((∫ w in 𝔻, qk q z w ∂μ) - 2 * π * ∑ l ∈ L, qk q z l) / a)) =
