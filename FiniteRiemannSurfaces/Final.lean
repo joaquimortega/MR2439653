@@ -107,11 +107,13 @@ theorem lemma10 (hf : ∀ K ⊆ S.carrier, IsCompact K → (Λ ∩ K).Finite) :
       ∃ i, IsUniquenessSet (ball 0 1) (φ' i) (S.collar i '' (Λ ∩ S.funnel i (t i))) :=
   FRS.lemma10 (isGoodPair_of_compact hw hb) hΛ hf t ht φ' μ' h'
 
-/-- **Lemma 14**: the weak limits of `Λ` on `S` are those of its parts in the discs `D_i`. -/
-theorem lemma14 (hs : IsUniformlySeparated S.carrier Λ) (φ₀ : ℂ → ℝ) (Λ₀ : Set ℂ) :
+omit hΛ in
+/-- **Lemma 14**: the weak limits of `Λ` on `S` are those of its parts in the discs `D_i`. The
+separation of `Λ` is not needed. -/
+theorem lemma14 (φ₀ : ℂ → ℝ) (Λ₀ : Set ℂ) :
     IsWeakLimit S.carrier μ Λ φ₀ Λ₀ ↔
       ∃ i, IsWeakLimit (ball 0 1) (μ' i) (S.collar i '' (Λ ∩ S.funnel i (t i))) φ₀ Λ₀ :=
-  FRS.lemma14 (isGoodPair_of_compact hw hb) hΛ hs t ht φ' μ' h' φ₀ Λ₀
+  FRS.lemma14 (isGoodPair_of_compact hw hb) t ht φ' μ' h' φ₀ Λ₀
 
 end AssociatedWeights
 

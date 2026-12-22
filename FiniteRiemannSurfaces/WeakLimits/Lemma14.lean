@@ -264,9 +264,9 @@ private theorem isZoom_surface
     rw [hypEDist_ball_zero_one (hzu n).2 h3, ENNReal.ofReal_lt_ofReal_iff (by positivity)]
     linarith
 
-/-- **Lemma 14.** -/
-theorem lemma14 (h : IsGoodPair S φ μ) (hΛ : Λ ⊆ S.carrier)
-    (hs : IsUniformlySeparated S.carrier Λ) (t : Fin S.numEnds → ℝ)
+/-- **Lemma 14**: the weak limits of `Λ` on `S` are those of its parts in the discs of the ends.
+The separation of `Λ` is not needed. -/
+theorem lemma14 (h : IsGoodPair S φ μ) (t : Fin S.numEnds → ℝ)
     (ht : ∀ i, t i ∈ Ioo (S.inner i) 1) (φ' : Fin S.numEnds → ℂ → ℝ)
     (μ' : Fin S.numEnds → Measure ℂ) (h' : ∀ i, IsAssociatedWeight S i φ μ (φ' i) (μ' i))
     (φ₀ : ℂ → ℝ) (Λ₀ : Set ℂ) :
