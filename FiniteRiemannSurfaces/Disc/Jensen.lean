@@ -40,7 +40,7 @@ private theorem setIntegral_areaDisc {s : Set ℂ} (hs : MeasurableSet s) (hs1 :
 
 /-- On a smaller disc a measure with `μ ≤ C • areaDisc` is bounded by a multiple of the
 Lebesgue measure. -/
-private theorem restrict_le_volume {C : ℝ≥0} {μ : Measure ℂ} (hC : μ ≤ C • areaDisc) {t : ℝ}
+theorem restrict_le_volume {C : ℝ≥0} {μ : Measure ℂ} (hC : μ ≤ C • areaDisc) {t : ℝ}
     (ht : t ∈ Ioo (0 : ℝ) 1) : ∃ M : ℝ≥0, μ.restrict (ball 0 t) ≤ M • volume := by
   refine ⟨C * 4 * ((1 - t ^ 2)⁻¹ ^ 2).toNNReal, ?_⟩
   have hsub : ball (0 : ℂ) t ⊆ ball 0 1 := ball_subset_ball ht.2.le
@@ -68,7 +68,7 @@ private theorem restrict_le_volume {C : ℝ≥0} {μ : Measure ℂ} (hC : μ ≤
   ring
 
 /-- The logarithmic kernel is integrable for a measure with bounded density on a disc. -/
-private theorem integrable_log_norm_sub {M : ℝ≥0} {ν : Measure ℂ} {t : ℝ}
+theorem integrable_log_norm_sub {M : ℝ≥0} {ν : Measure ℂ} {t : ℝ}
     (hM : ν ≤ M • volume) (hν : ∀ᵐ w ∂ν, w ∈ ball (0 : ℂ) t) (z : ℂ) :
     Integrable (fun w ↦ Real.log ‖z - w‖) ν := by
   have h : IntegrableOn (fun w ↦ Real.log ‖z - w‖) (closedBall 0 t) :=
@@ -184,7 +184,7 @@ private theorem Gt_comm (t : ℝ) (z w : ℂ) : Gt t z w = Gt t w z := by
   rw [Gt, Gt, h, norm_sub_rev z w]
 
 /-- The numerator of the Green function does not vanish inside the disc. -/
-private theorem sq_sub_conj_mul_ne_zero {t : ℝ} {z w : ℂ} (hz : ‖z‖ < t) (hw : ‖w‖ ≤ t) :
+theorem sq_sub_conj_mul_ne_zero {t : ℝ} {z w : ℂ} (hz : ‖z‖ < t) (hw : ‖w‖ ≤ t) :
     (t : ℂ) ^ 2 - conj w * z ≠ 0 := by
   have ht : 0 < t := (norm_nonneg z).trans_lt hz
   intro h
@@ -195,7 +195,7 @@ private theorem sq_sub_conj_mul_ne_zero {t : ℝ} {z w : ℂ} (hz : ‖z‖ < t)
   nlinarith
 
 /-- The Green function split into its three logarithms, away from the pole. -/
-private theorem Gt_eq {t : ℝ} {z w : ℂ} (hz : ‖z‖ < t) (hw : ‖w‖ ≤ t) (h : z ≠ w) :
+theorem Gt_eq {t : ℝ} {z w : ℂ} (hz : ‖z‖ < t) (hw : ‖w‖ ≤ t) (h : z ≠ w) :
     Gt t z w = Real.log ‖(t : ℂ) ^ 2 - conj w * z‖ - Real.log t - Real.log ‖z - w‖ := by
   have ht : 0 < t := (norm_nonneg z).trans_lt hz
   have h1 : ‖z - w‖ ≠ 0 := norm_ne_zero_iff.2 (sub_ne_zero.2 h)
@@ -204,7 +204,7 @@ private theorem Gt_eq {t : ℝ} {z w : ℂ} (hz : ‖z‖ < t) (hw : ‖w‖ ≤
   ring
 
 /-- The Green function of `ball 0 t` is nonnegative. -/
-private theorem Gt_nonneg {t : ℝ} {z w : ℂ} (hz : ‖z‖ < t) (hw : ‖w‖ < t) : 0 ≤ Gt t z w := by
+theorem Gt_nonneg {t : ℝ} {z w : ℂ} (hz : ‖z‖ < t) (hw : ‖w‖ < t) : 0 ≤ Gt t z w := by
   have ht : 0 < t := (norm_nonneg z).trans_lt hz
   rcases eq_or_ne z w with rfl | h
   · simp [Gt]
@@ -229,7 +229,7 @@ private theorem Gt_nonneg {t : ℝ} {z w : ℂ} (hz : ‖z‖ < t) (hw : ‖w‖
   linarith
 
 /-- The average over a circle of `log ‖· - w‖`. -/
-private theorem circleAverage_log_norm_sub {s : ℝ} (hs : 0 < s) (w : ℂ) :
+theorem circleAverage_log_norm_sub {s : ℝ} (hs : 0 < s) (w : ℂ) :
     Real.circleAverage (fun z ↦ Real.log ‖z - w‖) 0 s = Real.log (max s ‖w‖) := by
   rw [circleAverage_log_norm_sub_const_eq_log_radius_add_posLog hs.ne', zero_sub, norm_neg,
     Real.posLog_eq_log_max_one (by positivity),
@@ -237,7 +237,7 @@ private theorem circleAverage_log_norm_sub {s : ℝ} (hs : 0 < s) (w : ℂ) :
     mul_inv_cancel_left₀ hs.ne']
 
 /-- The average over a circle of the Green function with a pole inside `ball 0 t`. -/
-private theorem circleAverage_Gt {t s : ℝ} (hs : 0 < s) (hst : s < t) {w : ℂ} (hw : ‖w‖ < t) :
+theorem circleAverage_Gt {t s : ℝ} (hs : 0 < s) (hst : s < t) {w : ℂ} (hw : ‖w‖ < t) :
     CircleIntegrable (fun z ↦ Gt t z w) 0 s ∧
       Real.circleAverage (fun z ↦ Gt t z w) 0 s = Real.log t - Real.log (max s ‖w‖) := by
   have ht : 0 < t := hs.trans hst

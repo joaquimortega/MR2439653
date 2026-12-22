@@ -30,6 +30,7 @@ def IsSmoothOn (U : Set X) (u : X → ℂ) : Prop :=
   ContMDiffOn 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ((⊤ : ℕ∞) : WithTop ℕ∞) u U
 
 variable (X) in
+/-- The `(0,1)`-forms: a coefficient in every chart, with the rule of change of chart. -/
 @[ext] structure Form01 where
   coeff : OpenPartialHomeomorph X ℂ → X → ℂ
   change : ∀ e ∈ charts X, ∀ e' ∈ charts X, ∀ x ∈ e.source, x ∈ e'.source →
@@ -135,22 +136,31 @@ noncomputable def mulFun (a : X → ℂ) (ω : Form01 X) : Form01 X :=
   ⟨fun e x ↦ a x * ω.coeff e x, fun e he e' he' x hx hx' ↦ by
     rw [ω.change e he e' he' x hx hx', mul_assoc]⟩
 
+/-- The zero form. -/
 noncomputable instance : Zero (Form01 X) := ⟨⟨fun _ _ ↦ 0, by simp⟩⟩
+/-- The sum of two forms. -/
 noncomputable instance : Add (Form01 X) :=
   ⟨fun ω η ↦ ⟨fun e x ↦ ω.coeff e x + η.coeff e x, fun e he e' he' x hx hx' ↦ by
     rw [ω.change e he e' he' x hx hx', η.change e he e' he' x hx hx', add_mul]⟩⟩
+/-- The opposite of a form. -/
 noncomputable instance : Neg (Form01 X) :=
   ⟨fun ω ↦ ⟨fun e x ↦ -ω.coeff e x, fun e he e' he' x hx hx' ↦ by
     rw [ω.change e he e' he' x hx hx', neg_mul]⟩⟩
+/-- The difference of two forms. -/
 noncomputable instance : Sub (Form01 X) :=
   ⟨fun ω η ↦ ⟨fun e x ↦ ω.coeff e x - η.coeff e x, fun e he e' he' x hx hx' ↦ by
     rw [ω.change e he e' he' x hx hx', η.change e he e' he' x hx hx', sub_mul]⟩⟩
+/-- The product of a form by a complex number. -/
 noncomputable instance : SMul ℂ (Form01 X) := ⟨fun c ω ↦ ω.mulFun fun _ ↦ c⟩
+/-- The product of a form by a natural number. -/
 noncomputable instance : SMul ℕ (Form01 X) := ⟨fun n ω ↦ ω.mulFun fun _ ↦ n⟩
+/-- The product of a form by an integer. -/
 noncomputable instance : SMul ℤ (Form01 X) := ⟨fun n ω ↦ ω.mulFun fun _ ↦ n⟩
 
+/-- A form is determined by its coefficients. -/
 theorem coeff_injective : Function.Injective (coeff : Form01 X → _) := fun _ _ h ↦ Form01.ext h
 
+/-- The forms are an additive group. -/
 noncomputable instance : AddCommGroup (Form01 X) :=
   coeff_injective.addCommGroup coeff rfl (fun _ _ ↦ rfl) (fun _ ↦ rfl) (fun _ _ ↦ rfl)
     (fun _ _ ↦ by ext; exact (nsmul_eq_mul _ _).symm)
@@ -162,9 +172,11 @@ noncomputable def coeffHom : Form01 X →+ (OpenPartialHomeomorph X ℂ → X �
   map_zero' := rfl
   map_add' _ _ := rfl
 
+/-- The forms are a complex vector space. -/
 noncomputable instance : Module ℂ (Form01 X) :=
   coeff_injective.module ℂ coeffHom fun _ _ ↦ rfl
 
+/-- The coefficient of a finite sum of forms. -/
 theorem coeff_sum {ι : Type} (s : Finset ι) (ω : ι → Form01 X) (e : OpenPartialHomeomorph X ℂ)
     (x : X) : (∑ i ∈ s, ω i).coeff e x = ∑ i ∈ s, (ω i).coeff e x := by
   have h := congrFun₂ (map_sum coeffHom ω s) e x
@@ -180,6 +192,7 @@ noncomputable def dbar [IsManifold 𝓘(ℂ) 1 X] (u : X → ℂ) : Form01 X :=
 noncomputable def length (V : Set X) (ω : Form01 X) (x : X) : ℝ≥0∞ :=
   ENNReal.ofReal ‖ω.coeff (chartAt ℂ x) x‖ / hypDensity V (chartAt ℂ x) x
 
+/-- Forms with smooth coefficients on `U`. -/
 def IsSmoothOn (ω : Form01 X) (U : Set X) : Prop :=
   ∀ e ∈ charts X, ContDiffOn ℝ (⊤ : ℕ∞) (ω.coeff e ∘ e.symm) (e.target ∩ e.symm ⁻¹' U)
 
@@ -205,6 +218,7 @@ def HasFunction (A : Set X) : Prop :=
   ∃ (H : X → ℂ) (W : Set X) (M : ℝ), IsOpen W ∧ A ⊆ W ∧ MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) H W ∧
     (∀ x ∈ A, ‖H x‖ ≤ M) ∧ ∀ x ∈ W, ∀ c : ℂ, ∀ᶠ y in 𝓝[≠] x, H y ≠ c
 
+/-- Functions that are harmonic on `U`, in every chart. -/
 def IsHarmonicOn (u : X → ℝ) (U : Set X) : Prop :=
   ∀ e ∈ charts X, InnerProductSpace.HarmonicOnNhd (u ∘ e.symm) (e.target ∩ e.symm ⁻¹' U)
 
@@ -215,6 +229,7 @@ def HasCompactDbar (V : Set X) : Prop :=
     ∀ B : ℝ, 0 ≤ B → (∀ x ∈ V, ω.length V x ≤ ENNReal.ofReal B) →
     ∃ u : X → ℂ, IsSmoothOn V u ∧ IsDbarSol V u ω ∧ ∀ x ∈ V, ‖u x‖ ≤ C * B
 
+/-- `HasFunction` passes to subsets. -/
 theorem HasFunction.mono {A B : Set X} (h : HasFunction B) (hAB : A ⊆ B) : HasFunction A := by
   obtain ⟨H, W, M, h1, h2, h3, h4, h5⟩ := h
   exact ⟨H, W, M, h1, hAB.trans h2, h3, fun x hx ↦ h4 x (hAB hx), h5⟩
