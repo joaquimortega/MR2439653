@@ -5,7 +5,7 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import FiniteRiemannSurfaces.Main
+public import FiniteRiemannSurfaces.Lp.Tools
 
 /-!
 # Tools for Theorem 16: the densities (blueprint M16)
@@ -33,8 +33,8 @@ theorem upperDensity_const_mul {X : Type} [TopologicalSpace X] [ChartedSpace ℂ
     unfold densityRatio
     rw [show c • μ = (c : ℝ≥0∞) • μ from rfl, Measure.restrict_smul, lintegral_smul_measure,
       smul_eq_mul, mul_div_assoc, ENNReal.div_eq_inv_mul,
-      ENNReal.mul_inv (Or.inl hc0) (Or.inl ENNReal.coe_ne_top), mul_assoc,
-      ← ENNReal.div_eq_inv_mul (b := ∫⁻ _ in _, _ ∂μ / _)]
+      ENNReal.mul_inv (Or.inl hc0) (Or.inl ENNReal.coe_ne_top), mul_assoc]
+    exact congrArg ((c : ℝ≥0∞)⁻¹ * ·) ENNReal.div_eq_inv_mul.symm
   unfold upperDensity
   simp only [h, ← ENNReal.mul_iSup]
   exact ENNReal.limsup_const_mul_of_ne_top (ENNReal.inv_ne_top.2 hc0)
@@ -44,7 +44,7 @@ theorem upperDensity_const_mul {X : Type} [TopologicalSpace X] [ChartedSpace ℂ
 /-- A sigma-finite measure can be cancelled in an inequality of measures. -/
 theorem le_of_add_le_add_sigmaFinite {α : Type*} [MeasurableSpace α] {μ ν κ : Measure α}
     [SigmaFinite κ] (h : μ + κ ≤ ν + κ) : μ ≤ ν := by
-  refine Measure.le_iff.2 fun s hs ↦ ?_
+  refine Measure.le_iff.2 fun s _ ↦ ?_
   have hmono : Monotone fun n ↦ s ∩ spanningSets κ n := fun _ _ hmn ↦
     inter_subset_inter_right _ (monotone_spanningSets κ hmn)
   have hU : ⋃ n, s ∩ spanningSets κ n = s := by
@@ -52,7 +52,7 @@ theorem le_of_add_le_add_sigmaFinite {α : Type*} [MeasurableSpace α] {μ ν κ
   rw [← hU, hmono.measure_iUnion, hmono.measure_iUnion]
   refine iSup_mono fun n ↦ ?_
   have h1 := h (s ∩ spanningSets κ n)
-  rw [Measure.add_apply, Measure.add_apply] at h1
+  rw [add_apply, add_apply] at h1
   exact (ENNReal.add_le_add_iff_right
     ((measure_mono inter_subset_right).trans_lt (measure_spanningSets_lt_top κ n)).ne).1 h1
 
@@ -60,7 +60,7 @@ theorem le_of_add_le_add_sigmaFinite {α : Type*} [MeasurableSpace α] {μ ν κ
 theorem nnreal_smul_measure_le {α : Type*} [MeasurableSpace α] (c : ℝ≥0) {μ ν : Measure α}
     (h : μ ≤ ν) : c • μ ≤ c • ν :=
   Measure.le_iff'.2 fun s ↦ by
-    rw [Measure.nnreal_smul_coe_apply, Measure.nnreal_smul_coe_apply]
+    change (c : ℝ≥0∞) * μ s ≤ c * ν s
     exact mul_le_mul_right (h s) _
 
 /-- The area of the disc is sigma-finite. -/
@@ -92,7 +92,7 @@ theorem measure_close_of_add_eq {α : Type*} [MeasurableSpace α] {M H Q N : Mea
       abel
     refine (le_of_add_le_add_sigmaFinite h1).trans (add_le_add_right ?_ _)
     refine Measure.le_iff'.2 fun s ↦ ?_
-    rw [Measure.nnreal_smul_coe_apply, Measure.nnreal_smul_coe_apply]
+    change (θ : ℝ≥0∞) * H s ≤ ((θ * (1 + θ) : ℝ≥0) : ℝ≥0∞) * H s
     exact mul_le_mul_left (ENNReal.coe_le_coe.2 (le_mul_of_one_le_right zero_le le_self_add)) _
   have b : N ≤ p • M + (θ * (1 + θ)) • H := by
     have h1 : N + Q ≤ (p • M + (θ * (1 + θ)) • H) + Q := by
@@ -139,8 +139,8 @@ theorem EventuallyLCp.of_close {Λ : Set ℂ} {μ μ' : Measure ℂ} {c : ℝ≥
   obtain ⟨s₁, hs₁, h₁, h₂⟩ := h θ hθ0
   refine ⟨ε₀ / 2, half_pos hε₀, max R₁ 3, fun R hR3 ↦ ?_⟩
   obtain ⟨s, hs, hL⟩ := hR R ((le_max_left _ _).trans hR3)
-  exact LCp_of_measure_close ((le_max_right _ _).trans hR3) hε₀ hε₁ hs hc hθ hs₁ h₁ h₂
-    (hL.mono (min_le_left _ _) le_rfl)
+  exact LCp_of_measure_close ((le_max_right _ _).trans hR3) hε₀ hε₁ hs hθ hs₁ h₁ h₂
+    (LCp.mono hL (min_le_left _ _) le_rfl)
 
 /-- The kernel vanishes beyond the radius. -/
 private theorem dd_lt_of_kap_ne_zero {R : ℝ} (hR : 0 < R) {z w : ℂ} (h : kap R z w ≠ 0) :
@@ -190,20 +190,25 @@ theorem exists_local_eq {R t : ℝ} (hR : 0 < R) (ht : t ∈ Ico (0 : ℝ) 1) {�
     refine tsum_congr fun w ↦ ?_
     by_cases hw : w ∈ Λ
     swap
-    · rw [indicator_of_notMem hw, indicator_of_notMem fun h ↦ hw h.1]
+    · rw [indicator_of_notMem hw, indicator_of_notMem (show w ∉ Λ ∩ A from fun h ↦ hw h.1)]
     rw [indicator_of_mem hw]
     by_cases hwA : w ∈ A
     · exact indicator_of_mem (mem_inter hw hwA) _
     · have h0 : kap R ζ w = 0 := by_contra fun h ↦ hwA (hfar w (hΛ hw) h)
-      rw [indicator_of_notMem fun h ↦ hwA h.2, h0, ENNReal.ofReal_zero]
+      rw [indicator_of_notMem (show w ∉ Λ ∩ A from fun h ↦ hwA h.2), h0, ENNReal.ofReal_zero]
   · unfold discMass
     have hAm : MeasurableSet A := ((isOpen_lt continuous_const continuous_norm).inter
       (isOpen_lt continuous_norm continuous_const)).measurableSet
     have hAD : A ⊆ 𝔻 := fun w hw ↦ mem_ball_zero_iff.2 hw.2
-    rw [Measure.restrict_restrict_of_subset (μ := μ.restrict A) (s := A) (t := 𝔻) hAD
-      |>.symm] at *
+    have hres : (μ.restrict A).restrict 𝔻 = μ.restrict A := by
+      rw [Measure.restrict_restrict (show MeasurableSet 𝔻 from measurableSet_ball),
+        inter_eq_right.2 hAD]
+    rw [hres]
     congr 1
-    sorry
+    refine (setLIntegral_eq_of_vanish (show MeasurableSet 𝔻 from measurableSet_ball) hAm hAD
+      fun w hw hwA ↦ ?_).symm
+    have h0 : kap R ζ w = 0 := by_contra fun h ↦ hwA (hfar w hw h)
+    rw [h0, ENNReal.ofReal_zero]
 
 /-- The local condition for the part of the set and of the measure near the boundary. -/
 theorem eventuallyLCp_restrict_iff {t : ℝ} (ht : t ∈ Ico (0 : ℝ) 1) {Λ : Set ℂ}
