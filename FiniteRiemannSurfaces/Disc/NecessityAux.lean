@@ -24,11 +24,6 @@ namespace FRS.Disc
 
 /-! ### The distance -/
 
-/-- The distance `dd` is nonnegative. -/
-theorem dd_nonneg (z w : ℂ) : 0 ≤ dd z w := by
-  rw [dd_eq_artanh]
-  exact mul_nonneg zero_le_two (Real.artanh_nonneg (norm_nonneg _))
-
 /-- The pseudohyperbolic distance is at most half of the distance `dd`. -/
 theorem norm_discInvolution_le_dd {z w : ℂ} (hz : z ∈ 𝔻) (hw : w ∈ 𝔻) :
     ‖discInvolution w z‖ ≤ dd z w / 2 := by
