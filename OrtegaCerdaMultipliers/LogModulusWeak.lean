@@ -3,9 +3,11 @@ Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Joaquim Ortega-Cerdà
 -/
-import OrtegaCerdaMultipliers.LogModulus
-import OrtegaCerdaMultipliers.Potential.Fundamental
-import OrtegaCerdaMultipliers.Potential.Weyl
+module
+
+public import OrtegaCerdaMultipliers.LogModulus
+public import OrtegaCerdaMultipliers.Potential.Fundamental
+public import OrtegaCerdaMultipliers.Potential.Weyl
 
 /-!
 # M07 (LogModulus) — unconditional weak entry point
@@ -18,7 +20,7 @@ two arguments.  The proofs in this file are complete term proofs.
 
 open MeasureTheory Metric Set Complex InnerProductSpace
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace OC
 

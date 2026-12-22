@@ -3,8 +3,10 @@ Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Joaquim Ortega-Cerdà
 -/
-import OrtegaCerdaMultipliers.Potential.Radial
-import OrtegaCerdaMultipliers.Potential.Fundamental
+module
+
+public import OrtegaCerdaMultipliers.Potential.Radial
+public import OrtegaCerdaMultipliers.Potential.Fundamental
 
 /-!
 # M02 (Potentials) §2–§3 — Weyl's lemma for `Δ`; weights up to harmonic functions
@@ -20,7 +22,7 @@ the proof of Weyl's lemma uses it.  The a.e. (`L¹_loc`) form of Weyl's lemma,
 open MeasureTheory Metric Set Complex Filter Topology
 open scoped ENNReal NNReal ComplexConjugate
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace OC
 
@@ -435,7 +437,7 @@ theorem IsSubharmonicWeight.sigmaFinite {Ω : Set ℂ} (hΩ : IsOpen Ω) {φ : �
   · rintro s (rfl | ⟨z, -, rfl⟩)
     · rw [h.carried]; exact ENNReal.zero_lt_top
     · exact (measure_mono ball_subset_closedBall).trans_lt
-        (h.finite_of_compact _ (hrU z z.2) (isCompact_closedBall _ _))
+        (h.finite_of_compact _ (hrU z z.property) (isCompact_closedBall _ _))
   · rw [sUnion_insert, sUnion_image, hTU, eq_univ_iff_forall]
     intro x
     by_cases hx : x ∈ Ω

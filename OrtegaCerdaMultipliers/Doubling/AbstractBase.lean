@@ -3,7 +3,9 @@ Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Joaquim Ortega-Cerdà
 -/
-import OrtegaCerdaMultipliers.Defs
+module
+
+public import OrtegaCerdaMultipliers.Defs
 
 /-!
 # M03 (Doubling) — Locally doubling measures on a metric space (basics)
@@ -19,7 +21,7 @@ Claim 1, Lemma 3, ...) is in `Doubling/Abstract.lean`.
 open MeasureTheory Metric Set Complex
 open scoped ENNReal NNReal ComplexConjugate
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace OC
 
@@ -580,7 +582,7 @@ theorem measure_le_of_isPorous_scale [TopologicalSpace.SeparableSpace X] {μ : M
       constructor <;> linarith
   calc μ E ≤ μ (⋃ b ∈ u, ball b (4 * s)) := measure_mono hEcov
     _ ≤ ∑' b : u, μ (ball b (4 * s)) := measure_biUnion_le μ hucount _
-    _ ≤ ∑' b : u, (D : ℝ≥0∞) ^ k * μ (hole b) := tsum_le_tsum fun b ↦ hball b b.2
+    _ ≤ ∑' b : u, (D : ℝ≥0∞) ^ k * μ (hole b) := tsum_le_tsum fun b ↦ hball b b.property
     _ = (D : ℝ≥0∞) ^ k * ∑' b : u, μ (hole b) := ENNReal.tsum_mul_left
     _ = (D : ℝ≥0∞) ^ k * μ (⋃ b ∈ u, hole b) := by
         rw [measure_biUnion hucount hholedisj (fun _ _ ↦ measurableSet_ball)]

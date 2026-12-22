@@ -3,7 +3,9 @@ Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Joaquim Ortega-Cerdà
 -/
-import OrtegaCerdaMultipliers.Potential.Weyl
+module
+
+public import OrtegaCerdaMultipliers.Potential.Weyl
 
 /-!
 # M02 (Potentials) §4 — Smoothed point masses and local potentials
@@ -17,7 +19,7 @@ form is `integral_bumpPot_mul_laplacian'`.  These replace the paper's global ker
 open MeasureTheory Metric Set Complex Filter Topology
 open scoped ENNReal NNReal ComplexConjugate
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace OC
 

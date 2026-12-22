@@ -3,8 +3,10 @@ Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Joaquim Ortega-Cerdà
 -/
-import OrtegaCerdaMultipliers.Doubling.Line
-import OrtegaCerdaMultipliers.Doubling.HypDisc
+module
+
+public import OrtegaCerdaMultipliers.Doubling.Line
+public import OrtegaCerdaMultipliers.Doubling.HypDisc
 
 /-!
 # M03 (Doubling) — The statements in `ℂ`-terms (plane, disc, line)
@@ -20,7 +22,7 @@ moved from M04) and M11 (`exists_hypBall_measure_gt`).
 open MeasureTheory Metric Set Complex
 open scoped ENNReal NNReal ComplexConjugate
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace OC
 
@@ -189,12 +191,12 @@ theorem M03b.isLocDoublingM_discPull {μ : Measure ℂ} (hd : IsLocallyDoublingD
 
 theorem M03b.discPull_hfin {μ : Measure ℂ} (hfin : ∀ z ∈ 𝔻, ∀ r, μ (hypBall z r) < ∞) :
     ∀ (a : HDisc) (r : ℝ), discPull μ (ball a r) < ∞ := fun a r ↦ by
-  rw [discPull_ball]; exact hfin _ a.2 r
+  rw [discPull_ball]; exact hfin _ a.property r
 
 theorem M03b.discPull_hm {μ : Measure ℂ} (hm : ∃ R : ℝ, 0 < R ∧ ∀ z ∈ 𝔻, 1 ≤ μ (hypBall z R)) :
     ∃ R : ℝ, 0 < R ∧ ∀ a : HDisc, 1 ≤ discPull μ (ball a R) := by
   obtain ⟨R, hR, h⟩ := hm
-  exact ⟨R, hR, fun a ↦ by rw [discPull_ball]; exact h _ a.2⟩
+  exact ⟨R, hR, fun a ↦ by rw [discPull_ball]; exact h _ a.property⟩
 
 theorem M03b.discPull_hne {μ : Measure ℂ} (hm : ∃ R : ℝ, 0 < R ∧ ∀ z ∈ 𝔻, 1 ≤ μ (hypBall z R))
     (a : HDisc) : ∃ r, 0 < r ∧ 1 ≤ discPull μ (ball a r) := by
@@ -327,7 +329,7 @@ theorem measure_inter_disc_eq_zero_of_isPorous (hd : IsLocallyDoublingDisc μ)
     ext z
     constructor
     · rintro ⟨a, ha, rfl⟩
-      exact ⟨ha, a.2⟩
+      exact ⟨ha, a.property⟩
     · rintro ⟨hz, hz𝔻⟩
       exact ⟨HDisc.mk z hz𝔻, hz, rfl⟩
   rwa [e] at h1
@@ -348,7 +350,7 @@ theorem measure_hypSphere (hd : IsLocallyDoublingDisc μ)
     constructor
     · rintro ⟨b, hb, rfl⟩
       rw [mem_sphere, HDisc.dist_eq, hypDist_comm] at hb
-      exact ⟨b.2, hb⟩
+      exact ⟨b.property, hb⟩
     · rintro ⟨hw, hwr⟩
       refine ⟨HDisc.mk w hw, ?_, rfl⟩
       rw [mem_sphere, HDisc.dist_eq, hypDist_comm]
@@ -662,7 +664,7 @@ theorem encard_le_of_disjoint_convex (a b L : ℝ) (ha : 0 < a) (hb : 0 < b) :
   refine ⟨M, fun {ι} E c r z hdisj hconv har hin hout ↦ ?_⟩
   have hr : ∀ i, 0 < r i := fun i ↦ ha.trans_le (har i)
   let S : Set ι := {i | (E i ∩ ball z b).Nonempty}
-  let p : S → ℂ := fun j ↦ Set.Nonempty.some (j.2 : (E j ∩ ball z b).Nonempty)
+  let p : S → ℂ := fun j ↦ Set.Nonempty.some (j.property : (E j ∩ ball z b).Nonempty)
   have hp : ∀ j : S, p j ∈ E j ∩ ball z b := fun j ↦ Set.Nonempty.some_mem _
   let t : S → ℝ := fun j ↦ min 1 (b / (dist (c j) (p j) + r j))
   let c' : S → ℂ := fun j ↦ p j + t j • (c j - p j)
@@ -764,7 +766,7 @@ theorem encard_le_of_disjoint_disc (a b D : ℝ) (ha : 0 < a) :
     rw [mem_ball, HDisc.dist_eq, M03b.hdisc_val_mk, M03b.hdisc_val_mk, hypDist_comm]
     exact hwB.2
   · rintro ⟨x, hxE, hxB⟩
-    refine ⟨x.val, hxE, x.2, ?_⟩
+    refine ⟨x.val, hxE, x.property, ?_⟩
     rw [mem_ball, HDisc.dist_eq, M03b.hdisc_val_mk, hypDist_comm] at hxB
     exact hxB
 
@@ -813,7 +815,7 @@ theorem ofReal_lt_measure_hypBall {μ : Measure ℂ} {r m₀ : ℝ} (hr : 0 < r)
     (h : ∀ z ∈ 𝔻, ENNReal.ofReal m₀ ≤ μ (hypBall z r)) (M : ℝ) {z : ℂ} (hz : z ∈ 𝔻) :
     ENNReal.ofReal M < μ (hypBall z ((2 * ⌈M / m₀⌉₊ + 1) * r)) := by
   have hgrow := M03b.sum_le_measure_ball_of_le (μ := discPull μ) hr
-    (fun y ↦ by rw [discPull_ball]; exact h _ y.2) (HDisc.mk z hz) ⌈M / m₀⌉₊
+    (fun y ↦ by rw [discPull_ball]; exact h _ y.property) (HDisc.mk z hz) ⌈M / m₀⌉₊
   rw [discPull_ball, M03b.hdisc_val_mk] at hgrow
   refine lt_of_lt_of_le ?_ hgrow
   have hk : M < (⌈M / m₀⌉₊ + 1 : ℝ) * m₀ := by

@@ -3,8 +3,10 @@ Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Joaquim Ortega-Cerdà
 -/
-import OrtegaCerdaMultipliers.Doubling.Export
-import OrtegaCerdaMultipliers.Doubling.Uniform
+module
+
+public import OrtegaCerdaMultipliers.Doubling.Export
+public import OrtegaCerdaMultipliers.Doubling.Uniform
 
 /-!
 # M03 (Doubling) — Quantitative forms: constants depending only on `(C_d, R₀)`
@@ -23,7 +25,7 @@ constant `C_d` and the mass radius `R₀` (README §3a.6).  The classes `MeasCla
 open MeasureTheory Metric Set Complex
 open scoped ENNReal NNReal ComplexConjugate
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace OC
 
@@ -987,10 +989,10 @@ theorem MeasClassPlane.measClassM {μ : Measure ℂ} {Cd : ℝ≥0} {R₀ : ℝ}
 theorem MeasClassDisc.measClassM_discPull {μ : Measure ℂ} {Cd : ℝ≥0} {R₀ : ℝ}
     (h : MeasClassDisc μ Cd R₀) : MeasClassM (discPull μ) Cd R₀ := by
   refine ⟨fun a r hr h2r ↦ ?_, fun a ↦ ?_, fun a r ↦ ?_⟩
-  · rw [discPull_ball, discPull_ball]; exact h.doubling _ a.2 r hr h2r
-  · rw [discPull_ball]; exact (h.mass _ a.2).le
+  · rw [discPull_ball, discPull_ball]; exact h.doubling _ a.property r hr h2r
+  · rw [discPull_ball]; exact (h.mass _ a.property).le
   · rw [discPull_ball]
-    exact (measure_mono (M03b.hypBall_subset_closedBall_tanh a.2 r)).trans_lt
+    exact (measure_mono (M03b.hypBall_subset_closedBall_tanh a.property r)).trans_lt
       (h.finite _ (closedBall_subset_ball (Real.tanh_lt_one _)) (isCompact_closedBall _ _))
 
 theorem MeasClassLine.measClassM_linePull {μ : Measure ℂ} {Cd : ℝ≥0} {R₀ : ℝ}

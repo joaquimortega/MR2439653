@@ -3,10 +3,12 @@ Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Joaquim Ortega-Cerdà
 -/
-import OrtegaCerdaMultipliers.Foundations.Wirtinger
-import OrtegaCerdaMultipliers.Foundations.Polar
-import OrtegaCerdaMultipliers.Foundations.Hyperbolic
-import OrtegaCerdaMultipliers.Potential.Radial
+module
+
+public import OrtegaCerdaMultipliers.Foundations.Wirtinger
+public import OrtegaCerdaMultipliers.Foundations.Polar
+public import OrtegaCerdaMultipliers.Foundations.Hyperbolic
+public import OrtegaCerdaMultipliers.Potential.Radial
 
 /-!
 # M02 (Potentials) §1 — The logarithmic kernel
@@ -23,7 +25,7 @@ See `blueprint/M02_Potentials.md` §1.  All statements are proved.
 open MeasureTheory Metric Set Complex Filter Topology
 open scoped ENNReal NNReal ComplexConjugate
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace OC
 

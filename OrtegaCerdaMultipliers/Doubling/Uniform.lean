@@ -3,7 +3,9 @@ Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Joaquim Ortega-Cerdà
 -/
-import OrtegaCerdaMultipliers.Doubling.Abstract
+module
+
+public import OrtegaCerdaMultipliers.Doubling.Abstract
 
 /-!
 # M03 (Doubling) — The abstract theory with explicit constants
@@ -26,7 +28,7 @@ proved with *explicit* constants, as functions of a doubling constant `C` valid 
 open MeasureTheory Metric Set
 open scoped ENNReal NNReal
 
-noncomputable section
+@[expose] public noncomputable section
 
 namespace OC
 
@@ -298,7 +300,7 @@ theorem M03b.DoublingUpTo.rpow_le_measure_ball [BallGeometry X] {μ : Measure X}
           rw [mem_ball] at hw ⊢
           linarith [dist_triangle w x' x, dist_comm x x']
       _ ≤ C * μ (ball x r) := h x r (by linarith) (by linarith)
-  have hη0 : (0 : ℝ) ≤ η := η.2
+  have hη0 : (0 : ℝ) ≤ η := η.property
   -- `c q^δ ≤ (1+η)^k / C`
   have hreal : 1 / ((C : ℝ) * (1 + η)) * q ^ Real.logb 2 (1 + η) ≤ (1 + (η : ℝ)) ^ k / C := by
     have hk1 : Real.logb 2 q - 1 ≤ k := by
