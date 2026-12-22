@@ -32,4 +32,9 @@ structure IsGoodPair (S : FiniteSurface X) (φ : X → ℝ) (μ : Measure X) : P
 theorem isGoodPair_unitDisc {ρ : ℝ} (hρ : ρ ∈ Ioo (0 : ℝ) 1) {φ : ℂ → ℝ} {μ : Measure ℂ}
     (h : IsDiscWeight φ μ) : IsGoodPair (unitDisc ρ hρ) φ μ := sorry
 
+/-- On a compact Riemann surface every weight with bounded Laplacian is admissible. -/
+theorem isGoodPair_of_compact [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [CompactSpace X] [ConnectedSpace X]
+    {S : FiniteSurface X} {φ : X → ℝ} {μ : Measure X} (hw : IsWeight S.carrier φ μ)
+    (hb : HasBoundedLaplacian S.carrier μ) : IsGoodPair S φ μ := sorry
+
 end FRS

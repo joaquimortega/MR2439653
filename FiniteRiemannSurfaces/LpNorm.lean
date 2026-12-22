@@ -6,7 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import FiniteRiemannSurfaces.Interpolation
-public import FiniteRiemannSurfaces.Disc.Dbar
+public import FiniteRiemannSurfaces.Disc.Necessity
 
 /-!
 # The `L^p` norms (blueprint M10, D6 and M11)

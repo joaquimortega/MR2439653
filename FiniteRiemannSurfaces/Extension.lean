@@ -79,4 +79,17 @@ theorem IsSubharmonicWeight_sub_area {Ω : Set ℂ} (hΩ : IsOpen Ω) (hD : Ω �
       ENNReal.ofReal a • hyperbolicArea.restrict Ω ≤ ν' ∧ ν' ≤ ENNReal.ofReal b • hyperbolicArea :=
   sorry
 
+/-- M08, E10: the disc weights of Section 4, for the exponent `p`. -/
+theorem exists_disc_weight_Lp [BorelSpace X] [IsManifold 𝓘(ℂ) 1 X] [T2Space X]
+    (S : FiniteSurface X) (hc : IsCompact (closure S.carrier))
+    (hf : HasFunction (closure S.carrier)) {A ν : Measure X} (hA : IsHypArea S.carrier A)
+    {φ : X → ℝ} (hw : IsWeight S.carrier φ (A + ν)) {ε M : ℝ≥0} (hε : 0 < ε) (h₁ : ε • A ≤ ν)
+    (h₂ : ν ≤ M • A) {p : ℝ≥0} (hp : 1 ≤ p) (i : Fin S.numEnds) {s₀ : ℝ}
+    (hs₀ : s₀ ∈ Ioo (S.inner i) 1) :
+    ∃ (Φ : ℂ → ℝ) (m : Measure ℂ), IsDiscWeight Φ m ∧
+      (∃ C : ℝ, ∀ ζ : ℂ, s₀ < ‖ζ‖ → ‖ζ‖ < 1 →
+        |Φ ζ - (φ ((S.collar i).symm ζ) + Real.log (1 - ‖ζ‖ ^ 2)) / p| ≤ C) ∧
+      ∃ s₁ < (1 : ℝ), (p • m + areaDisc).restrict {ζ | s₁ < ‖ζ‖} =
+        (((A + ν).restrict (S.funnel i s₀)).map (S.collar i)).restrict {ζ | s₁ < ‖ζ‖} := sorry
+
 end FRS
