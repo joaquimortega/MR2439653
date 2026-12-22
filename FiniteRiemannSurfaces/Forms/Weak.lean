@@ -227,7 +227,7 @@ private theorem integral_comp_biholomorphic (ψ : OpenPartialHomeomorph ℂ ℂ)
   rw [← ContinuousLinearMap.smulRight_one_eq_toSpanSingleton, abs_det_deriv]
 
 /-- A function on an open set, extended by zero, is smooth if it vanishes off a compact part. -/
-private theorem contDiff_indicator_of_compact {n : WithTop ℕ∞} {a : ℂ → ℂ} {Ω L : Set ℂ}
+theorem contDiff_indicator_of_compact {n : WithTop ℕ∞} {a : ℂ → ℂ} {Ω L : Set ℂ}
     (hΩ : IsOpen Ω) (ha : ContDiffOn ℝ n a Ω) (hL : IsCompact L) (hLΩ : L ⊆ Ω)
     (h0 : ∀ z ∈ Ω, z ∉ L → a z = 0) :
     ContDiff ℝ n (Ω.indicator a) ∧ tsupport (Ω.indicator a) ⊆ L := by
@@ -243,32 +243,16 @@ private theorem contDiff_indicator_of_compact {n : WithTop ℕ∞} {a : ℂ → 
   · refine (contDiffAt_const (c := (0 : ℂ))).congr_of_eventuallyEq ?_
     filter_upwards [hL.isClosed.isOpen_compl.mem_nhds hz] with y hy using hs y hy
 
-/-- The weak equation is invariant under a biholomorphic change of variables. -/
-theorem isWeakDbarSol_comp (φ : OpenPartialHomeomorph ℂ ℂ) (hφ : DifferentiableOn ℂ φ φ.source)
-    (hψ : DifferentiableOn ℂ φ.symm φ.target) {v g : ℂ → ℂ} (hv : ContinuousOn v φ.target)
-    (hgm : Measurable (φ.target.indicator g))
-    (hgb : ∀ L ⊆ φ.target, IsCompact L → ∃ M : ℝ, ∀ z ∈ L, ‖g z‖ ≤ M)
+/-- The weak equation is invariant under a biholomorphic change of variables, if the new datum is
+locally integrable. -/
+theorem isWeakDbarSol_comp_of_locallyIntegrableOn (φ : OpenPartialHomeomorph ℂ ℂ)
+    (hφ : DifferentiableOn ℂ φ φ.source) (hψ : DifferentiableOn ℂ φ.symm φ.target) {v g : ℂ → ℂ}
+    (hv : ContinuousOn v φ.target)
+    (hg : LocallyIntegrableOn (fun z ↦ g (φ z) * conj (deriv φ z)) φ.source)
     (h : IsWeakDbarSol φ.target v g) :
     IsWeakDbarSol φ.source (v ∘ φ) (fun z ↦ g (φ z) * conj (deriv φ z)) := by
   have hvφ : ContinuousOn (v ∘ φ) φ.source := hv.comp φ.continuousOn φ.mapsTo
-  refine ⟨hvφ.locallyIntegrableOn φ.open_source.measurableSet, ?_, fun α hα hc hs ↦ ?_⟩
-  · refine locallyIntegrableOn_of_bdd φ.open_source ?_ fun L hL hLc ↦ ?_
-    · have h1 : AEMeasurable (fun z ↦ g (φ z)) (volume.restrict φ.source) := by
-        have h2 := hgm.comp_aemeasurable
-          (φ.continuousOn.aemeasurable (μ := volume) φ.open_source.measurableSet)
-        refine h2.congr ?_
-        filter_upwards [ae_restrict_mem φ.open_source.measurableSet] with z hz
-        exact indicator_of_mem (φ.map_source hz) g
-      exact (h1.mul (Complex.continuous_conj.measurable.comp
-        (measurable_deriv _)).aemeasurable).aestronglyMeasurable
-    · obtain ⟨M, hM⟩ := hgb (φ '' L) (image_subset_iff.2 fun z hz ↦ φ.map_source (hL hz))
-        (hLc.image_of_continuousOn (φ.continuousOn.mono hL))
-      obtain ⟨M', hM'⟩ := hLc.exists_bound_of_continuousOn
-        ((hφ.deriv φ.open_source).continuousOn.mono hL)
-      refine ⟨M * M', fun z hz ↦ ?_⟩
-      rw [norm_mul, RCLike.norm_conj]
-      have hgz := hM _ (mem_image_of_mem φ hz)
-      exact mul_le_mul hgz (hM' z hz) (norm_nonneg _) ((norm_nonneg _).trans hgz)
+  refine ⟨hvφ.locallyIntegrableOn φ.open_source.measurableSet, hg, fun α hα hc hs ↦ ?_⟩
   set ψ := φ.symm
   set β := φ.target.indicator fun w ↦ α (ψ w) * deriv ψ w
   have hL : IsCompact (φ '' tsupport α) :=
@@ -328,6 +312,33 @@ theorem isWeakDbarSol_comp (φ : OpenPartialHomeomorph ℂ ℂ) (hφ : Different
     simp only [h0, h2, Complex.real_smul, Complex.ofReal_pow, ← Complex.mul_conj']
     linear_combination (g w * α (ψ w) * deriv ψ w) * h1
   rw [e1, e2, key]
+
+/-- The weak equation is invariant under a biholomorphic change of variables, for a
+measurable and locally bounded datum. -/
+theorem isWeakDbarSol_comp (φ : OpenPartialHomeomorph ℂ ℂ) (hφ : DifferentiableOn ℂ φ φ.source)
+    (hψ : DifferentiableOn ℂ φ.symm φ.target) {v g : ℂ → ℂ} (hv : ContinuousOn v φ.target)
+    (hgm : Measurable (φ.target.indicator g))
+    (hgb : ∀ L ⊆ φ.target, IsCompact L → ∃ M : ℝ, ∀ z ∈ L, ‖g z‖ ≤ M)
+    (h : IsWeakDbarSol φ.target v g) :
+    IsWeakDbarSol φ.source (v ∘ φ) (fun z ↦ g (φ z) * conj (deriv φ z)) := by
+  refine isWeakDbarSol_comp_of_locallyIntegrableOn φ hφ hψ hv ?_ h
+  refine locallyIntegrableOn_of_bdd φ.open_source ?_ fun L hL hLc ↦ ?_
+  · have h1 : AEMeasurable (fun z ↦ g (φ z)) (volume.restrict φ.source) := by
+      have h2 := hgm.comp_aemeasurable
+        (φ.continuousOn.aemeasurable (μ := volume) φ.open_source.measurableSet)
+      refine h2.congr ?_
+      filter_upwards [ae_restrict_mem φ.open_source.measurableSet] with z hz
+      exact indicator_of_mem (φ.map_source hz) g
+    exact (h1.mul (Complex.continuous_conj.measurable.comp
+      (measurable_deriv _)).aemeasurable).aestronglyMeasurable
+  · obtain ⟨M, hM⟩ := hgb (φ '' L) (image_subset_iff.2 fun z hz ↦ φ.map_source (hL hz))
+      (hLc.image_of_continuousOn (φ.continuousOn.mono hL))
+    obtain ⟨M', hM'⟩ := hLc.exists_bound_of_continuousOn
+      ((hφ.deriv φ.open_source).continuousOn.mono hL)
+    refine ⟨M * M', fun z hz ↦ ?_⟩
+    rw [norm_mul, RCLike.norm_conj]
+    have hgz := hM _ (mem_image_of_mem φ hz)
+    exact mul_le_mul hgz (hM' z hz) (norm_nonneg _) ((norm_nonneg _).trans hgz)
 
 /-! ### The weak equation on the surface -/
 
