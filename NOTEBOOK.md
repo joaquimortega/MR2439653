@@ -9,3 +9,10 @@ Ortega-Cerdà, *Interpolating and sampling sequences in finite Riemann surfaces*
   The remark is not used in the proof of Theorem 1.
 - **N-04, gap (paper).** Proof of Theorem 17: Lemma 3 only gives sup bounds; an `L^p` bound of the same operator is needed.
 - **N-05, gap (paper).** Proof of Theorem 17: the function of Lemma 5 for the natural weight is not in `A^p_φ`; use the weight `(φ - (1+ε')φ₀)/p`.
+- **N-06, error (paper).** Lemma 10 is false as printed: "all the `Λ_i` are uniqueness sequences" must be "at least one". Counterexample: an annulus, `Λ` separated, dense at one end and empty at the other (complete in
+  `blueprint/M12_WeakLimits.md`).
+- **N-07, gap (paper).** Proof of Theorem 9: it uses Lemma 10 as printed. The theorem is true: if `Λ` is sampling for `S`, then `Λ ∩ A_i` is a uniqueness set for every single funnel (cut-off and Theorem 6, iterated);
+  with this, Theorem 13 and Lemma 14 give Theorem 9 without Lemma 10.
+- **N-08, gap (paper).** Proof of Lemma 10: the quotient on the annulus can have a winding number, so it need not have a logarithm; a factor `ζ^{-k}` repairs it.
+- **N-09, slips (paper).** Thm. 6: a constant is missing in `sup⟨w_k⟩e^{-φ} ≤ sup⟨w⟩e^{-φ}`, and `∂ū` should be `∂̄u`. Prop. 7: `h = fχ - u`, and `g`, `h` are mixed. Thm. 13: `e^{-φ_n - Re g_n}`; `Σ` should be `Λ`; `f(0) = 1`
+  cannot be assumed. Prop. 4: `log|h_z| + g`, and at the end `g(z,w) < C(ε)`.
