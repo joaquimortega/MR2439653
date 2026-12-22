@@ -21,3 +21,7 @@ Ortega-Cerdà, *Interpolating and sampling sequences in finite Riemann surfaces*
   (`blueprint/M04_Collar.md`).
 - **N-12, not included.** First sentence of Lemma 3 (a solution without bounds for every form): needs Runge; the paper uses the lemma only for compact support.
 - **N-13, restriction.** Theorems 6 and 17 are stated for smooth forms, with classical solutions; the paper does not state the regularity of the data. This is enough for every use in the paper.
+- **N-14, clarification.** Theorem 17: the paper writes `C = C(p, S)`. The constant must depend also on the bounds of the Laplacian (`ε`, `M`); in Lean it is chosen after `φ`, as in Theorem 6 ("There is a constant `C`" after `φ` is
+  given), so uniformity over the weights with the same bounds is not claimed.
+- **N-15, clarification.** The weights are assumed continuous; the paper only says subharmonic with bounded Laplacian (such a function has a continuous representative). In Theorems 16 and 17 the hypothesis is written `Δφ = A + ν` with
+  `εA ≤ ν ≤ MA`, and the density is computed with `ν`, that is with `Δ(φ - φ₀)`; the function `φ₀` of the paper does not appear.
