@@ -6,7 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import FiniteRiemannSurfaces.Metric
-public import FiniteRiemannSurfaces.Norms
+public import FiniteRiemannSurfaces.Dbar.Tools
 
 /-!
 # Lemmas on norms for Proposition 7 (blueprint M11, I2 and I5)
@@ -27,19 +27,8 @@ variable {X : Type} [TopologicalSpace X] [ChartedSpace ℂ X] [MeasurableSpace X
 
 /-! ### Elementary facts on the norms -/
 
-omit [ChartedSpace ℂ X] in
-/-- A function that is continuous on an open set is measurable on it. -/
-theorem measOn_of_continuousOn [OpensMeasurableSpace X] {V : Set X} (hV : IsOpen V) {f : X → ℂ}
-    (hf : ContinuousOn f V) : MeasOn V f := by
-  classical
-  have h := hf.measurable_piecewise (g := fun _ ↦ 0) continuousOn_const hV.measurableSet
-  unfold MeasOn
-  convert h using 1
-  funext x
-  by_cases hx : x ∈ V <;> simp [hx]
-
 /-- A function that is holomorphic on an open set is measurable on it. -/
-theorem measOn_of_holo [OpensMeasurableSpace X] {V : Set X} (hV : IsOpen V) {f : X → ℂ}
+theorem measOn_of_holo [BorelSpace X] {V : Set X} (hV : IsOpen V) {f : X → ℂ}
     (hf : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) f V) : MeasOn V f :=
   measOn_of_continuousOn hV hf.continuousOn
 

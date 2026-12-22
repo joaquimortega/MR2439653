@@ -89,7 +89,7 @@ private theorem IsWeightedNorm.restrict {V W : Set X} {N : (X → ℂ) → ℝ�
 
 omit [T2Space X] in
 /-- The length of a smooth form is measurable. -/
-theorem measOn_lengthC
+theorem measOn_lengthC_of_isOpen
     {V : Set X} (hV : IsOpen V) (hc : IsCompact (closure V)) {η : Form01 X}
     (hη : η.IsSmoothOn V) : MeasOn V (η.lengthC V) := by
   have e : V.indicator (η.lengthC V)
@@ -111,10 +111,8 @@ private theorem IsWeightedNorm.lengthC_le {ι : Type} [Fintype ι] {V : Set X}
   have hq' : ‖q‖ₑ = (r : ℝ≥0∞) := by
     rw [hq, ← ofReal_norm, Complex.norm_real, Real.norm_of_nonneg (NNReal.coe_nonneg _),
       ENNReal.ofReal_coe_nnreal]
-  have hm : ∀ i, MeasOn V (q • fun x ↦ (‖F i x‖ : ℂ)) := fun i ↦ by
-    unfold MeasOn
-    rw [indicator_complex_smul]
-    exact ((hF i).ofReal_norm).const_smul q
+  have hm : ∀ i, MeasOn V (q • fun x ↦ (‖F i x‖ : ℂ)) := fun i ↦
+    (hF i).ofReal_norm.const_smul q
   refine (hN.le_sum Finset.univ hη (fun i _ ↦ hm i) fun x hx ↦ ?_).trans ?_
   · have h1 := ENNReal.toReal_mono (ENNReal.sum_ne_top.2 fun i _ ↦ ENNReal.ofReal_ne_top)
       (h x hx)
@@ -152,7 +150,7 @@ private theorem IsInterpSetting.exists_isInterpN_far {N D : (X → ℂ) → ℝ�
     exact ⟨K, fun v hv ↦ by simpa only [indicator_indicator, inter_self] using hK v hv⟩
   choose Ki hKi using hK
   choose ci _ hci using fun i ↦ FiniteSurface.exists_length_dbar_cutOff_mul_le
-    h.isCompact_closure h.hasFunction i (ht i)
+    h.hasFunction i (ht i)
   choose CPi hPi using fun i ↦ h.pp i (t i) (ht i)
   obtain ⟨C₆, h6⟩ := h.dbar
   set n : ℝ≥0 := ((S.numEnds : ℕ) : ℝ≥0) with hn
@@ -221,7 +219,7 @@ private theorem IsInterpSetting.exists_isInterpN_far {N D : (X → ℂ) → ℝ�
     exact Finset.single_le_sum (f := fun i ↦ (ci i).toNNReal) (fun _ _ ↦ zero_le)
       (Finset.mem_univ i)
   have hηm : MeasOn S.carrier (η.lengthC S.carrier) :=
-    measOn_lengthC hSo h.isCompact_closure hηs
+    measOn_lengthC_of_isOpen hSo h.isCompact_closure hηs
   -- the norm of `∂̄p`
   have hsumF : ∑ i, N (F i) ≤ n * (K * D₀) := by
     refine (Finset.sum_le_sum fun i _ ↦ hfN i).trans_eq ?_

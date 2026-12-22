@@ -5,7 +5,7 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import FiniteRiemannSurfaces.Interpolation.CutOffStub
+public import FiniteRiemannSurfaces.CutOff
 public import FiniteRiemannSurfaces.Interpolation.Tools
 
 /-!
@@ -225,10 +225,7 @@ theorem IsInterpN.insert {N D : (X → ℂ) → ℝ≥0∞} (h : IsInterpSetting
       N (S.carrier.indicator g) < ⊤ → ∀ u : X → ℂ, MeasOn S.carrier u →
       (∀ x ∈ S.carrier, ‖u x‖ ≤ ‖f x‖ + ‖a‖ * ‖g x‖) → N u < ⊤ := by
     intro f g a hf hg hfN hgN u hu hle
-    have hag : MeasOn S.carrier (a • S.carrier.indicator g) := by
-      unfold MeasOn
-      rw [indicator_complex_smul]
-      exact (hmeas g hg).const_smul a
+    have hag : MeasOn S.carrier (a • S.carrier.indicator g) := (hmeas g hg).const_smul a
     have hle' : N u ≤ ∑ j : Fin 2, N (![S.carrier.indicator f, a • S.carrier.indicator g] j) := by
       refine h.norm.le_sum _ hu (fun j _ ↦ ?_) fun x hx ↦ ?_
       · fin_cases j
