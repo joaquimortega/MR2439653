@@ -5,8 +5,7 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import TauCeti.Analysis.Complex.RiemannSurface.Divisor.Cohomology.Vanishing
-public import TauCeti.Analysis.Complex.RiemannSurface.Divisor.RiemannRoch
+public import FiniteRiemannSurfaces.Lemma3.Finiteness
 public import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 
@@ -15,6 +14,8 @@ public import Mathlib.Analysis.Complex.Polynomial.Basic
 
 For two points `w ≠ p` of a compact Riemann surface there is a meromorphic function with a
 simple pole at `w` and no other pole except perhaps at `p`.
+
+The finiteness of `H¹` and Riemann-Roch are those of `FiniteRiemannSurfaces.Lemma3.Finiteness`.
 -/
 
 @[expose] public section
@@ -68,7 +69,10 @@ private theorem exists_subsingleton_nsmul (p : X) :
   let D : WeilDivisor X := (analyticGenus X + 1) • WeilDivisor.ofPoint p
   have hdeg : WeilDivisor.degree D = analyticGenus X + 1 := by
     simp [D, map_nsmul, WeilDivisor.degree_ofPoint]
-  have h := degree_add_one_sub_analyticGenus_le_finrank_divisorSheaf D
+  have h : WeilDivisor.degree D + 1 - analyticGenus X ≤
+      (Module.finrank ℂ ((divisorSheaf D).obj.obj (op ⊤)) : ℤ) := by
+    have := finrank_divisorSheaf_euler_characteristic D
+    omega
   rw [(divisorSheafSectionsEquiv _ ⊤).finrank_eq] at h
   obtain ⟨s, hs⟩ := divisorSections.exists_toMeromorphic_notMem_range_algebraMap D (by omega)
   set f := divisorSections.toMeromorphic D s
