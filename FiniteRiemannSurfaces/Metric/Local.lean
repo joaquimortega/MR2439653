@@ -26,9 +26,8 @@ variable [IsManifold 𝓘(ℂ) 1 X] {V : Set X} {p : X}
 
 omit [IsManifold 𝓘(ℂ) 1 X] in
 /-- The density is upper semicontinuous. -/
-theorem isOpen_hypDensity_lt (hV : IsOpen V) {e : OpenPartialHomeomorph X ℂ} (he : e ∈ charts X)
+theorem isOpen_hypDensity_lt {e : OpenPartialHomeomorph X ℂ} (he : e ∈ charts X)
     (c : ℝ≥0∞) : IsOpen {x ∈ e.source | hypDensity V e x < c} := by
-  have _ := hV -- not needed; kept because the interface has it
   rw [isOpen_iff_mem_nhds]
   rintro x ⟨hx, hlt⟩
   simp only [hypDensity, iInf_lt_iff] at hlt
@@ -95,7 +94,7 @@ theorem isOpen_hypDensity_lt (hV : IsOpen V) {e : OpenPartialHomeomorph X ℂ} (
 
 omit [IsManifold 𝓘(ℂ) 1 X] in
 /-- The density is a measurable function in each chart. -/
-theorem measurable_hypDensity (hV : IsOpen V) {e : OpenPartialHomeomorph X ℂ} (he : e ∈ charts X) :
+theorem measurable_hypDensity {e : OpenPartialHomeomorph X ℂ} (he : e ∈ charts X) :
     Measurable (e.target.indicator fun ζ ↦ hypDensity V e (e.symm ζ)) := by
   refine measurable_of_Iio fun c ↦ ?_
   rcases eq_zero_or_pos c with rfl | hc
@@ -108,7 +107,7 @@ theorem measurable_hypDensity (hV : IsOpen V) {e : OpenPartialHomeomorph X ℂ} 
     · simp [hζ, hc]
   rw [heq]
   exact e.open_target.measurableSet.compl.union
-    (e.isOpen_inter_preimage_symm (isOpen_hypDensity_lt hV he c)).measurableSet
+    (e.isOpen_inter_preimage_symm (isOpen_hypDensity_lt he c)).measurableSet
 
 omit [IsManifold 𝓘(ℂ) 1 X] in
 /-- Discs which start near `p` stay near `p` on a fixed smaller disc. -/
@@ -642,7 +641,7 @@ theorem Form01.IsSmoothOn.measurable_length [MeasurableSpace X] [BorelSpace X] (
         ext x
         simp [x.property.2]
       rw [this]
-      exact ((isOpen_hypDensity_lt hV hec c).preimage continuous_subtypeVal).measurableSet
+      exact ((isOpen_hypDensity_lt hec c).preimage continuous_subtypeVal).measurableSet
     have heq : W ∩ ω.length V ⁻¹' B = Subtype.val ''
         ((fun x : W ↦ ENNReal.ofReal ‖ω.coeff e x‖ / hypDensity V e x) ⁻¹' B) := by
       ext x

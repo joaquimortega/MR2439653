@@ -416,21 +416,6 @@ theorem hasMultipliers_of_ends (hc : IsCompact (closure S.carrier))
     obtain ⟨i, hi, hib, -, -⟩ := hzero x (hKS hxK) h0
     exact lt_irrefl _ (((hσ4 i x hxK hi).trans_le ((hσα i).trans (hαβ i).le)).trans_le hib)
 
-omit [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [BorelSpace X] in
-/-- A weight is continuous on the set where it is a weight. -/
-theorem IsWeight.continuousOn {V : Set X} (h : IsWeight V φ μ) (hV : IsOpen V) :
-    ContinuousOn φ V := by
-  intro x hx
-  set e := chartAt ℂ x
-  have hx' : x ∈ e.source := mem_chart_source ℂ x
-  have hO : IsOpen (e.target ∩ e.symm ⁻¹' V) := e.isOpen_inter_preimage_symm hV
-  have hmem : e x ∈ e.target ∩ e.symm ⁻¹' V :=
-    ⟨e.map_source hx', by simpa [e.left_inv hx'] using hx⟩
-  have hc := (h.2 e (chart_mem_atlas ℂ x)).continuousOn.continuousAt (hO.mem_nhds hmem)
-  refine ((hc.comp (e.continuousAt hx')).congr ?_).continuousWithinAt
-  filter_upwards [e.open_source.mem_nhds hx'] with y hy
-  simp [e.left_inv hy]
-
 /-- **Lemma 5.** -/
 theorem lemma5 (h : IsGoodPair S φ μ) : HasMultipliers S.carrier φ := by
   refine hasMultipliers_of_ends h.isCompact_closure h.hasFunction h.compactDbar

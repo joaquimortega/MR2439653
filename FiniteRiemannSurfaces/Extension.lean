@@ -34,6 +34,20 @@ structure IsAssociatedWeight (S : FiniteSurface X) (i : Fin S.numEnds) (φ : X �
   measure_eq : ∃ s ∈ Ioo (S.inner i) 1,
     μ'.restrict {ζ | s < ‖ζ‖} = (μ.restrict (S.funnel i s)).map (S.collar i)
 
+/-- A weight is continuous on the set where it is a weight. -/
+theorem IsWeight.continuousOn {V : Set X} {φ : X → ℝ} {μ : Measure X} (h : IsWeight V φ μ) (hV : IsOpen V) :
+    ContinuousOn φ V := by
+  intro x hx
+  set e := chartAt ℂ x
+  have hx' : x ∈ e.source := mem_chart_source ℂ x
+  have hO : IsOpen (e.target ∩ e.symm ⁻¹' V) := e.isOpen_inter_preimage_symm hV
+  have hmem : e x ∈ e.target ∩ e.symm ⁻¹' V :=
+    ⟨e.map_source hx', by simpa [e.left_inv hx'] using hx⟩
+  have hc := (h.2 e (chart_mem_atlas ℂ x)).continuousOn.continuousAt (hO.mem_nhds hmem)
+  refine ((hc.comp (e.continuousAt hx')).congr ?_).continuousWithinAt
+  filter_upwards [e.open_source.mem_nhds hx'] with y hy
+  simp [e.left_inv hy]
+
 /-- M08, E3: a weight is a weight in every chart of the maximal atlas. -/
 theorem IsWeight.of_mem_maximalAtlas [BorelSpace X] [IsManifold 𝓘(ℂ) 1 X]
     {S : Set X} (hS : IsOpen S) {φ : X → ℝ} {μ : Measure X} (h : IsWeight S φ μ)
