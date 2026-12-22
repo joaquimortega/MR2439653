@@ -470,10 +470,9 @@ theorem exists_weak_product_rule {r₀ r₁ r₂ : ℝ} (h₀ : 0 < r₀) (h₁ 
       (∀ ζ : ℂ, ‖ζ‖ < r₁ ∨ r₂ < ‖ζ‖ → q ζ = 0) ∧
       ∀ η : ℂ → ℝ, ContDiff ℝ (⊤ : ℕ∞) η → HasCompactSupport η → tsupport η ⊆ ball 0 1 →
         ∫ z, χ z * φ z * Δ η z = (∫ z, χ z * η z ∂ν) + ∫ z, q z * η z := by
-  set Ω : Set ℂ := {ζ | r₀ < ‖ζ‖ ∧ ‖ζ‖ < 1} 
+  set Ω : Set ℂ := {ζ | r₀ < ‖ζ‖ ∧ ‖ζ‖ < 1}
   have hΩ : IsOpen Ω := (isOpen_lt continuous_const continuous_norm).inter
     (isOpen_lt continuous_norm continuous_const)
-  have hr₁ : 0 < r₁ := h₀.trans h₁
   obtain ⟨b, c, f, K, hb', hc, hK, hffφ, -⟩ :=
     exists_lipschitz_cutoff h₀ h₁ h₂ h₃ h.continuousOn hlip
   set χ₁ : ℂ → ℝ := fun z ↦ fderiv ℝ χ z 1 with hχ₁
@@ -658,5 +657,244 @@ theorem exists_weak_product_rule {r₀ r₁ r₂ : ℝ} (h₀ : 0 < r₀) (h₁ 
   rw [E3, J1, J2]
   rw [E1, E2] at hmain
   linarith
+
+/-! ### E3. All charts -/
+
+variable {X : Type} [TopologicalSpace X] [ChartedSpace ℂ X]
+
+/-- The change of coordinates between two charts of the maximal atlas is holomorphic. -/
+theorem differentiableOn_transition [IsManifold 𝓘(ℂ) 1 X] {e e' : OpenPartialHomeomorph X ℂ}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℂ) 1 X)
+    (he' : e' ∈ IsManifold.maximalAtlas 𝓘(ℂ) 1 X) :
+    DifferentiableOn ℂ (e.symm.trans e') (e.symm.trans e').source := by
+  have h := (IsManifold.compatible_of_mem_maximalAtlas he he').1
+  simp only [contDiffPregroupoid, modelWithCornersSelf_coe, modelWithCornersSelf_coe_symm,
+    range_id, inter_univ, preimage_id_eq, id_eq, Function.comp_id, Function.id_comp] at h
+  exact h.differentiableOn one_ne_zero
+
+variable [MeasurableSpace X] [BorelSpace X] [IsManifold 𝓘(ℂ) 1 X]
+
+/-- The transition from the chart `e` to the chart `e'`, restricted to the points of `S`: it is a
+biholomorphism, and the push-forwards of a measure by the two charts correspond. -/
+theorem exists_transition {S : Set X} (hS : IsOpen S) {e e' : OpenPartialHomeomorph X ℂ}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℂ) 1 X)
+    (he' : e' ∈ IsManifold.maximalAtlas 𝓘(ℂ) 1 X) :
+    ∃ τ : OpenPartialHomeomorph ℂ ℂ, DifferentiableOn ℂ τ τ.source ∧
+      DifferentiableOn ℂ τ.symm τ.target ∧
+      τ.source = e.target ∩ e.symm ⁻¹' S ∩ e.symm ⁻¹' e'.source ∧
+      τ.target ⊆ e'.target ∩ e'.symm ⁻¹' S ∧
+      (∀ z ∈ τ.source, τ z = e' (e.symm z)) ∧
+      ∀ μ : Measure X, (((μ.restrict e'.source).map e').restrict τ.target).map τ.symm
+        = ((μ.restrict e.source).map e).restrict τ.source := by
+  set Ω := e.target ∩ e.symm ⁻¹' S with hΩ
+  have hΩo : IsOpen Ω := e.isOpen_inter_preimage_symm hS
+  set τ := (e.symm.trans e').restrOpen Ω hΩo with hτ
+  have hsrc : τ.source = Ω ∩ e.symm ⁻¹' e'.source := by
+    ext z
+    simp only [hτ, hΩ, OpenPartialHomeomorph.restrOpen_source, OpenPartialHomeomorph.trans_source,
+      OpenPartialHomeomorph.symm_source, mem_inter_iff, mem_preimage]
+    tauto
+  have htar : ∀ w ∈ τ.target, w ∈ e'.target ∧ e'.symm w ∈ e.source ∧ e (e'.symm w) ∈ Ω ∧
+      τ.symm w = e (e'.symm w) := by
+    intro w hw
+    have h1 := τ.map_target hw
+    rw [hsrc] at h1
+    have h2 : w ∈ (e.symm.trans e').target := hw.1
+    rw [OpenPartialHomeomorph.trans_target] at h2
+    exact ⟨h2.1, h2.2, h1.1, rfl⟩
+  have htarS : τ.target ⊆ e'.target ∩ e'.symm ⁻¹' S := fun w hw ↦ by
+    obtain ⟨h1, h2, h3, -⟩ := htar w hw
+    refine ⟨h1, ?_⟩
+    have := h3.2
+    rwa [mem_preimage, e.left_inv h2] at this
+  have happ : ∀ z ∈ τ.source, τ z = e' (e.symm z) := fun z _ ↦ rfl
+  refine ⟨τ, ?_, ?_, hsrc, htarS, happ, fun μ ↦ ?_⟩
+  · exact (differentiableOn_transition he he').mono fun z hz ↦ by
+      rw [hτ, OpenPartialHomeomorph.restrOpen_source] at hz
+      exact hz.1
+  · refine (differentiableOn_transition he' he).mono fun w hw ↦ ?_
+    obtain ⟨h1, h2, -, -⟩ := htar w hw
+    rw [OpenPartialHomeomorph.trans_source]
+    exact ⟨h1, h2⟩
+  refine Measure.ext fun s hs ↦ ?_
+  have hm : MeasurableSet (τ.target ∩ τ.symm ⁻¹' s) :=
+    measurableSet_inter_preimage_of_continuousOn τ.symm.continuousOn τ.open_target.measurableSet hs
+  have h1 := map_restrict_source_apply τ.symm ((μ.restrict e'.source).map e') hs
+  rw [τ.symm_source] at h1
+  rw [h1, map_restrict_source_apply e' μ hm, Measure.restrict_apply hs,
+    map_restrict_source_apply e μ (hs.inter τ.open_source.measurableSet)]
+  congr 1
+  ext x
+  constructor
+  · rintro ⟨hx', hxt, hxs⟩
+    obtain ⟨-, h2, h3, h4⟩ := htar _ hxt
+    rw [e'.left_inv hx'] at h2 h3 h4
+    rw [mem_preimage, h4] at hxs
+    refine ⟨h2, hxs, ?_⟩
+    rw [hsrc]
+    exact ⟨h3, by rwa [mem_preimage, e.left_inv h2]⟩
+  · rintro ⟨hx, hxs, hxsrc⟩
+    have hxsrc' := hxsrc
+    rw [hsrc] at hxsrc
+    have hx' : x ∈ e'.source := by
+      have := hxsrc.2
+      rwa [mem_preimage, e.left_inv hx] at this
+    have hτx : τ (e x) = e' x := by rw [happ _ hxsrc', e.left_inv hx]
+    refine ⟨hx', ?_, ?_⟩
+    · rw [← hτx]; exact τ.map_source hxsrc'
+    · rw [mem_preimage, ← hτx, τ.left_inv hxsrc']
+      exact hxs
+
+omit [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X] in
+/-- The push-forward of a measure carried by `S` by a chart is carried by the image of `S`. -/
+theorem map_chart_compl {S : Set X} (hS : IsOpen S) {μ : Measure X} (h : μ Sᶜ = 0)
+    (e : OpenPartialHomeomorph X ℂ) :
+    ((μ.restrict e.source).map e) (e.target ∩ e.symm ⁻¹' S)ᶜ = 0 := by
+  rw [map_restrict_source_apply e μ (e.isOpen_inter_preimage_symm hS).measurableSet.compl]
+  refine measure_mono_null (t := Sᶜ) (fun x hx hxS ↦ hx.2 ⟨e.map_source hx.1, ?_⟩) h
+  rwa [mem_preimage, e.left_inv hx.1]
+
+/-! ### E3'. The bounds of the Laplacian in all charts -/
+
+omit [MeasurableSpace X] [BorelSpace X] in
+/-- The hyperbolic area in coordinates changes like the area under a transition. -/
+theorem map_transition_area {S : Set X} {e e' : OpenPartialHomeomorph X ℂ}
+    (he : e ∈ charts X) (he' : e' ∈ charts X) {τ : OpenPartialHomeomorph ℂ ℂ}
+    (hτ : DifferentiableOn ℂ τ τ.source)
+    (hsrc : τ.source = e.target ∩ e.symm ⁻¹' S ∩ e.symm ⁻¹' e'.source)
+    (htar : τ.target ⊆ e'.target ∩ e'.symm ⁻¹' S) (happ : ∀ z ∈ τ.source, τ z = e' (e.symm z)) :
+    (((volume.restrict (e'.target ∩ e'.symm ⁻¹' S)).withDensity
+        fun ζ ↦ hypDensity S e' (e'.symm ζ) ^ 2).restrict τ.target).map τ.symm
+      = ((volume.restrict (e.target ∩ e.symm ⁻¹' S)).withDensity
+        fun ζ ↦ hypDensity S e (e.symm ζ) ^ 2).restrict τ.source := by
+  have hsrcΩ : τ.source ⊆ e.target ∩ e.symm ⁻¹' S := hsrc ▸ inter_subset_left
+  refine Measure.ext fun s hs ↦ ?_
+  have hm : MeasurableSet (τ.target ∩ τ.symm ⁻¹' s) :=
+    measurableSet_inter_preimage_of_continuousOn τ.symm.continuousOn τ.open_target.measurableSet hs
+  have h1 := map_restrict_source_apply τ.symm
+    ((volume.restrict (e'.target ∩ e'.symm ⁻¹' S)).withDensity
+      fun ζ ↦ hypDensity S e' (e'.symm ζ) ^ 2) hs
+  rw [τ.symm_source] at h1
+  have hst : MeasurableSet (s ∩ τ.source) := hs.inter τ.open_source.measurableSet
+  have himg : τ.target ∩ τ.symm ⁻¹' s = τ '' (s ∩ τ.source) := by
+    ext w
+    constructor
+    · rintro ⟨hw, hws⟩
+      exact ⟨τ.symm w, ⟨hws, τ.map_target hw⟩, τ.right_inv hw⟩
+    · rintro ⟨z, ⟨hzs, hz⟩, rfl⟩
+      exact ⟨τ.map_source hz, by rwa [mem_preimage, τ.left_inv hz]⟩
+  have hd : ∀ z ∈ s ∩ τ.source, HasFDerivWithinAt τ
+      ((ContinuousLinearMap.toSpanSingleton ℂ (deriv τ z)).restrictScalars ℝ) (s ∩ τ.source) z :=
+    fun z hz ↦ (((hτ.differentiableAt (τ.open_source.mem_nhds hz.2)).hasDerivAt.hasFDerivAt
+      |>.restrictScalars ℝ)).hasFDerivWithinAt
+  have hdet : ∀ c : ℂ,
+      ((ContinuousLinearMap.toSpanSingleton ℂ c).restrictScalars ℝ).det = ‖c‖ ^ 2 := fun c ↦ by
+    simp [ContinuousLinearMap.det, LinearMap.det_restrictScalars, Algebra.norm_complex_eq,
+      Complex.normSq_eq_norm_sq]
+  have hcov := lintegral_image_eq_lintegral_abs_det_fderiv_mul volume hst hd
+    (τ.injOn.mono inter_subset_right) (fun w ↦ hypDensity S e' (e'.symm w) ^ 2)
+  rw [h1, Measure.restrict_apply hs, withDensity_apply _ hm,
+    Measure.restrict_restrict_of_subset (inter_subset_left.trans htar),
+    withDensity_apply _ hst,
+    Measure.restrict_restrict_of_subset (inter_subset_right.trans hsrcΩ), himg, hcov]
+  refine setLIntegral_congr_fun hst fun z hz ↦ ?_
+  have hz' := hz.2
+  rw [hsrc] at hz'
+  have hx : e.symm z ∈ e.source := e.map_target hz'.1.1
+  have hx' : e.symm z ∈ e'.source := hz'.2
+  have hτz : e'.symm (τ z) = e.symm z := by rw [happ z hz.2, e'.left_inv hx']
+  have hder : deriv τ z = deriv (e' ∘ e.symm) (e (e.symm z)) := by
+    rw [e.right_inv hz'.1.1]
+    refine Filter.EventuallyEq.deriv_eq ?_
+    filter_upwards [τ.open_source.mem_nhds hz.2] with w hw
+    exact happ w hw
+  rw [hdet, abs_pow, abs_norm, hτz, hypDensity_change he he' hx hx', ← hder,
+    ENNReal.ofReal_pow (norm_nonneg _), mul_pow, mul_comm]
+
+/-- **E3'.** The bounds of the Laplacian with respect to the hyperbolic area hold in every chart of
+the maximal atlas. -/
+theorem HasBoundedLaplacian.of_mem_maximalAtlas {S : Set X} (hS : IsOpen S) {φ : X → ℝ}
+    {μ : Measure X} (h : IsWeight S φ μ) (hb : HasBoundedLaplacian S μ) :
+    ∃ c C : ℝ≥0, 0 < c ∧ ∀ e ∈ charts X,
+      let A := (volume.restrict (e.target ∩ e.symm ⁻¹' S)).withDensity
+        fun ζ ↦ hypDensity S e (e.symm ζ) ^ 2
+      c • A ≤ (μ.restrict e.source).map e ∧ (μ.restrict e.source).map e ≤ C • A := by
+  obtain ⟨c, C, hc, hcC⟩ := hb
+  refine ⟨c, C, hc, fun e he ↦ ?_⟩
+  intro A
+  set Ω := e.target ∩ e.symm ⁻¹' S
+  have hΩo : IsOpen Ω := e.isOpen_inter_preimage_symm hS
+  have hloc : ∀ ζ ∈ Ω, ∃ U, IsOpen U ∧ ζ ∈ U ∧
+      (c • A).restrict U ≤ ((μ.restrict e.source).map e).restrict U ∧
+      ((μ.restrict e.source).map e).restrict U ≤ (C • A).restrict U := by
+    intro ζ hζ
+    set e' := chartAt ℂ (e.symm ζ)
+    have hm' : e' ∈ charts X := IsManifold.chart_mem_maximalAtlas _
+    obtain ⟨τ, hτ, -, hsrc, htar, happ, hmeas⟩ := exists_transition hS he hm'
+    have hA := map_transition_area he hm' hτ hsrc htar happ
+    obtain ⟨hlo, hup⟩ := hcC e' (chart_mem_atlas ℂ _)
+    have hζsrc : ζ ∈ τ.source := by
+      rw [hsrc]
+      exact ⟨hζ, mem_chart_source ℂ _⟩
+    have haem : AEMeasurable τ.symm (volume.restrict τ.target) :=
+      τ.symm.continuousOn.aemeasurable τ.open_target.measurableSet
+    have hmono : ∀ ν₁ ν₂ : Measure ℂ, ν₁ ≤ ν₂ → ν₂ ≪ volume →
+        (ν₁.restrict τ.target).map τ.symm ≤ (ν₂.restrict τ.target).map τ.symm := by
+      intro ν₁ ν₂ h12 hac
+      have hac2 : ν₂.restrict τ.target ≪ volume.restrict τ.target := hac.restrict _
+      have h2 : AEMeasurable τ.symm (ν₂.restrict τ.target) := haem.mono_ac hac2
+      have h1 : AEMeasurable τ.symm (ν₁.restrict τ.target) :=
+        h2.mono_measure (Measure.restrict_mono subset_rfl h12)
+      refine Measure.le_iff.2 fun s hs ↦ ?_
+      rw [Measure.map_apply_of_aemeasurable h1 hs, Measure.map_apply_of_aemeasurable h2 hs]
+      exact Measure.restrict_mono subset_rfl h12 _
+    set A' := (volume.restrict (e'.target ∩ e'.symm ⁻¹' S)).withDensity
+      fun w ↦ hypDensity S e' (e'.symm w) ^ 2
+    have hacA : A' ≪ volume :=
+      (withDensity_absolutelyContinuous _ _).trans Measure.restrict_le_self.absolutelyContinuous
+    have hacsmul : ∀ k : ℝ≥0, k • A' ≪ volume := fun k ↦
+      (Measure.smul_absolutelyContinuous (c := (k : ℝ≥0∞))).trans hacA
+    have hacμ : (μ.restrict e'.source).map e' ≪ volume :=
+      (Measure.absolutelyContinuous_of_le hup).trans (hacsmul C)
+    have hsm : ∀ k : ℝ≥0, ((k • A').restrict τ.target).map τ.symm = (k • A).restrict τ.source := by
+      intro k
+      rw [Measure.restrict_smul, Measure.map_smul _ (haem.mono_ac (hacA.restrict _)), hA,
+        Measure.restrict_smul]
+    refine ⟨τ.source, τ.open_source, hζsrc, ?_, ?_⟩
+    · rw [← hmeas μ, ← hsm c]
+      exact hmono _ _ hlo hacμ
+    · rw [← hmeas μ, ← hsm C]
+      exact hmono _ _ hup (hacsmul C)
+  choose! U hUo hmem hlo hup using hloc
+  have : Nonempty ℂ := ⟨0⟩
+  obtain ⟨T, hTc, hTU⟩ := TopologicalSpace.isOpen_iUnion_countable (fun ζ : Ω ↦ U ζ)
+    fun ζ ↦ hUo ζ ζ.property
+  have hcover : Ω ⊆ ⋃ ζ ∈ T, U ζ := fun ζ hζ ↦ by
+    rw [hTU]
+    exact mem_iUnion.2 ⟨⟨ζ, hζ⟩, hmem ζ hζ⟩
+  obtain ⟨V, hVo, hVlo, hVup, hVc⟩ : ∃ V : ℕ → Set ℂ, (∀ n, MeasurableSet (V n)) ∧
+      (∀ n, (c • A).restrict (V n) ≤ ((μ.restrict e.source).map e).restrict (V n)) ∧
+      (∀ n, ((μ.restrict e.source).map e).restrict (V n) ≤ (C • A).restrict (V n)) ∧
+      Ω ⊆ ⋃ n, V n := by
+    rcases T.eq_empty_or_nonempty with hT | hT
+    · refine ⟨fun _ ↦ ∅, fun _ ↦ .empty, fun _ ↦ by simp, fun _ ↦ by simp, ?_⟩
+      intro ζ hζ
+      simpa [hT] using hcover hζ
+    · obtain ⟨g, hg⟩ := hTc.exists_eq_range hT
+      refine ⟨fun n ↦ U (g n), fun n ↦ (hUo _ (g n).property).measurableSet,
+        fun n ↦ hlo _ (g n).property, fun n ↦ hup _ (g n).property, ?_⟩
+      intro ζ hζ
+      obtain ⟨w, hw, hζw⟩ := mem_iUnion₂.1 (hcover hζ)
+      rw [hg] at hw
+      obtain ⟨n, rfl⟩ := hw
+      exact mem_iUnion.2 ⟨n, hζw⟩
+  have hAc : A Ωᶜ = 0 :=
+    withDensity_absolutelyContinuous _ _ (by
+      rw [Measure.restrict_apply hΩo.measurableSet.compl, compl_inter_self, measure_empty])
+  have hμc := map_chart_compl hS h.1 e
+  refine ⟨?_, ?_⟩
+  · refine measure_le_of_restrict_le hVo (measure_mono_null (compl_subset_compl.2 hVc) ?_) hVlo
+    rw [smul_apply, hAc, smul_zero]
+  · exact measure_le_of_restrict_le hVo (measure_mono_null (compl_subset_compl.2 hVc) hμc) hVup
 
 end FRS
