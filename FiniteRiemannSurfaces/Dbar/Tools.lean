@@ -35,7 +35,7 @@ theorem contDiff_radCut (a b : ℝ) : ContDiff ℝ (⊤ : ℕ∞) fun ζ ↦ (ra
 
 /-- The radial cut-off is at most one in modulus. -/
 theorem norm_radCut_le (a b : ℝ) (ζ : ℂ) : ‖(radCut a b ζ : ℂ)‖ ≤ 1 := by
-  rw [Complex.norm_real, Real.norm_of_nonneg (Real.smoothTransition.nonneg _)]
+  rw [Complex.norm_real, radCut, Real.norm_of_nonneg (Real.smoothTransition.nonneg _)]
   exact Real.smoothTransition.le_one _
 
 /-- The radial cut-off vanishes inside the radius `a`. -/
@@ -83,7 +83,8 @@ theorem MeasOn.add {f g : X → ℂ} (hf : MeasOn V f) (hg : MeasOn V g) : MeasO
 /-- A multiple of a function measurable on `V` is measurable on `V`. -/
 theorem MeasOn.const_smul {f : X → ℂ} (hf : MeasOn V f) (c : ℂ) : MeasOn V (c • f) := by
   have h := Measurable.const_smul hf c
-  rwa [← show V.indicator (c • f) = c • V.indicator f from indicator_const_smul _ _ _] at h
+  rwa [← show V.indicator (c • f) = c • V.indicator f from
+    funext fun x ↦ by by_cases hx : x ∈ V <;> simp [hx]] at h
 
 /-- The zero function is measurable on every set. -/
 theorem measOn_zero : MeasOn V (0 : X → ℂ) := by
@@ -105,7 +106,7 @@ theorem MeasOn.sum {ι : Type} (s : Finset ι) {f : ι → X → ℂ} (hf : ∀ 
 /-- The norm of zero vanishes. -/
 theorem IsLatticeNorm.map_zero (hN : IsLatticeNorm V (MeasOn V) N) : N 0 = 0 := by
   have h := hN.smul_le 0 0 measOn_zero
-  rw [zero_smul, enorm_zero, zero_mul] at h
+  rw [zero_smul, eNorm_zero, zero_mul] at h
   exact nonpos_iff_eq_zero.1 h
 
 /-- The triangle inequality for finite sums. -/
@@ -143,7 +144,7 @@ theorem measurable_indicator_comp_symm (e : OpenPartialHomeomorph X ℂ) {A : Se
     (hh : MeasOn V h) : Measurable (A.indicator (h ∘ e.symm)) := by
   classical
   rcases isEmpty_or_nonempty X with hX | ⟨⟨x₀⟩⟩
-  · have : A = ∅ := eq_empty_of_forall_notMem fun z hz ↦ hX.false (e.symm z)
+  · have : A = ∅ := eq_empty_of_forall_notMem fun z _ ↦ hX.false (e.symm z)
     simp only [this, indicator_empty]
     exact measurable_const
   have hm : Measurable (A.piecewise e.symm fun _ ↦ x₀) :=

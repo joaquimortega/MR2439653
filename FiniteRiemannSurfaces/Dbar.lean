@@ -34,7 +34,7 @@ theorem theorem6N (hc : IsCompact (closure S.carrier)) (hf : HasFunction (closur
   choose ρ hρr hρ1 a b hend using fun i ↦
     exists_end_solution hc hf hN (hN' i) i (hcmp i) (hdisc i)
   set K : Set X := closure S.carrier \
-    ⋃ i, (S.collar i).source ∩ S.collar i ⁻¹' {ζ | ρ i < ‖ζ‖} with hKdef
+    ⋃ i, (S.collar i).source ∩ S.collar i ⁻¹' {ζ | ρ i < ‖ζ‖}
   have hK : IsCompact K := hc.diff (isOpen_iUnion fun i ↦
     (S.collar i).isOpen_inter_preimage (isOpen_lt continuous_const continuous_norm))
   have hKS : K ⊆ S.carrier := by
@@ -50,7 +50,7 @@ theorem theorem6N (hc : IsCompact (closure S.carrier)) (hf : HasFunction (closur
     exact hρ1 i
   obtain ⟨Cc, hcc⟩ := exists_core_solution hf hd hN hcore hm hKS hK
   refine ⟨∑ i, a i + Cc * (1 + ∑ i, b i), fun η hη hfin ↦ ?_⟩
-  set B := N (η.lengthC S.carrier) with hB
+  set B := N (η.lengthC S.carrier)
   choose v h hv hhm hvN hhN hv0 hlen hzero using fun i ↦ hend i η hη hfin
   set ηk := η - ∑ i, Form01.dbar (v i) with hηk
   have hηks : ηk.IsSmoothOn S.carrier := hη.sub (Form01.IsSmoothOn.sum fun i _ ↦
@@ -126,7 +126,7 @@ theorem theorem6N (hc : IsCompact (closure S.carrier)) (hf : HasFunction (closur
         (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _), ENNReal.ofReal_toReal hne,
         ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ norm_nonneg _]
     refine h1.trans ((hN.add_le _ _ hlm (MeasOn.sum _ fun i _ ↦ hHm i)).trans ?_)
-    rw [ENNReal.coe_add, ENNReal.coe_one, add_mul, one_mul, ENNReal.coe_finsetSum,
+    rw [ENNReal.coe_add, ENNReal.coe_one, add_mul, one_mul, ENNReal.ofNNReal_finsetSum,
       Finset.sum_mul]
     exact add_le_add le_rfl ((hN.sum_le _ fun i _ ↦ hHm i).trans
       (Finset.sum_le_sum fun i _ ↦ hHN i))
@@ -146,11 +146,12 @@ theorem theorem6N (hc : IsCompact (closure S.carrier)) (hf : HasFunction (closur
       measOn_of_continuousOn S.isOpen_carrier (hv i).continuousOn
     refine (hN.add_le _ _ (MeasOn.sum _ fun i _ ↦ hvm i)
       (measOn_of_continuousOn S.isOpen_carrier hw.continuousOn)).trans ?_
-    rw [ENNReal.coe_add, add_mul, ENNReal.coe_finsetSum, Finset.sum_mul, ENNReal.coe_mul,
+    rw [ENNReal.coe_add, add_mul, ENNReal.ofNNReal_finsetSum, Finset.sum_mul, ENNReal.coe_mul,
       mul_assoc]
     exact add_le_add ((hN.sum_le _ fun i _ ↦ hvm i).trans (Finset.sum_le_sum fun i _ ↦ hvN i))
       (hwN.trans (mul_le_mul' le_rfl hkN))
 
+omit [MeasurableSpace X] [BorelSpace X] in
 /-- The reduction to bounded data is trivial for the sup norm. -/
 theorem coreReduction_supNorm {V : Set X} (hV : IsOpen V) (hf : HasFunction (closure V))
     (hc : IsCompact (closure V)) (hφ : ContinuousOn φ V) :
@@ -189,7 +190,7 @@ private theorem exists_hasDbarN_disc {φ' : ℂ → ℝ} {μ' : Measure ℂ} (h 
   obtain ⟨a, b, ha, hl, hu⟩ := h.bounds
   obtain ⟨C, hC0, hC⟩ := dbar_sup_disc (a := a) (b := b) ha
   refine ⟨(2 * C).toNNReal, fun η hη hfin ↦ ?_⟩
-  set Bn := supNorm (ball 0 1) φ' (η.lengthC (ball 0 1)) with hBn
+  set Bn := supNorm (ball 0 1) φ' (η.lengthC (ball 0 1))
   set B := Bn.toReal with hB
   obtain ⟨u, hud, hsol, hub⟩ := hC φ' μ' h.weight hl hu _ (contDiffOn_coeff_refl hη) (2 * B)
     (mul_nonneg two_pos.le ENNReal.toReal_nonneg) fun z hz ↦ by
@@ -223,9 +224,8 @@ private theorem compareNorm_supNorm {i : Fin S.numEnds} {φ' : ℂ → ℝ} {μ'
     CompareNorm S i (supNorm S.carrier φ) (supNorm (ball 0 1) φ') := by
   intro t ht
   obtain ⟨C, hC⟩ := h.abs_sub_le t ht
-  refine ⟨⟨Real.exp C, Real.exp_nonneg _⟩, fun f _ hf0 ↦ ?_⟩
-  have hk : ((⟨Real.exp C, Real.exp_nonneg _⟩ : ℝ≥0) : ℝ≥0∞) = ENNReal.ofReal (Real.exp C) :=
-    (ENNReal.ofReal_eq_coe_nnreal (Real.exp_nonneg _)).symm
+  refine ⟨(Real.exp C).toNNReal, fun f _ hf0 ↦ ?_⟩
+  have hk : ((Real.exp C).toNNReal : ℝ≥0∞) = ENNReal.ofReal (Real.exp C) := rfl
   have hstep : ∀ a s s' : ℝ, 0 ≤ a → s' - s ≤ C →
       ENNReal.ofReal (a * Real.exp (-s))
         ≤ ENNReal.ofReal (Real.exp C) * ENNReal.ofReal (a * Real.exp (-s')) := by
@@ -298,6 +298,7 @@ theorem theorem6 (h : IsGoodPair S φ μ) : ∃ C : ℝ, 0 < C ∧ HasDbarSup S.
   refine h1.trans (mul_le_mul_of_nonneg_right ?_ (Real.exp_nonneg _))
   exact mul_le_mul_of_nonneg_right (by linarith) hB
 
+omit [MeasurableSpace X] [T2Space X] [BorelSpace X] in
 /-- M10, D2: a smooth function with small `∂̄` is close to a holomorphic function. -/
 theorem HasDbarSup.exists_holomorphic {V : Set X} (hV : IsOpen V) {C : ℝ} (h : HasDbarSup V φ C)
     {p : X → ℂ} (hp : IsSmoothOn V p) {B : ℝ} (hB : 0 ≤ B)
