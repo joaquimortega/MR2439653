@@ -273,7 +273,8 @@ private theorem le_neg_laplacian_barrier_band {s₁ s₂ M L Y : ℝ} (hs₂0 : 
 variable {X : Type} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X] [T2Space X]
   [PreconnectedSpace X] [MeasurableSpace X] [BorelSpace X]
 
-variable (S : FiniteSurface X) (hH : HasFunction (closure S.carrier))
+variable (S : FiniteSurface X) (hS : IsCompact (closure S.carrier))
+  (hH : HasFunction (closure S.carrier))
 
 include hH
 
@@ -464,5 +465,193 @@ theorem lintegral_gcol_shell_le {V : Set X} (hV : IsOpen V) (hVS : closure V ⊆
     exact ENNReal.ofReal_le_ofReal (hFH ζ hζ)
   rw [← ofReal_integral_eq_lintegral_ofReal hHi (ae_of_all _ hHnn)]
   exact ENNReal.ofReal_le_ofReal hHval
+
+/-! ### The shell in one end -/
+
+omit [PreconnectedSpace X] in
+/-- The part of a disc at distance at least `ρ` from the centre is measurable. -/
+theorem measurableSet_far {z : X} {r ρ : ℝ} :
+    MeasurableSet {w ∈ hypDisc S.carrier z r | ENNReal.ofReal ρ ≤ hypEDist S.carrier z w} := by
+  have h : {w ∈ hypDisc S.carrier z r | ENNReal.ofReal ρ ≤ hypEDist S.carrier z w}
+      = hypDisc S.carrier z r \ hypDisc S.carrier z ρ := by
+    ext w
+    refine ⟨fun h ↦ ⟨h.1, fun h' ↦ not_lt.2 h.2 h'.2⟩, fun h ↦ ⟨h.1, ?_⟩⟩
+    exact not_lt.1 fun h' ↦ h.2 ⟨h.1.1, h'⟩
+  rw [h]
+  exact (isOpen_hypDisc S.isOpen_carrier hH z _).measurableSet.diff
+    (isOpen_hypDisc S.isOpen_carrier hH z _).measurableSet
+
+include hS in
+/-- The integral of the Green function of `D(z, r)` over the part of the shell of width `a` which
+lies in one end. The constants of the error do not depend on the ratio `θ` of the distances. -/
+theorem lintegral_shell_end {A : Measure X} {z : X} (hz : z ∈ S.carrier) {r a θ CA M t s₁ s₂ : ℝ}
+    {B Cb G : ℝ≥0} (i : Fin S.numEnds) (hti : S.inner i < t) (h1 : t < s₁) (h2 : s₁ < s₂)
+    (h21 : s₂ < 1) (hM0 : 0 ≤ M)
+    (hM : ∀ ζ : ℂ, ‖ζ‖ ≤ 1 → ‖fderiv ℝ (cutoff s₁ s₂) ζ‖ ≤ M ∧ |Δ (cutoff s₁ s₂) ζ| ≤ M)
+    (hB0 : 0 < B) (hlo : B⁻¹ • areaDisc.restrict {ζ | t < ‖ζ‖} ≤ S.push i t A)
+    (hup : S.push i t A ≤ B • areaDisc.restrict {ζ | t < ‖ζ‖})
+    (hCb : ∫⁻ x in collarBand S i s₁ s₂, ENNReal.ofReal (green S.carrier z x) ∂A ≤ Cb)
+    (hG : B * Cb ≤ G) (hθ0 : 0 < θ) (hθ4 : θ ≤ 1 / 4) (hCA0 : 0 ≤ CA) (ha : 0 < a) (hr : 0 < r)
+    (hdist : ∃ (a₀ : ℂ) (b : ℝ), ‖a₀‖ < 1 ∧ 0 ≤ b ∧
+        ∀ x ∈ S.funnel i t, b + (1 - θ) * dd a₀ (S.collar i x) - CA ≤ dS S z x ∧
+          dS S z x ≤ b + (1 + θ) * dd a₀ (S.collar i x) + CA) :
+    ∫⁻ w in S.funnel i s₂ ∩
+        {w ∈ hypDisc S.carrier z r | ENNReal.ofReal (r - a) ≤ hypEDist S.carrier z w},
+        ENNReal.ofReal (green (hypDisc S.carrier z r) z w) ∂A
+      ≤ ENNReal.ofReal (B * (2 * Real.pi + (M + 4 * M / (1 - s₂ ^ 2)) * G)
+          * (4 * θ * r + (3 * CA + a + 2) + 3)) := by
+  obtain ⟨hVo, hVS, hVc, hzV⟩ := disc_props S hS hH hz hr
+  have h1i : S.inner i < s₁ := hti.trans h1
+  have hs₂2 : 0 < 1 - s₂ ^ 2 := by
+    have : 0 < s₂ := (S.inner_mem i).1.trans (h1i.trans h2)
+    nlinarith
+  set V := hypDisc S.carrier z r
+  set Sh := {w ∈ V | ENNReal.ofReal (r - a) ≤ hypEDist S.carrier z w}
+  have hShm : MeasurableSet Sh := measurableSet_far S hH
+  set Cs := 2 * Real.pi + (M + 4 * M / (1 - s₂ ^ 2)) * G
+  have hCs0 : 0 ≤ Cs :=
+    add_nonneg Real.two_pi_pos.le (mul_nonneg
+      (add_nonneg hM0 (div_nonneg (by linarith) hs₂2.le)) G.coe_nonneg)
+  set C' := 3 * CA + a + 2 with hC'
+  have hL0 : 0 ≤ 4 * θ * r + C' := by
+    have := mul_nonneg hθ0.le hr.le
+    rw [hC']
+    linarith
+  have h12 : t < s₂ := h1.trans h2
+  have hfun : S.funnel i s₂ ⊆ S.funnel i t := fun x hx ↦ ⟨hx.1, h12.trans hx.2.1, hx.2.2⟩
+  obtain ⟨a₀, b, ha₀, hb, hd⟩ := hdist
+  have hVr : ∀ x ∈ S.funnel i t, x ∈ V → dS S z x < r := fun x _ hx ↦
+    dS_lt_of_mem_hypDisc S hH hz hx
+  rcases lt_or_ge (r + CA) b with hbr | _
+  · have h0 : S.funnel i s₂ ∩ Sh = ∅ := by
+      refine eq_empty_of_forall_notMem fun x hx ↦ ?_
+      have h3 := hVr x (hfun hx.1) hx.2.1
+      have h4 := (hd x (hfun hx.1)).1
+      have h5 : 0 ≤ (1 - θ) * dd a₀ (S.collar i x) :=
+        mul_nonneg (by linarith) (dD_nonneg _ _)
+      linarith
+    rw [h0, setLIntegral_empty]
+    exact zero_le
+  set Δr := r - b
+  set Y₂ := (Δr + CA) / (1 - θ) with hY₂
+  set Y₁ := (Δr - a - CA) / (1 + θ) - 2 * Real.log 2 with hY₁
+  set L := max 0 (Y₂ - Y₁)
+  have h1θ : 0 < 1 - θ := by linarith
+  have h2θ : 0 < 1 + θ := by linarith
+  have hL : L ≤ 4 * θ * r + C' := by
+    refine max_le hL0 ?_
+    have h3 : Δr / (1 - θ) - Δr / (1 + θ) ≤ 4 * θ * r := by
+      have h4 : Δr / (1 - θ) - Δr / (1 + θ) = Δr * (2 * θ / ((1 - θ) * (1 + θ))) := by
+        rw [div_sub_div _ _ h1θ.ne' h2θ.ne', mul_div_assoc']
+        ring
+      have h5 : 0 ≤ 2 * θ / ((1 - θ) * (1 + θ)) :=
+        div_nonneg (by linarith) (mul_pos h1θ h2θ).le
+      have h6 : 2 * θ / ((1 - θ) * (1 + θ)) ≤ 4 * θ := by
+        rw [div_le_iff₀ (mul_pos h1θ h2θ)]
+        have : θ * θ ≤ 1 / 4 * (1 / 4) := mul_le_mul hθ4 hθ4 hθ0.le (by norm_num)
+        have h7 : 2 ≤ 4 * ((1 - θ) * (1 + θ)) := by linarith
+        have := mul_le_mul_of_nonneg_left h7 hθ0.le
+        linarith
+      rw [h4]
+      refine (mul_le_mul_of_nonneg_right (by linarith : Δr ≤ r) h5).trans ?_
+      exact (mul_le_mul_of_nonneg_left h6 hr.le).trans_eq (by ring)
+    have h8 : CA / (1 - θ) ≤ 2 * CA := by
+      rw [div_le_iff₀ h1θ]
+      have := mul_le_mul_of_nonneg_left (show 1 ≤ 2 * (1 - θ) by linarith) hCA0
+      linarith
+    have h9 : (a + CA) / (1 + θ) ≤ a + CA := div_le_self (by linarith) (by linarith)
+    have e : Y₂ - Y₁ = (Δr / (1 - θ) - Δr / (1 + θ)) + CA / (1 - θ) + (a + CA) / (1 + θ)
+        + 2 * Real.log 2 := by
+      rw [hY₂, hY₁]
+      ring
+    have := Real.log_two_lt_d9
+    rw [e, hC']
+    linarith
+  set F : Set ℂ := {ζ | s₂ < ‖ζ‖ ∧ ‖ζ‖ < 1} ∩ (S.collar i).symm ⁻¹' Sh
+  have hAn : MeasurableSet {ζ : ℂ | s₂ < ‖ζ‖ ∧ ‖ζ‖ < 1} :=
+    ((isOpen_lt continuous_const continuous_norm).inter
+      (isOpen_lt continuous_norm continuous_const)).measurableSet
+  have hFm : MeasurableSet F := by
+    have htar : {ζ : ℂ | s₂ < ‖ζ‖ ∧ ‖ζ‖ < 1} ⊆ (S.collar i).target := fun ζ hζ ↦
+      ann_subset_target S i ⟨h1i.trans (h2.trans hζ.1), hζ.2⟩
+    have h : F = {ζ : ℂ | s₂ < ‖ζ‖ ∧ ‖ζ‖ < 1} ∩
+        ((S.collar i).target ∩ (S.collar i).symm ⁻¹' Sh) := by
+      ext ζ
+      exact ⟨fun h ↦ ⟨h.1, htar h.1, h.2⟩, fun h ↦ ⟨h.1, h.2.2⟩⟩
+    rw [h]
+    exact hAn.inter (measurableSet_inter_preimage_of_continuousOn
+      (S.collar i).continuousOn_symm (S.collar i).open_target.measurableSet hShm)
+  have hset : S.funnel i s₂ ∩ Sh = S.funnel i t ∩ S.collar i ⁻¹' F := by
+    ext x
+    constructor
+    · intro h
+      refine ⟨hfun h.1, ⟨h.1.2.1, h.1.2.2⟩, ?_⟩
+      rw [mem_preimage, (S.collar i).left_inv h.1.1]
+      exact h.2
+    · rintro ⟨h3, h4, h5⟩
+      refine ⟨⟨h3.1, h4.1, h4.2⟩, ?_⟩
+      rwa [mem_preimage, (S.collar i).left_inv h3.1] at h5
+  have hmem : ∀ ζ : ℂ, t < ‖ζ‖ → ‖ζ‖ < 1 →
+      (S.collar i).symm ζ ∈ S.funnel i t ∧ S.collar i ((S.collar i).symm ζ) = ζ := by
+    intro ζ h3 h4
+    obtain ⟨h5, h6⟩ := collar_symm_mem S i (hti.trans h3) h4.le
+    exact ⟨⟨h5, by rwa [h6], by rwa [h6]⟩, h6⟩
+  have hband : ∫⁻ ζ in {ζ : ℂ | s₁ ≤ ‖ζ‖ ∧ ‖ζ‖ ≤ s₂}, ENNReal.ofReal (gcol S V z i ζ)
+      ≤ ENNReal.ofReal G := by
+    set Bd := {ζ : ℂ | s₁ ≤ ‖ζ‖ ∧ ‖ζ‖ ≤ s₂}
+    have hBm : MeasurableSet Bd :=
+      ((isClosed_le continuous_const continuous_norm).inter
+        (isClosed_le continuous_norm continuous_const)).measurableSet
+    have hgm := measurable_gcol S hH hVo hVS hzV i
+    have h3 : ∫⁻ ζ in Bd, ENNReal.ofReal (gcol S V z i ζ)
+        ≤ ∫⁻ ζ in Bd, ENNReal.ofReal (gcol S V z i ζ) ∂areaDisc := by
+      have hB1 : Bd ⊆ ball 0 1 := fun ζ hζ ↦ mem_ball_zero_iff.2 (hζ.2.trans_lt h21)
+      rw [setLIntegral_areaDisc hBm hB1 hgm.ennreal_ofReal]
+      refine setLIntegral_mono' hBm fun ζ hζ ↦ le_mul_of_one_le_left zero_le ?_
+      exact ENNReal.one_le_ofReal.2 (one_le_dens (mem_ball_zero_iff.1 (hB1 hζ)))
+    have h4 := setLIntegral_gcol_le S i hgm hti hB0 hlo hBm
+      fun ζ hζ ↦ h1.trans_le hζ.1
+    have h5 : ∫⁻ x in S.funnel i t ∩ S.collar i ⁻¹' Bd, ENNReal.ofReal (green V z x) ∂A
+        ≤ (Cb : ℝ≥0∞) := by
+      refine le_trans ?_ hCb
+      refine le_trans (lintegral_mono fun x ↦ ENNReal.ofReal_le_ofReal
+        (green_le_green_all S hH hVo S.isOpen_carrier hVS subset_rfl hzV x))
+        (lintegral_mono_set fun x hx ↦ ?_)
+      exact ⟨hx.1.1, hx.2.1, hx.2.2⟩
+    refine h3.trans (h4.trans ?_)
+    rw [ENNReal.ofReal_coe_nnreal]
+    exact (mul_le_mul_right h5 _).trans (by exact_mod_cast hG)
+  have hbar := lintegral_gcol_shell_le S hH hVo hVc hzV i (s₁ := s₁) (s₂ := s₂) (M := M)
+    (G := G) (L := L) (Y := Y₂ + 1) h1i h2 h21 (le_max_left _ _) hM0 G.coe_nonneg hM hband
+    ha₀ (fun ζ h3 h4 h5 ↦ by
+      obtain ⟨h6, h7⟩ := hmem ζ (h1.trans_le h3) h4
+      have h8 := hVr _ h6 h5
+      have h9 := (hd _ h6).1
+      rw [h7] at h9
+      rw [add_sub_cancel_right, hY₂, le_div_iff₀ h1θ]
+      have h10 := mul_le_mul_of_nonneg_left (yfun_bounds ha₀ h4).2 h1θ.le
+      linarith) hFm inter_subset_left (fun ζ h3 _ ↦ by
+      obtain ⟨⟨h4, h5⟩, h6⟩ := h3
+      obtain ⟨h7, h8⟩ := hmem ζ (h12.trans h4) h5
+      have h9 := (hd _ h7).2
+      rw [h8] at h9
+      have h10 : r - a ≤ dS S z ((S.collar i).symm ζ) := by
+        have hfin := (N1 S hH).1 z hz _ (hVS h6.1)
+        rcases le_total (r - a) 0 with h | _
+        · exact h.trans ENNReal.toReal_nonneg
+        exact (ENNReal.ofReal_le_iff_le_toReal hfin).1 h6.2
+      have h11 : (Δr - a - CA) / (1 + θ) ≤ dd a₀ ζ := by
+        rw [div_le_iff₀ h2θ]
+        linarith
+      have h13 := (yfun_bounds ha₀ h5).1
+      have h14 : Y₂ - Y₁ ≤ L := le_max_right _ _
+      linarith)
+  rw [hset]
+  refine (setLIntegral_funnel_le S i (measurable_gcol S hH hVo hVS hzV i) hti hup hFm
+    fun ζ hζ ↦ h12.trans hζ.1.1).trans ?_
+  refine (mul_le_mul_right hbar _).trans ?_
+  rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul B.coe_nonneg, mul_assoc (B : ℝ)]
+  refine ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left ?_ B.coe_nonneg)
+  exact mul_le_mul_of_nonneg_left (by linarith) hCs0
 
 end FRS.Density
