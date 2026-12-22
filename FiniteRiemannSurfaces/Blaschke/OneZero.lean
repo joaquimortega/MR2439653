@@ -26,6 +26,7 @@ namespace FRS
 
 variable {X : Type} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X]
 
+omit [IsManifold 𝓘(ℂ) 1 X] in
 /-- Whether the derivative of a holomorphic function vanishes does not depend on the chart. -/
 private theorem deriv_comp_symm_ne_zero {k : X → ℂ} {S : Set X} (hS : IsOpen S)
     (hk : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) k S) {e e' : OpenPartialHomeomorph X ℂ} (he : e ∈ charts X)
@@ -74,19 +75,19 @@ private theorem exists_quotient {g : ℂ → ℂ} {Ω : Set ℂ} (hΩ : IsOpen �
 
 variable [CompactSpace X] [T2Space X] [ConnectedSpace X]
 
-/-- **Moving a zero** (M06, F1 and F3): inside a small disc of `W`, the property `HasOneZero`
-passes from one point to any other. -/
-private theorem hasOneZero_move {S W : Set X} (hS : IsOpen S) (hSW : S ⊆ W) (hW : IsOpen W)
-    (hne : closure W ≠ univ) {τ : OpenPartialHomeomorph X ℂ} (hτ : τ ∈ charts X) {c : ℂ} {r : ℝ}
-    (hr : 0 < r) (htar : closedBall c (2 * r) ⊆ τ.target)
-    (hDW : τ.symm '' ball c (2 * r) ⊆ W) {p q : X} (hp : p ∈ τ.symm '' ball c (r / 2))
-    (hq : q ∈ τ.symm '' ball c (r / 2)) (hPq : HasOneZero S q) : HasOneZero S p := by
+/-- **Moving a zero** (M06, F1): the factors that carry the quotient `(τ - τ p) / (τ - τ q)` on
+the annulus to functions without zeros, by a bounded Cousin problem in `W`. -/
+private theorem exists_move_factors {W : Set X} (hW : IsOpen W) (hne : closure W ≠ univ)
+    {τ : OpenPartialHomeomorph X ℂ} (hτ : τ ∈ charts X) {c : ℂ} {r : ℝ} (hr : 0 < r)
+    (htar : closedBall c (2 * r) ⊆ τ.target) (hDW : τ.symm '' ball c (2 * r) ⊆ W) {p q : X}
+    (hp : p ∈ τ.symm '' ball c (r / 2)) (hq : q ∈ τ.symm '' ball c (r / 2)) :
+    ∃ l₁ l₂ : X → ℂ, MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) l₁ (τ.symm '' ball c (2 * r)) ∧
+      MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) l₂ ((τ.symm '' closedBall c r)ᶜ ∩ W) ∧
+      ∀ x ∈ τ.symm '' ball c (2 * r), x ∉ τ.symm '' closedBall c r →
+        (τ x - τ q) * Complex.exp (-l₂ x) = (τ x - τ p) * Complex.exp (-l₁ x) := by
   classical
-  rcases eq_or_ne p q with rfl | hpq
-  · exact hPq
-  obtain ⟨k, hk, hk0, hkq⟩ := hPq
-  set D := τ.symm '' ball c (2 * r) with hD
-  set E := τ.symm '' closedBall c r with hE
+  set D := τ.symm '' ball c (2 * r)
+  set E := τ.symm '' closedBall c r
   have hball : ball c (2 * r) ⊆ τ.target := ball_subset_closedBall.trans htar
   have hcr : closedBall c r ⊆ ball c (2 * r) := closedBall_subset_ball (by linarith)
   have hEc : IsClosed E := ((isCompact_closedBall c r).image_of_continuousOn
@@ -102,8 +103,8 @@ private theorem hasOneZero_move {S W : Set X} (hS : IsOpen S) (hSW : S ⊆ W) (h
     refine ⟨mem_image_of_mem _ (hcr h1), mem_image_of_mem _ h1,
       τ.map_target (hball (hcr h1)), ?_⟩
     rwa [τ.right_inv (hball (hcr h1)), ← dist_eq_norm]
-  obtain ⟨hpD, hpE, hps, hpn⟩ := hsmall p hp
-  obtain ⟨hqD, hqE, hqs, hqn⟩ := hsmall q hq
+  obtain ⟨-, -, -, hpn⟩ := hsmall p hp
+  obtain ⟨-, -, -, hqn⟩ := hsmall q hq
   -- the logarithm on the annulus
   set lam : X → ℂ := fun x ↦ Complex.log (1 + -(τ p - c) / (τ x - c))
     - Complex.log (1 + -(τ q - c) / (τ x - c)) with hlam
@@ -139,7 +140,7 @@ private theorem hasOneZero_move {S W : Set X} (hS : IsOpen S) (hSW : S ⊆ W) (h
       exact ((differentiableAt_const _).div (differentiableAt_id.sub_const c) h0).const_add _
     exact (((hz p hpn).sub (hz q hqn)).mdifferentiableAt.comp x (hτd x hxs))
   -- the Cousin problem
-  set U : Fin 2 → Set X := ![D, Eᶜ] with hU
+  set U : Fin 2 → Set X := ![D, Eᶜ]
   have hUo : ∀ a, IsOpen (U a) := fun a ↦ by
     fin_cases a
     exacts [hDo, hEc.isOpen_compl]
@@ -158,7 +159,7 @@ private theorem hasOneZero_move {S W : Set X} (hS : IsOpen S) (hSW : S ⊆ W) (h
   obtain ⟨C, hC⟩ := exists_bounded_cousin hW isClosed_closure.isCompact
     (hasFunction_of_closure_ne_univ hne) (hasCompactDbar hW hne) hUo hcov hfr
   set cc : Fin 2 → Fin 2 → X → ℂ := fun a b x ↦
-    (![![0, 1], ![-1, 0]] a b : ℂ) * (lam x / 2) with hcc
+    (![![0, 1], ![-1, 0]] a b : ℂ) * (lam x / 2)
   have hover : ∀ a b : Fin 2, a ≠ b → ∀ x ∈ U a ∩ U b, x ∈ D ∧ x ∉ E := by
     intro a b hab x hx
     fin_cases a <;> fin_cases b
@@ -182,13 +183,84 @@ private theorem hasOneZero_move {S W : Set X} (hS : IsOpen S) (hSW : S ⊆ W) (h
     have h3 : ‖lam x / 2‖ ≤ 1 := by
       rw [norm_div, RCLike.norm_ofNat]
       linarith [hbd x h1 h2]
-    fin_cases a <;> fin_cases b <;> simp [cc] at hab ⊢ <;> linarith [h3, norm_div (lam x) 2]
+    change ‖_ * (lam x / 2)‖ ≤ 1
+    rw [norm_mul]
+    refine (mul_le_mul ?_ h3 (norm_nonneg _) zero_le_one).trans_eq (one_mul 1)
+    fin_cases a <;> fin_cases b <;> simp
   have hcoc : ∀ a b d, ∀ x ∈ U a ∩ U b ∩ U d ∩ W, cc a b x + cc b d x = cc a d x := by
     intro a b d x _
     fin_cases a <;> fin_cases b <;> fin_cases d <;> simp [cc]
   obtain ⟨G, hG, -, hGc⟩ := hC cc hchol hcb hcoc
+  have hτsub : ∀ a, MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (fun x ↦ 2 * G a x) (U a ∩ W) :=
+    fun a x hx ↦ (mdifferentiableAt_const.mul ((hG a).mdifferentiableAt
+      (((hUo a).inter hW).mem_nhds hx))).mdifferentiableWithinAt
+  refine ⟨fun x ↦ 2 * G 0 x, fun x ↦ 2 * G 1 x, (hτsub 0).mono fun x hx ↦ ⟨hx, hDW hx⟩,
+    hτsub 1, fun x hxD hxE ↦ ?_⟩
+  obtain ⟨-, h1⟩ := hfar x hxD hxE
+  have h0 : τ x - c ≠ 0 := norm_pos_iff.1 (hr.trans h1)
+  have hfact : ∀ a : X, ‖τ a - c‖ < r / 2 → τ x - τ a ≠ 0 ∧
+      Complex.exp (Complex.log (1 + -(τ a - c) / (τ x - c))) = (τ x - τ a) / (τ x - c) := by
+    intro a ha
+    have h2 : τ x - τ a ≠ 0 := fun h ↦ by
+      rw [sub_eq_zero.1 h] at h1
+      linarith
+    have h3 : 1 + -(τ a - c) / (τ x - c) = (τ x - τ a) / (τ x - c) := by
+      rw [eq_div_iff h0, add_mul, div_mul_cancel₀ _ h0]
+      ring
+    exact ⟨h2, by rw [h3, Complex.exp_log (div_ne_zero h2 h0)]⟩
+  obtain ⟨-, hep⟩ := hfact p hpn
+  obtain ⟨hq0, heq⟩ := hfact q hqn
+  have hG01 := hGc 0 1 x ⟨⟨hxD, hxE⟩, hDW hxD⟩
+  simp only [cc, Matrix.cons_val_zero, Matrix.cons_val_one, one_mul] at hG01
+  have hlamx : Complex.exp (lam x) = (τ x - τ p) / (τ x - τ q) := by
+    rw [hlam]
+    simp only
+    rw [Complex.exp_sub, hep, heq, div_div_div_cancel_right₀ h0]
+  have hexp : Complex.exp (-(2 * G 1 x))
+      = Complex.exp (lam x) * Complex.exp (-(2 * G 0 x)) := by
+    rw [← Complex.exp_add]
+    congr 1
+    linear_combination (2 : ℂ) * hG01
+  rw [hexp, hlamx]
+  field_simp
+
+/-- **Moving a zero** (M06, F1 and F3): inside a small disc of `W`, the property `HasOneZero`
+passes from one point to any other. -/
+private theorem hasOneZero_move {S W : Set X} (hS : IsOpen S) (hSW : S ⊆ W) (hW : IsOpen W)
+    (hne : closure W ≠ univ) {τ : OpenPartialHomeomorph X ℂ} (hτ : τ ∈ charts X) {c : ℂ} {r : ℝ}
+    (hr : 0 < r) (htar : closedBall c (2 * r) ⊆ τ.target)
+    (hDW : τ.symm '' ball c (2 * r) ⊆ W) {p q : X} (hp : p ∈ τ.symm '' ball c (r / 2))
+    (hq : q ∈ τ.symm '' ball c (r / 2)) (hPq : HasOneZero S q) : HasOneZero S p := by
+  obtain ⟨k, hk, hk0, hkq⟩ := hPq
+  obtain ⟨l₁, l₂, hl₁, hl₂, hl⟩ := exists_move_factors hW hne hτ hr htar hDW hp hq
+  set D := τ.symm '' ball c (2 * r)
+  set E := τ.symm '' closedBall c r
+  have hball : ball c (2 * r) ⊆ τ.target := ball_subset_closedBall.trans htar
+  have hcr : closedBall c r ⊆ ball c (2 * r) := closedBall_subset_ball (by linarith)
+  have hEc : IsClosed E := ((isCompact_closedBall c r).image_of_continuousOn
+    (τ.continuousOn_symm.mono (hcr.trans hball))).isClosed
+  have hDo : IsOpen D := τ.isOpen_image_symm_of_subset_target isOpen_ball hball
+  have hmem : ∀ x ∈ D, x ∈ τ.source ∧ τ x ∈ ball c (2 * r) := by
+    rintro x ⟨z, hz, rfl⟩
+    exact ⟨τ.map_target (hball hz), by rwa [τ.right_inv (hball hz)]⟩
+  have hsmall : ∀ x ∈ τ.symm '' ball c (r / 2), x ∈ D ∧ x ∈ E ∧ x ∈ τ.source ∧
+      ‖τ x - c‖ < r / 2 := by
+    rintro x ⟨z, hz, rfl⟩
+    have h1 : z ∈ closedBall c r := ball_subset_closedBall (ball_subset_ball (by linarith) hz)
+    refine ⟨mem_image_of_mem _ (hcr h1), mem_image_of_mem _ h1,
+      τ.map_target (hball (hcr h1)), ?_⟩
+    rwa [τ.right_inv (hball (hcr h1)), ← dist_eq_norm]
+  obtain ⟨hpD, -, hps, -⟩ := hsmall p hp
+  obtain ⟨-, hqE, hqs, -⟩ := hsmall q hq
+  have hτd : ∀ x ∈ τ.source, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) τ x := fun x hx ↦
+    ((contMDiffOn_of_mem_maximalAtlas hτ).mdifferentiableOn
+      one_ne_zero).mdifferentiableAt (τ.open_source.mem_nhds hx)
+  set U : Fin 2 → Set X := ![D, Eᶜ]
+  have hUo : ∀ a, IsOpen (U a) := fun a ↦ by
+    fin_cases a
+    exacts [hDo, hEc.isOpen_compl]
   -- the new function
-  set Ω : Set ℂ := ball c (2 * r) ∩ τ.symm ⁻¹' S with hΩ
+  set Ω : Set ℂ := ball c (2 * r) ∩ τ.symm ⁻¹' S
   have hΩo : IsOpen Ω :=
     (τ.continuousOn_symm.mono hball).isOpen_inter_preimage isOpen_ball hS
   have hcoord : ∀ x ∈ D, x ∈ S → τ x ∈ Ω := fun x hx hxS ↦
@@ -202,14 +274,8 @@ private theorem hasOneZero_move {S W : Set X} (hS : IsOpen S) (hSW : S ⊆ W) (h
       refine ⟨by simpa [τ.left_inv hqs] using (hkq hqS).1, ?_⟩
       exact deriv_comp_symm_ne_zero hS hk (IsManifold.chart_mem_maximalAtlas q) hτ
         (mem_chart_source ℂ q) hqs hqS (hkq hqS).2
-  set f : Fin 2 → X → ℂ := ![fun x ↦ (τ x - τ p) * Q (τ x) * Complex.exp (-(2 * G 0 x)),
-    fun x ↦ k x * Complex.exp (-(2 * G 1 x))] with hf
-  have hexpd : ∀ a, ∀ x ∈ U a ∩ S, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ)
-      (fun x ↦ Complex.exp (-(2 * G a x))) x := by
-    intro a x hx
-    have h1 := (hG a).mdifferentiableAt (((hUo a).inter hW).mem_nhds ⟨hx.1, hSW hx.2⟩)
-    exact Complex.differentiable_exp.differentiableAt.mdifferentiableAt.comp x
-      (mdifferentiableAt_const.mul h1).neg
+  set f : Fin 2 → X → ℂ := ![fun x ↦ (τ x - τ p) * Q (τ x) * Complex.exp (-l₁ x),
+    fun x ↦ k x * Complex.exp (-l₂ x)]
   have hfhol : ∀ a, MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (f a) (U a ∩ S) := by
     intro a x hx
     refine MDifferentiableAt.mdifferentiableWithinAt ?_
@@ -218,52 +284,35 @@ private theorem hasOneZero_move {S W : Set X} (hS : IsOpen S) (hSW : S ⊆ W) (h
       have hz : DifferentiableAt ℂ (fun z ↦ (z - τ p) * Q z) (τ x) :=
         (differentiableAt_id.sub_const _).mul
           (hQ.differentiableAt (hΩo.mem_nhds (hcoord x hx.1 hx.2)))
-      exact (hz.mdifferentiableAt.comp x (hτd x hxs)).mul (hexpd 0 x hx)
-    · exact (hk.mdifferentiableAt (hS.mem_nhds hx.2)).mul (hexpd 1 x hx)
+      have he : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (fun x ↦ Complex.exp (-l₁ x)) x :=
+        Complex.differentiable_exp.differentiableAt.mdifferentiableAt.comp x
+          (hl₁.mdifferentiableAt (hDo.mem_nhds hx.1)).neg
+      exact (hz.mdifferentiableAt.comp x (hτd x hxs)).mul he
+    · have he : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (fun x ↦ Complex.exp (-l₂ x)) x :=
+        Complex.differentiable_exp.differentiableAt.mdifferentiableAt.comp x
+          (hl₂.mdifferentiableAt ((hEc.isOpen_compl.inter hW).mem_nhds
+            ⟨hx.1, hSW hx.2⟩)).neg
+      exact (hk.mdifferentiableAt (hS.mem_nhds hx.2)).mul he
   have h01 : ∀ x ∈ U 0 ∩ U 1 ∩ S, f 0 x = f 1 x := by
     rintro x ⟨⟨hxD, hxE⟩, hxS⟩
     change x ∈ D at hxD
     change x ∉ E at hxE
-    change (τ x - τ p) * Q (τ x) * Complex.exp (-(2 * G 0 x))
-      = k x * Complex.exp (-(2 * G 1 x))
-    obtain ⟨hxs, h1⟩ := hfar x hxD hxE
-    have h0 : τ x - c ≠ 0 := norm_pos_iff.1 (hr.trans h1)
-    have hfact : ∀ a : X, ‖τ a - c‖ < r / 2 → τ x - τ a ≠ 0 ∧
-        Complex.exp (Complex.log (1 + -(τ a - c) / (τ x - c))) = (τ x - τ a) / (τ x - c) := by
-      intro a ha
-      have h2 : τ x - τ a ≠ 0 := fun h ↦ by
-        rw [sub_eq_zero.1 h] at h1
-        linarith
-      have h3 : 1 + -(τ a - c) / (τ x - c) = (τ x - τ a) / (τ x - c) := by
-        rw [eq_div_iff h0, add_mul, div_mul_cancel₀ _ h0]
-        ring
-      exact ⟨h2, by rw [h3, Complex.exp_log (div_ne_zero h2 h0)]⟩
-    obtain ⟨-, hep⟩ := hfact p hpn
-    obtain ⟨hq0, heq⟩ := hfact q hqn
-    have hG01 := hGc 0 1 x ⟨⟨hxD, hxE⟩, hSW hxS⟩
-    simp only [cc, Matrix.cons_val_zero, Matrix.cons_val_one,
-      Int.cast_one, one_mul] at hG01
-    have hlamx : Complex.exp (lam x) = (τ x - τ p) / (τ x - τ q) := by
-      rw [hlam]
-      simp only
-      rw [Complex.exp_sub, hep, heq, div_div_div_cancel_right₀ h0]
+    change (τ x - τ p) * Q (τ x) * Complex.exp (-l₁ x) = k x * Complex.exp (-l₂ x)
     have hkx : k x = (τ x - τ q) * Q (τ x) := by
       have := hQk (τ x) (hcoord x hxD hxS)
-      rwa [Function.comp_apply, τ.left_inv hxs] at this
-    have hexp : Complex.exp (-(2 * G 1 x))
-        = Complex.exp (lam x) * Complex.exp (-(2 * G 0 x)) := by
-      rw [← Complex.exp_add]
-      congr 1
-      linear_combination (2 : ℂ) * hG01
-    rw [hkx, hexp, hlamx]
-    field_simp
+      rwa [Function.comp_apply, τ.left_inv (hmem x hxD).1] at this
+    rw [hkx]
+    linear_combination -(Q (τ x)) * hl x hxD hxE
   have hfab : ∀ a b, ∀ x ∈ U a ∩ U b ∩ S, f a x = f b x := by
     intro a b x hx
     fin_cases a <;> fin_cases b
     exacts [rfl, h01 x hx, (h01 x ⟨⟨hx.1.2, hx.1.1⟩, hx.2⟩).symm, rfl]
-  have hcovS : S ⊆ ⋃ a, U a := (hSW.trans subset_closure).trans hcov
+  have hcovS : S ⊆ ⋃ a, U a := fun x _ ↦ by
+    by_cases hx : x ∈ E
+    · exact mem_iUnion.2 ⟨0, image_mono hcr hx⟩
+    · exact mem_iUnion.2 ⟨1, hx⟩
   obtain ⟨g, hg, hgf⟩ := exists_mdifferentiableOn_glue hUo hcovS hfhol hfab hS
-  have hg0 : ∀ x ∈ D ∩ S, g x = (τ x - τ p) * Q (τ x) * Complex.exp (-(2 * G 0 x)) :=
+  have hg0 : ∀ x ∈ D ∩ S, g x = (τ x - τ p) * Q (τ x) * Complex.exp (-l₁ x) :=
     fun x hx ↦ hgf 0 x hx
   refine ⟨g, hg, fun w hw hwp ↦ ?_, fun hpS ↦ ⟨?_, ?_⟩⟩
   · by_cases hwD : w ∈ D
@@ -272,21 +321,18 @@ private theorem hasOneZero_move {S W : Set X} (hS : IsOpen S) (hSW : S ⊆ W) (h
         (hQ0 _ (hcoord w hwD hw))) (Complex.exp_ne_zero _)
       exact τ.injOn (hmem w hwD).1 hps h
     · have hwE : w ∉ E := fun h ↦ hwD (image_mono hcr h)
-      rw [show g w = k w * Complex.exp (-(2 * G 1 w)) from hgf 1 w ⟨hwE, hw⟩]
+      rw [show g w = k w * Complex.exp (-l₂ w) from hgf 1 w ⟨hwE, hw⟩]
       exact mul_ne_zero (hk0 w hw fun h ↦ hwE (h ▸ hqE)) (Complex.exp_ne_zero _)
   · rw [hg0 p ⟨hpD, hpS⟩, sub_self, zero_mul, zero_mul]
   · refine deriv_comp_symm_ne_zero hS hg hτ (IsManifold.chart_mem_maximalAtlas p) hps
       (mem_chart_source ℂ p) hpS ?_
     have hpΩ := hcoord p hpD hpS
-    set R : ℂ → ℂ := fun z ↦ Q z * Complex.exp (-(2 * G 0 (τ.symm z))) with hR
+    set R : ℂ → ℂ := fun z ↦ Q z * Complex.exp (-l₁ (τ.symm z))
     have hRd : DifferentiableAt ℂ R (τ p) := by
       refine (hQ.differentiableAt (hΩo.mem_nhds hpΩ)).mul ?_
-      have h1 : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (G 0) (D ∩ W) := hG 0
-      have h2 := differentiableAt_comp_symm hτ (hDo.inter hW) h1 (hball hpΩ.1)
-        (show τ.symm (τ p) ∈ D ∩ W by
-          rw [τ.left_inv hps]
-          exact ⟨hpD, hSW hpS⟩)
-      exact Complex.differentiable_exp.differentiableAt.comp (τ p) (h2.const_mul 2).neg
+      have h2 := differentiableAt_comp_symm hτ hDo hl₁ (hball hpΩ.1)
+        (show τ.symm (τ p) ∈ D by rwa [τ.left_inv hps])
+      exact Complex.differentiable_exp.differentiableAt.comp (τ p) h2.neg
     have heq : g ∘ τ.symm =ᶠ[𝓝 (τ p)] fun z ↦ (z - τ p) * R z := by
       filter_upwards [hΩo.mem_nhds hpΩ] with z hz
       have hzD : τ.symm z ∈ D := mem_image_of_mem _ hz.1
@@ -305,7 +351,7 @@ theorem FiniteSurface.exists_one_zero_aux (S : FiniteSurface X) {z : X} (hz : z 
       ∀ w ∈ S.carrier, w ≠ z → k w ≠ 0 := by
   set i : Fin S.numEnds := ⟨0, S.numEnds_pos⟩
   set e := S.collar i with he
-  set ρ := S.inner i with hρ
+  set ρ := S.inner i
   have hρ0 : 0 < ρ := (S.inner_mem i).1
   have hρ1 : ρ < 1 := (S.inner_mem i).2
   have hρi : 1 < ρ⁻¹ := (one_lt_inv₀ hρ0).2 hρ1
@@ -362,7 +408,7 @@ theorem FiniteSurface.exists_one_zero_aux (S : FiniteSurface X) {z : X} (hz : z 
     have h1 : T < y := by rw [hy]; linarith
     have h2 : y < ρ⁻¹ := by rw [hy]; linarith
     have h3 := hnorm y (by linarith)
-    set O : Set X := e.symm '' {ζ | T < ‖ζ‖ ∧ ‖ζ‖ < ρ⁻¹} with hO
+    set O : Set X := e.symm '' {ζ | T < ‖ζ‖ ∧ ‖ζ‖ < ρ⁻¹}
     have hOt : {ζ : ℂ | T < ‖ζ‖ ∧ ‖ζ‖ < ρ⁻¹} ⊆ e.target := fun ζ hζ ↦ by
       rw [S.collar_target]
       exact ⟨(hρ1.trans hT1).trans hζ.1, hζ.2⟩
@@ -387,7 +433,7 @@ theorem FiniteSurface.exists_one_zero_aux (S : FiniteSurface X) {z : X} (hz : z 
     rw [h1] at this
     exact lt_irrefl _ this
   -- connectedness
-  have hnbhd : ∀ z₀ : W, ∃ N : Set X, IsOpen N ∧ (z₀ : X) ∈ N ∧ N ⊆ W ∧
+  have hnbhd : ∀ z₀ : W, ∃ N : Set X, IsOpen N ∧ (z₀ : X) ∈ N ∧
       ∀ p ∈ N, ∀ q ∈ N, HasOneZero S.carrier q → HasOneZero S.carrier p := by
     rintro ⟨z₀, hz₀⟩
     set τ := chartAt ℂ z₀
@@ -406,16 +452,17 @@ theorem FiniteSurface.exists_one_zero_aux (S : FiniteSurface X) {z : X} (hz : z 
     have hsub : ball (τ z₀) (r / 2) ⊆ ball (τ z₀) (2 * r) := ball_subset_ball (by linarith)
     refine ⟨τ.symm '' ball (τ z₀) (r / 2), τ.isOpen_image_symm_of_subset_target isOpen_ball
       (hsub.trans (ball_subset_closedBall.trans htar)),
-      ⟨τ z₀, mem_ball_self (half_pos hr0), τ.left_inv hzs⟩, (image_mono hsub).trans hDW,
+      ⟨τ z₀, mem_ball_self (half_pos hr0), τ.left_inv hzs⟩,
       fun p hp q hq hPq ↦ ?_⟩
     exact hasOneZero_move S.isOpen_carrier (hW ▸ subset_union_left) hWo hne
       (IsManifold.chart_mem_maximalAtlas z₀) hr0 htar hDW hp hq hPq
-  choose N hNo hzN hNW hN using hnbhd
+  choose N hNo hzN hN using hnbhd
   set O₁ : Set X := ⋃ (z₀ : W) (_ : HasOneZero S.carrier z₀), N z₀
   set O₂ : Set X := ⋃ (z₀ : W) (_ : ¬HasOneZero S.carrier z₀), N z₀
   have hall : W ⊆ O₁ := by
     refine hWc.subset_left_of_subset_union (u := O₁) (v := O₂)
-      (isOpen_biUnion fun z₀ _ ↦ hNo z₀) (isOpen_biUnion fun z₀ _ ↦ hNo z₀) ?_ ?_ ?_
+      (isOpen_iUnion fun z₀ ↦ isOpen_iUnion fun _ ↦ hNo z₀)
+      (isOpen_iUnion fun z₀ ↦ isOpen_iUnion fun _ ↦ hNo z₀) ?_ ?_ ?_
     · refine Set.disjoint_left.2 fun y h1 h2 ↦ ?_
       obtain ⟨z₁, hz₁, hy₁⟩ := mem_iUnion₂.1 h1
       obtain ⟨z₂, hz₂, hy₂⟩ := mem_iUnion₂.1 h2
