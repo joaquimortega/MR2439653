@@ -34,7 +34,7 @@ theorem dd_self_zero (z : ℂ) : dd z z = 0 := by
   rw [dd_eq_artanh, discInvolution_self, norm_zero, Real.artanh_zero, mul_zero]
 
 /-- The triangle inequality for `dd` in the disc. -/
-theorem dd_le_add {z w u : ℂ} (hz : z ∈ 𝔻) (hw : w ∈ 𝔻) (hu : u ∈ 𝔻) :
+theorem dd_triangle {z w u : ℂ} (hz : z ∈ 𝔻) (hw : w ∈ 𝔻) (hu : u ∈ 𝔻) :
     dd z w ≤ dd z u + dd u w := by
   have h := TauCeti.hyperbolicDist_triangle hz hw hu
   simp only [dd]

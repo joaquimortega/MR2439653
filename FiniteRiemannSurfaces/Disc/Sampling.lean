@@ -369,7 +369,7 @@ theorem E5 (c C : ℝ≥0) (hc : 0 < c) (K : ℝ≥0) : ∃ m₀ : ℝ, ∀ φ �
     obtain ⟨hz𝔻, hzd⟩ := hχsupp hz
     change dd z z₀ ≤ L + 2 at hzd
     have h0𝔻 : (0 : ℂ) ∈ 𝔻 := mem_ball_self one_pos
-    have h1 := dd_le_add h0𝔻 hz𝔻 hz₀𝔻
+    have h1 := dd_triangle h0𝔻 hz𝔻 hz₀𝔻
     rw [dd_symm z₀ z] at h1
     rw [← htR]
     exact (mem_ball_tR_iff hz𝔻).2 (by linarith)
@@ -499,7 +499,7 @@ theorem E7 (c C : ℝ≥0) (hc : 0 < c) (K : ℝ≥0) (hK : 1 ≤ K) : ∃ δ > 
     have ha𝔻 := hΛsep.1 ha
     have hb𝔻 := hΛsep.1 hb
     have h1 := hΛsep.2 a ha b hb hne
-    have h2 := dd_le_add ha𝔻 hb𝔻 (hmove a ha).1
+    have h2 := dd_triangle ha𝔻 hb𝔻 (hmove a ha).1
     have h3 : dd a (e a) ≤ η := by
       rw [dd_symm]
       exact (hmove a ha).2.1
@@ -515,8 +515,8 @@ theorem E7 (c C : ℝ≥0) (hc : 0 < c) (K : ℝ≥0) (hK : 1 ≤ K) : ∃ δ > 
     have ha𝔻 := hΛsep.1 ha
     have hb𝔻 := hΛsep.1 hb
     have h1 := hΛsep.2 a ha b hb hne
-    have h2 := dd_le_add ha𝔻 hb𝔻 (hmove a ha).1
-    have h3 := dd_le_add (hmove a ha).1 hb𝔻 (hmove b hb).1
+    have h2 := dd_triangle ha𝔻 hb𝔻 (hmove a ha).1
+    have h3 := dd_triangle (hmove a ha).1 hb𝔻 (hmove b hb).1
     have h4 : dd a (e a) ≤ η := by
       rw [dd_symm]
       exact (hmove a ha).2.1
