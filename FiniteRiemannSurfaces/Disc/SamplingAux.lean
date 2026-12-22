@@ -154,6 +154,33 @@ theorem isSampW_of_close {φ : ℂ → ℝ} (hφ : ContinuousOn φ 𝔻) {E F : 
         ← ENNReal.ofReal_coe_nnreal]
       norm_num
 
+/-- `∂̄` of a function of `‖h‖²` with `h` holomorphic. -/
+theorem norm_dbar_comp_normSq_le {Θ : ℝ → ℝ} {d : ℝ} {h : ℂ → ℂ} {w : ℂ}
+    (hh : DifferentiableAt ℂ h w) (hΘ : HasDerivAt Θ d (‖h w‖ ^ 2)) :
+    ‖dbar (fun v ↦ (Θ (‖h v‖ ^ 2) : ℂ)) w‖ ≤ ‖d‖ * (2 * ‖h w‖ * ‖deriv h w‖) := by
+  have h1 := (hh.hasDerivAt.hasFDerivAt.restrictScalars ℝ).norm_sq
+  have h3 := ofRealCLM.hasFDerivAt.comp w (hΘ.comp_hasFDerivAt w h1)
+  have h4 : HasFDerivAt (fun v ↦ (Θ (‖h v‖ ^ 2) : ℂ)) _ w := h3
+  have h5 : ∀ v : ℂ, ‖v‖ = 1 → ‖fderiv ℝ (fun v ↦ (Θ (‖h v‖ ^ 2) : ℂ)) w v‖ ≤
+      ‖d‖ * (2 * ‖h w‖ * ‖deriv h w‖) := by
+    intro v hv
+    rw [h4.fderiv]
+    simp only [ContinuousLinearMap.comp_apply, _root_.smul_apply, ofRealCLM_apply,
+      Complex.norm_real, smul_eq_mul, norm_mul, ContinuousLinearMap.coe_restrictScalars',
+      ContinuousLinearMap.toSpanSingleton_apply, innerSL_apply_apply, nsmul_eq_mul, Nat.cast_ofNat,
+      Real.norm_ofNat]
+    refine mul_le_mul_of_nonneg_left ?_ (norm_nonneg _)
+    rw [mul_assoc]
+    refine mul_le_mul_of_nonneg_left ((norm_inner_le_norm _ _).trans_eq ?_) zero_le_two
+    rw [norm_mul, hv, one_mul]
+  have h6 := h5 1 norm_one
+  have h7 := h5 I Complex.norm_I
+  have h8 := norm_add_le (fderiv ℝ (fun v ↦ (Θ (‖h v‖ ^ 2) : ℂ)) w 1)
+    (I * fderiv ℝ (fun v ↦ (Θ (‖h v‖ ^ 2) : ℂ)) w I)
+  rw [norm_mul, Complex.norm_I, one_mul] at h8
+  rw [dbar, norm_mul, norm_div, norm_one, Complex.norm_ofNat]
+  linarith
+
 /-! ### Invariance under the automorphisms of the disc -/
 
 /-- Transport of the norm by `discInvolution z`. -/
@@ -254,6 +281,25 @@ theorem circleAverage_mono_of_countable {f g : ℂ → ℝ} {s : ℝ} (hs : s �
   filter_upwards [(hT.preimage_circleMap 0 hs).ae_notMem volume] with θ hθ
   exact h _ (circleMap_mem_sphere' 0 s θ) hθ
 
+/-- The zeros of a holomorphic function on a disc that does not vanish at the centre are
+countable. -/
+theorem countable_zeros_ball {f : ℂ → ℂ} {r : ℝ} (hf : AnalyticOnNhd ℂ f (ball 0 r))
+    (h00 : (0 : ℂ) ∈ ball (0 : ℂ) r) (h0 : f 0 ≠ 0) : (ball (0 : ℂ) r ∩ f ⁻¹' {0}).Countable := by
+  have h1 := hf.preimage_zero_mem_codiscreteWithin h0 h00
+    ((convex_ball (0 : ℂ) r).isConnected ⟨0, h00⟩)
+  rw [mem_codiscreteWithin] at h1
+  set T := ball (0 : ℂ) r ∩ f ⁻¹' {0} with hT
+  have : DiscreteTopology T := by
+    rw [discreteTopology_subtype_iff]
+    intro x hx
+    have h2 := h1 x hx.1
+    have e : T = ball (0 : ℂ) r \ (f ⁻¹' {0}ᶜ) := by
+      ext y
+      simp [hT]
+    rw [e]
+    exact disjoint_iff.1 h2
+  exact countable_coe_iff.1 countable_of_Lindelof_of_discrete
+
 /-- The hyperbolic radius `R` in the disc is the euclidean radius `tR R`. -/
 theorem mem_ball_tR_iff {R : ℝ} {w : ℂ} (hw : w ∈ 𝔻) : w ∈ ball (0 : ℂ) (tR R) ↔ dd 0 w < R := by
   rw [dd_symm, dd_lt_iff hw (mem_ball_self one_pos), discInvolution_zero_left, norm_neg,
@@ -264,6 +310,15 @@ theorem tR_mem_Ioo {R : ℝ} (hR : 0 < R) : tR R ∈ Ioo (0 : ℝ) 1 := by
   refine ⟨?_, Real.tanh_lt_one _⟩
   rw [tR, Real.tanh_eq_sinh_div_cosh]
   exact div_pos (Real.sinh_pos_iff.2 (by positivity)) (Real.cosh_pos _)
+
+/-- `tR` is strictly increasing on the positive reals. -/
+theorem tR_lt_tR {a b : ℝ} (ha : 0 < a) (hab : a < b) : tR a < tR b := by
+  have hA := tR_mem_Ioo ha
+  have hB := tR_mem_Ioo (ha.trans hab)
+  refine lt_of_not_ge fun h ↦ ?_
+  have h1 := Real.artanh_le_artanh (x := tR b) (y := tR a) (by linarith [hB.1]) hA.2 h
+  rw [tR, tR, Real.artanh_tanh, Real.artanh_tanh] at h1
+  linarith
 
 /-- The truncated Green function at the origin. -/
 theorem gR_dd_zero_left (R : ℝ) {w : ℂ} (hw : w ∈ 𝔻) :
