@@ -7,25 +7,29 @@ File `FiniteRiemannSurfaces/Green.lean` (split `Green/Subharmonic`, `Green/Perro
 - **G1-G6 of M14 are all true and proved here on paper**, in the form asked. G3 holds for every open `V ⊆ S`, with no regularity of `∂V` and for every radius (§12). G4 and G5 are uniform in `z` as asked.
 - `STATE.md` says that Tau Ceti has no subharmonic functions and no Perron method. It has both, in Euclidean spaces (`TauCeti.SubharmonicOn`, `TauCeti.perronFamily`, `harmonicOnNhd_perronSolution`, `Analysis/PDE/Perron/Basic.lean`). They do not apply on a surface, and the steps we need are private there, but these tools can
   be used: `exists_harmonicOnNhd_ball_continuousOn_closedBall_eqOn_sphere`, `harmonicOnNhd_iSup_of_monotone`, `eqOn_const_of_harmonicOnNhd_of_isMaxOn_of_isOpen`, `harmonicOnNhd_update_limUnder_of_isBoundedUnder`. `MR2297888/UnavoidableBalls` is not needed.
-- The definition `green V z w = ⨆ v : perronFamily V z, v.val w` is usable: for `w ≠ z` the family is bounded above when `V ≠ univ` and `V` carries a bounded nonconstant holomorphic function. `green V z z` is junk, so **every statement has `w ≠ z`**. For `w ∉ V` the value is `0`.
+- The definition `green V z w = ⨆ v : perronFamily V z, v.val w` is usable: for `w ≠ z` the family is bounded above when `V ≠ univ` and `V` carries a bounded nonconstant holomorphic function. At `w = z` the real supremum is not finite, so `green V z z = 0` (`green_self`): `green_nonneg` and `green_mono` hold for all `w`; the statements about size (`green_pos`, `green_le_of`, the logarithm) need `w ≠ z`. For `w ∉ V` the value is `0`.
 - `V` need **not** be connected, nor its boundary regular. `green V z` is lower semicontinuous on `X \ {z}` and continuous on `V \ {z}`; continuity at `∂V` is false in general and not claimed.
 - Symmetry is not proved; no module asks for it. The paper takes the bound away from the pole, uniform in `z`, from [4, Thm 5.5]; here it is proved (§8).
 
+## Imports
+Modules. M01 (`HasFunction`, `IsHarmonicOn`), M03 ((8), (8'), (9), (11)), and M04 (4: `hypEDist_collar`, `hypDisc_collar`; 8: `area_hypDisc`, `IsHypArea`) for 8, 9, 13. M04 does not use M05. `Green/Subharmonic`, `Green/Perron` need only M01.
+
 ## Hypotheses of all statements
-`X : Type`, `[IsManifold 𝓘(ℂ) 1 X] [T2Space X] [PreconnectedSpace X]`; `V` open, `V ≠ univ`, `HasFunction V` (M02), `z ∈ V`; in 11 and 12 `HasFunction (closure V)`. For `V ⊆ S`, `S` a finite surface with `HasFunction (closure S.carrier)`, all this holds (`HasFunction` is monotone; `S ≠ univ`, as there are points with `‖ζ‖ = 1`). For `V ⊆ 𝔻`, `X = ℂ`: `H = id`.
+`X : Type`, `[IsManifold 𝓘(ℂ) 1 X] [T2Space X] [PreconnectedSpace X]`; `V` open, `V ≠ univ`, `HasFunction V` (M01), `z ∈ V`; in 11 and 12 `HasFunction (closure V)`. For `V ⊆ S`, `S` a finite surface with `HasFunction (closure S.carrier)`, all this holds (`HasFunction` is monotone; `S ≠ univ`, as there are points with `‖ζ‖ = 1`). For `V ⊆ 𝔻`, `X = ℂ`: `H = id`.
 Notation: `τ = chartAt ℂ z`, `F_V = perronFamily V z`, `g = green V z`, `ρ(·,·) = pseudoHyperbolicExpr`.
 
 ## Interface
 ```lean
-def IsHarmonicOn (u : X → ℝ) (U : Set X) : Prop := ∀ e ∈ charts X, InnerProductSpace.HarmonicOnNhd (u ∘ e.symm) (e.target ∩ e.symm ⁻¹' U)          -- [T]
+-- `IsHarmonicOn` is defined in M01
 theorem IsSubharmonicOn.le_of_compact {W} (hW : IsOpen W) (hne : W ≠ univ) (hΦ : IsSubharmonicOn Φ W)                                              -- [C] maximum principle
   (h : ∀ m' > m, ∃ K ⊆ W, IsCompact K ∧ ∀ x ∈ W \ K, Φ x ≤ m') {x} (hx : x ∈ W) : Φ x ≤ m
 theorem IsSubharmonicOn.le_circleAverage (h : IsSubharmonicOn u U) (he : e ∈ charts X) (hr : 0 < r) (hb : closedBall c r ⊆ e.target ∩ e.symm ⁻¹' U) :
   u (e.symm c) ≤ Real.circleAverage (u ∘ e.symm) c r
 theorem bddAbove_perronFamily … (hw : w ≠ z) : BddAbove (range fun v : perronFamily V z ↦ v.val w)                                                  -- [T]
-theorem green_nonneg … (hw : w ≠ z) : 0 ≤ green V z w                                                                                               -- [T] G1
+theorem green_self (hz : z ∈ V) : green V z z = 0                          -- compiled in bpA_Interface, no other hypothesis
+theorem green_nonneg … (hz : z ∈ V) (w : X) : 0 ≤ green V z w                                                                                               -- [T] G1
 theorem green_eq_zero (hw : w ∉ V) : green V z w = 0                                                                                               -- [T] G1
-theorem green_mono (h : V ⊆ V') (V' with the hypotheses) (hw : w ≠ z) : green V z w ≤ green V' z w                                                  -- [T] G1
+theorem green_mono (h : V ⊆ V') (V' with the hypotheses) (hz : z ∈ V) (w : X) : green V z w ≤ green V' z w                                                  -- [T] G1
 theorem isHarmonicOn_green : IsHarmonicOn (green V z) (V \ {z})                                                                                     -- [T] G2
 theorem green_pos (hc : IsPreconnected V) (hw : w ∈ V) (hwz : w ≠ z) : 0 < green V z w                                                              -- [T]
 theorem green_le_of (hΦ : IsHarmonicOn Φ (V \ {z})) (h0 : ∀ x ∈ V \ {z}, 0 ≤ Φ x) (hc : ∀ᶠ x in 𝓝[≠] z, c ≤ Φ x + Real.log ‖τ x - τ z‖) : ∀ x ∈ V \ {z}, green V z x ≤ Φ x        -- [T]
@@ -68,7 +72,8 @@ Use: "`Φ ≤ m` near the ideal boundary of `W`" is checked by exhibiting `K`.
 (d) *If `v ∈ F_V`, `B ⊆ V \ {z}`, then `P v ∈ F_V`.* Continuous: glue on `B` and the closure of its complement. Subharmonic: in `B°` harmonic; outside `B` it is `v` near the point; for `x` on the circle, `P v x = v x ≤` average of `v ≤` average of `P v`. Zero off the compact `K_v ∪ B`. Near `z` unchanged. ∎ (150 lines)
 
 **4. First properties.** `0 ∈ F_V` (`log‖τ x - τ z‖ ≤ 0` near `z`; `K = ∅`). `v, v' ∈ F_V` ⇒ `max v v' ∈ F_V`. `green_eq_zero`: `w ∉ V` ⇒ `v w = 0` for all `v`, and the family is not empty. *Members are subharmonic on `X \ {z}`, not only on `V \ {z}`*: at a point not in `V`, `v = 0` near it, because `K_v` is closed. Hence `F_V ⊆ F_{V'}` for `V ⊆ V'`.
-`green_nonneg`, `green_mono`: `le_ciSup`, `ciSup_le` with 5. (50 lines)
+`green_nonneg`, `green_mono`, `w ≠ z`: `le_ciSup`, `ciSup_le` with 5; `w = z`: `green_self` (for `green_mono`, `z ∈ V ⊆ V'`).
+*`green_self`* (compiled). For `c ≥ 0` let `v` be `c` at `z` and `0` elsewhere. `v ∈ F_V`: on `V \ {z}` it is `0`, so continuous, and `v x = 0 ≤` averages, as `v ≥ 0`; zero off the compact `{z}`; near `z`, `x ≠ z`, `v x + log‖τ x - τ z‖ ≤ 0`. So the values at `z` are not bounded above, and `Real.iSup_of_not_bddAbove` gives `0`. (70 lines in all)
 
 **5. Comparison and finiteness.** *`green_le_of`.* Let `v ∈ F_V`, `v = 0` off `K_v`, `v + L ≤ C` near `z`, `L = log‖τ-τ z‖`; `η > 0`; `Ψ = v - (1+η)Φ`, subharmonic on `W = V \ {z}`. Near `z`: `Ψ ≤ C - L - (1+η)(c - L) = C - (1+η)c + ηL → -∞`; so there is an open `N ∋ z` with `Ψ ≤ 0` on `N \ {z}`. `K = K_v \ N` is compact in `W`; on `W \ K`: either in `N`, or `v = 0`
 and `Ψ = -(1+η)Φ ≤ 0`. `W ≠ univ`. By 2, `v ≤ (1+η)Φ` on `W`; `η → 0`; sup over `v`. ∎ (50 lines)
@@ -94,7 +99,7 @@ compact because it is the image of `closedBall 0 T'` (`T' < 1`) under the contin
 **8. Uniform upper bound `exists_green_le_log`.** By monotonicity take `V = S` (if `w ∈ S \ V` the value is `0`); `g_z = green S z`; `H, M` for `closure S`.
 *(i) Core.* Let `z₀ ∈ S`. Claim: there are a neighbourhood `U` of `z₀` and `C` with the inequality for `z ∈ U`, `w ∈ S \ {z}`. `e = chartAt ℂ z₀`; `r > 0` with `B = e.symm '' closedBall (e z₀) r ⊆ S`, `H ≠ H z₀` on `B \ {z₀}`; `c = min_{∂B}|H - H z₀| > 0`; `U = {‖e z - e z₀‖ < r/2, |H z - H z₀| < c/2}`.
 For `z ∈ U`, `x ∈ ∂B`: `|H x - H z| ≥ c/2`, so by the claim of 5 every `v ≤ C₁ := log(4M/c)` there (`C₁ ≥ 0`). On `S \ B`: `v ≤ C₁` by 2 with `K = {x ∈ K_v \ B° | v x ≥ m'}`, `m' > C₁`. On `B° \ {z}`, as in 7: `v ≤ C₁ + (1+η) log(2r/‖e x - e z‖)` (on `∂B` the logarithm is `≥ 0`: `‖e x - e z‖ ≤ 3r/2`).
-So `g_z w ≤ C₁ + max 0 (log(2r/‖e w - e z‖))` on `B`, `≤ C₁` off `B`. With M03 (8) at `z₀` (neighbourhood `U'`, constant `A`): for `z, w ∈ U'`, `d(z,w) ≤ A‖e w - e z‖`, so `log(1/‖e w - e z‖) ≤ log(1/d) + log A`; for `w ∈ B \ U'` and `z` in a smaller `U`, `‖e w - e z‖ ≥ c' > 0`. ∎
+So `g_z w ≤ C₁ + max 0 (log(2r/‖e w - e z‖))` on `B`, `≤ C₁` off `B`. With M03 (8) at `z₀` (`exists_local_comparison`: neighbourhood `U'`, constant `A`): for `z, w ∈ U'`, `d(z,w) ≤ A‖e w - e z‖`, so `log(1/‖e w - e z‖) ≤ log(1/d) + log A`; for `w ∈ B \ U'` and `z` in a smaller `U`, `‖e w - e z‖ ≥ c' > 0`. ∎
 *(ii) Ends.* Fix `i`, `ρ_i < t₀ < t₀' < t₁ < 1`. Let `z ∈ E_i(t₁)`, `ζ₀ = ψ z`, `G₀(x) = -log ρ(ψ x, ζ₀) ≥ 0`. `m = max_{‖ζ‖=t₀} g_z`, `m' = max_{‖ζ‖=t₀'} g_z` (compact circles in `S \ {z}`).
  — *`m ≤ m'`*: `W = S \ {x ∈ source_i | t₀' ≤ ‖ζ_x‖ ≤ 1}` is open, `z ∉ W`. For `v ∈ F_S(z)`, `m'' > m'`: `K = {x ∈ K_v \ E_i(t₀') | v x ≥ m''}` is compact and misses the circle `‖ζ‖ = t₀'`, so `K ⊆ W`. By 2 `v ≤ m'` on `W`.
  — *On `E_i(t₀) \ {z}`*: `v ≤ (1+η)G₀ + m log‖ζ‖/log t₀`. The right side is harmonic off `z` and `≥ 0`; at `‖ζ‖ = t₀` it is `≥ m`; near `z` the difference tends to `-∞`; off `K_v`, `v = 0`. So `g_z ≤ G₀ + m log‖ζ‖/log t₀`.
@@ -102,7 +107,8 @@ So `g_z w ≤ C₁ + max 0 (log(2r/‖e w - e z‖))` on `B`, `≤ C₁` off `B`
  `G₀ ≤ log(1/d) + C`: M04 (4) with `R = 2`, `ε = 1`, `z ∈ E_i(t₂)`, `t₂ ≥ t₁`. If `β := hyperbolicDist ζ₀ ζ_w < 1`, `d ≤ 4β = 4 artanh ρ`, so `ρ ≥ tanh(d/4) ≥ d/8` (`d/4 ≤ 1`, `tanh x ≥ x/2` on `[0,1]`): `G₀ ≤ log(8/d)`. If `β ≥ 1`: `G₀ ≤ -log tanh 1`.
 *(iii)* `S = core t₂ ∪ ⋃ E_i(t₂)`; finitely many `U` of (i) cover the compact `core t₂`; the largest constant. ∎ `exists_green_le`: `C(ε) = max 0 (log(1/ε)) + C`; `w ∉ S` gives `0`. (230 lines)
 
-**9. `green_hypDisc_collar`.** M04 `hypDisc_collar`: `ψ.symm '' D_𝔻(ζ_x, r/(1+ε)) ⊆ D_S(x,r) ⊆ ψ.symm '' D_𝔻(ζ_x,(1+ε)r)`, and `D_𝔻(a,r) = {ρ(·,a) < tanh(r/2)}`. Monotonicity and `green_chart_disc`. Outside the inner disc the lower bound is `0`; if `y ∉ D_S(x,r)` the value is `0`. ∎ (50 lines)
+**9. `green_hypDisc_collar`.** M04 `hypDisc_collar` (with `t₀ = 0`): `ψ.symm '' D_𝔻(ζ_x, r/(1+ε)) ⊆ D_S(x,r) ⊆ ψ.symm '' D_𝔻(ζ_x,(1+ε)r)`, and `D_𝔻(a,r) = {ρ(·,a) < tanh(r/2)}`. By its last claim the outer disc `D = {ζ | 2β(ζ_x,ζ) < (1+ε)r}` satisfies `ρ_i < ‖ζ‖ < 1` on `D`, so `D ⊆ ψ.target` and `ψ.symm '' D ⊆ S ≠ univ`: the hypotheses of `green_chart_disc` hold for `D`, and for the inner disc. (The radius `(1+ε)r` may exceed `R`; this is why M04 takes `t` also for `R' = (1+ε)R`.)
+Monotonicity (`green_mono`, for the inner disc, `D_S(x,r)`, the outer disc) and `green_chart_disc`. Outside the inner disc the lower bound is `0`; if `y ∉ D_S(x,r)` the value is `0`. ∎ (50 lines)
 
 **10. `exists_le_green` (G5).** Fix `p ∈ S` and `R₀` with `K ⊆ V₀ := hypDisc S p R₀` (`d(p,·)` is continuous and finite on `K`). `V₀` is open and preconnected (M03). For `z ∈ K`, `r ≥ r₁ := 2R₀`: `V₀ ⊆ hypDisc S z r`. So it is enough that `inf_{z≠w∈K} green V₀ z w > 0`, and, `K` being compact, that each `z₀ ∈ K` has a neighbourhood `U` with `inf_{z∈U∩K, w∈K\{z}} green V₀ z w > 0`.
 `e = chartAt ℂ z₀`, `e.symm '' closedBall (e z₀) (4r) ⊆ V₀`, `B = e.symm '' closedBall (e z₀) r`, `U = {‖e z - e z₀‖ < r}`. By 7 *below*, with centre `z` and radius `3r` in the chart `e`, `green V₀ z ≥ log(3r/‖e·-e z‖) ≥ log(3/2) =: c` on `B \ {z}`. Let `m = max_{∂B} green V₀ z₀ > 0`. For `v ∈ F_{V₀}(z₀)`, `Ψ = (c/m)v - green V₀ z` is subharmonic on
@@ -136,4 +142,4 @@ And `4s^{-2}(A_sE - E) → ΔE` uniformly: Taylor of order 2 with remainder `≤
 **G7 of M15** (Jensen inequality with weight and zeros, used only in the "way out" of M15) **[E]**: it needs a test of `log‖f‖ + φ - log|f|` against the members on all of `S`. Estimated 200 lines, no written proof.
 
 ## Size and risks
-100+75+150+50+170+130+270+230+50+110+50+285+45 = **about 1720 lines** (75 compiled). Of these, 11-13 and G5 (490) are only for M14. Risks: 3(b) must come early, since `IsSubharmonicOn` is stated with `chartAt`; step 6 (`partialSups` of functions, instances); 12(i).
+100+75+150+70+170+130+270+230+55+110+50+285+45 = **about 1740 lines** (100 compiled). Of these, 11-13 and G5 (490) are only for M14. Risks: 3(b) must come early, since `IsSubharmonicOn` is stated with `chartAt`; step 6 (`partialSups` of functions, instances); 12(i).

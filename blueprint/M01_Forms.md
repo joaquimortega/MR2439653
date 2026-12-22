@@ -10,7 +10,10 @@ File `FiniteRiemannSurfaces/Forms.lean`. Paper: §2 (length of a form, the equat
   `x ∉ e.source`, is junk; therefore **equality of forms is only useful as equality of these numbers for admissible `(e,x)`**. No lemma needs `ω = η` as structures.
 - `charts X` is used instead of `atlas ℂ X` because the collars are only in the maximal atlas.
 
+- **This file has the common definitions**, each with one definition in the project: `charts`, `Form01`, `IsSmoothOn`, `IsDbarSol`, `IsWeakSol`, `HasFunction`, `HasCompactDbar`, `IsHarmonicOn`. (`IsHypArea`, `funnel`, `core`: M04. `HasBlaschke`: M06.)
+
 ## Imports
+All project files are modules (`module`, `public import`, `@[expose] public section`), and the library is the vendored one. When a file `scratch/L3*.lean` is moved, give it this header.
 `FiniteRiemannSurfaces.Defs`, `AnalysisToolkit.Complex.WeakDbar`, `AnalysisToolkit.Complex.Wirtinger.Basic`, `Mathlib.MeasureTheory.Function.Jacobian`,
 `Mathlib.Geometry.Manifold.PartitionOfUnity`, `TauCeti.Geometry.Manifold.Complex.Analytic`.
 
@@ -21,7 +24,8 @@ noncomputable abbrev charts : Set (OpenPartialHomeomorph X ℂ) := IsManifold.ma
   coeff : OpenPartialHomeomorph X ℂ → X → ℂ
   change : ∀ e ∈ charts X, ∀ e' ∈ charts X, ∀ x ∈ e.source, x ∈ e'.source →
     coeff e x = coeff e' x * conj (deriv (e' ∘ e.symm) (e x))
-instance : Zero (Form01 X);  instance : Add (Form01 X)              -- coefficientwise
+instance : AddCommGroup (Form01 X);  instance : Module ℂ (Form01 X)   -- coefficientwise; compiled in the skeleton (`Function.Injective.addCommGroup`, `.module`)
+theorem Form01.coeff_sum (s : Finset ι) (ω : ι → Form01 X) (e) (x) : (∑ i ∈ s, ω i).coeff e x = ∑ i ∈ s, (ω i).coeff e x      -- compiled
 def Form01.mulFun (a : X → ℂ) (ω : Form01 X) : Form01 X             -- a x * ω.coeff e x
 def Form01.dbar [IsManifold 𝓘(ℂ) 1 X] (u : X → ℂ) : Form01 X         -- dbar (u ∘ e.symm) (e x)
 def Form01.length (V : Set X) (ω : Form01 X) (x : X) : ℝ≥0∞ :=
@@ -34,13 +38,39 @@ structure Form01.IsAdm (K : Set X) (ω : Form01 X) : Prop where
   bdd : ∀ e ∈ charts X, ∀ L ⊆ e.source, IsCompact L → ∃ M : ℝ, ∀ x ∈ L, ‖ω.coeff e x‖ ≤ M
 def IsDbarSol (S : Set X) (u : X → ℂ) (ω : Form01 X) : Prop := ∀ e ∈ charts X, ∀ x ∈ e.source ∩ S,
   DifferentiableAt ℝ (u ∘ e.symm) (e x) ∧ AnalysisToolkit.dbar (u ∘ e.symm) (e x) = ω.coeff e x
+def IsSmoothOn (U : Set X) (u : X → ℂ) : Prop := ContMDiffOn 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ u U
 def IsWeakSol (S : Set X) (u : X → ℂ) (ω : Form01 X) : Prop :=
   ∀ e ∈ charts X, IsWeakDbarSol (e.target ∩ e.symm ⁻¹' S) (u ∘ e.symm) (ω.coeff e ∘ e.symm)
+def IsHarmonicOn (u : X → ℝ) (U : Set X) : Prop := ∀ e ∈ charts X, InnerProductSpace.HarmonicOnNhd (u ∘ e.symm) (e.target ∩ e.symm ⁻¹' U)
+def HasFunction (A : Set X) : Prop := ∃ (H : X → ℂ) (W : Set X) (M : ℝ), IsOpen W ∧ A ⊆ W ∧       -- existence for closure S ≠ univ: M02
+  MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) H W ∧ (∀ x ∈ A, ‖H x‖ ≤ M) ∧ ∀ x ∈ W, ∀ c : ℂ, ∀ᶠ y in 𝓝[≠] x, H y ≠ c
+theorem HasFunction.mono (h : HasFunction B) (hAB : A ⊆ B) : HasFunction A                             -- compiled
+theorem hasFunction_closedBall : HasFunction (closedBall (0 : ℂ) 1)                                    -- H = id, W = univ, M = 1
+def HasCompactDbar (V : Set X) : Prop := ∀ K ⊆ V, IsCompact K → ∃ C : ℝ, 0 ≤ C ∧ ∀ ω : Form01 X, ω.IsSmoothOn V →      -- Lemma 3, the form of M10
+  (∀ e ∈ charts X, ∀ x ∈ e.source ∩ V, x ∉ K → ω.coeff e x = 0) → ∀ B : ℝ, 0 ≤ B → (∀ x ∈ V, ω.length V x ≤ ENNReal.ofReal B) →
+  ∃ u : X → ℂ, IsSmoothOn V u ∧ IsDbarSol V u ω ∧ ∀ x ∈ V, ‖u x‖ ≤ C * B
+-- smooth functions and forms; [IsManifold 𝓘(ℂ) 1 X], U open
+theorem isSmoothOn_iff : IsSmoothOn U u ↔ ∀ e ∈ charts X, ContDiffOn ℝ ∞ (u ∘ e.symm) (e.target ∩ e.symm ⁻¹' U)                                   -- 9
+theorem _root_.MDifferentiableOn.isSmoothOn (h : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) u U) : IsSmoothOn U u                                              -- 9
+theorem Form01.isSmoothOn_of_chart (h : ∀ x ∈ U, ∃ e ∈ charts X, x ∈ e.source ∧ ContDiffAt ℝ ∞ (ω.coeff e ∘ e.symm) (e x)) : ω.IsSmoothOn U     -- 10
+theorem Form01.isSmoothOn_of_locally (h : ∀ x ∈ U, ∃ O, IsOpen O ∧ x ∈ O ∧ ω.IsSmoothOn O) : ω.IsSmoothOn U                                      -- 10
+theorem Form01.IsSmoothOn.mono (h : ω.IsSmoothOn V) (hUV : U ⊆ V) : ω.IsSmoothOn U
+theorem Form01.isSmoothOn_dbar (h : IsSmoothOn U u) : (dbar u).IsSmoothOn U                                                                    -- 11
+theorem Form01.IsSmoothOn.add / .sub / .sum (h : ∀ i ∈ s, (ω i).IsSmoothOn U) : (∑ i ∈ s, ω i).IsSmoothOn U                                     -- 11
+theorem Form01.IsSmoothOn.mulFun (ha : IsSmoothOn U a) (h : ω.IsSmoothOn U) : (ω.mulFun a).IsSmoothOn U                                          -- 11
+theorem Form01.isSmoothOn_mulFun_of_locally (h : ∀ x ∈ U, ∃ O, IsOpen O ∧ x ∈ O ∧ ((IsSmoothOn O a ∧ ω.IsSmoothOn O) ∨                            -- 11
+  ∀ y ∈ O, ∀ e ∈ charts X, y ∈ e.source → a y * ω.coeff e y = 0)) : (ω.mulFun a).IsSmoothOn U
+theorem Form01.length_eq (he : e ∈ charts X) (hx : x ∈ e.source) : ω.length V x = ENNReal.ofReal ‖ω.coeff e x‖ / hypDensity V e x               -- 4
+theorem IsSmoothOn.isDbarSol (h : IsSmoothOn U u) : IsDbarSol U u (Form01.dbar u)                                                               -- 12
+theorem IsDbarSol.add / .sub ;  theorem IsDbarSol.holo_mul (ha : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) a U) (h : IsDbarSol U u ω) : IsDbarSol U (a * u) (ω.mulFun a)     -- 12
+theorem isDbarSol_zero_iff : IsDbarSol U u 0 ↔ MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) u U                                                                  -- 12
+theorem exists_partition_of_isCompact [T2Space X] {L : Set X} (hL : IsCompact L) [Fintype ι] {U : ι → Set X} (hU : ∀ a, IsOpen (U a)) (hLU : L ⊆ ⋃ a, U a) :     -- 13
+  ∃ χ : ι → X → ℝ, (∀ a, IsSmoothOn univ fun x ↦ (χ a x : ℂ)) ∧ (∀ a x, 0 ≤ χ a x) ∧ (∀ x, ∑ a, χ a x ≤ 1) ∧ (∀ a, tsupport (χ a) ⊆ U a) ∧
+    ∃ O, IsOpen O ∧ L ⊆ O ∧ ∀ x ∈ O, ∑ a, χ a x = 1
 ```
-and the lemmas 1-8.
+and the lemmas 1-8. (`∞` is `((⊤ : ℕ∞) : WithTop ℕ∞)`.) Boundedness on compact sets and measurability of `length` for smooth forms: M03 (13), because they use the bounds of `hypDensity`.
 
-**Names.** Agents B and C use in their skeletons `Form01.compat`, `Form01.len`, `SolvesDbar`, `IsSmoothOn V u` (`ContMDiffOn 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ u V`). Fix one set of names before the implementation; my `change = compat`,
-`length = len`, and `IsDbarSol S u ω` = `SolvesDbar S u ω` plus real differentiability in the charts (it follows from `IsSmoothOn S u`).
+**Names, fixed for the project:** `change`, `length`, `IsDbarSol` (with real differentiability), `Form01.dbar`, `Form01.mulFun`, `IsSmoothOn U u`. They replace `compat`, `len`, `SolvesDbar`, `dbarForm`, `smul` of the skeletons `bpB_*`, `bpC_*`.
 
 ## Lemmas and proofs
 
@@ -73,7 +103,7 @@ trivial; if `0 < κ < ∞`, `c = κ · (c/κ)`. ∎ (15 lines)
 **6. Weak equation on a union (glueing).** Let `Ω = ⋃ i, Ω i` be open sets in `ℂ`, `u` continuous on `Ω`, `g` locally integrable on `Ω`, and `IsWeakDbarSol (Ω i) u g` for all `i`. Then `IsWeakDbarSol Ω u g`.
 *Proof.* The local integrability is given (`ContinuousOn.locallyIntegrableOn` for `u`). Let `α` be a test function, `L = tsupport α ⊆ Ω` compact. `SmoothPartitionOfUnity.exists_isSubordinate 𝓘(ℝ, ℂ) (isClosed_tsupport α) Ω`
 gives smooth `β i`, locally finite, `tsupport (β i) ⊆ Ω i`, `Σ β i = 1` on `L`. By local finiteness and compactness only a finite set `J` of the `β i` is not zero on `L`
-(`LocallyFinite.finite_nonempty_inter_compact`). Then `α = Σ_{i∈J} β i α` everywhere, each `β i α` is smooth with `tsupport ⊆ L ∩ Ω i`. Add the identities (`dbar_add`, `integral_finset_sum`; integrability: `u · dbar (β i α)` is continuous
+(`LocallyFinite.finite_nonempty_inter_compact`). Then `α = Σ_{i∈J} β i α` everywhere, each `β i α` is smooth with `tsupport ⊆ L ∩ Ω i`. Add the identities (`dbar_add`, `integral_finsetSum`; integrability: `u · dbar (β i α)` is continuous
 with compact support after extension by `0`; `g · β i α` by `LocallyIntegrableOn` on the compact `L` and boundedness). ∎ (45 lines)
 
 **7. Weak equation and change of variables.** Let `Ω, Ω' ⊆ ℂ` be open, `φ : OpenPartialHomeomorph ℂ ℂ` with source `Ω`, target `Ω'`, `φ` and `φ.symm` holomorphic. Let `v` be continuous on `Ω'`, `g` with
@@ -90,5 +120,23 @@ test functions vanish outside. ∎ (80 lines; for the determinant look at the pr
 `IsWeakSol S (H·u) (mulFun H ω)`: `IsWeakDbarSol.add`, `.mul_of_differentiableOn`. (d) To check `IsWeakSol S u ω` (`u` continuous on `S`, `ω` admissible) it is enough to have an open cover `S = ⋃ V_j` and charts `τ_j` with
 `V_j ⊆ τ_j.source` and the weak equation in `τ_j` on `τ_j(V_j)`: for another chart `e`, Lemma 7 on `V_j ∩ e.source` with `φ = τ_j ∘ e.symm` and `change`, then Lemma 6. ∎ (60 lines)
 
+**9. Smooth functions in charts.** *Proof of `isSmoothOn_iff`.* `X` is a real `C^∞` manifold with the same charts: `IsManifold.restrictScalars_of_ne_zero ∞ one_ne_zero` (make it a local instance), and `charts X ⊆ maximalAtlas 𝓘(ℝ,ℂ) ∞ X` by `IsManifold.maximalAtlas_subset_restrictScalars_of_ne_zero`.
+(→) `u ∘ e.symm` is `ContMDiffOn` on `e.target ∩ e.symm⁻¹' U` as a composition with `contMDiffOn_symm_of_mem_maximalAtlas`; then `contMDiffOn_iff_contDiffOn`. (←) For `x ∈ U`, `e = chartAt ℂ x`: on the open set `U ∩ e.source`, `u = (u ∘ e.symm) ∘ e`, with `e` smooth (`contMDiffOn_of_mem_maximalAtlas`); so `u` is `ContMDiffAt` at `x`.
+*Holomorphic ⇒ smooth*: `u ∘ e.symm` is holomorphic on an open set of `ℂ`: `DifferentiableOn.contDiffOn` and `ContDiffOn.restrict_scalars`; use (←). ∎ (30 lines)
+
+**10. Smoothness of a form is local, and one chart at each point is enough.** *Proof of `isSmoothOn_of_chart`.* Let `e' ∈ charts X`, `x ∈ e'.source ∩ U`; we show that `ω.coeff e' ∘ e'.symm` is `ContDiffAt` at `e' x`. Take `e` from the hypothesis. For `ζ` in the open set `e'.target ∩ e'.symm⁻¹' e.source`, which contains `e' x`, `change` gives
+`ω.coeff e' (e'.symm ζ) = ω.coeff e (e'.symm ζ) · conj (deriv φ ζ)`, `φ = e ∘ e'.symm`. The first factor is `(ω.coeff e ∘ e.symm) ∘ φ` near `e' x`; `φ` is holomorphic there (Lemma 1), so `φ` and `deriv φ` are smooth over `ℝ`; `conj` is real linear. Product of smooth functions; `ContDiffAt.congr_of_eventuallyEq`.
+`isSmoothOn_of_locally`: on `O` the coefficient in `chartAt ℂ x` is `ContDiffOn` on an open set that contains `chartAt ℂ x x`; use `isSmoothOn_of_chart`. `mono`: `ContDiffOn.mono`. ∎ (30 lines)
+
+**11. Operations.** `isSmoothOn_dbar`: on `Ω = e.target ∩ e.symm⁻¹' U` (open), `(dbar u).coeff e ∘ e.symm = AnalysisToolkit.dbar (u ∘ e.symm)` (`e.right_inv`), and `u ∘ e.symm` is `ContDiffOn ℝ ∞` by 9: `contDiffOn_dbar` with `m = n = ∞`. `add`, `sub`: `ContDiffOn.add`, `.sub`; `sum`: `coeff_sum`, `ContDiffOn.sum`; `mulFun`: 9 and `ContDiffOn.mul`.
+`isSmoothOn_mulFun_of_locally`: by 10 check it on each `O`: in the first case `mulFun`; in the second all coefficients of `mulFun a ω` are `0` on `O`, `contDiffOn_const.congr`. This is the form used for `mulFun a ω` when `a` is smooth only near the support of `ω`, or `ω` only near the support of `a`. ∎ (35 lines)
+
+**12. The strong equation.** `IsSmoothOn.isDbarSol`: by 9 `u ∘ e.symm` is `C^∞` on an open set, so real differentiable at `e x`; the second claim is `rfl`. `add`, `sub`, `holo_mul`: `dbar_add`, `dbar_sub`, `dbar_mul` with `dbar a = 0` (Lemma 3), at each point.
+`isDbarSol_zero_iff`: (→) `x ∈ U`, `e = chartAt ℂ x`: `differentiableAt_iff_dbar_eq_zero` at every point of `e(U ∩ e.source)`; so `u ∘ e.symm` is complex differentiable near `e x`, and `u` is `MDifferentiableAt` at `x` (`mdifferentiableAt_iff_differentiableAt` after composition with the chart). (←) the same equivalence, for `e ∈ charts X` with Lemma 1. No smoothness of `u` is needed. ∎ (30 lines)
+
+**13. Partition of unity near a compact set.** `SmoothPartitionOfUnity.exists_isSubordinate` needs `X` `σ`-compact, which we do not have when only `closure S` is compact. *Proof.* For `x ∈ L` choose `a(x)` with `x ∈ U_{a(x)}` and `b_x : SmoothBumpFunction 𝓘(ℝ,ℂ) x` with `tsupport b_x ⊆ U_{a(x)}` (`SmoothBumpFunction.nhds_basis_tsupport`, T2). `b_x = 1` on an open `N_x ∋ x`
+(`SmoothBumpFunction.eventuallyEq_one`). `L ⊆ O := N_{x_1} ∪ … ∪ N_{x_n}`. Write `b_k = b_{x_k}`, `g_k = b_k Π_{l<k} (1 - b_l)`: smooth (`SmoothBumpFunction.contMDiff`), `≥ 0`, and `Σ_k g_k = 1 - Π_k (1 - b_k)` (induction on `n`), which is `≤ 1`, and `= 1` on `O`. Put `χ_a = Σ_{k : a(x_k) = a} g_k`.
+`tsupport χ_a` is contained in the finite union of the closed sets `tsupport b_k`, `a(x_k) = a`; so in `U_a`. ∎ (45 lines)
+
 ## Size and risks
-330 lines. Risk: low. Lemma 7 is the only one with measure theory; instance problems with `Measurable (indicator …)` are the likely delay. No unproved step.
+330 + 170 (9-13; 45 of them are the partition of unity, which M02 would need anyway) = **500 lines**. Risk: low. Lemma 7 is the only one with measure theory; instance problems with `Measurable (indicator …)` are the likely delay. No unproved step.

@@ -13,19 +13,23 @@ The paper bounds `|log|h_z(w)| - g(z,w)|`. As `log|h_z| → -∞` and `g → +�
 - *`k_z`*: the paper gives no construction ("take a function vanishing only at z"). Proved here by a connectedness argument.
 
 ## Imports, hypotheses
-M02 (`exists_bounded_cousin`), M05, M04 (0), `TauCeti.Analysis.Convex.SimplyConnected`, `Mathlib.Topology.UniformSpace.{Compact, OfCompactT2}`. `X` compact, connected, T2, `[IsManifold 𝓘(ℂ) 1 X]`; `S : FiniteSurface X`. (For `𝔻`, M10 uses `h = discInvolution z` directly.)
+Modules. M02 (`exists_bounded_cousin`; its hypotheses `HasFunction (closure ·)`, `HasCompactDbar ·` from `hasFunction_of_closure_ne_univ`, `hasCompactDbar`, as `X` is compact), M05, M04 (0) (`core`), `TauCeti.Analysis.Convex.SimplyConnected`, `Mathlib.Topology.UniformSpace.{Compact, OfCompactT2}`. `X` compact, connected, T2, `[IsManifold 𝓘(ℂ) 1 X]`; `S : FiniteSurface X`. (For `𝔻`, M10 uses `h = discInvolution z` directly.)
 
 ## Interface
 ```lean
 theorem FiniteSurface.exists_bounded_log_norm : ∃ C : ℝ, ∀ u : X → ℝ, IsHarmonicOn u S.carrier → ∃ f : X → ℂ, MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) f S.carrier ∧       -- [T]
   (∀ x ∈ S.carrier, f x ≠ 0) ∧ ∀ x ∈ S.carrier, |Real.log ‖f x‖ - u x| ≤ C
-theorem FiniteSurface.exists_one_zero (z : X) (hz : z ∈ S.carrier) : ∃ k : X → ℂ, MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) k S.carrier ∧ k z = 0 ∧
+theorem FiniteSurface.exists_one_zero {z : X} (hz : z ∈ S.carrier) : ∃ k : X → ℂ, MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) k S.carrier ∧ k z = 0 ∧
   deriv (k ∘ (chartAt ℂ z).symm) (chartAt ℂ z z) ≠ 0 ∧ ∀ w ∈ S.carrier, w ≠ z → k w ≠ 0
 theorem FiniteSurface.exists_blaschke : ∃ C : ℝ, ∀ z ∈ S.carrier, ∃ h : X → ℂ, MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) h S.carrier ∧ h z = 0 ∧                             -- [T], Prop. 4
   deriv (h ∘ (chartAt ℂ z).symm) (chartAt ℂ z z) ≠ 0 ∧ ∀ w ∈ S.carrier, w ≠ z → h w ≠ 0 ∧ |Real.log ‖h w‖ + green S.carrier z w| ≤ C
-theorem FiniteSurface.exists_blaschke_bounds : ∃ C : ℝ, ∀ ε > 0, ∃ c > 0, ∀ z ∈ S.carrier, ∃ h, (as above) ∧ (∀ w ∈ S.carrier, ‖h w‖ ≤ C) ∧
-  ∀ w ∈ S.carrier, ENNReal.ofReal ε ≤ hypEDist S.carrier z w → c ≤ ‖h w‖
-theorem FiniteSurface.hasBlaschke : HasBlaschke S.carrier                                    -- the form of M10 (bpB_Skeleton)
+theorem FiniteSurface.exists_blaschke_bounds : ∃ (C : ℝ) (c : ℝ → ℝ), (∀ ε > 0, 0 < c ε) ∧ ∀ z ∈ S.carrier, ∃ h : X → ℂ,                                    -- [T]; `h` does not depend on `ε`
+  MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) h S.carrier ∧ h z = 0 ∧ deriv (h ∘ (chartAt ℂ z).symm) (chartAt ℂ z z) ≠ 0 ∧
+  (∀ w ∈ S.carrier, w ≠ z → h w ≠ 0 ∧ |Real.log ‖h w‖ + green S.carrier z w| ≤ C) ∧ (∀ w ∈ S.carrier, ‖h w‖ ≤ Real.exp C) ∧
+  ∀ ε > 0, ∀ w ∈ S.carrier, ENNReal.ofReal ε ≤ hypEDist S.carrier z w → c ε ≤ ‖h w‖
+def HasBlaschke (V : Set X) : Prop := ∀ z ∈ V, ∃ h : X → ℂ, MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) h V ∧ h z = 0 ∧ (∃ C : ℝ, ∀ x ∈ V, ‖h x‖ ≤ C) ∧                        -- the only definition; M10 imports it
+  ∀ ε > 0, ∃ c > 0, ∀ w ∈ V, ENNReal.ofReal ε ≤ hypEDist V z w → c ≤ ‖h w‖
+theorem FiniteSurface.hasBlaschke : HasBlaschke S.carrier                                    -- compiled from `exists_blaschke_bounds`
 ```
 
 ## Part A. Integral solutions of integral equations
@@ -41,7 +45,7 @@ Let `ρ_i = inner i`; fix `t'' < t` in `(max_i ρ_i, 1)`. `A_i^+ = {x ∈ source
 **B2.** There are finitely many open **connected** sets `B_a ⊆ S` (`a ∈ 𝒜`) covering `K₀` such that `B_a ∩ B_b ≠ ∅` ⇒ `B_a ∪ B_b ⊆ D_x` for some `x ∈ K₀` (in particular each `B_a` lies in one `D_x`).
 *Proof.* Give `X` its uniform structure (`uniformSpaceOfCompactR1`, as a local instance). `lebesgue_number_lemma` for `K₀ ⊆ ⋃ D_x`: an entourage `V` such that for each `y ∈ K₀` the ball `V[y]` lies in some `D_x`. Take a symmetric entourage `W` with `W ○ W ○ W ⊆ V` (`comp_comp_symm_mem_uniformity_sets`), and for `y ∈ K₀` an open chart ball
 `B_y ∋ y`, `B_y ⊆ W[y] ∩ S`; connected as the image of a ball. If `p ∈ B_y ∩ B_{y'}` and `q ∈ B_{y'}`: `(y,p), (p,y'), (y',q) ∈ W`, so `q ∈ V[y]`; and `B_y ⊆ V[y]`. Finite subcover. ∎
-**B3.** `U = {B_a} ∪ {A_i^+}` covers `closure S`, and two different members do not meet on `frontier S` (`B_a ⊆ S` open; the `A_i^+` are disjoint). So `exists_bounded_cousin` applies to `U` with index type `𝒜 ⊕ Fin numEnds`. (130 lines)
+**B3.** `U = {B_a} ∪ {A_i^+}` covers `closure S`, and two different members do not meet on `frontier S` (`B_a ⊆ S` open; the `A_i^+` are disjoint). So `exists_bounded_cousin` applies to `S.carrier` (`closure S ≠ univ`: `FiniteSurface.exists_notMem_closure`) and `U`, with index type `𝒜 ⊕ Fin numEnds`. (130 lines)
 
 ## Part C. Local conjugates
 Let `u` be harmonic on `S`.
@@ -71,7 +75,7 @@ Put `P_a = F_a - Σ_j t_j G^j_a` on `B_a`, `P_i = F_i - Σ_j t_j G^j_i` on `A_i^
 
 ## Part F. A function with one simple zero (`exists_one_zero`)
 **F1 (moving a zero).** Let `W ⊆ X` be open, `closure W ≠ univ`; `τ ∈ charts X`, `r > 0`, `closedBall 0 (2r) ⊆ τ.target`, `D = τ.symm '' ball 0 (2r)`, `closure D ⊆ W`. For `p, q ∈ τ.symm '' ball 0 (r/2)` there are holomorphic `λ₁` on `D`, `λ₂` on `W \ τ.symm '' closedBall 0 r` such that `R = ((τ - τ p)/(τ - τ q)) e^{-λ₁}` on `D \ {q}` and `R = e^{-λ₂}` on the second set agree on the intersection.
-*Proof.* On `r < ‖τ‖ < 2r`: `λ = Log(1 - τ p/τ) - Log(1 - τ q/τ)`, holomorphic, since `‖τ p/τ‖ < 1/2`; bounded by `2 log 2 + π`; and `e^λ = (τ - τ p)/(τ - τ q)`. Apply `exists_bounded_cousin` to `W` and the cover `U₁ = D`, `U₂ = X \ τ.symm '' closedBall 0 r` (`U₁ ∩ U₂ ∩ frontier W = ∅` as `D ⊆ W`), cocycle `c₁₂ = λ = -c₂₁`, `c₁₁ = c₂₂ = 0`, scaled. `λ₁ - λ₂ = λ`. ∎ (80 lines)
+*Proof.* On `r < ‖τ‖ < 2r`: `λ = Log(1 - τ p/τ) - Log(1 - τ q/τ)`, holomorphic, since `‖τ p/τ‖ < 1/2`; bounded by `2 log 2 + π`; and `e^λ = (τ - τ p)/(τ - τ q)`. Apply `exists_bounded_cousin` to `W` (`HasFunction (closure W)` and `HasCompactDbar W` from M02, as `closure W ≠ univ`) and the cover `U₁ = D`, `U₂ = X \ τ.symm '' closedBall 0 r` (`U₁ ∩ U₂ ∩ frontier W = ∅` as `D ⊆ W`), cocycle `c₁₂ = λ = -c₂₁`, `c₁₁ = c₂₂ = 0`, scaled. `λ₁ - λ₂ = λ`. ∎ (80 lines)
 **F2 (domain).** `W = S ∪ {x ∈ source_0 | ‖ζ_x‖ < T}`, `1 < T < ρ_0⁻¹`. Open. Connected: `S` is connected, the collar part is the image of an annulus, connected (image of a strip under `exp`), and they meet. `W ⊄ S`: points with `1 ≤ ‖ζ‖ < T`. `closure W ≠ univ`: the open set `{x ∈ source_0 | T < ‖ζ_x‖ < ρ_0⁻¹}` is not empty and does not meet `W` (its points are not in `S`, `mem_carrier_iff`).
 **F3 (connectedness).** For `z ∈ X` let `𝒫(z)`: there is `k` holomorphic on `S`, with `k w ≠ 0` for `w ∈ S \ {z}`, and, if `z ∈ S`, `k z = 0` with derivative `≠ 0`. If `z ∈ W \ S`, `𝒫(z)` holds with `k = 1`. Every `z₀ ∈ W` has a neighbourhood `N = τ.symm '' ball 0 (r/2)` as in F1 (`τ z₀ = 0`), and for `p, q ∈ N`: `𝒫(q) ⇒ 𝒫(p)`. Indeed let `k_q` be given and set
 `k_p = k_q R` on `S \ {q}`. Away from `D` it is holomorphic without zeros other than those of `k_q` (`q ∈ D`), so none. On `D ∩ S`: `k_p = (k_q/(τ - τ q)) (τ - τ p) e^{-λ₁}`. If `q ∈ S`, `k_q/(τ - τ q)` extends holomorphically and without zeros at `q` (simple zero, `Complex.differentiableOn_dslope`); if `q ∉ S`, `τ - τ q` has no zero on `D ∩ S`. So `k_p` is holomorphic on `S`, zero only at `p`
@@ -79,7 +83,8 @@ Put `P_a = F_a - Σ_j t_j G^j_a` on `B_a`, `P_i = F_i - Σ_j t_j G^j_i` on `A_i^
 
 ## Part G. Conclusion
 **G1 `exists_blaschke`.** `C` from E. `z ∈ S`, `k_z` from F. `exists_harmonic_green_add_log` (M05) for `V = S`, `k_z`: `u₀` harmonic on `S`, `u₀ = green S z + log|k_z|` off `z`. E for `u = -u₀`: `f` without zeros with `|log|f| + u₀| ≤ C`. `h = f k_z`: holomorphic, zero only at `z`, simple. For `w ≠ z`: `log|h| + g = log|f| + log|k_z| + g = log|f| + u₀`. So `|log|h| + g| ≤ C`. ∎ (40 lines)
-**G2 bounds.** `g ≥ 0` ⇒ `|h| ≤ e^C` (also at `z`). If `d(z,w) ≥ ε`: `w ≠ z`, `g ≤ C(ε)` (M05 `exists_green_le`), so `|h(w)| ≥ e^{-C-C(ε)}`. `hasBlaschke` is a weaker form. ∎ (20 lines)
+**G2 `exists_blaschke_bounds`.** `C` and `h = h_z` are those of G1, chosen before any `ε`. `C ≥ 0` (if `S` has a point `w ≠ z`; it has). `g ≥ 0` gives `log|h w| ≤ C - g ≤ C`, so `|h w| ≤ e^C` for `w ≠ z`; and `h z = 0`. Let `C(ε)` be the constant of M05 `exists_green_le` for `V = S` (choice, for each `ε > 0`), and `c ε = exp(-C - C(ε)) > 0`.
+If `ε > 0` and `d(z,w) ≥ ofReal ε`, then `w ≠ z` (`hypEDist_self`), `g(z,w) ≤ C(ε)`, so `log|h w| ≥ -C - C(ε)` and `|h w| ≥ c ε` (`h w ≠ 0`). Neither `C` nor `c` depends on `z`. `hasBlaschke` follows: the same `h`, the bound `e^C`, and `c ε`. ∎ (25 lines)
 
 ## Attack
 - *Uniformity.* The order is: cover, `L_ai`, equations, `n^j`, `h_j`, `C`; then `z`, `k_z`, `u`. `C` does not see `z`. The `t_j` are not bounded uniformly, and need not be: only their fractional parts enter.
@@ -91,4 +96,4 @@ Put `P_a = F_a - Σ_j t_j G^j_a` on `B_a`, `P_i = F_i - Σ_j t_j G^j_i` on `A_i^
 - *Is `h_z` measurable or continuous in `z`?* Not claimed; M11 uses each `z` separately.
 
 ## Size and risks
-75 (A, compiled) + 130 + 190 (C) + 110 + 90 + 230 (F) + 60 = **about 885 lines**. Risks: gluing of functions given on a finite cover (`P`, `h`, `k_p`): write one lemma "holomorphic on each member of an open cover and equal on the overlaps ⇒ one function on `S`", used three times; bookkeeping of the index type `ι`. No unproved step. No quoted literature remains in Prop. 4.
+75 (A, compiled) + 130 + 190 (C) + 110 + 90 + 230 (F) + 65 = **about 890 lines**. Risks: gluing of functions given on a finite cover (`P`, `h`, `k_p`): write one lemma "holomorphic on each member of an open cover and equal on the overlaps ⇒ one function on `S`", used three times; bookkeeping of the index type `ι`. No unproved step. No quoted literature remains in Prop. 4.

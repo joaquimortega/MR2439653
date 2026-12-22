@@ -3,14 +3,14 @@
 File `FiniteRiemannSurfaces/Metric.lean` (split: `Metric/Basic`, `Metric/Disc`, `Metric/Local`). Paper: §1, §2.1. [T] = type-checked in `scratch/bpA_Interface.lean`; all proofs below are complete on paper.
 
 ## Notes
-- **Needs of M14:** N1 = `hypEDist_ne_top`, `_comm`, `_triangle`, `continuousOn_hypEDist` (and joint continuity); N2 = `exists_almost_geodesic_Icc`; N3: discs open here, the two compactness statements are in M04 (5), because they use the collars.
+- **Needs of M14:** N1 = `hypEDist_ne_top`, `_comm`, `_triangle`, `continuousOn_hypEDist`, `continuousOn_hypEDist_prod`; N2 = `exists_almost_geodesic_Icc`; N3: discs open here, the two compactness statements are in M04 (5), because they use the collars.
 - `hypEDist`, `hypDensity` in `Defs.lean` are usable. They are the Kobayashi distance and the Royden density; **nothing in the project needs that they are the Poincaré metric given by uniformization**, nor that `hypEDist` is the integrated form of `hypDensity`.
 - *Continuity of `hypDensity` is not proved* and not needed: it is upper semicontinuous, which gives measurability. For a general open `V` of a compact `X` only this and local bounds are claimed.
-- **Dependency different from the overview:** the local lower bounds need a bounded nonconstant function, `HasFunction (closure V)` (defined in M02). For `closure S ≠ univ`, `X` compact, this is `hasFunction_of_closure_ne_univ`; for `𝔻 ⊆ ℂ` it is `H = id`.
+- **Dependency different from the overview:** the local lower bounds need a bounded nonconstant function, `HasFunction (closure V)` (defined in M01). For `closure S ≠ univ`, `X` compact, this is `hasFunction_of_closure_ne_univ`; for `𝔻 ⊆ ℂ` it is `H = id`.
   With this hypothesis nothing in M03-M05 needs `CompactSpace X`, only `IsCompact (closure S.carrier)`, as M14 and M10 ask; then `D_i` is `unitDisc : FiniteSurface ℂ`.
 
 ## Imports
-M01 (Lemma 1), the definition `HasFunction` (put it in M01 or here; its existence proof is in M02), `TauCeti.Analysis.Complex.Conformal.{SchwarzPick.Basic, Hyperbolic.Distance, Hyperbolic.Triangle}`, `AnalysisToolkit.Disc.{PseudoHyperbolic, Hyperbolic}`,
+Modules. M01 (Lemmas 1, 4; `HasFunction`, whose existence proof is in M02; forms, for (13)). M03 does not import M02. `TauCeti.Analysis.Complex.Conformal.{SchwarzPick.Basic, Hyperbolic.Distance, Hyperbolic.Triangle}`, `AnalysisToolkit.Disc.{PseudoHyperbolic, Hyperbolic}`,
 `TauCeti.Topology.Frontier`, `Mathlib.Analysis.Complex.Schwarz`, `Mathlib.Analysis.Complex.OpenMapping`.
 
 ## Interface [T]
@@ -35,6 +35,19 @@ theorem exists_local_comparison [T2Space X] (hV : IsOpen V) (hH : HasFunction (c
     (∀ x ∈ U, ∀ y ∈ U, hypEDist V x y ≤ ENNReal.ofReal (A * ‖e x - e y‖)) ∧
     ∀ x ∈ U, ∀ y, hypEDist V x y < ENNReal.ofReal δ → y ∈ V ∩ e.source ∧ ENNReal.ofReal (a * ‖e x - e y‖) ≤ hypEDist V x y
 theorem continuousOn_hypEDist [T2Space X] (hV : IsOpen V) (hH : HasFunction (closure V)) (p : X) : ContinuousOn (hypEDist V p) V
+theorem continuousOn_hypEDist_prod [T2Space X] (hV : IsOpen V) (hH : HasFunction (closure V)) : ContinuousOn (fun x : X × X ↦ hypEDist V x.1 x.2) (V ×ˢ V)
+theorem exists_hypDensity_bounds [T2Space X] (hV : IsOpen V) (hH : HasFunction (closure V)) (he : e ∈ charts X) (hL : IsCompact L) (hLV : L ⊆ V ∩ e.source) :      -- M09 N6
+  ∃ a > (0 : ℝ), ∃ A > (0 : ℝ), ∀ x ∈ L, ENNReal.ofReal a ≤ hypDensity V e x ∧ hypDensity V e x ≤ ENNReal.ofReal A
+theorem exists_uniform_comparison [T2Space X] (the same hypotheses) : ∃ a > (0 : ℝ), ∃ A > (0 : ℝ), ∃ δ > (0 : ℝ), ∀ x ∈ L,
+  (∀ y ∈ e.source, ‖e x - e y‖ < δ → y ∈ V ∧ hypEDist V x y ≤ ENNReal.ofReal (A * ‖e x - e y‖)) ∧
+  ∀ y, hypEDist V x y < ENNReal.ofReal δ → y ∈ V ∩ e.source ∧ ENNReal.ofReal (a * ‖e x - e y‖) ≤ hypEDist V x y
+theorem Form01.IsSmoothOn.exists_length_le [T2Space X] (hV : IsOpen V) (hH : HasFunction (closure V)) (h : ω.IsSmoothOn V) (hK : IsCompact K) (hKV : K ⊆ V) :        -- M02 E
+  ∃ M : ℝ, 0 ≤ M ∧ ∀ x ∈ K, ω.length V x ≤ ENNReal.ofReal M
+theorem Form01.IsSmoothOn.measurable_length [MeasurableSpace X] [BorelSpace X] (hV : IsOpen V) (hc : IsCompact (closure V)) (h : ω.IsSmoothOn V) :                 -- M10 step 4
+  Measurable (V.indicator (ω.length V))
+theorem hypEDist_eq_of_inverse (hF : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) F V) (hG : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) G V') (hV : IsOpen V) (hV' : IsOpen V') (hm : MapsTo F V V')
+  (hm' : MapsTo G V' V) (hGF : LeftInvOn G F V) (hFG : LeftInvOn F G V') (hp : p ∈ V) (hq : q ∈ V) (r : ℝ) :
+  hypEDist V' (F p) (F q) = hypEDist V p q ∧ F '' hypDisc V p r = hypDisc V' (F p) r
 theorem isOpen_hypDisc [T2Space X] (hV : IsOpen V) (hH : HasFunction (closure V)) (z : X) (r : ℝ) : IsOpen (hypDisc V z r)
 theorem exists_almost_geodesic (hp : p ∈ V) (h : hypEDist V p q < ENNReal.ofReal c) : ∃ L ∈ Ico (0 : ℝ) c, ∃ γ : ℝ → X, ContinuousOn γ (Icc 0 L) ∧
   MapsTo γ (Icc 0 L) V ∧ γ 0 = p ∧ γ L = q ∧ ∀ s ∈ Icc 0 L, ∀ s' ∈ Icc 0 L, hypEDist V (γ s) (γ s') ≤ ENNReal.ofReal |s - s'|     -- M14, N2
@@ -80,8 +93,13 @@ Let `f` be a disc in `V`, `f 0 ∈ U`. `g = H ∘ f` is holomorphic on `𝔻`, `
 `‖e x_i - e x‖ ≤ (ρ/σ) Σ_{j<i} 2 artanh t_j < ρ₁/2`, so `x_i ∈ e.symm '' ball (e p) ρ₁ ⊆ U₀`; `t_i ≤ artanh t_i < δ ≤ σ`: the step applies. At the end `y ∈ N` and `‖e y - e x‖ ≤ (ρ/σ) c'`. Let `c' → d(x,y)`. So `a = σ/ρ`, `A = 8/ρ`. (`a ≤ κ`: yes.) ∎ (120 lines)
 *Attack.* The chain may contain steps with large `t_i`? No: every `t_i` is at most the total `< δ ≤ σ`.
 
+**8'. Uniform forms on a compact `L ⊆ V ∩ e.source`.** For each `p ∈ L` take `U_p, a_p, A_p, δ_p` from 8 and `ρ_p > 0` with `ball (e p) (2ρ_p) ⊆ e.target` and `e.symm '' ball (e p) (2ρ_p) ⊆ U_p`. The sets `U'_p = {x ∈ e.source | ‖e x - e p‖ < ρ_p}` are open neighbourhoods of `p`; finitely many, for `p_1..p_n`, cover `L`
+(`IsCompact.elim_nhds_subcover`). `a = min(1, a_k)`, `A = max(1, A_k)`, `δ = min(1, δ_k, ρ_k)` over `k`; the `1` is for `L = ∅`.
+*`exists_hypDensity_bounds`*: `x ∈ L` lies in some `U'_{p_k} ⊆ U_{p_k}`; 8, first part.
+*`exists_uniform_comparison`*: let `x ∈ L ∩ U'_{p_k}`. If `y ∈ e.source`, `‖e x - e y‖ < δ ≤ ρ_k`, then `e y ∈ ball (e p_k) (2ρ_k)`, so `y = e.symm (e y) ∈ U_{p_k} ⊆ V`; now `x, y ∈ U_{p_k}` and 8, second part, gives `d ≤ A_k‖e x - e y‖ ≤ A‖e x - e y‖`. If `d(x,y) < δ ≤ δ_k`, 8, third part, with `a ≤ a_k`. ∎ (45 lines)
+
 **9. Continuity, open discs.** `x ∈ V`, `y → x`: `d(y,x) → 0` by 8(ii). `|d(p,y) - d(p,x)| ≤ d(x,y)` in `ℝ≥0∞`: `ENNReal.tendsto_nhds`-type squeeze with `d(p,y) ≤ d(p,x) + d(x,y)` and the converse; if `d(p,x) = ∞` then `d(p,y) = ∞` near `x`. `hypDisc V z r = V ∩ {d(z,·) < r}` is open: `ContinuousOn.isOpen_inter_preimage`. ∎ (35 lines)
-Joint continuity on `V × V` in the same way (10 lines).
+*`continuousOn_hypEDist_prod`*: for `x, y ∈ V`, `d(x',y') ≤ d(x',x) + d(x,y) + d(y,y')` and the converse; `d(x',x) → 0`, `d(y,y') → 0` as `(x',y') → (x,y)`. (10 lines)
 
 **10. `exists_almost_geodesic`.** Prove by induction on `n`: a chain of discs `(f_i, t_i)_{i<n}` from `p` to `q` gives `γ` on `[0, L]`, `L = Σ 2 artanh t_i`, with the four properties. `n = 0`: `L = 0`, `γ = p`. Step: `γ` on `[0,L]` from `p` to `x_n`, and `γ' s = f_n (tanh ((s - L)/2))` for `L ≤ s ≤ L' = L + 2 artanh t_n`;
 `γ'(L) = f_n 0 = x_n`, `γ'(L') = x_{n+1}`. Glue with `if s ≤ L`: `ContinuousOn.if'` or `ContinuousOn.union_of_isClosed`. Lipschitz: both parameters in the second part: `d ≤ 2 artanh (pseudo (tanh u) (tanh v)) = 2|u - v|` (`hyperbolicDist_radial`, `Real.artanh_tanh`); one in each part: triangle through `x_n`. ∎ (90 lines)
@@ -89,7 +107,14 @@ Joint continuity on `V × V` in the same way (10 lines).
 
 **11. `isPreconnected_hypDisc`.** `isPreconnected_of_forall z`: for `w ∈ D = hypDisc V z r` take `γ` from 10 with `c = r`. `d(z, γ s) ≤ s ≤ L < r`, so `γ '' Icc 0 L ⊆ D` is preconnected and contains `z, w`. If `r ≤ 0`, `D = ∅`. ∎ (15 lines)
 
-**12. Transport.** `F : V → V'` holomorphic bijection with holomorphic inverse: `hypEDist V' (F p) (F q) = hypEDist V p q`, `F '' hypDisc V z r = hypDisc V' (F z) r`. From `hypEDist_map_le` twice. (20 lines)
+**12. Transport `hypEDist_eq_of_inverse`.** `p, q ∈ V`. `≤` is `hypEDist_map_le` for `F`; `≥` is the same for `G`, with `G (F p) = p`, `G (F q) = q`. Discs: `w ∈ V`, `d_V(p,w) < r` ⇒ `F w ∈ V'`, `d_{V'}(F p, F w) < r`; if `w' ∈ hypDisc V' (F p) r`, then `w' = F (G w')`, `G w' ∈ V` and `d_V(p, G w') = d_{V'}(F p, w') < r`. ∎ (20 lines)
+*The hypothesis `p ∈ V` is necessary:* for `p ∉ V` the left disc is empty, while the junk value `F p` may lie in `V'`.
+
+**13. The length of a smooth form.** Let `ω` be smooth on `V`.
+*`exists_length_le`.* Each `p ∈ K` has a compact neighbourhood `N_p ⊆ V ∩ e.source`, `e = chartAt ℂ p` (image of a closed ball under `e.symm`). On `N_p`, `ω.coeff e = (ω.coeff e ∘ e.symm) ∘ e` is continuous, so `‖ω.coeff e‖ ≤ M_p`, and `hypDensity V e ≥ ofReal a_p`, `a_p > 0` (8'). By M01 Lemma 4 `length V ω x = ofReal ‖ω.coeff e x‖ / hypDensity V e x ≤ ofReal (M_p/a_p)` on `N_p`
+(`ENNReal.div_le_div`, `ENNReal.ofReal_div_of_pos`). Finitely many `N_p` cover `K`; take the largest constant and `0`. ∎ (25 lines)
+*`measurable_length`.* `length` uses `chartAt ℂ x`, which changes with `x`, so (6) is not enough. The compact `closure V` is covered by the sources of finitely many `e_k = chartAt ℂ p_k`; `V_k = V ∩ e_k.source` is open. By M01 Lemma 4, `length V ω = q_k := ofReal ‖ω.coeff e_k ·‖ / hypDensity V e_k` on `V_k`. On `V_k` the numerator is continuous, and `{x ∈ V_k | hypDensity V e_k x < c}` is open by (6);
+so `q_k` restricted to `V_k` is measurable (`measurable_of_Iio`, `Measurable.div`), and `V_k ∩ q_k⁻¹' B` is measurable for `B` measurable (`MeasurableSet.subtype_image`). Then `(V.indicator (length V ω))⁻¹' B = ⋃_k (V_k ∩ q_k⁻¹' B) ∪ (Vᶜ or ∅)`, with `Vᶜ` when `0 ∈ B`. ∎ (30 lines) No `HasFunction` is needed here.
 
 ## Size and risks
-About **735 lines**. Risks: `ℝ≥0∞` bookkeeping in 1, 2, 8 (state the chain lemma once, in `ℝ`, and always use it); real-analytic part is easy. No unproved step.
+735 + 45 (8') + 55 (13) = about **835 lines**. File split: put (13) in `Metric/Form.lean`. Risks: `ℝ≥0∞` bookkeeping in 1, 2, 8 (state the chain lemma once, in `ℝ`, and always use it); real-analytic part is easy. No unproved step.
