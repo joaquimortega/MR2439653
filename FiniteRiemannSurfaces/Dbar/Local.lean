@@ -60,7 +60,7 @@ private theorem exists_disc_solution {N' : (ℂ → ℂ) → ℝ≥0∞} {C : �
   have := (hsol _ refl_mem_charts ζ ⟨mem_univ _, hζ⟩).2
   rwa [discForm_coeff_refl] at this
 
-omit [MeasurableSpace X] [BorelSpace X] in
+omit [MeasurableSpace X] [BorelSpace X] [IsManifold 𝓘(ℂ) 1 X] in
 /-- The density of the metric of `S` is finite and positive. -/
 private theorem hypDensity_bounds_at (hf : HasFunction (closure S.carrier)) {x : X}
     (hx : x ∈ S.carrier) {e : OpenPartialHomeomorph X ℂ} (he : e ∈ charts X) (hxe : x ∈ e.source) :
@@ -322,7 +322,7 @@ theorem exists_end_solution (hc : IsCompact (closure S.carrier))
   have hρ2 : 0 ≤ ρ₂ := by linarith
   set κ : ℂ → ℂ := fun ζ ↦ (radCut ρ₁ ρ₂ ζ : ℂ) with hκ
   set χ : ℂ → ℂ := fun ζ ↦ (radCut ρ₂ ρ₃ ζ : ℂ) with hχ
-  obtain ⟨k, hk1, hk⟩ := S.hypDensity_collar_global hc hf i (t := ρ₀) ⟨h0r, by linarith⟩
+  obtain ⟨k, hk1, hk⟩ := S.hypDensity_collar_global hf i (t := ρ₀) ⟨h0r, by linarith⟩
   obtain ⟨k', hk'⟩ := hcmp ρ₀ ⟨h0r, by linarith⟩
   obtain ⟨C, hC⟩ := hdisc
   obtain ⟨M, hM0, hM⟩ := exists_norm_dbar_radCut_le hρ2 h23

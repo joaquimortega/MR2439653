@@ -6,6 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import FiniteRiemannSurfaces.WeakLimits.Defs
+public import FiniteRiemannSurfaces.CutOff
 public import FiniteRiemannSurfaces.Disc.Tools
 public import TauCeti.Analysis.Complex.Annulus.ThreeCircles
 public import TauCeti.Analysis.SpecialFunctions.Artanh
@@ -28,76 +29,6 @@ open scoped Manifold ENNReal NNReal ComplexConjugate Laplacian
 namespace FRS
 
 variable {X : Type} [TopologicalSpace X] [ChartedSpace ℂ X]
-
-/-! ### TEMPORARY: the cut-offs of M10, D3
-
-This section copies the statements (and names) of `FiniteRiemannSurfaces/CutOff.lean`, which is
-written in another branch. At the merge it must be deleted and replaced by
-`public import FiniteRiemannSurfaces.CutOff`. The two theorems with `sorry` are proved there. -/
-
-/-- The thick cut-off of the end `i`, of thickness `T`, which starts at distance `s` of the centre
-of the disc. -/
-noncomputable def FiniteSurface.cutOff (S : FiniteSurface X) (i : Fin S.numEnds) (s T : ℝ) :
-    X → ℝ :=
-  (S.funnel i (S.inner i)).indicator fun x ↦
-    Real.smoothTransition ((2 * TauCeti.hyperbolicDist 0 (S.collar i x) - s) / T)
-
-section Temporary
-
-variable {S : FiniteSurface X} {i : Fin S.numEnds} {s t T : ℝ} {x : X}
-
-/-- The cut-off takes nonnegative values. -/
-theorem FiniteSurface.cutOff_nonneg (S : FiniteSurface X) (i : Fin S.numEnds) (s T : ℝ) (x : X) :
-    0 ≤ S.cutOff i s T x :=
-  indicator_nonneg (fun _ _ ↦ Real.smoothTransition.nonneg _) x
-
-/-- The cut-off is at most one. -/
-theorem FiniteSurface.cutOff_le_one (S : FiniteSurface X) (i : Fin S.numEnds) (s T : ℝ) (x : X) :
-    S.cutOff i s T x ≤ 1 :=
-  indicator_le' (g := fun _ ↦ (1 : ℝ)) (fun _ _ ↦ Real.smoothTransition.le_one _)
-    (fun _ _ ↦ zero_le_one) x
-
-/-- The cut-off vanishes where the distance to the centre is at most `s`. -/
-theorem FiniteSurface.cutOff_eq_zero (hT : 0 ≤ T)
-    (h : 2 * TauCeti.hyperbolicDist 0 (S.collar i x) ≤ s) : S.cutOff i s T x = 0 := by
-  refine indicator_apply_eq_zero.2 fun _ ↦ Real.smoothTransition.zero_of_nonpos ?_
-  exact div_nonpos_of_nonpos_of_nonneg (sub_nonpos.2 h) hT
-
-/-- The cut-off vanishes off the end. -/
-theorem FiniteSurface.cutOff_of_notMem (h : x ∉ S.funnel i (S.inner i)) :
-    S.cutOff i s T x = 0 :=
-  indicator_of_notMem h _
-
-/-- The cut-off is one where the distance to the centre is at least `s + T`. -/
-theorem FiniteSurface.cutOff_eq_one (hT : 0 < T) (hx : x ∈ S.funnel i (S.inner i))
-    (h : s + T ≤ 2 * TauCeti.hyperbolicDist 0 (S.collar i x)) : S.cutOff i s T x = 1 := by
-  rw [FiniteSurface.cutOff, indicator_of_mem hx]
-  refine Real.smoothTransition.one_of_one_le ?_
-  rw [one_le_div hT]
-  linarith
-
-variable [IsManifold 𝓘(ℂ) 1 X] [T2Space X]
-
-/-- **TEMPORARY (`sorry`)**, proved in `CutOff.lean` of another branch. M10, D3: the cut-off times a
-function holomorphic in the end is smooth on `S`. -/
-theorem FiniteSurface.isSmoothOn_cutOff_mul (ht : t ∈ Ioo (S.inner i) 1)
-    (hs : 2 * TauCeti.hyperbolicDist 0 (t : ℂ) < s) (hT : 0 ≤ T) {f : X → ℂ}
-    (hf : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) f (S.funnel i t)) :
-    IsSmoothOn S.carrier fun y ↦ (S.cutOff i s T y : ℂ) * f y := sorry
-
-/-- **TEMPORARY (`sorry`)**, proved in `CutOff.lean` of another branch. M10, D3: the length of
-`∂̄(χ f)` is at most a constant times `|f| / T`, and it vanishes off the part of the end where the
-distance to the centre is at least `s`. The constant does not depend on `s`, `T`, `f`. -/
-theorem FiniteSurface.exists_length_dbar_cutOff_mul_le (hc : IsCompact (closure S.carrier))
-    (hH : HasFunction (closure S.carrier)) (i : Fin S.numEnds) {t : ℝ}
-    (ht : t ∈ Ioo (S.inner i) 1) :
-    ∃ c : ℝ, 0 < c ∧ ∀ s T : ℝ, 2 * TauCeti.hyperbolicDist 0 (t : ℂ) < s → 0 < T →
-      ∀ f : X → ℂ, MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) f (S.funnel i t) → ∀ x ∈ S.carrier,
-        (Form01.dbar fun y ↦ (S.cutOff i s T y : ℂ) * f y).length S.carrier x
-          ≤ {y ∈ S.funnel i t | s ≤ 2 * TauCeti.hyperbolicDist 0 (S.collar i y)}.indicator
-            (fun y ↦ ENNReal.ofReal (c / T * ‖f y‖)) x := sorry
-
-end Temporary
 
 /-! ### Elementary facts -/
 
@@ -162,8 +93,7 @@ private theorem exists_halving (h : IsGoodPair S φ μ) (hΛ : IsSampling S.carr
         ‖f x‖ ≤ M / 2 * Real.exp (φ x) := by
   obtain ⟨Cs, hCs⟩ := hΛ
   obtain ⟨C, hC, hdbar⟩ := theorem6 h
-  obtain ⟨c, hc, hlen⟩ := FiniteSurface.exists_length_dbar_cutOff_mul_le h.isCompact_closure
-    h.hasFunction i ht
+  obtain ⟨c, hc, hlen⟩ := FiniteSurface.exists_length_dbar_cutOff_mul_le h.hasFunction i ht
   have hCs0 : (0 : ℝ) ≤ Cs := Cs.coe_nonneg
   set T : ℝ := 2 * (Cs + 1) * C * c + 1 with hTdef
   have hT : 0 < T := by positivity

@@ -154,8 +154,7 @@ theorem theorem6N (hc : IsCompact (closure S.carrier)) (hf : HasFunction (closur
 omit [MeasurableSpace X] [BorelSpace X] in
 /-- The reduction to bounded data is trivial for the sup norm. -/
 theorem coreReduction_supNorm {V : Set X} (hV : IsOpen V) (hf : HasFunction (closure V))
-    (hc : IsCompact (closure V)) (hφ : ContinuousOn φ V) :
-    CoreReduction V (supNorm V φ) := by
+    (hφ : ContinuousOn φ V) : CoreReduction V (supNorm V φ) := by
   intro K hKV hK
   obtain ⟨M, hM⟩ := hK.bddAbove_image (Real.continuous_exp.comp_continuousOn (hφ.mono hKV))
   refine ⟨K, hKV, hK, M.toNNReal, fun η hη h0 _ ↦ ⟨0, η, contMDiffOn_const, hη, ?_, ?_, h0, ?_⟩⟩
@@ -267,7 +266,7 @@ private theorem compareNorm_supNorm {i : Fin S.numEnds} {φ' : ℂ → ℝ} {μ'
 /-- **Theorem 6.** -/
 theorem theorem6 (h : IsGoodPair S φ μ) : ∃ C : ℝ, 0 < C ∧ HasDbarSup S.carrier φ C := by
   have hφ : ContinuousOn φ S.carrier := h.weight.continuousOn S.isOpen_carrier
-  choose φ' μ' h' using fun i ↦ exists_isAssociatedWeight S h.isCompact_closure h.hasFunction
+  choose φ' μ' h' using fun i ↦ exists_isAssociatedWeight S h.hasFunction
     h.weight h.bounded i
   have hm : HasFiniteMultiplier S.carrier (supNorm S.carrier φ) := fun K hKS hK ↦ by
     obtain ⟨f, hf, ⟨C, hC⟩, -, -, h0⟩ := lemma5 h K hKS hK
@@ -280,7 +279,7 @@ theorem theorem6 (h : IsGoodPair S φ μ) : ∃ C : ℝ, 0 < C ∧ HasDbarSup S.
     (fun i ↦ isWeightedNorm_supNorm (h' i).weight.continuousOn)
     (fun i ↦ compareNorm_supNorm (h' i))
     (fun i ↦ exists_hasDbarN_disc (h' i).toIsDiscWeight)
-    (coreReduction_supNorm S.isOpen_carrier h.hasFunction h.isCompact_closure hφ) hm
+    (coreReduction_supNorm S.isOpen_carrier h.hasFunction hφ) hm
   refine ⟨C + 1, by positivity, fun η hη B hB hlen ↦ ?_⟩
   have hN : supNorm S.carrier φ (η.lengthC S.carrier) ≤ ENNReal.ofReal B := by
     refine iSup₂_le fun x hx ↦ ENNReal.ofReal_le_ofReal ?_

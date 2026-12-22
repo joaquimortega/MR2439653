@@ -306,7 +306,7 @@ theorem FiniteSurface.isSmoothOn_cutOff_mul (ht : t ∈ Ioo (S.inner i) 1)
 /-- M10, D3: the length of `∂̄(χ f)` is at most a constant times `|f| / T`, and it vanishes off
 the part of the end where the distance to the centre is at least `s`. The constant does not depend
 on `s`, `T`, `f`. -/
-theorem FiniteSurface.exists_length_dbar_cutOff_mul_le (hc : IsCompact (closure S.carrier))
+theorem FiniteSurface.exists_length_dbar_cutOff_mul_le
     (hH : HasFunction (closure S.carrier)) (i : Fin S.numEnds) {t : ℝ}
     (ht : t ∈ Ioo (S.inner i) 1) :
     ∃ c : ℝ, 0 < c ∧ ∀ s T : ℝ, 2 * TauCeti.hyperbolicDist 0 (t : ℂ) < s → 0 < T →
@@ -314,7 +314,7 @@ theorem FiniteSurface.exists_length_dbar_cutOff_mul_le (hc : IsCompact (closure 
         (Form01.dbar fun y ↦ (S.cutOff i s T y : ℂ) * f y).length S.carrier x
           ≤ {y ∈ S.funnel i t | s ≤ 2 * TauCeti.hyperbolicDist 0 (S.collar i y)}.indicator
             (fun y ↦ ENNReal.ofReal (c / T * ‖f y‖)) x := by
-  obtain ⟨k, hk1, hk⟩ := S.hypDensity_collar_global hc hH i ht
+  obtain ⟨k, hk1, hk⟩ := S.hypDensity_collar_global hH i ht
   obtain ⟨L, hL0, hL⟩ := exists_abs_deriv_smoothTransition_le
   have hk0 : 0 < k := one_pos.trans_le hk1
   refine ⟨L * k / 2 + 1, by positivity, fun s T hs hT f hf x hx ↦ ?_⟩

@@ -185,7 +185,7 @@ private theorem le_dist_zero (S : FiniteSurface X) (i : Fin S.numEnds) {α α' �
         ⟨by linarith, hαβ.trans hβ1⟩ hωα
     linarith
 
-omit [MeasurableSpace X] [BorelSpace X] in
+omit [MeasurableSpace X] [BorelSpace X] [IsManifold 𝓘(ℂ) 1 X] in
 /-- The zeros of a function which near the ends are zeros of separated functions, beyond a thin
 annulus, are uniformly separated. -/
 private theorem isUniformlySeparated_zeros (S : FiniteSurface X)
@@ -203,7 +203,7 @@ private theorem isUniformlySeparated_zeros (S : FiniteSurface X)
         ENNReal.ofReal c ≤ hypEDist S.carrier x y := fun p ↦ by
     by_cases h : p.1 = p.2
     · exact ⟨1, one_pos, fun h' ↦ absurd h h'⟩
-    obtain ⟨c, hc0, hc'⟩ := S.hypEDist_ends hc hf h (hα1 p.1) (hα1 p.2)
+    obtain ⟨c, hc0, hc'⟩ := S.hypEDist_ends hf h (hα1 p.1)
     exact ⟨c, hc0, fun _ ↦ hc'⟩
   choose ce hce0 hce using hends
   obtain ⟨d₁, hd₁, hd₁'⟩ := exists_pos_le ce hce0
@@ -435,7 +435,7 @@ theorem IsWeight.continuousOn {V : Set X} (h : IsWeight V φ μ) (hV : IsOpen V)
 theorem lemma5 (h : IsGoodPair S φ μ) : HasMultipliers S.carrier φ := by
   refine hasMultipliers_of_ends h.isCompact_closure h.hasFunction h.compactDbar
     (h.weight.continuousOn S.isOpen_carrier) fun i ↦ ?_
-  obtain ⟨φ', μ', h'⟩ := exists_isAssociatedWeight S h.isCompact_closure h.hasFunction h.weight
+  obtain ⟨φ', μ', h'⟩ := exists_isAssociatedWeight S h.hasFunction h.weight
     h.bounded i
   have hin := S.inner_mem i
   obtain ⟨C, hC⟩ := h'.abs_sub_le ((1 + S.inner i) / 2) ⟨by linarith [hin.2], by linarith [hin.2]⟩
