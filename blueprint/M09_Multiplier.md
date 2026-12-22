@@ -36,11 +36,12 @@ equal on `U` (`ContinuousOn.eqOn_of_eqOn_exp_comp`, `U` preconnected).
 *Proof.* The annulus is preconnected (`TauCeti.Complex.isPreconnected_ball_diff_closedBall`), so the zeros in the compact `{s ≤ |ζ| ≤ s'}` are finite (`AnalyticOnNhd.preimage_zero_mem_codiscreteWithin`). The set of their moduli is finite; an open interval minus a
 finite set contains an open interval. ∎ 40 lines.
 
-**G3 (gluing) [S].** Hypothesis `HasCompactDbar S` (Lemma 3, M02). For each end `i` let `inner_i < α_i < β_i < 1`, `g_i : ℂ → ℂ` holomorphic on `{α_i < |ζ| < 1}`, zero-free on `{α_i < |ζ| < β_i}`. Choose any `α_i < α_i' < β_i' < β_i`. Then there are `F : X → ℂ`
+**G3 (gluing) [S].** Hypotheses `HasCompactDbar S` (Lemma 3, M02) and `HasFunction (closure S)`. For each end `i` let `inner_i < α_i < β_i < 1`, `g_i : ℂ → ℂ` holomorphic on `{α_i < |ζ| < 1}`, zero-free on `{α_i < |ζ| < β_i}`. Choose any `α_i < α_i' < β_i' < β_i`. Then there are `F : X → ℂ`
 holomorphic on `S` and `C ≥ 1` with
 (a) `C⁻¹ |g_i(ψ_i x)| ≤ |F x| ≤ C |g_i(ψ_i x)|` for `x ∈ S`, `x ∈ (ψ_i).source`, `|ψ_i x| ≥ α_i'`; (b) `C⁻¹ ≤ |F x| ≤ C` for all other `x ∈ S`, that is, on the core `S \ ∪_i {|ψ_i| ≥ α_i'}`.
 ```lean
-theorem exists_glue (hd : HasCompactDbar S.carrier) (hc : IsCompact (closure S.carrier)) (α α' β : Fin S.numEnds → ℝ) (g : Fin S.numEnds → ℂ → ℂ)
+theorem exists_glue (hd : HasCompactDbar S.carrier) (hc : IsCompact (closure S.carrier)) (hf : HasFunction (closure S.carrier))
+    (α α' β : Fin S.numEnds → ℝ) (g : Fin S.numEnds → ℂ → ℂ)
     (hα : ∀ i, S.inner i < α i ∧ α i < α' i ∧ α' i < β i ∧ β i < 1)
     (hg : ∀ i, DifferentiableOn ℂ (g i) {ζ | α i < ‖ζ‖ ∧ ‖ζ‖ < 1})
     (h0 : ∀ i, ∀ ζ : ℂ, α i < ‖ζ‖ → ‖ζ‖ < β i → g i ζ ≠ 0) :
@@ -49,13 +50,13 @@ theorem exists_glue (hd : HasCompactDbar S.carrier) (hc : IsCompact (closure S.c
         C⁻¹ * ‖g i (S.collar i x)‖ ≤ ‖F x‖ ∧ ‖F x‖ ≤ C * ‖g i (S.collar i x)‖) ∧
       ∀ x ∈ S.carrier, (∀ i, x ∈ (S.collar i).source → ‖S.collar i x‖ < α' i) → C⁻¹ ≤ ‖F x‖ ∧ ‖F x‖ ≤ C
 ```
-*Proof.* G1 on `{α_i < |ζ| < β_i}`: `g_i = ζ^{k_i} e^{L_i}`. Put `β_i' = (α_i'+β_i)/2`, `θ_i(ζ) = 1 - smoothCutoff (α_i'²) (β_i'²) (|ζ|²)`: 0 for `|ζ| ≤ α_i'`, 1 for `|ζ| ≥ β_i'`. Define `G : S → ℂ`:
-- `G = ζ^{-k_i} g_i`, `ζ = ψ_i x`, if `|ζ| > β_i'`; `G = exp(θ_i(ζ) L_i(ζ))` if `α_i < |ζ| < β_i`; `G = 1` at the points of `S` in no `{|ψ_i| ≥ α_i'}`.
-These agree on overlaps (`θ = 1` and `e^L = ζ^{-k}g`; `θ = 0`) and the three kinds of sets are open in `S` and cover it (`{x ∈ source_i : α_i' ≤ |ψ_i x| ≤ 1}` is compact, hence closed: image of a compact annulus under `ψ_i.symm`, X Hausdorff). So `G` is smooth on `S`.
-The form `η = Σ_i L_i(ψ_i)·∂̄(θ_i(ψ_i))` (N-forms: `smul`, `dbarForm`, finite sum) is smooth on `S`, zero off the compact `K₀ = ∪_i {α_i' ≤ |ψ_i| ≤ β_i'} ⊆ S`, and `∂̄G = G η` (each of the three cases; `L_i` holomorphic). Its length is bounded on `K₀` (continuous
-coefficient on a compact set, `hypDensity` bounded below: N6). Let `u` solve `∂̄u = η`, `|u| ≤ C'` (Lemma 3). `F = G e^{-u}`: smooth and `∂̄F = e^{-u}(∂̄G - G∂̄u) = 0`, so holomorphic.
-Bounds: `e^{-C'} ≤ |e^{-u}| ≤ e^{C'}`. (b): `G = 1`. (a): if `|ζ| ≥ β_i'`, `|G| = |ζ|^{-k_i}|g_i|` and `|ζ|^{-k_i}` lies between two positive constants for `α_i' ≤ |ζ| ≤ 1`; if `α_i' ≤ |ζ| ≤ β_i'` (compact), `|G| = e^{θ Re L}` and `|g_i|` both lie between
-positive constants. ∎ 170 lines.
+*Proof* (Cousin II, with `exists_bounded_cousin` of M02, stated there for `IsCompact (closure S)`, `HasFunction (closure S)`, `HasCompactDbar S`). G1 on `{α_i < |ζ| < β_i}`: `g_i = ζ^{k_i} e^{L_i}`. Put `a_i = (α_i+α_i')/2`, `b_i = (α_i'+β_i)/2`, so `α_i < a_i < α_i' < b_i < β_i`.
+1. *Cover*, index `Option (Fin numEnds)`: `U_i = {x ∈ source_i : a_i < |ψ_i x|}`, open; `U_0 = X \ ∪_i {x ∈ source_i : b_i ≤ |ψ_i x| ≤ 1}`, open, as the removed sets are compact (images of closed annuli by `ψ_i.symm`) and `X` is Hausdorff. They cover `closure S`: a point of the frontier has `|ψ_i| = 1` for some `i` (`frontier_eq`), so it is in `U_i`; a point of `S` not in
+ `U_0` has `|ψ_i| ≥ b_i > a_i`. `hfr`: `U_i ∩ U_j = ∅` for `i ≠ j` (`disjoint_collar`), and `U_0 ∩ frontier S = ∅`. Also `U_i ∩ S = {a_i < |ψ_i| < 1}`, `U_0 ∩ U_i ∩ S = {a_i < |ψ_i| < b_i}`.
+2. *Cocycle.* `M = 1 + max_i sup_{a_i ≤ |ζ| ≤ b_i}|L_i| < ∞`. `c_{i0} = L_i∘ψ_i/M`, `c_{0i} = -c_{i0}`, all others 0: holomorphic, `|c| ≤ 1`, and the cocycle rule holds (a nonempty triple intersection has its indices in `{i, 0}`). So there are `C'`, `G_i`, `G_0`, holomorphic on `U_i ∩ S`, `U_0 ∩ S`, `|G| ≤ C'`, `G_i - G_0 = L_i∘ψ_i/M`.
+3. *Definition.* `F = e^{-MG_0}` on `U_0 ∩ S`, `F = ζ^{-k_i} g_i(ζ) e^{-MG_i}`, `ζ = ψ_i x`, on `U_i ∩ S`. On the overlap `ζ^{-k_i}g_i = e^{L_i} = e^{M(G_i-G_0)}`: they agree. So `F` is holomorphic on `S`.
+4. *Bounds.* `e^{-MC'} ≤ |e^{-MG}| ≤ e^{MC'}`. (b): the core `{no |ψ_i| ≥ α_i'}` is contained in `U_0`. (a): `{α_i' ≤ |ψ_i| < 1} ⊆ U_i`, and `|ζ|^{-k_i}` lies between positive constants for `α_i' ≤ |ζ| ≤ 1`. ∎ **80 lines** (170 with the direct proof of the first version, which solved `∂̄u = Σ L_i ∂̄θ_i` here; it is what M02 does).
+This is the argument of the paper (Cousin problem with bounds), plus the factor `ζ^{-k_i}`.
 The zeros of `F` in `S` are exactly the points `x` with `|ψ_i x| ≥ β_i` and `g_i(ψ_i x) = 0`, by (a), (b) and `h0`.
 
 **G4 (Lemma 5) [S].**
@@ -72,7 +73,7 @@ theorem lemma5 (h : IsGoodPair S φ μ) : HasMultipliers S.carrier φ
 ```lean
 theorem hasMultipliers_of_ends (hc : IsCompact (closure S.carrier)) (hf : HasFunction (closure S.carrier)) (hd : HasCompactDbar S.carrier)
     (hφ : ContinuousOn φ S.carrier) (h : ∀ i, ∃ (φ' : ℂ → ℝ) (μ' : Measure ℂ) (t C : ℝ), IsDiscWeight φ' μ' ∧ t < 1 ∧
-      ∀ x ∈ funnel S i t, |φ' (S.collar i x) - φ x| ≤ C) : HasMultipliers S.carrier φ
+      ∀ x ∈ S.funnel i t, |φ' (S.collar i x) - φ x| ≤ C) : HasMultipliers S.carrier φ
 ```
 φ is only continuous on `S`; no measure on `S` appears. In the core φ is used only through its boundedness on compact sets. (Take `σ_i > max(t_i, inner_i)` in step 1.) `hf` is needed because step 5 and 6 use the comparison of distances of M04.
 *Proof.* 1. For each `i`, `K ∩ {x ∈ source_i : |ψ_i x| ≥ (1+inner_i)/2}` is compact and `|ψ_i| < 1` on it: choose `σ_i ∈ ((1+inner_i)/2, 1)` larger than `|ψ_i|` on it.
@@ -93,23 +94,19 @@ This is step 3 of M16 (Theorem 17), with `κ` for `ε'/p`. It does not need a fu
 `exists_zpow_mul_exp`, `exists_glue`, `HasMultipliers`, `hasMultipliers_of_ends` (M16-N4), `lemma5`, G5.
 
 ## Needs
-- **Forms (M01, posted).** `Form01.mulFun` (called `smul` above), `Form01.dbar` (called `dbarForm` or `∂̄`), `Form01.length`, `IsDbarSol`, `+`, `0`. To add there: finite sums and subtraction (`η + mulFun (-1) η'`); smoothness of `mulFun g (Form01.dbar θ)` on `V` when `θ` is smooth on `V` and
-  `g` is smooth near the support of `∂̄θ`; `u` smooth on `V` with `IsDbarSol V u 0` is holomorphic on `V`.
-- **`exists_bounded_cousin` (M02, posted)** would give G3 at once for compact `X`: `c_{i0} = L_i/sup|L_i|` on slightly smaller sets, `F = ζ^{-k_i} g_i e^{-G_i}`, `F = e^{-G_0}`. But the unit disc in `ℂ` also needs G3 (for Theorem 6 and Lemma 10 on `D_i`), and M02 assumes `X` compact. If agent A states it for
-  `IsCompact (closure S)` and `HasCompactDbar S`, use it: G3 drops to about 70 lines.
-- **M02.** `HasCompactDbar S.carrier` (written in M10).
+- **`exists_bounded_cousin` (M02)**, for `closure S` compact with `HasFunction` and `HasCompactDbar`; so it applies to `unitDisc` too. No forms are used in this module any more.
+- **M01, M02.** `HasCompactDbar` (definition in M01), `hasCompactDbar` (M02).
 The following are in M04/M03 (posted) as `hypEDist_funnel`, `hypEDist_ends`, `hypEDist_triangle`, `isCompact_core`, `exists_local_comparison`:
 - **N2 (M04).** `∀ i, ∀ t ∈ Ioo inner_i 1, ∃ c > 0, ∀ x y ∈ funnel i t`: `ofReal (min 1 (c β(ψx,ψy))) ≤ hypEDist S x y`, and if `β(ψx,ψy) ≤ c` then `hypEDist S x y ≤ ofReal (c⁻¹ β(ψx,ψy))`.
 - **N4 (M04).** For `i ≠ j`, `t_i, t_j`: `∃ c > 0, ∀ x ∈ funnel i t_i, ∀ y ∈ funnel j t_j, ofReal c ≤ hypEDist S x y`.
 - **N5 (M03).** Symmetry, triangle inequality; `S \ ∪_i {x ∈ source_i | t_i ≤ ‖ψ_i x‖}` is contained in a compact subset of `S`.
-- **N6 (M03/M04).** On a compact `K ⊆ S` and a chart, `hypDensity` is bounded above and away from 0.
 
 ## Size and risks
-G1 90, G2 40, G3 170, G4 180, G5 60 (only for `p < ∞`): about **540 lines**. Main risk: smoothness of the piecewise `G` and `η` in G3 (three open sets, charts). Suggestion: prove `ContMDiffAt` pointwise by `congr_of_eventuallyEq`.
+G1 90, G2 40, G3 80, G4 180, G5 60 (only for `p < ∞`): about **450 lines**. Risk: low; the bookkeeping of `F` over the cover in G3.
 
 ## Attack
 - G1 with `a = 0` would need `log a = -∞`; excluded by `0 < a` (true: `inner_i > 0`).
-- G3(a) at `β_i' ≤ |ζ| < 1` where `g_i` may vanish: the inequality is `0 = 0`; correct.
+- G3(a) at `β_i ≤ |ζ| < 1` where `g_i` may vanish: the inequality is `0 = 0`; correct.
 - Lower bound, 5: a zero of `f_i` with `|ω| < β_i` is not a zero of `F`; it is treated separately. This is the point where using (b) instead of (a) needs a line.
 - The statement for `Z = ∅` says `|f| ≥ c e^φ` everywhere: correct, the proof covers it.
 - The printed Lemma 5 is **correct**; the logarithm is the only omitted detail. Proved on paper: all, given the Needs.

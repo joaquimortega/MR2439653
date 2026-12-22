@@ -1,6 +1,7 @@
 # M16 Lp: Theorems 16 and 17
 
-Status words as in M13. (sk) = typechecks in `scratch/bpC_M14.lean`.
+Status words as in M13. (sk) = typechecks in `scratch/bpC_M14b.lean`.
+Revised after `reviews/rv3_densities.md` (F1, F2, F5, F6). This module only assembles: Theorem 17 comes from `theorem6N` (M10), Prop. 7 for `L^p` from `interpN_iff_disc` (M11), and their `L^p` instances are in `LpNorm.lean` (M10 D6, M11).
 
 ## Is Theorem 16 true?
 **Yes, with the corrected normalization of the density (N-01), for `1 ≤ p < ∞`, `p = 1` included, with the hypothesis `1+ε ≤ Δφ ≤ M` and `Λ` separated.** With (1.1) as printed (no `1/π`) it is false, for the same reason as Theorem 1.
@@ -11,7 +12,7 @@ Status words as in M13. (sk) = typechecks in `scratch/bpC_M14.lean`.
 `|f|^p e^{-φ}dA = 4 |f e^{-Φ}|^p dm/(1-|z|²)` and `Σ|v_λ|^pe^{-φ(λ)} = Σ|v_λe^{-Φ(λ)}|^p(1-|λ|²)`.
 These are the norms `MemP p Φ` and `cnt1` of M13. `ΔΦ = (μ-A)/p` is comparable to `A` exactly under the hypothesis of the paper. `D⁺_Φ < 1 ⟺ D⁺_{φ-φ₀} < 1/p`. The condition `1+ε < Δφ` is what makes `Φ` a weight.
 
-*What [14] would have to give:* the `L^p` density theorem in the disc for general weights with `ΔΦ ≃ 1`. **It is not too heavy: M13 proves it for all `p ∈ [1,∞]` with the same proof** (`disc_interpP_iff`). The two places where `p < ∞` needs care are M13 D5 (Jensen with an `L^p` bound: average over a ring, not the pointwise bound) and D1 (completeness). So **no hypothesis from the literature is needed**, neither for Theorem 16 nor for 17.
+*What [14] would have to give:* the `L^p` density theorem in the disc for general weights with `ΔΦ ≃ 1`. **It is not too heavy: M13 proves it for all `p ∈ [1,∞]` with the same proof** (`disc_interpWith_iff`). The two places where `p < ∞` needs care are M13 D5 (Jensen with an `L^p` bound: average over a ring, not the pointwise bound) and the constant of interpolation (P3 below: completeness). So **no hypothesis from the literature is needed**, neither for Theorem 16 nor for 17.
 
 ## Statement (sk)
 `φ₀` enters only through its Laplacian, and "`Δφ₀ = 1`" means that its measure is the hyperbolic area `A`. The statement uses the measure `ν` of `φ - φ₀`; then the existence of `φ₀` on `S` (true, `S` is not compact, but it asks for the solution of a Poisson equation on `S`) is not needed.
@@ -23,99 +24,103 @@ def IsInterpolatingLp (S) (A) (φ) (p : ℝ) (Λ : Set X) : Prop :=
 theorem theorem16 (hA : IsHypArea S.carrier A) (hw : IsWeight S.carrier φ (A + ν)) (hε : 0 < ε) (h₁ : ε • A ≤ ν)
   (h₂ : ν ≤ M • A) (hp : 1 ≤ p) (hΛ : Λ ⊆ S.carrier) (hs : IsUniformlySeparated S.carrier Λ) :
   IsInterpolatingLp S.carrier A φ p Λ ↔ upperDensity S.carrier ν Λ < ENNReal.ofReal (1 / p)
-theorem exists_isHypArea (S : FiniteSurface X) : ∃ A, IsHypArea S.carrier A        -- the hypothesis hA is not empty; A is unique
-theorem theorem17 (… same hypotheses on φ …) (hp : 1 ≤ p) : ∃ C : ℝ≥0, ∀ ω : Form01 X, (measurable) →
-  (∫⁻_S ⟨ω⟩^p e^{-φ} dA < ∞) → ∃ u, (∂̄u = ω weakly on S) ∧ ∫⁻_S |u|^p e^{-φ} dA ≤ C * ∫⁻_S ⟨ω⟩^p e^{-φ} dA
+theorem theorem17 (… same hypotheses on φ, ν …) (hp : 1 ≤ p) : ∃ C : ℝ≥0, ∀ η : Form01 X, η.IsSmoothOn S.carrier →
+  ∫⁻_S (η.length S)^p e^{-φ} dA < ∞ →
+  ∃ u, IsSmoothOn S.carrier u ∧ IsDbarSol S.carrier u η ∧ ∫⁻_S ‖u‖^p e^{-φ} dA ≤ C * ∫⁻_S (η.length S)^p e^{-φ} dA
 ```
 Optional corollary, closer to the text: for `φ₀` with `IsWeight S φ₀ A`, `IsWeight S (φ-φ₀) ν`.
-`exists_isHypArea` [P/std]: on a finite atlas `e₁,…,e_m` of `X` (compact) take the sum of the pull-backs of the densities restricted to `e_k.source ∖ ⋃_{j<k}e_j.source`; the transformation law of `hypDensity` gives independence of the charts. Needs `hypDensity` measurable (M03). About 120 lines; better in M01 or M03.
+`X` is compact and connected. The hypothesis `hA` is not empty: `exists_isHypArea` (M04).
+**Theorem 17 is for smooth forms, with a classical solution**, as Theorem 6 (N-13): the paper does not state the regularity of the data, and all its uses have data `f ∂̄χ`. For measurable forms one would need weak solutions on `S`; nothing uses them.
+
+## Imports
+`LpNorm.lean` (which imports M10, M11 and M13), M02, M04, M06, M08, M13, M14. M13 does not import `LpNorm.lean`: no circle.
 
 ## Needs
-- **N1 (M13)** `disc_interpP_iff`, D2 and the Plancherel-Pólya bound after it, `DbarEstimate`.
-- **N2 (M14)** `upperDensity_lt_one_iff`, `LCp_of_measure_close`; **(M04)** near the boundary `(1-θ)A_D ≤ push A ≤ (1+θ)A_D`, for every `θ > 0`. Here the ratio must tend to 1, comparability is not enough.
-- **N3 (M08)** disc weights `Φᵢ`, `IsDW c C Φᵢ λᵢ`, with `|Φᵢ - (φ∘ψ_i⁻¹ + log(1-|ζ|²))/p| ≤ C` for `|ζ| > s₀` and `λᵢ = (push μ - A_D)/p` for `|ζ| > s₁`. It is Definition 8 for `(φ∘ψ_i⁻¹ + log(1-|ζ|²))/p`, which is a weight only near the boundary: **state the construction of M08 for a weight given only on `{s₁ < |ζ| < 1}`**. The proof of M08 E6 only uses the pair `(f, ν)` on the annulus `Ω`, so it is enough to split it: first a lemma for `(f, ν)` on `Ω`, then the present statement.
-- **N4 (M09)** Lemma 5 in this form: let `φ''` be continuous on `S`, and near each end a weight with Laplacian comparable to the hyperbolic area; `K ⊆ S` compact. There is `f` holomorphic on `S`, without zeros in `K`, `|f| ≤ Ce^{φ''}` on `S`. M09 (first version) assumes `IsWeight S φ μ` on all of `S`; its gluing lemma `exists_glue` needs only functions near the ends, so the general form is no more work. The proof of the paper gives this (it uses `f₀ = 1` in the core, and the weights only in the funnels).
-- **N5 (M02)** Lemma 3 with an `L^p` bound: for `K ⊆ S` compact and `K' ⊆ S` a compact neighbourhood of `K`, the same operator `T` satisfies, for `ω` in `L^p` with support in `K`: `‖Tω‖_{L^p(K')} ≤ C‖ω‖_{L^p(K)}` and `sup_{S∖K'}|Tω| ≤ C‖ω‖_{L¹(K)}`.
- From `scratch/lemma3_route.md`: `Tω` is a finite sum of Cauchy transforms `Cf∘h` with the kernel `1/(π(h(x)-h(y)))`, `h` near 0 only near one point. The first bound is Young's inequality for the kernel `1/|·|` on a bounded set (for smooth `f`, then by density, or directly for `f ∈ L^p`, `isWeakDbarSol_cauchyTransform`); the second is the bound of the kernel off the diagonal. **[P/std]**, about 150 lines.
- *This is a gap of the paper:* p. 886 says that the data with compact support "can be solved using the operator (2.2)", but (2.2) comes with a sup bound, and the data here are only in `L^p(K)`.
+- **`Norms.lean`** `IsInterpN`, `IsInterpN.exists_const` (I1), `aestronglyMeasurable_of_countable`.
+- **`LpNorm.lean`** (M10 D6; M09 G5; M11, section "The `L^p` norm"): `lpNorm`, `lpNorm_eq`, `isWeightedNorm_lpNorm`, `isDataNorm_eLpNorm`, `isLocallyLebesgue_dm1`, `coreReduction_lpNorm`; the disc estimate D6(c), the comparison D6(d), the multiplier G5; `IsInterpSetting` for `S` and for the discs, and the comparison `hD` of the data. **M10** `theorem6N`, **M11** `interpN_iff_disc`: stated for an abstract norm.
+- **M08** `exists_disc_weight_Lp` (E10): `Φᵢ`, `mᵢ` with `|Φᵢ - (φ∘ψ_i⁻¹ + log(1-|ζ|²))/p| ≤ C` on `{s₀ < |ζ| < 1}` and `p•mᵢ + A_D = push i s₀ (A+ν)` on `{s₁ < |ζ| < 1}`. It asks `HasFunction (closure S.carrier)`.
+- **M13** `disc_interpWith_iff`. **M14** `upperDensity_lt_one_iff`, `LCp_of_measure_close`, A5. **M04** `exists_isHypArea`, `area_collar_ratio`: near the boundary `(1+θ)⁻¹A_D ≤ push A ≤ (1+θ)A_D` for every `θ > 0`. Here the ratio must tend to 1, comparability is not enough.
+- **M02** `hasFunction_of_closure_ne_univ`, `hasCompactDbar`; **M06** `hasBlaschke`; **M03** `Form01.IsSmoothOn.measurable_length`.
+- *No longer needed:* the `L^p` bound of the operator of Lemma 3 (once section G of M02). `coreReduction_lpNorm` replaces it.
+
+## P1-P3: translations
+**P1 [P] `hasBoundedLaplacian_of_area`.** `ε•A ≤ ν ≤ M•A` with `IsHypArea S A` gives `HasBoundedLaplacian S ν` (constants `ε, M`) and `HasBoundedLaplacian S (A+ν)` (`1+ε`, `1+M`). *Proof.* Push the inequalities forward by the charts; `IsHypArea` gives the density of `A`. ∎ (30 lines)
+
+**P2 [P] (the norms of `S`).** With `w = φ/p`, for `f` measurable on `S`: `lpNorm S w A p f ^ p = ∫_S |f|^p e^{-φ} dA` (`lpNorm_rpow`; from `eLpNorm_eq_lintegral_rpow_enorm`, `(e^{-φ/p})^p = e^{-φ}`). It is used for `f` holomorphic, `f = u` smooth, and `f = η.lengthC`, which is only measurable; without measurability `eLpNorm` is `∞`.
+For the data, `Λ` countable: `lpNorm Λ w count p v ^ p = Σ_Λ|v|^pe^{-φ}` (`lpNorm` over `Λ` for `count` is `eLpNorm` for `count.restrict Λ`; `aestronglyMeasurable_of_countable`). So `IsInterpolatingLp S A φ p Λ ⟺ IsInterpN S (lpNorm S w A p) Λ (lpNorm Λ w count p)` (`isInterpolatingLp_iff`). ∎ (60 lines)
+
+**P3 [P, given I1] (the constant in the disc).** `Φ` continuous on `𝔻`, `Λ ⊆ 𝔻` countable, `1 ≤ p`: `IsInterpN 𝔻 (lpNorm 𝔻 Φ dm1 p) Λ (lpNorm Λ Φ (cnt1 Λ) p) ⟺ ∃ K, IsInterpWith p Φ Λ K`.
+*Proof.* `lpNorm_eq`: the two norms are `eLpNorm (wt Φ ·) p dm1` and `eLpNorm (wt Φ ·) p (cnt1 Λ)`. `⟸` is clear. `⟹`: I1 with `isWeightedNorm_lpNorm` (`isLocallyLebesgue_dm1`) and `isDataNorm_eLpNorm` (`cnt1 Λ {l} = 1-|l|²`); the values of `v` off `Λ` do not count. ∎ (35 lines)
 
 ## Theorem 17 [P, given the Needs]
-*Proof.* Let `‖·‖` be the `L^p` norm with `e^{-φ}dA`; `N = ‖⟨ω⟩‖`.
-1. *Ends.* `ω_i = ω∘ψ_i⁻¹` on `{|ζ| > s₀}`, 0 elsewhere in `𝔻`. For `|ζ| > s₀`: `e^{-φ}dA ≃ e^{-pΦᵢ}dm1`, and `⟨ω⟩ ≃ (1-|ζ|²)|ω_i|` (M04). `DbarEstimate` for `(Φᵢ,λᵢ)`: `u_i` with `∂̄u_i = ω_i`, `‖u_ie^{-Φᵢ}‖_{L^p(dm1)} ≤ C N`.
-2. *Cut.* `X_i` smooth, 1 for `|ζ| ≥ s₀''`, 0 for `|ζ| ≤ s₀'`, `s₀ < s₀' < s₀'' < 1`. `ω_k = ω - Σ∂̄(X_iu_i)` has support in a compact `K` and `‖ω_k‖_{L^p(K)} ≤ CN`: there `φ`, `Φᵢ` and the densities are bounded and `|u_i∂̄X_i| ≤ C|u_i|`.
-3. *A function without zeros in `K` that belongs to `A^p_φ(S)`.* Let `0 < ε' < ε` and `φ'' = (φ - (1+ε')φ̃₀)/p`, `φ̃₀` continuous on `S`, `= -log(1-|ψ_i|²)` near each end. Near the ends `Δφ'' = (μ - (1+ε')A_D)/p`, and `μ = A+ν ≥ (1+ε)A ≥ (1+ε)(1-θ)A_D`: comparable to `A_D` for `θ` small. N4: `f`, `|f| ≤ Ce^{φ''}`, no zeros in `K`.
- `∫_{end}|f|^pe^{-φ}dA ≤ C∫e^{-(1+ε')φ̃₀}dA ≤ C∫(1-|ζ|²)^{ε'-1}dm < ∞`. (With `ε' = 0` the integral diverges: the function of Lemma 5 for the weight `Φ` itself is not in the space.)
-4. *Compact part.* `v = f·T[ω_k/f]`, `∂̄v = ω_k`. On `K'`: `‖v‖_{L^p(K')} ≤ C‖ω_k‖_{L^p(K)}`. Off `K'`: `|v| ≤ C|f|‖ω_k‖_{L¹(K)}`, and `f ∈ A^p_φ(S)`. So `‖v‖ ≤ CN`.
-5. `u = ΣX_iu_i + v`. ∎ (about 350 lines)
-For `p = ∞` and `φ` in place of `pΦ` this is Theorem 6. **If M10 is written with a parameter `p ∈ [1,∞]`, the two theorems are one.** At present M10 (`HasDbarSup`) is written for `p = ∞` and smooth data. Smooth data are enough for P7p, whose data are `f ∂̄X`; so Theorem 17 may be stated for smooth forms, as Theorem 6 is, and then `dbar_disc_eLpNorm` is needed for smooth data only.
-
-## Proposition 7 for `L^p` (P7p) [P, given Theorem 17]
-**`Λ` separated: `IsInterpolatingLp S A φ p Λ ⟺ ∀ i, IsInterpP p (Φᵢ) (pts i s₀ Λ)`.**
-A shorter gluing than in the paper (one step in place of two), good for `p = ∞` too; proposed to M11.
-
-*Norms.* On `S`, data norm `|v|_Λ = (Σ|v_λ|^pe^{-φ(λ)})^{1/p}`. If `g ∈ MemAp` then `|g|_Λ ≤ C_P‖g‖`; more generally if `u` is holomorphic on the discs `D(λ,δ')`, `λ ∈ Λ₁`, then `|u|_{Λ₁} ≤ C_P‖u‖` (M13 D2 near the ends; finitely many points elsewhere).
-
-**(⟸), points near the boundary.** Let `K` be a common constant of interpolation for the `Λ_i` (M13 D1). For `τ > 0` let `X_i` be a smooth cut-off on `S`, 0 off `E_i(s_τ)`, 1 on `E_i(s_τ')`, `s₀ < s_τ < s_τ' < 1`, `⟨∂̄X_i⟩ ≤ τ` (a function of `log 1/(1-|ζ|²)` that goes from 0 to 1 on an interval of length `C/τ`; M04 compares the lengths). `Λ_τ = Λ ∩ ⋃E_i(s_τ'')`, with `s_τ''` such that `D(λ,δ') ⊆ {X_i = 1}` for `λ ∈ Λ_τ`.
-Let `v` be data on `Λ_τ`, `|v| = 1`. Take `f_i` in `D_i` with `f_i = v` on the points of `Λ_τ` in the end `i`, 0 on the rest of `Λ_i`, `‖f_i‖ ≤ K`. `g = ΣX_if_i - u`, `∂̄u = Σf_i∂̄X_i`, `‖u‖ ≤ C₁₇τKC`. `g` is holomorphic, `‖g‖ ≤ C`, and `g - v = -u` on `Λ_τ`, where `u` is holomorphic near each `λ`: `|g-v|_{Λ_τ} ≤ C_PC₁₇τKC ≤ 1/2` for `τ` small. Iterate: the errors are `2^{-k}`. So `Λ_τ` is interpolating on `S`, and `Λ∖Λ_τ` is finite.
-
-**(⟸), finitely many points.** If `Λ'` is interpolating for `A^p_φ(S)`, separated, and `a ∈ S∖Λ'`, then so is `Λ'∪{a}`. It suffices to find `g ∈ A^p_φ(S)`, `g = 0` on `Λ'`, `g(a) ≠ 0`. Let `f₀ ∈ A^p_φ(S)`, `f₀(a) ≠ 0` (step 3 of Theorem 17, `K = {a}`), and `h_a` of Prop. 4: bounded, zero only at `a`, `|h_a| ≥ c` on `Λ'`. The data `f₀/h_a` on `Λ'` have finite norm; let `f₁` interpolate them; `g = f₀ - h_af₁`. (The paper: "it is immediate to build functions such that `f|_Λ = 0` and `f(λ) ≠ 0`". It uses Prop. 4 in this way.)
-
-**(⟹).** The same two steps with the roles exchanged. For `v` on `Λ_i ∩ {|ζ| > s_τ''}`, `f ∈ A^p_φ(S)` with these values and 0 on the rest of `Λ`; `g = X_i(f∘ψ_i⁻¹) - u` in `D_i`, with `DbarEstimate` for `(Φᵢ,λᵢ)` in place of Theorem 17. Constant of interpolation on `S`: open mapping, as in M13 D1. Finitely many points in `𝔻`: the same argument with `h_a = φ_a` and M13 C9. ∎ (about 450 lines; 300 if M11 already has it for `p = ∞` with a parameter)
+*Proof.* `S` satisfies the hypotheses of `theorem6N`: `hc` clear, `hf`, `hd` from M02. Take `Φᵢ, mᵢ` of E10, `N = lpNorm S (φ/p) A p`, `N'ᵢ = lpNorm 𝔻 Φᵢ dm1 p`. `hN`, `hN'`: D6(a). `hcmp`: D6(d). `hdisc`: D6(c). `hcore`: D6(b). `hm`: M09 G5. So `HasDbarN S N C`. For `η` smooth with a finite integral, P2 for `η.lengthC` gives `N(length η) < ∞`; take `u`, and P2 for `u`: the constant is `C^p`. ∎ (45 lines)
+*Two points that "mutatis mutandis" (§4 of the paper) hides:* (1) Lemma 3 has only a sup bound, and the data on the core are only in `L^p` (N-04): D6(b) subtracts local solutions first. (2) The function without zeros of Lemma 5 for the weight `Φ` itself is not in `A^p_φ(S)`, as `∫(1-|ζ|²)^{-1}dm = ∞` (N-05): G5 takes a slightly smaller weight.
 
 ## Theorem 16 [P, given the above]
-1. P7p: `Λ` interpolating for `A^p_φ(S)` ⟺ every `Λ_i` interpolating for `(Φᵢ, p)` in `𝔻`.
-2. M13 `disc_interpP_iff`: ⟺ `D⁺_{λᵢ}(Λ_i) < 1` in `𝔻` for every `i`.
-3. M14 for `unitDisc`: ⟺ `LCp R ε s` at every end for `λᵢ = (push μ - A_D)/p`, all `R ≥ R₁`.
-4. Near the boundary `λᵢ - push(ν)/p = (push A - A_D)/p`, and `|push A - A_D| ≤ θA_D` with `θ` as small as wanted (N2). `LCp_of_measure_close` in both directions: ⟺ `LCp R ε s` for `push(ν)/p`, all `R ≥ R₁'` (another `ε`).
-5. M14 for `S`, measure `ν/p` (`IsWeight` is used in M14 only through the bounds of the measure; **state M14 for a measure `μ` with `HasBoundedLaplacian` and no `φ`**): ⟺ `upperDensity S (ν/p) Λ < 1`.
-6. `densityRatio S (ν/p) = p·densityRatio S ν` (`p ≠ 0, ∞`), so ⟺ `upperDensity S ν Λ < 1/p` (`upperDensity_const_mul`). ∎ (about 150 lines)
+`Λ` separated; it is countable. `s₀ < 1` with `inner_i < s₀`; `Λ_i = pts i s₀ Λ`; `Φᵢ, mᵢ` of E10.
+1. P2: `IsInterpolatingLp S A φ p Λ ⟺ IsInterpN S N Λ D`.
+2. `interpN_iff_disc` with the instances of `LpNorm.lean`, `t_i = s₀`: `⟺ ∀ i, IsInterpN 𝔻 N'ᵢ Λ_i D'ᵢ`. P3: `⟺ ∀ i, ∃ K, IsInterpWith p Φᵢ Λ_i K`.
+3. M13 `disc_interpWith_iff` (`Λ_i` is `Sep`, M14 A5): `⟺ ∀ i, D⁺_{mᵢ}(Λ_i) < 1` in `𝔻`.
+4. M14 `upperDensity_lt_one_iff` for `unitDisc ρ`: `⟺ LCp R ε s` at every end for `mᵢ`, all `R ≥ R₁`.
+5. Near the boundary `p•mᵢ + A_D = push A + push ν`, so `mᵢ` and `push(ν)/p` differ by `(push A - A_D)/p`, at most `θA_D` with `θ` as small as wanted (`area_collar_ratio`). `LCp_of_measure_close` in both directions: `⟺ LCp R (ε/2) s'` for `push(ν)/p`, all `R ≥ max(R₁,3)` (first replace `ε` by `min(ε,1/2)`). `θ` is chosen after `ε`; `c` is a lower bound of `push(ν)/p` and of `mᵢ`.
+ Write it with sums of measures (`μ.restrict ≤ μ' + θ•A_D`), never with a difference.
+6. M14 `upperDensity_lt_one_iff` for `S` and the measure `ν/p` (bounded Laplacian by P1; no weight function is asked, and none is given): `⟺ upperDensity S (ν/p) Λ < 1`.
+7. `densityRatio S (ν/p) = p·densityRatio S ν` (`0 < p < ∞`; the measure is in the denominator), so `upperDensity S (ν/p) Λ = p·upperDensity S ν Λ` (`upperDensity_const_mul`, new, 15 lines; `ENNReal.limsup_const_mul_of_ne_top`), `⟺ upperDensity S ν Λ < 1/p`. ∎ (90 lines)
 
 ## Attacks
-- *`p = 1`.* `DbarEstimate` holds for `p = 1`; Young's inequality `L¹ → L¹` is true for the kernel `1/|·|` on bounded sets; D5 is fine; no duality is used. OK.
+- *`p = 1`.* `dbarEstimate` holds for `p = 1`; D6(b) uses no duality and no Young inequality; M13 D5 is fine. OK.
 - *Is `D⁺` at the critical value excluded?* Yes, by the perturbation in M13 D3, D6, for all `p`.
 - *`Λ` separated is a hypothesis in Theorem 16.* For `p < ∞` it also follows from interpolation, as in M13 D7; not claimed by the paper.
-- *Metric of the paper in §4:* "`dA(z) = (1-|z|)^{-2}`" is only up to constants. In step 4 what counts is `A` with curvature -1: with `4A`, or with `dm/(1-|z|²)²`, "Laplacian bigger than one" would have another meaning. With the definitions of `Defs.lean` the constant is right (check above).
-- *`Δφ > 1` only near the ends would be enough* (N3, N4 use the weight only there); not stated.
-- *If `A^p_φ(S)` were trivial?* It is not: step 3 of Theorem 17.
+- *Metric of the paper in §4:* "`dA(z) = (1-|z|)^{-2}`" is only up to constants. In step 5 what counts is `A` with curvature -1: with `4A`, or with `dm/(1-|z|²)²`, "Laplacian bigger than one" would have another meaning. With the definitions of `Defs.lean` the constant is right (check above).
+- *`Δφ > 1` only near the ends would be enough* (E10 and G5 use the weight only there); not stated.
+- *If `A^p_φ(S)` were trivial?* It is not: M09 G5.
 
-## Is it worth it?
-Theorem 16 costs about 1100 lines here, and about 500 of M13. It needs no hypothesis from the literature. Condition: M10 and M11 written with `p ∈ [1,∞]` from the start, M02 with N5, M08 and M09 for weights given near the ends. Added later, the cost would be about 600 lines more. If it must be postponed, state Theorems 16 and 17 and prove them after Theorem 1; nothing in Theorem 1 depends on them.
-
+## Size and risks
 | Part | Lines |
 |---|---|
-| definitions, translation of the norms | 150 |
-| Theorem 17 | 350 |
-| P7p | 450 |
-| Theorem 16 | 150 |
-| `exists_isHypArea` | 120 (M01/M03) |
-| **total** | **about 1200** |
+| definitions, P1, P2, P3 | 135 |
+| Theorem 17 | 45 |
+| Theorem 16 with `upperDensity_const_mul` | 90 |
+| **total here** | **about 270** (first version: 1200) |
 
-Risks: the `L^p` bound of `T` (N5) is outside my modules and not yet proved in Lean; `ν` as a measure and `μ = A + ν` avoid subtraction of measures on `S`, but step 4 needs `push μ - A_D` near the boundary: define `λᵢ` by M08 as a measure with density.
+Elsewhere, only for this module: about 595 lines (M07 D2', M08 E9-E10, M09 G5, M10 D6, M11; the count is in M11), and about 500 of M13 (the case `p < ∞`). No hypothesis from the literature. Nothing in Theorem 1 depends on it.
+Risk: D6(b), `coreReduction_lpNorm` (M10): bookkeeping of forms. None of its own.
 
 ## Lean statements of the lemmas
-These elaborate (`scratch/bpC_M14b.lean`, section `M16`, every proof is `sorry`); `theorem16` is in `scratch/bpC_M14.lean`. **`theorem17`, N4 and N5 are not checked by Lean**: they need `Form01` of M01, and are given above only in outline.
+All elaborate (`scratch/bpC_M14b.lean`, section `M16`, every proof is `sorry`), `theorem17` included; the definitions of other modules are copied there. Variables: `[CompactSpace X] [ConnectedSpace X]`, `S`.
 ```lean
-theorem exists_isHypArea : ∃ A : Measure X, IsHypArea S.carrier A := sorry
-/-- N3: the disc weights for the exponent `p`. -/
-theorem exists_disc_weight_Lp {A ν : Measure X} (hA : IsHypArea S.carrier A) {φ : X → ℝ}
+def MemAp (S : Set X) (A : Measure X) (φ : X → ℝ) (p : ℝ) (f : X → ℂ) : Prop :=
+  MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) f S ∧ ∫⁻ z in S, ENNReal.ofReal (‖f z‖ ^ p * Real.exp (-φ z)) ∂A < ∞
+def IsInterpolatingLp (S : Set X) (A : Measure X) (φ : X → ℝ) (p : ℝ) (Λ : Set X) : Prop :=
+  ∀ v : X → ℂ, ∑' l : Λ, ENNReal.ofReal (‖v l‖ ^ p * Real.exp (-φ l)) < ∞ →
+    ∃ f, MemAp S A φ p f ∧ ∀ l ∈ Λ, f l = v l
+/-- P1: the hypotheses of §4 give a bounded Laplacian. -/
+theorem hasBoundedLaplacian_of_area {A ν : Measure X} (hA : IsHypArea S.carrier A) {ε M : ℝ≥0} (hε : 0 < ε)
+    (h₁ : ε • A ≤ ν) (h₂ : ν ≤ M • A) : HasBoundedLaplacian S.carrier ν ∧ HasBoundedLaplacian S.carrier (A + ν) := sorry
+/-- P2: the norm of `S`. Without measurability `eLpNorm` is `∞`. -/
+theorem lpNorm_rpow {A : Measure X} (φ : X → ℝ) {p : ℝ} (hp : 1 ≤ p) {f : X → ℂ} (hf : Measurable (S.carrier.indicator f))
+    (hφ : ContinuousOn φ S.carrier) : lpNorm S.carrier (fun x ↦ φ x / p) A (ENNReal.ofReal p) f ^ p =
+      ∫⁻ z in S.carrier, ENNReal.ofReal (‖f z‖ ^ p * Real.exp (-φ z)) ∂A := sorry
+theorem isInterpolatingLp_iff {A : Measure X} {φ : X → ℝ} (hφ : ContinuousOn φ S.carrier) {p : ℝ} (hp : 1 ≤ p)
+    {Λ : Set X} (hΛ : Λ ⊆ S.carrier) (hc : Λ.Countable) : IsInterpolatingLp S.carrier A φ p Λ ↔
+      IsInterpN S.carrier (lpNorm S.carrier (fun x ↦ φ x / p) A (ENNReal.ofReal p)) Λ
+        (lpNorm Λ (fun x ↦ φ x / p) Measure.count (ENNReal.ofReal p)) := sorry
+omit [CompactSpace X] [ConnectedSpace X] in
+/-- P3: the constant of interpolation in the disc, from I1 and D6(a). -/
+theorem isInterpN_disc_iff {Φ : ℂ → ℝ} (hΦ : ContinuousOn Φ 𝔻) {Λ : Set ℂ} (hΛ : Λ ⊆ 𝔻) (hc : Λ.Countable)
+    {p : ℝ≥0∞} (hp : 1 ≤ p) :
+    IsInterpN 𝔻 (lpNorm 𝔻 Φ dm1 p) Λ (lpNorm Λ Φ (cnt1 Λ) p) ↔ ∃ K, IsInterpWith p Φ Λ K := sorry
+/-- **Theorem 17**, for smooth forms. -/
+theorem theorem17 {A ν : Measure X} (hA : IsHypArea S.carrier A) {φ : X → ℝ}
     (hw : IsWeight S.carrier φ (A + ν)) {ε M : ℝ≥0} (hε : 0 < ε) (h₁ : ε • A ≤ ν) (h₂ : ν ≤ M • A) {p : ℝ}
-    (hp : 1 ≤ p) {s₀ : ℝ} (h₀ : ∀ i, S.inner i < s₀) (hs₀ : s₀ < 1) (i : Fin S.numEnds) :
-    ∃ (Φ : ℂ → ℝ) (m : Measure ℂ) (C s₁ : ℝ), IsWeight 𝔻 Φ m ∧ HasBoundedLaplacian 𝔻 m ∧ s₁ < 1 ∧
-      (∀ x ∈ S.funnel i s₀, |Φ (S.collar i x) - (φ x + Real.log (1 - ‖S.collar i x‖ ^ 2)) / p| ≤ C) ∧
-      ENNReal.ofReal p • m.restrict {ζ | s₁ < ‖ζ‖} + areaD.restrict {ζ | s₁ < ‖ζ‖} =
-        (S.push i s₀ (A + ν)).restrict {ζ | s₁ < ‖ζ‖} := sorry
-/-- P7p, finitely many points. -/
-theorem IsInterpolatingLp.insert {A ν : Measure X} (hA : IsHypArea S.carrier A) {φ : X → ℝ}
+    (hp : 1 ≤ p) : ∃ C : ℝ≥0, ∀ η : Form01 X, η.IsSmoothOn S.carrier →
+      ∫⁻ x in S.carrier, η.length S.carrier x ^ p * ENNReal.ofReal (Real.exp (-φ x)) ∂A < ∞ →
+      ∃ u : X → ℂ, IsSmoothOn S.carrier u ∧ IsDbarSol S.carrier u η ∧
+        ∫⁻ x in S.carrier, ENNReal.ofReal (‖u x‖ ^ p * Real.exp (-φ x)) ∂A ≤
+          C * ∫⁻ x in S.carrier, η.length S.carrier x ^ p * ENNReal.ofReal (Real.exp (-φ x)) ∂A := sorry
+/-- **Theorem 16.** -/
+theorem theorem16 {A ν : Measure X} (hA : IsHypArea S.carrier A) {φ : X → ℝ}
     (hw : IsWeight S.carrier φ (A + ν)) {ε M : ℝ≥0} (hε : 0 < ε) (h₁ : ε • A ≤ ν) (h₂ : ν ≤ M • A) {p : ℝ}
-    (hp : 1 ≤ p) {Λ : Set X} (hΛ : Λ ⊆ S.carrier) (hs : IsUniformlySeparated S.carrier Λ)
-    (h : IsInterpolatingLp S.carrier A φ p Λ) {a : X} (ha : a ∈ S.carrier \ Λ) :
-    IsInterpolatingLp S.carrier A φ p (insert a Λ) := sorry
-/-- P7p. -/
-theorem interpLp_iff_disc {A ν : Measure X} (hA : IsHypArea S.carrier A) {φ : X → ℝ}
-    (hw : IsWeight S.carrier φ (A + ν)) {ε M : ℝ≥0} (hε : 0 < ε) (h₁ : ε • A ≤ ν) (h₂ : ν ≤ M • A) {p : ℝ}
-    (hp : 1 ≤ p) {Λ : Set X} (hΛ : Λ ⊆ S.carrier) (hs : IsUniformlySeparated S.carrier Λ) {s₀ : ℝ}
-    (h₀ : ∀ i, S.inner i < s₀) (hs₀ : s₀ < 1) (Φ : Fin S.numEnds → ℂ → ℝ) (m : Fin S.numEnds → Measure ℂ)
-    (hΦ : ∀ i, IsWeight 𝔻 (Φ i) (m i) ∧ HasBoundedLaplacian 𝔻 (m i)) {C : ℝ}
-    (hC : ∀ i, ∀ x ∈ S.funnel i s₀, |Φ i (S.collar i x) - (φ x + Real.log (1 - ‖S.collar i x‖ ^ 2)) / p| ≤ C) :
-    IsInterpolatingLp S.carrier A φ p Λ ↔ ∀ i, IsInterpP (ENNReal.ofReal p) (Φ i) (S.pts i s₀ Λ) := sorry
+    (hp : 1 ≤ p) {Λ : Set X} (hΛ : Λ ⊆ S.carrier) (hs : IsUniformlySeparated S.carrier Λ) :
+    IsInterpolatingLp S.carrier A φ p Λ ↔ upperDensity S.carrier ν Λ < ENNReal.ofReal (1 / p) := sorry
 ```
