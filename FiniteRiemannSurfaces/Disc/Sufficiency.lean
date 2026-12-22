@@ -5,7 +5,7 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import FiniteRiemannSurfaces.Disc.Jensen
+public import FiniteRiemannSurfaces.Disc.SuffKernel
 public import FiniteRiemannSurfaces.Disc.Local
 public import TauCeti.Analysis.Complex.PrescribedZeros
 
@@ -19,34 +19,6 @@ open Set Metric MeasureTheory Filter Topology Complex
 open scoped Manifold ENNReal NNReal
 
 namespace FRS.Disc
-
-theorem C1 {R θ : ℝ} (hR : 2 ≤ R) (hθ : 0 < θ) (hθ' : θ ≤ 1) : ∃ q : ℝ → ℝ, ContDiff ℝ (⊤ : ℕ∞) q ∧
-    (∀ x, 0 ≤ q x) ∧ (∀ x ≤ Real.tanh (1 / 8) ^ 2, q x = 0) ∧ (∀ x ≥ Real.tanh ((R + 1) / 2) ^ 2,
-    q x = 0) ∧
-    (∀ d ≥ 1 / 2, gR R d ≤ q (Real.tanh (d / 2) ^ 2) ∧ q (Real.tanh (d / 2) ^ 2) ≤ gR R d + 2 * θ) ∧
-    ∀ d ∈ Icc (0 : ℝ) (1 / 2), q (Real.tanh (d / 2) ^ 2) ≤ 4 := sorry
-
-/-- the kernel of C1 at the points `z, w` -/
-noncomputable def qk (q : ℝ → ℝ) (z w : ℂ) : ℝ := q (Real.tanh (dd z w / 2) ^ 2)
-
-theorem C2 (c C : ℝ≥0) (hc : 0 < c) {δ ε : ℝ} (hδ : 0 < δ) (hε : 0 < ε) (hε' : ε < 1) :
-    ∃ R₀ ≥ (2 : ℝ), ∀ R ≥ R₀, ∃ θ ∈ Ioc (0 : ℝ) 1, ∀ q : ℝ → ℝ, Continuous q → (∀ x, 0 ≤ q x) →
-      (∀ x ≥ Real.tanh ((R + 1) / 2) ^ 2, q x = 0) →
-      (∀ d ≥ 1 / 2, gR R d ≤ q (Real.tanh (d / 2) ^ 2) ∧ q (Real.tanh (d / 2) ^ 2) ≤ gR R d + 2 *
-      θ) →
-      (∀ d ∈ Icc (0 : ℝ) (1 / 2), q (Real.tanh (d / 2) ^ 2) ≤ 4) →
-      ∀ φ μ, IsDW c C φ μ → ∀ Λ, Sep δ Λ →
-        (∀ z ∈ 𝔻, discSum R Λ z ≤ ENNReal.ofReal (1 - ε) * discMass R μ z) →
-        ∀ z ∈ 𝔻, ∑' l : Λ, ENNReal.ofReal (qk q z l) ≤ ENNReal.ofReal (1 - ε / 2) *
-          ((∫⁻ w in 𝔻, ENNReal.ofReal (qk q z w) ∂μ) / ENNReal.ofReal (2 * Real.pi)) := sorry
-
-/-- the profile of C3 -/
-noncomputable def prof (q : ℝ → ℝ) (x : ℝ) : ℝ :=
-  if x < 1 then 4 * Real.pi * q x / ((1 - x) ^ 2 * ∫ w, q (‖w‖ ^ 2) ∂areaDisc) else 0
-
-theorem C3 {q : ℝ → ℝ} {x₀ b : ℝ} (hq : ContDiff ℝ (⊤ : ℕ∞) q) (h0 : ∀ x, 0 ≤ q x) (hx₀ : 0 < x₀)
-    (hb : b ∈ Ioo x₀ 1) (h₁ : ∀ x ≤ x₀, q x = 0) (h₂ : ∀ x ≥ b, q x = 0) (hne : ∃ x, q x ≠ 0) :
-    AnalysisToolkit.IsRadialProfile (prof q) b := sorry
 
 theorem C4 {q : ℝ → ℝ} {b : ℝ} (hp : AnalysisToolkit.IsRadialProfile (prof q) b) (hb : b < 1)
     {w : ℂ} (hw : w ∈ 𝔻) {χ : ℂ → ℝ} (hχ : ContDiff ℝ (⊤ : ℕ∞) χ) (hc : HasCompactSupport χ)
