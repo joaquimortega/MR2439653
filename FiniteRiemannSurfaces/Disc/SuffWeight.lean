@@ -23,7 +23,7 @@ namespace FRS.Disc
 private theorem exists_finset_far {δ r t : ℝ} (hδ : 0 < δ) (hr : 0 < r) (ht : t < 1)
     {Λ : Set ℂ} (hΛ : Sep δ Λ) :
     ∃ L : Finset ℂ, ↑L ⊆ Λ ∧ ∀ z ∈ closedBall (0 : ℂ) t, ∀ l ∈ Λ, l ∉ L → r ≤ dd z l := by
-  set r' := 2 * Real.artanh (max t 0) + r with hr'
+  set r' := 2 * Real.artanh (max t 0) + r
   have hr'0 : 0 < r' := by
     have := Real.artanh_nonneg (le_max_right t 0)
     linarith
@@ -31,7 +31,6 @@ private theorem exists_finset_far {δ r t : ℝ} (hδ : 0 < δ) (hr : 0 < r) (ht
   refine ⟨hfin.toFinset, by simp, fun z hz l hl hlL ↦ ?_⟩
   have hz' : ‖z‖ ≤ t := by simpa using hz
   have hz1 : ‖z‖ < 1 := hz'.trans_lt ht
-  have hl1 := mem_ball_zero_iff.1 (hΛ.1 hl)
   have h0 : r' ≤ dd 0 l := not_lt.1 fun h ↦ hlL (hfin.mem_toFinset.2 ⟨hl, h⟩)
   have htri := TauCeti.hyperbolicDist_triangle (z := 0) (w := l) (u := z) (mem_ball_self one_pos)
     (hΛ.1 hl) (mem_ball_zero_iff.2 hz1)
@@ -55,7 +54,7 @@ private theorem exists_ball_inter_subset {δ : ℝ} (hδ : 0 < δ) {Λ : Set ℂ
   have hfin : (Λ ∩ closedBall z₀ r).Finite :=
     (hΛ.locFin hδ).2 _ hrD (isCompact_closedBall _ _)
   have h : ((Λ ∩ closedBall z₀ r) \ {z₀})ᶜ ∈ 𝓝 z₀ :=
-    hfin.diff.isClosed.isOpen_compl.mem_nhds (by simp)
+    hfin.sdiff.isClosed.isOpen_compl.mem_nhds (by simp)
   obtain ⟨s, hs, hsub⟩ := Metric.mem_nhds_iff.1 h
   refine ⟨min r s, lt_min hr hs, (closedBall_subset_closedBall (min_le_left _ _)).trans hrD,
     fun z hz ↦ ?_⟩
@@ -414,6 +413,117 @@ private theorem density_bounds {q : ℝ → ℝ} {b : ℝ} (hp : IsRadialProfile
     have : 0 ≤ S.toReal := ENNReal.toReal_nonneg
     nlinarith
 
+/-- Measurability of a density of the form of the one of `τ` in C6. -/
+private theorem measurable_density {f : ℂ × ℂ → ℝ≥0∞} (hf : Measurable f) (ν : Measure ℂ)
+    [SFinite ν] {Λ : Set ℂ} (hΛ : Λ.Countable) (k d : ℝ≥0∞) :
+    Measurable fun z ↦ ((∫⁻ w, f (z, w) ∂ν) - k * ∑' l : Λ, f (z, l)) / d := by
+  have : Countable Λ := hΛ.to_subtype
+  have h2 : Measurable fun z ↦ ∑' l : Λ, f (z, l) :=
+    Measurable.tsum fun l : Λ ↦ hf.comp (measurable_prodMk_right (y := l.val))
+  exact (hf.lintegral_prod_right'.sub (measurable_const.mul h2)).div_const _
+
+/-- The two bounds for `‖F‖` in C6. -/
+private theorem norm_bounds {δ R : ℝ} (hδ : 0 < δ) (hR0 : 0 < R) {Λ : Set ℂ} (hΛ : Sep δ Λ)
+    {q : ℝ → ℝ} (hp : IsRadialProfile (prof q) (Real.tanh ((R + 1) / 2) ^ 2)) {F : ℂ → ℂ}
+    (hF0 : ∀ z ∈ 𝔻, F z = 0 ↔ z ∈ Λ) {φ V τ : ℂ → ℝ} {B : ℝ}
+    (hV : ∀ z ∈ 𝔻, 0 ≤ V z ∧ V z ≤ B) (hB : 0 ≤ B)
+    (hτ : ∀ z ∈ 𝔻, z ∉ Λ → τ z = φ z + V z - Real.log ‖F z‖ -
+      2 * π * ∑ᶠ l ∈ Λ, radialPotential (prof q) (Real.tanh ((R + 1) / 2) ^ 2)
+        (discInvolution l z)) :
+    (∀ z ∈ 𝔻, ‖F z‖ ≤ Real.exp (B + pack δ (R + 1) * hh (δ / 8)) * Real.exp (φ z - τ z)) ∧
+      ∀ z ∈ 𝔻, (∀ l ∈ Λ, δ / 8 ≤ dd z l) →
+        (Real.exp (B + pack δ (R + 1) * hh (δ / 8)))⁻¹ * Real.exp (φ z - τ z) ≤ ‖F z‖ := by
+  set b := Real.tanh ((R + 1) / 2) ^ 2
+  set H := hh (δ / 8) with hH
+  set N := pack δ (R + 1)
+  have hlogF : ∀ z ∈ 𝔻, z ∉ Λ → F z ≠ 0 ∧ Real.log ‖F z‖ = φ z - τ z + V z -
+      2 * π * ∑ᶠ l ∈ Λ, radialPotential (prof q) b (discInvolution l z) := by
+    intro z hz hzΛ
+    refine ⟨fun h0 ↦ hzΛ ((hF0 z hz).1 h0), ?_⟩
+    have := hτ z hz hzΛ
+    linarith
+  have hG : ∀ z ∈ 𝔻, z ∉ Λ → ∀ l ∈ Λ, 0 ≤ radialPotential (prof q) b (discInvolution l z) := by
+    intro z hz hzΛ l hl
+    refine hp.radialPotential_nonneg fun h0 ↦ hzΛ ?_
+    have := discInvolution_discInvolution (mem_ball_zero_iff.1 (hΛ.1 hl))
+      (mem_ball_zero_iff.1 hz).le
+    rw [h0, discInvolution_zero_right] at this
+    exact this ▸ hl
+  have hH0 : 0 ≤ H := by
+    have h1 : 0 < Real.tanh (δ / 8 / 2) := by
+      rw [Real.tanh_eq_sinh_div_cosh]
+      exact div_pos (Real.sinh_pos_iff.2 (by positivity)) (Real.cosh_pos _)
+    exact neg_nonneg.2 (Real.log_nonpos h1.le (Real.tanh_lt_one _).le)
+  have hN0 : 0 ≤ N := div_nonneg (sq_nonneg _) (sq_nonneg _)
+  refine ⟨fun z hz ↦ ?_, fun z hz hfar ↦ ?_⟩
+  · by_cases hzΛ : z ∈ Λ
+    · rw [(hF0 z hz).2 hzΛ, norm_zero]
+      positivity
+    obtain ⟨hFz, e⟩ := hlogF z hz hzΛ
+    have hS : 0 ≤ ∑ᶠ l ∈ Λ, radialPotential (prof q) b (discInvolution l z) :=
+      finsum_nonneg fun l ↦ finsum_nonneg fun hl ↦ hG z hz hzΛ l hl
+    rw [← Real.exp_add, ← Real.exp_log (norm_pos_iff.2 hFz)]
+    refine Real.exp_le_exp.2 ?_
+    have := (hV z hz).2
+    have := mul_nonneg (show 0 ≤ 2 * π by positivity) hS
+    have := mul_nonneg hN0 hH0
+    linarith
+  · have hzΛ : z ∉ Λ := fun hzΛ ↦ by
+      have h1 := hfar z hzΛ
+      have h2 : dd z z = 0 := by
+        rw [dd, TauCeti.hyperbolicDist_def, TauCeti.pseudoHyperbolicExpr_def]
+        simp
+      linarith
+    obtain ⟨hFz, e⟩ := hlogF z hz hzΛ
+    have hA := A6 hδ (show 0 < R + 1 by linarith) hΛ hz
+    have hS : ∑ᶠ l ∈ Λ, radialPotential (prof q) b (discInvolution l z) =
+        ∑ l ∈ hA.1.toFinset, radialPotential (prof q) b (discInvolution l z) := by
+      refine finsum_mem_eq_sum_of_subset _ (fun l hl ↦ ?_) (by simp)
+      rw [hA.1.coe_toFinset]
+      refine ⟨hl.1, ?_⟩
+      change dd z l < R + 1
+      refine lt_of_not_ge fun hfar' ↦ hl.2 (hp.radialPotential_eq_zero ?_)
+      rw [norm_discInvolution_eq_tanh hz (hΛ.1 hl.1)]
+      exact tanh_sq_le_tanh_sq (by linarith) (by linarith)
+    have hGle : ∀ l ∈ hA.1.toFinset,
+        radialPotential (prof q) b (discInvolution l z) ≤ (2 * π)⁻¹ * H := by
+      intro l hl
+      have hlΛ := (hA.1.mem_toFinset.1 hl).1
+      refine (radialPotential_le_gR hp hz (hΛ.1 hlΛ)).trans ?_
+      refine mul_le_mul_of_nonneg_left (max_le hH0 ?_) (by positivity)
+      have h1 : 0 < Real.tanh (δ / 8 / 2) := by
+        rw [Real.tanh_eq_sinh_div_cosh]
+        exact div_pos (Real.sinh_pos_iff.2 (by positivity)) (Real.cosh_pos _)
+      have h2 : Real.tanh (δ / 8 / 2) ≤ Real.tanh (dd z l / 2) := by
+        have := tanh_sq_le_tanh_sq (x := δ / 8 / 2) (y := dd z l / 2) (by positivity)
+          (by linarith [hfar l hlΛ])
+        refine le_of_sq_le_sq this ?_
+        rw [← norm_discInvolution_eq_tanh hz (hΛ.1 hlΛ)]
+        exact norm_nonneg _
+      have h3 := Real.log_le_log h1 h2
+      have h4 : Real.log (Real.tanh ((R + 1) / 2)) ≤ 0 := by
+        have h5 : 0 ≤ Real.tanh ((R + 1) / 2) := by
+          rw [Real.tanh_eq_sinh_div_cosh]
+          exact div_nonneg (Real.sinh_nonneg_iff.2 (by linarith)) (Real.cosh_pos _).le
+        exact Real.log_nonpos h5 (Real.tanh_lt_one _).le
+      simp only [hH, hh]
+      linarith
+    have hSle : 2 * π * ∑ᶠ l ∈ Λ, radialPotential (prof q) b (discInvolution l z) ≤ N * H := by
+      rw [hS]
+      have h1 := mul_le_mul_of_nonneg_left (Finset.sum_le_card_nsmul _ _ _ hGle)
+        (show 0 ≤ 2 * π by positivity)
+      rw [nsmul_eq_mul, ← Set.ncard_eq_toFinset_card _ hA.1] at h1
+      refine h1.trans ?_
+      have e1 : 2 * π * (((Λ ∩ {w | dd z w < R + 1}).ncard : ℝ) * ((2 * π)⁻¹ * H)) =
+          ((Λ ∩ {w | dd z w < R + 1}).ncard : ℝ) * H := by
+        field_simp
+      rw [e1]
+      exact mul_le_mul_of_nonneg_right hA.2 hH0
+    rw [← Real.exp_neg, ← Real.exp_add, ← Real.exp_log (norm_pos_iff.2 hFz)]
+    refine Real.exp_le_exp.2 ?_
+    have := (hV z hz).1
+    linarith
+
 /-- C6: a holomorphic function with simple zeros exactly on `Λ`, comparable to `e ^ (φ - τ)`
 away from `Λ`, where `τ` is again a weight with comparable Laplacian. -/
 theorem C6 (c C : ℝ≥0) (hc : 0 < c) {δ : ℝ} (hδ : 0 < δ) {ε : ℝ≥0} (hε : 0 < ε) (hε' : ε < 1) :
@@ -449,9 +559,9 @@ theorem C6 (c C : ℝ≥0) (hc : 0 < c) {δ : ℝ} (hδ : 0 < δ) {ε : ℝ≥0}
     exact lt_max_of_lt_right (sub_pos.2 (Real.log_lt_log (h2 _ (by norm_num)) h3))
   have hp : IsRadialProfile (prof q) b := C3 hq hq0 hx₀ hbI hqa hqb hne
   have hqc := hq.continuous
-  set B := 2 * C * Real.log (Real.cosh ((R + 1) / 2)) with hB
-  set H := hh (δ / 8) with hH
-  set N := pack δ (R + 1) with hN
+  set B := 2 * C * Real.log (Real.cosh ((R + 1) / 2))
+  set H := hh (δ / 8)
+  set N := pack δ (R + 1)
   refine ⟨Real.exp (B + N * H), Real.exp_pos _, fun φ μ h Λ hΛ hdens ↦ ?_⟩
   obtain ⟨F, hF, hF0, hF1, hord⟩ := exists_zeros hδ hΛ
   have hV := C5 hR0 hp h
@@ -460,18 +570,12 @@ theorem C6 (c C : ℝ≥0) (hc : 0 < c) {δ : ℝ} (hδ : 0 < δ) {ε : ℝ≥0}
     (ψ := fun z ↦ φ z + Vq q b μ z) (h.weight.continuousOn.add hV.1)
   set a := ∫ y, q (‖y‖ ^ 2) ∂areaDisc with ha
   set ρ : ℂ → ℝ≥0∞ := fun z ↦ ((∫⁻ w in 𝔻, ENNReal.ofReal (qk q z w) ∂μ) -
-    ENNReal.ofReal (2 * π) * ∑' l : Λ, ENNReal.ofReal (qk q z l)) / ENNReal.ofReal a with hρ
+    ENNReal.ofReal (2 * π) * ∑' l : Λ, ENNReal.ofReal (qk q z l)) / ENNReal.ofReal a
   have ha0 : 0 < a := lt_of_le_of_ne (integral_nonneg fun _ ↦ hq0 _)
     (integral_ne_zero_of_isRadialProfile_prof hp).symm
-  have hπ := Real.pi_pos
   have := h.weight.sigmaFinite isOpen_ball
-  have : Countable Λ := (countable_of_sep hδ hΛ).to_subtype
-  have hqm : Measurable fun x : ℂ × ℂ ↦ ENNReal.ofReal (qk q x.1 x.2) :=
-    (measurable_qk hqc).ennreal_ofReal
-  have hρm : Measurable ρ := by
-    refine ((hqm.lintegral_prod_right').sub (measurable_const.mul
-      (Measurable.tsum fun l : Λ ↦ ?_))).div_const _
-    exact hqm.comp (measurable_prodMk_right (y := l.val))
+  have hρm : Measurable ρ := measurable_density (measurable_qk hqc).ennreal_ofReal (μ.restrict 𝔻)
+    (countable_of_sep hδ hΛ) _ _
   have hρv : ∀ z ∈ 𝔻,
       ρ z = ENNReal.ofReal (((∫⁻ w in 𝔻, ENNReal.ofReal (qk q z w) ∂μ).toReal -
         2 * π * (∑' l : Λ, ENNReal.ofReal (qk q z l)).toReal) / a) ∧
@@ -511,7 +615,7 @@ theorem C6 (c C : ℝ≥0) (hc : 0 < c) {δ : ℝ} (hδ : 0 < δ) {ε : ℝ≥0}
   have hweight : IsSubharmonicWeight 𝔻 τ ω := by
     refine ⟨hτc, fun K hK hKc ↦ ?_, ?_, fun χ hχ hc' hs ↦ ?_⟩
     · refine (hup K).trans_lt ?_
-      rw [Measure.smul_apply, ENNReal.smul_def, smul_eq_mul]
+      rw [smul_apply, ENNReal.smul_def, smul_eq_mul]
       exact ENNReal.mul_lt_top ENNReal.coe_lt_top (areaDisc_lt_top hKc hK)
     · exact withDensity_absolutelyContinuous _ _ (show areaDisc 𝔻ᶜ = 0 from mem_ae_iff.1 hae)
     obtain ⟨L, hLΛ, hL, heq⟩ := integral_tau_mul_laplacian hδ hR0 hΛ hp hqc hq0 h hF hord hτ
@@ -548,91 +652,7 @@ theorem C6 (c C : ℝ≥0) (hc : 0 < c) {δ : ℝ} (hδ : 0 < δ) {ε : ℝ≥0}
     dsimp only
     rw [e, ENNReal.toReal_ofReal h0', hS, hM, smul_eq_mul, mul_comm]
   refine ⟨F, τ, ω, ⟨hweight, hlow, hup⟩, hF, hF0, hF1, ?_⟩
-  have hlogF : ∀ z ∈ 𝔻, z ∉ Λ → F z ≠ 0 ∧ Real.log ‖F z‖ = φ z - τ z + Vq q b μ z -
-      2 * π * ∑ᶠ l ∈ Λ, radialPotential (prof q) b (discInvolution l z) := by
-    intro z hz hzΛ
-    refine ⟨fun h0 ↦ hzΛ ((hF0 z hz).1 h0), ?_⟩
-    have := hτ z hz hzΛ
-    linarith
-  have hG : ∀ z ∈ 𝔻, z ∉ Λ → ∀ l ∈ Λ, 0 ≤ radialPotential (prof q) b (discInvolution l z) := by
-    intro z hz hzΛ l hl
-    refine hp.radialPotential_nonneg fun h0 ↦ hzΛ ?_
-    have := discInvolution_discInvolution (mem_ball_zero_iff.1 (hΛ.1 hl))
-      (mem_ball_zero_iff.1 hz).le
-    rw [h0, discInvolution_zero_right] at this
-    exact this ▸ hl
-  have hH0 : 0 ≤ H := by
-    have h1 : 0 < Real.tanh (δ / 8 / 2) := by
-      rw [Real.tanh_eq_sinh_div_cosh]
-      exact div_pos (Real.sinh_pos_iff.2 (by positivity)) (Real.cosh_pos _)
-    exact neg_nonneg.2 (Real.log_nonpos h1.le (Real.tanh_lt_one _).le)
-  have hN0 : 0 ≤ N := div_nonneg (sq_nonneg _) (sq_nonneg _)
-  refine ⟨fun z hz ↦ ?_, fun z hz hfar ↦ ?_⟩
-  · by_cases hzΛ : z ∈ Λ
-    · rw [(hF0 z hz).2 hzΛ, norm_zero]
-      positivity
-    obtain ⟨hFz, e⟩ := hlogF z hz hzΛ
-    have hS : 0 ≤ ∑ᶠ l ∈ Λ, radialPotential (prof q) b (discInvolution l z) :=
-      finsum_nonneg fun l ↦ finsum_nonneg fun hl ↦ hG z hz hzΛ l hl
-    rw [← Real.exp_add, ← Real.exp_log (norm_pos_iff.2 hFz)]
-    refine Real.exp_le_exp.2 ?_
-    have := (hV.2 z hz).2
-    rw [← hB] at this
-    have := mul_nonneg (show 0 ≤ 2 * π by positivity) hS
-    have := mul_nonneg hN0 hH0
-    linarith
-  · have hzΛ : z ∉ Λ := fun hzΛ ↦ by
-      have h1 := hfar z hzΛ
-      have h2 : dd z z = 0 := by
-        rw [dd, TauCeti.hyperbolicDist_def, TauCeti.pseudoHyperbolicExpr_def]
-        simp
-      linarith
-    obtain ⟨hFz, e⟩ := hlogF z hz hzΛ
-    have hA := A6 hδ (show 0 < R + 1 by linarith) hΛ hz
-    have hS : ∑ᶠ l ∈ Λ, radialPotential (prof q) b (discInvolution l z) =
-        ∑ l ∈ hA.1.toFinset, radialPotential (prof q) b (discInvolution l z) := by
-      refine finsum_mem_eq_sum_of_subset _ (fun l hl ↦ ?_) (by simp)
-      rw [hA.1.coe_toFinset]
-      refine ⟨hl.1, lt_of_not_ge fun hfar' ↦ hl.2 (hp.radialPotential_eq_zero ?_)⟩
-      rw [norm_discInvolution_eq_tanh hz (hΛ.1 hl.1)]
-      exact tanh_sq_le_tanh_sq (by linarith) (by linarith)
-    have hGle : ∀ l ∈ hA.1.toFinset,
-        radialPotential (prof q) b (discInvolution l z) ≤ (2 * π)⁻¹ * H := by
-      intro l hl
-      have hlΛ := (hA.1.mem_toFinset.1 hl).1
-      refine (radialPotential_le_gR hp hz (hΛ.1 hlΛ)).trans ?_
-      refine mul_le_mul_of_nonneg_left (max_le hH0 ?_) (by positivity)
-      have h1 : 0 < Real.tanh (δ / 8 / 2) := by
-        rw [Real.tanh_eq_sinh_div_cosh]
-        exact div_pos (Real.sinh_pos_iff.2 (by positivity)) (Real.cosh_pos _)
-      have h2 : Real.tanh (δ / 8 / 2) ≤ Real.tanh (dd z l / 2) := by
-        have := tanh_sq_le_tanh_sq (x := δ / 8 / 2) (y := dd z l / 2) (by positivity)
-          (by linarith [hfar l hlΛ])
-        refine le_of_sq_le_sq this ?_
-        rw [← norm_discInvolution_eq_tanh hz (hΛ.1 hlΛ)]
-        exact norm_nonneg _
-      have h3 := Real.log_le_log h1 h2
-      have h4 : Real.log (Real.tanh ((R + 1) / 2)) ≤ 0 := by
-        have h5 : 0 ≤ Real.tanh ((R + 1) / 2) := by
-          rw [Real.tanh_eq_sinh_div_cosh]
-          exact div_nonneg (Real.sinh_nonneg_iff.2 (by linarith)) (Real.cosh_pos _).le
-        exact Real.log_nonpos h5 (Real.tanh_lt_one _).le
-      simp only [hH, hh]
-      linarith
-    have hSle : 2 * π * ∑ᶠ l ∈ Λ, radialPotential (prof q) b (discInvolution l z) ≤ N * H := by
-      rw [hS]
-      have h1 := mul_le_mul_of_nonneg_left (Finset.sum_le_card_nsmul _ _ _ hGle)
-        (show 0 ≤ 2 * π by positivity)
-      rw [nsmul_eq_mul, ← Set.ncard_eq_toFinset_card _ hA.1] at h1
-      refine h1.trans ?_
-      have e1 : 2 * π * (((Λ ∩ {w | dd z w < R + 1}).ncard : ℝ) * ((2 * π)⁻¹ * H)) =
-          ((Λ ∩ {w | dd z w < R + 1}).ncard : ℝ) * H := by
-        field_simp
-      rw [e1]
-      exact mul_le_mul_of_nonneg_right hA.2 hH0
-    rw [← Real.exp_neg, ← Real.exp_add, ← Real.exp_log (norm_pos_iff.2 hFz)]
-    refine Real.exp_le_exp.2 ?_
-    have := (hV.2 z hz).1
-    linarith
+  exact norm_bounds hδ hR0 hΛ hp hF0 (fun z hz ↦ ⟨(hV.2 z hz).1, (hV.2 z hz).2⟩)
+    (mul_nonneg (by positivity) (Real.log_nonneg (Real.one_le_cosh _))) hτ
 
 end FRS.Disc
