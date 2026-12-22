@@ -484,9 +484,11 @@ private theorem mdifferentiableOn_tsum [IsManifold 𝓘(ℂ) 1 X] (hV : IsOpen V
   filter_upwards [e.open_source.mem_nhds hxe] with y hy
   simp only [Function.comp_apply, e.left_inv hy]
 
-/-- I1 for surfaces: the constant of interpolation. The hypotheses on `X` (complex manifold,
-open sets measurable) are missing in `IsInterpN.exists_const`. -/
-theorem IsInterpN.exists_const_of_isManifold [IsManifold 𝓘(ℂ) 1 X] {Λ₀ : Set X} (hV : IsOpen V)
+end Interpolation
+
+/-- I1: the constant of interpolation. -/
+theorem IsInterpN.exists_const [IsManifold 𝓘(ℂ) 1 X] [BorelSpace X] {V Λ Λ₀ : Set X}
+    (hV : IsOpen V) {N D : (X → ℂ) → ℝ≥0∞}
     (hN : IsWeightedNorm V N) (hD : IsDataNorm Λ₀ D) (h₀ : Λ ⊆ Λ₀) (hΛ : Λ ⊆ V)
     (h : IsInterpN V N Λ D) : ∃ K : ℝ≥0, ∀ v : X → ℂ, D (Λ.indicator v) < ⊤ →
       ∃ f, MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) f V ∧ (∀ l ∈ Λ, f l = v l) ∧
@@ -603,16 +605,5 @@ theorem IsInterpN.exists_const_of_isManifold [IsManifold 𝓘(ℂ) 1 X] {Λ₀ :
       ENNReal.ofReal_toReal hv.ne] at h2
     rw [hi]
     exact h2
-
-end Interpolation
-
-/-- I1: the constant of interpolation. **False as stated**, hence not proved: nothing relates the
-σ-algebra of `X` to its topology, so `N` is free on holomorphic functions that are not measurable.
-Use `IsInterpN.exists_const_of_isManifold`. -/
-theorem IsInterpN.exists_const {V Λ Λ₀ : Set X} (hV : IsOpen V) {N D : (X → ℂ) → ℝ≥0∞}
-    (hN : IsWeightedNorm V N) (hD : IsDataNorm Λ₀ D) (h₀ : Λ ⊆ Λ₀) (hΛ : Λ ⊆ V)
-    (h : IsInterpN V N Λ D) : ∃ K : ℝ≥0, ∀ v : X → ℂ, D (Λ.indicator v) < ⊤ →
-      ∃ f, MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) f V ∧ (∀ l ∈ Λ, f l = v l) ∧
-        N (V.indicator f) ≤ K * D (Λ.indicator v) := sorry
 
 end FRS
