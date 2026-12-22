@@ -8,6 +8,9 @@ Agent B, 2026-12-22. Nothing is proved in Lean. [S] = the statement elaborates i
 - **Theorem 9 is true.** "Follows immediately from Theorem 13 and Lemmas 10 and 14" fails: from "`Λ` sampling for `S`" the corrected Lemma 10 gives uniqueness in *one* disc only. The missing fact is Lemma B below: *if `Λ` is sampling, `Λ ∩ A_i` is a uniqueness set for every single funnel*.
   With Lemma B, Theorem 9 follows from Theorem 13 and Lemma 14, and Lemma 10 is not needed at all.
 - Theorem 13 and Lemma 14 are true as printed, with slips of sign and notation.
+- **Decision for M15.** Theorem 9 is proved *through weak limits*, as in the paper: Lemma B + Theorem 13 + Lemma 14 (sections B-F). The fallback V1-V2 of M15 is not needed; keep it only in case the Lean work on section C (zooms) turns out too long. It would cost about 700 lines (500, and 200 for G7 in M05) in place of
+  the 1540 of B-F here, but it would lose Theorem 13 and Lemma 14, which are results of the paper.
+- Only `p = ∞` here: the paper has no sampling theorem in `L^p` (Theorems 16 and 17 are interpolation and `∂̄`), so this module uses the sup norm forms (`theorem6`, `HasDbarSup.exists_holomorphic`) and is not touched by the parameter `N` of M10.
 
 ## Imports
 M08-M11; `TauCeti` files `HolomorphicFunctions/Montel/Basic`, `Topology/ContinuousMap/Ascoli`, `MeasureTheory/Measure/Prokhorov`, `Annulus/ThreeCircles`, `Geometry/Manifold/ContMDiff/Analytic`; `AnalysisToolkit/Weights/GlobalPotentialDisc`.

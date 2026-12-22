@@ -105,13 +105,15 @@ The constants `Cd, R₀` come from `measClassDisc_of_le_hypArea` and depend only
 2. `IsOpen.exists_contDiffOn_conjWirtingerDeriv_apply_one_eq` with `n = ⊤` gives `v` smooth on `D` with `dbar v = g` (bridge `conjWirtingerDeriv v z 1 = dbar v z`; it exists in the toolkit, `Complex/Wirtinger`).
 3. `u₀ - v` is a weak solution with datum 0 (`IsWeakDbarSol.sub`, `isWeakDbarSol_of_contDiffOn`), so `= H` a.e. with `H` holomorphic (`IsWeakDbarSol.exists_differentiableOn_ae_eq`). Put `u = v + H`: smooth, `dbar u = g`, `u = u₀` a.e.
 4. The set `{z ∈ D : ‖u z‖e^{-ψ z} > C B}` is open and null, so empty (`IsOpen.measure_pos`). ∎ 60-80 lines.
-Since `u = u₀` a.e. and `u₀` serves all `p` at once, the same `u` also satisfies the `L^p(discMeasure)` estimate for every `p ≥ 1`: add this as a last conjunct (one line; for a future `L^p` version of Theorem 6).
+**D2' [S] `dbar_smooth_disc` (all exponents, smooth data; used by M10).** For `0 < a`, `b` there is `C : ℝ≥0` such that, for `ψ, μ` as above and `g` smooth on `D` with `‖g(1-|z|²)e^{-ψ}‖_{L^p(m₁)} < ∞` for **some** `p ≥ 1`, there is `u` smooth on `D`, `dbar u = g`, with
+`eLpNorm (u e^{-ψ}) p m₁ ≤ C · eLpNorm (g(1-|z|²)e^{-ψ}) p m₁` for **every** `p ≥ 1`, `m₁ = dm/(1-|z|²)` on `D`. *Proof.* Steps 1-3 above, with `p` in place of `∞` in step 1 (the hypothesis of `OC.theorem2_uniform` is exactly "finite for some `p`"); `u = u₀` a.e.
+No pointwise bound of `g` is assumed; this matters, as the data of Theorem 17 have none. Prove D2' first; D2 is the case `p = ∞` plus step 4. ∎ 10 lines more than D2.
 
 **D3 (for M13, M16: `DbarEstimate`, their N1).** For `0 < a` there is `C` such that for `ψ, μ` as above and `f` measurable on `D` with finite right side for some `p ≥ 1` there is `u`, `IsWeakDbarSol D u f`, with
 `eLpNorm (u e^{-ψ}) p m₁ ≤ C · eLpNorm (f(1-|z|²)e^{-ψ}) p m₁` for all `p ≥ 1`, `m₁ = OC.discMeasure`. *Proof.* `OC.measClassDisc_of_le_hypArea`, `OC.theorem2_uniform`, B1-B4. ∎ 20 lines.
 
 ## Interface
-`exists_multiplier_disc`, `exists_multipliers_disc`, `dbar_sup_disc`, D3 (used by M13 and M16), and the bridges B1-B4.
+`exists_multiplier_disc`, `exists_multipliers_disc`, `dbar_sup_disc`, `dbar_smooth_disc` (D2'), D3 (used by M13 and M16), and the bridges B1-B4.
 
 ## Dependencies, size, risks
 - Size: 25343 vendored lines (repairs unknown), plus about B 60, C 260, D 100 = 420 new lines.

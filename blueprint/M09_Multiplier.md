@@ -68,8 +68,13 @@ def HasMultipliers (V : Set X) (φ : X → ℝ) : Prop :=
 theorem lemma5 (h : IsGoodPair S φ μ) : HasMultipliers S.carrier φ
 ```
 (`IsGoodPair`: M10.)
-**General form (asked by M16), proved first:** the hypotheses are only `IsCompact (closure S.carrier)`, `HasCompactDbar S.carrier`, φ continuous on `S`, and for each end `i` a disc weight `(φ_i, μ_i)` with `|φ_i(ψ_i x) - φ x| ≤ C₂` on `funnel i t_i` for some `t_i < 1`. The conclusion is
-`HasMultipliers S.carrier φ`. In the proof φ is used in the core only through its boundedness on compact sets. (Take `σ_i > t_i` in step 1.) For `lemma5` the `φ_i` come from M08.
+**General form (M16-N4), proved first [S]; `lemma5` is a corollary (the `φ_i` come from M08):**
+```lean
+theorem hasMultipliers_of_ends (hc : IsCompact (closure S.carrier)) (hf : HasFunction (closure S.carrier)) (hd : HasCompactDbar S.carrier)
+    (hφ : ContinuousOn φ S.carrier) (h : ∀ i, ∃ (φ' : ℂ → ℝ) (μ' : Measure ℂ) (t C : ℝ), IsDiscWeight φ' μ' ∧ t < 1 ∧
+      ∀ x ∈ funnel S i t, |φ' (S.collar i x) - φ x| ≤ C) : HasMultipliers S.carrier φ
+```
+φ is only continuous on `S`; no measure on `S` appears. In the core φ is used only through its boundedness on compact sets. (Take `σ_i > max(t_i, inner_i)` in step 1.) `hf` is needed because step 5 and 6 use the comparison of distances of M04.
 *Proof.* 1. For each `i`, `K ∩ {x ∈ source_i : |ψ_i x| ≥ (1+inner_i)/2}` is compact and `|ψ_i| < 1` on it: choose `σ_i ∈ ((1+inner_i)/2, 1)` larger than `|ψ_i|` on it.
 2. `(φ_i, μ_i)` associated (M08), `f_i` its multiplier (`exists_multiplier_disc`). `f_i` is not identically 0 near the circle (its zeros are separated). G2 on `{σ_i ≤ |ζ| ≤ (1+σ_i)/2}` gives `α_i < β_i`. Take `α_i' = (2α_i+β_i)/3`.
 3. G3 with `g_i = f_i` gives `F, C`. Zeros of `F`: `Z = ∪_i Z_i`, `Z_i = {x : |ψ_i x| ≥ β_i, f_i(ψ_i x) = 0}`. None in `K`, as `|ψ_i| < σ_i ≤ α_i` there.
@@ -79,8 +84,13 @@ zeros in the annulus), and `β(ζ,ω) ≥ artanh α_i' - artanh α_i =: ε₂ > 
 6. *Separation.* Points of the same `Z_i`: `β ≥ δ`, N2 gives `d_S ≥ min(1, cδ)`. Different ends: N4 gives a positive lower bound of `d_S` between `funnel i σ_i` and `funnel j σ_j`. With `δ'` the least of these, the discs of radius `δ'/2` are disjoint (triangle inequality for
 `hypEDist`, N5). ∎ 170 lines.
 
+**G5 (a multiplier in the space; for `L^p`).** Let `N` be a norm on `S` and `N'_i(f) = ‖f e^{-Φ_i}‖_{L^p(m₁)}` on `D`, `m₁ = dm/(1-|ζ|²)`, `1 ≤ p < ∞`, `(Φ_i, m_i)` disc weights, `CompareNorm S i N N'_i` (M10). Then `HasFiniteMultiplier S N` (M10): for `K ⊆ S` compact there is `f` holomorphic on `S`, `N f < ∞`, `f ≠ 0` on `K`.
+*Proof.* Let `a•A ≤ m_i` for all `i`, and `κ = a/8`. E9 (M08) with `s = 4κ = a/2`: `Φ_i + κ log(1-|ζ|²)` is a disc weight. Let `φ'' = Σ_i χ_i·(Φ_i + κ log(1-|ζ|²))∘ψ_i`, `χ_i` a smooth cut-off, 0 near `|ψ_i| ≤ (1+inner_i)/2`, 1 near the circle: continuous on `S`. `hasMultipliers_of_ends` gives `f`,
+`|f| ≤ Ce^{φ''}`, `f ≠ 0` on `K`. In the core `f` is bounded, so its part has finite norm (`finite_of_isCompact`). In the end `i`: `N'_i(f∘ψ_i⁻¹) ≤ C‖(1-|ζ|²)^κ‖_{L^p(m₁)}` and `∫(1-|ζ|²)^{pκ-1}dm = π/(pκ) < ∞`. ∎ 60 lines.
+This is step 3 of M16 (Theorem 17), with `κ` for `ε'/p`. It does not need a function `φ̃₀` on `S`. For the sup norm `lemma5` is enough. With `κ = 0` the integral diverges, so the multiplier of Lemma 5 for the weight itself is *not* in the space when `p < ∞`: a point that "mutatis mutandis" (§4 of the paper) hides.
+
 ## Interface
-`exists_zpow_mul_exp`, `exists_glue`, `HasMultipliers`, `lemma5`.
+`exists_zpow_mul_exp`, `exists_glue`, `HasMultipliers`, `hasMultipliers_of_ends` (M16-N4), `lemma5`, G5.
 
 ## Needs
 - **Forms (M01, posted).** `Form01.mulFun` (called `smul` above), `Form01.dbar` (called `dbarForm` or `∂̄`), `Form01.length`, `IsDbarSol`, `+`, `0`. To add there: finite sums and subtraction (`η + mulFun (-1) η'`); smoothness of `mulFun g (Form01.dbar θ)` on `V` when `θ` is smooth on `V` and
@@ -95,7 +105,7 @@ The following are in M04/M03 (posted) as `hypEDist_funnel`, `hypEDist_ends`, `hy
 - **N6 (M03/M04).** On a compact `K ⊆ S` and a chart, `hypDensity` is bounded above and away from 0.
 
 ## Size and risks
-G1 90, G2 40, G3 170, G4 170: about **470 lines**. Main risk: smoothness of the piecewise `G` and `η` in G3 (three open sets, charts). Suggestion: prove `ContMDiffAt` pointwise by `congr_of_eventuallyEq`.
+G1 90, G2 40, G3 170, G4 180, G5 60 (only for `p < ∞`): about **540 lines**. Main risk: smoothness of the piecewise `G` and `η` in G3 (three open sets, charts). Suggestion: prove `ContMDiffAt` pointwise by `congr_of_eventuallyEq`.
 
 ## Attack
 - G1 with `a = 0` would need `log a = -∞`; excluded by `0 < a` (true: `inner_i > 0`).

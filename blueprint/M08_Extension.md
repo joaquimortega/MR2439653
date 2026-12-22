@@ -60,8 +60,15 @@ Since `χη` is a test function on `Ω`: `∫ φ Δ(χη) = ∫ χη dν`, and `
 with compact support, and `LipschitzWith.integral_lineDeriv_mul_eq` gives `∫ φ̂ ∂_j(η∂_jχ) = -∫ ∂_jφ̂ · η∂_jχ`. As `∂_j(η∂_jχ) = ∂_jη∂_jχ + η∂_j²χ`: `∫ φ̂∇χ·∇η = -∫ η∇φ̂·∇χ - ∫ φ̂ηΔχ`. Insert:
 `∫ φχΔη = ∫ χη dν + 2∫ η∇φ̂·∇χ + 2∫φ̂ηΔχ - ∫φ̂ηΔχ = ∫ χη dν + ∫ qη`. ∎ 120 lines.
 
-**E6₀ (general form, asked by M16).** Let `0 < r₀ < 1`, `Ω = {r₀ < |ζ| < 1}`, `IsSubharmonicWeight Ω f ν`, `a•A ≤ ν ≤ b•A` on `Ω`, `0 < a`. For every `r₃ ∈ (r₀,1)` there are `(φ', μ')` with `IsDiscWeight φ' μ'`, `μ' = ν` on `{r₃ < |ζ| < 1}`, and `|φ' - f|` bounded on
-`{t < |ζ| < 1}` for each `t > r₀`. (Nothing is assumed for `|ζ| ≤ r₀`; so it applies to weights given only near the end.) The proof below, from *Cut-off* on, is the proof of E6₀; E6 is the case `f = φ ∘ ψ_i.symm`.
+**E6₀ (a weight given only near the end; M16-N3) [S].**
+```lean
+theorem exists_discWeight_of_annulus {r₀ r₃ a b : ℝ} (h₀ : 0 < r₀) (h₃ : r₀ < r₃) (h₁ : r₃ < 1) (ha : 0 < a) {f : ℂ → ℝ} {ν : Measure ℂ}
+    (hf : IsSubharmonicWeight {ζ | r₀ < ‖ζ‖ ∧ ‖ζ‖ < 1} f ν)
+    (hl : ENNReal.ofReal a • hyperbolicArea.restrict {ζ | r₀ < ‖ζ‖} ≤ ν) (hu : ν ≤ ENNReal.ofReal b • hyperbolicArea) :
+    ∃ φ' μ', IsDiscWeight φ' μ' ∧ μ'.restrict {ζ | r₃ < ‖ζ‖} = ν.restrict {ζ | r₃ < ‖ζ‖} ∧
+      ∀ t, r₀ < t → ∃ C : ℝ, ∀ ζ : ℂ, t < ‖ζ‖ → ‖ζ‖ < 1 → |φ' ζ - f ζ| ≤ C
+```
+Nothing is assumed for `|ζ| ≤ r₀`. Its proof is the proof of E6 below, from *Cut-off* on; E6 is the case `f = φ ∘ ψ_i.symm`, `ν = push μ`. Prove E6₀ first.
 
 **E6 (Theorem) [S] `exists_isAssociatedWeight`.**
 ```lean
@@ -80,6 +87,15 @@ theorem exists_isAssociatedWeight [BorelSpace X] [IsManifold 𝓘(ℂ) 1 X] [T2S
 *Associated.* For `|ζ| > r₃`: `χ = 1, q = k₀ = 0`, so `measure_eq` holds with `s = r₃`. On `funnel i t`: `φ' - f = (χ-1)f + Mψ`; the first term is bounded, being continuous with support in the compact `{t ≤ |ζ| ≤ r₂}` when `t > r`
 (if `t ≤ r₀`, `f` is still continuous on `{r < |ζ| < 1}`). ∎ 140 lines.
 
+**E9 (subtraction of area; for M16-N3 and M09 G5) [S].** `IsSubharmonicWeight_sub_area`: `Ω ⊆ D` open, `IsSubharmonicWeight Ω f ν`, `0 < a`, `0 ≤ s`, `(a+s)•A|_Ω ≤ ν ≤ b•A`, `A = hyperbolicArea`. There is `ν'` with `IsSubharmonicWeight Ω (f + (s/4) log(1-|ζ|²)) ν'`,
+`ν' + s•A|_Ω = ν`, `a•A|_Ω ≤ ν' ≤ b•A`. *Proof.* `log(1-|ζ|²)` is smooth on `D` (`TauCeti.contDiffAt_neg_log_one_sub_norm_sq`) with Laplacian `-4/(1-|ζ|²)²` (direct computation; I found no such lemma in the libraries). `ν ≪ A` and both are σ-finite: `ν = A|_Ω.withDensity d`, `a+s ≤ d ≤ b` a.e.; `ν' = A|_Ω.withDensity (d - s)`.
+(`Measure.sub_add_cancel_of_le` needs a finite measure, so use densities.) For a test `χ` on `Ω`: `∫(f + (s/4)log(1-|ζ|²))Δχ = ∫χ dν - s∫χ dA = ∫χ dν'`; the integrals are finite, `χ` having compact support. ∎ 45 lines.
+
+**E10 (M16-N3, `exists_disc_weight_Lp`; the statement of M16 is met as it stands).** Hypotheses of M16: `IsWeight S φ (A_S+ν)`, `ε•A_S ≤ ν ≤ M•A_S`, `1 ≤ p`, `inner_i < s₀ < 1`. *Proof.* `A_D = 4A`. Take `θ ∈ (0,1)` with `(1+ε)(1-θ) ≥ 1+ε/2` and, from `area_collar_ratio` (M04), `r₀ ∈ (s₀,1)`
+with `(1-θ)A_D ≤ push A_S ≤ (1+θ)A_D` on `{r₀ < |ζ| < 1}`. There `n = push(A_S+ν)` satisfies `(1+ε/2)A_D ≤ n ≤ (1+M)(1+θ)A_D`, that is `(4+2ε)A ≤ n ≤ 4(1+M)(1+θ)A`; `(φ∘ψ_i⁻¹, n)` is a weight (E3).
+E9 with `s = 4`, `a = 2ε`: `φ∘ψ_i⁻¹ + log(1-|ζ|²)` is a weight with measure `n - A_D`. Multiply by `1/p` (`IsSubharmonicWeight` is linear in the pair; 10 lines). E6₀ with any `r₃ ∈ (r₀,1)` gives `Φ, m`, with `s₁ = r₃` and `p•m + A_D = push(A_S+ν)` on `{|ζ| > s₁}`.
+The bound of `|Φ - (φ∘ψ_i⁻¹ + log(1-|ζ|²))/p|` holds for `|ζ| > t`, `t > r₀`; on `{s₀ ≤ |ζ| ≤ t}`, compact in `{inner_i < |ζ| < 1}`, both functions are continuous. ∎ 50 lines. The hypothesis `1+ε ≤ Δφ` with a *strict* gap is what E9 needs; it is used only near the end.
+
 **E7. The disc is a finite surface [S].** `def unitDisc (ρ : ℝ) (hρ : ρ ∈ Ioo 0 1) : FiniteSurface ℂ`: carrier `ball 0 1`, one end, `inner = ρ`, collar the identity on `{ρ < |ζ| < ρ⁻¹}` (`OpenPartialHomeomorph.ofSet`). The parameter ρ is
 needed because the inner radii of `S` can be smaller than 1/2. Facts: `closure = closedBall 0 1` compact; `atlas ℂ ℂ = {refl}` (`chartedSpaceSelf_atlas`), so `IsWeight (ball 0 1) φ μ ↔ IsSubharmonicWeight (ball 0 1) φ μ`;
 `HasBoundedLaplacian (ball 0 1) μ ↔` two-sided bound by `hyperbolicArea` (N8: `hypDensity = 2/(1-|ζ|²)`, factor 4). If `IsDiscWeight φ μ` then `IsAssociatedWeight (unitDisc ρ hρ) 0 φ μ φ μ` (take `C = 0`, any `s`). 90 lines.
@@ -88,17 +104,21 @@ needed because the inner radii of `S` can be smaller than 1/2. Facts: `closure =
 and uniqueness on `D` do not depend on the choice. 25 lines. Same proof: if `|φ₁ - φ₂| ≤ C` on `V`, `supNorm V φ₁ f ≤ e^C supNorm V φ₂ f` (put this in M01 or here: `supNorm_le_of_abs_sub_le`).
 
 ## Interface
-`funnel`, `IsDiscWeight`, `IsAssociatedWeight`, E6₀, `exists_isAssociatedWeight`, `IsWeight.of_mem_maximalAtlas`, E3', `unitDisc` and its dictionary, `supNorm_le_of_abs_sub_le`.
+`funnel` (use `S.funnel` of M04; one definition), `IsDiscWeight`, `IsAssociatedWeight`, `exists_discWeight_of_annulus` (E6₀), E9, E10, `exists_isAssociatedWeight`, `IsWeight.of_mem_maximalAtlas`, E3', `unitDisc` and its dictionary, `supNorm_le_of_abs_sub_le`.
 `S.collar i '' (Λ ∩ funnel S i t)` is the set that M14-M16 call `S.pts i t Λ`. Also for M14: `measure_eq` gives equality of the measures near the circle, so densities near the boundary computed with `μ` or `μ_i` coincide.
 
+**Check against the density modules.** M13-N2 is E1 (same form). M14-N5 for `μ`: E3'. M14 design remark: `unitDisc ρ hρ` (E7), any `ρ < s₀`. M15-N1: `exists_isAssociatedWeight` gives `IsDiscWeight`, and E7 turns it into `IsWeight (ball 0 1) φ_i μ_i ∧ HasBoundedLaplacian (ball 0 1) μ_i`;
+`abs_sub_le` with `t = s₀`; `measure_eq` gives some `s`, and `s₁ = max s s₀`. M16-N3: E10. All fit.
+
 ## Needs
+**N5 (M04)** `area_collar_ratio`, for E10 only.
 In the posted M03, M04 these are `hypDensity_collar_global`, `hypDensity_change` and `measurable_hypDensity`, `hypDensity_ball_zero_one` and `hypEDist_ball_zero_one`; the funnel is `S.funnel i t` there (same definition; keep that one).
 - **N1 (M04).** `X` with `IsCompact (closure S.carrier)`: `∀ i, ∀ t ∈ Ioo (S.inner i) 1, ∃ k ≥ 1, ∀ x ∈ funnel S i t, ofReal (k⁻¹ * (2/(1-‖ψ_i x‖²))) ≤ hypDensity S.carrier ψ_i x ≤ ofReal (k * (2/(1-‖ψ_i x‖²)))`.
 - **N3 (M03).** Change of chart for `hypDensity`; measurability of `ζ ↦ hypDensity S e (e.symm ζ)`.
 - **N8 (M03).** `hypDensity (ball 0 1) (refl) ζ = ofReal (2/(1-‖ζ‖²))`, `hypEDist (ball 0 1) z w = ofReal (2 * TauCeti.hyperbolicDist z w)`.
 
 ## Size and risks
-E1-E3': 280; E4-E5: 145; E6: 140; E7-E8: 120. Total about **680 lines**. Risks: E1/E3 (pushforwards of measures by partial homeomorphisms, tedious); E5 (integrals of products, integrability side goals). No mathematical risk.
+E1-E3': 280; E4-E5: 145; E6₀, E6: 150; E7-E8: 120; E9-E10: 95 (E10 only for M16). Total about **790 lines**. Risks: E1/E3 (pushforwards of measures by partial homeomorphisms, tedious); E5 (integrals of products, integrability side goals). No mathematical risk.
 
 ## Attack
 - `|ζ| = r₂` exactly has measure zero but the lower bound was checked there too. `Q` depends on φ: allowed, `a', b'` are not claimed to be uniform.
