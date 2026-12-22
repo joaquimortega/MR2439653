@@ -41,17 +41,6 @@ theorem harmonicAt_comp_analyticAt {u : ℂ → ℝ} {φ : ℂ → ℂ} {a : ℂ
 theorem chartAt_mem_charts [IsManifold 𝓘(ℂ) 1 X] (x : X) : chartAt ℂ x ∈ charts X :=
   IsManifold.chart_mem_maximalAtlas x
 
-/-- Changes of coordinate between charts of the maximal atlas are holomorphic. -/
-theorem analyticAt_transition [IsManifold 𝓘(ℂ) 1 X] {e e' : OpenPartialHomeomorph X ℂ}
-    (he : e ∈ charts X) (he' : e' ∈ charts X) {ζ : ℂ} (hζ : ζ ∈ e.target)
-    (hζ' : e.symm ζ ∈ e'.source) : AnalyticAt ℂ (e' ∘ e.symm) ζ := by
-  have h : ContMDiffOn 𝓘(ℂ) 𝓘(ℂ) 1 (e' ∘ e.symm) (e.target ∩ e.symm ⁻¹' e'.source) :=
-    (contMDiffOn_of_mem_maximalAtlas he').comp
-      ((contMDiffOn_symm_of_mem_maximalAtlas he).mono inter_subset_left) fun _ h ↦ h.2
-  have hd : DifferentiableOn ℂ (e' ∘ e.symm) (e.target ∩ e.symm ⁻¹' e'.source) :=
-    (contMDiffOn_iff_contDiffOn.1 h).differentiableOn one_ne_zero
-  exact hd.analyticAt ((e.isOpen_inter_preimage_symm e'.open_source).mem_nhds ⟨hζ, hζ'⟩)
-
 /-- Harmonicity at a point may be checked in any chart. -/
 theorem harmonicAt_chart_of [IsManifold 𝓘(ℂ) 1 X] {u : X → ℝ} {e e' : OpenPartialHomeomorph X ℂ}
     (he : e ∈ charts X) (he' : e' ∈ charts X) {x : X} (hx : x ∈ e.source) (hx' : x ∈ e'.source)
@@ -59,7 +48,14 @@ theorem harmonicAt_chart_of [IsManifold 𝓘(ℂ) 1 X] {u : X → ℝ} {e e' : O
   have hz : e' x ∈ e'.target := e'.map_source hx'
   have hz' : e'.symm (e' x) ∈ e.source := by rwa [e'.left_inv hx']
   have h1 : HarmonicAt ((u ∘ e.symm) ∘ (e ∘ e'.symm)) (e' x) := by
-    refine harmonicAt_comp_analyticAt ?_ (analyticAt_transition he' he hz hz')
+    have ha : AnalyticAt ℂ (e ∘ e'.symm) (e' x) :=
+      DifferentiableOn.analyticAt (s := e'.target ∩ e'.symm ⁻¹' e.source)
+        (fun w hw ↦ by
+          have := differentiableAt_transition he' he (e'.map_target hw.1) hw.2
+          rw [e'.right_inv hw.1] at this
+          exact this.differentiableWithinAt)
+        ((e'.isOpen_inter_preimage_symm e.open_source).mem_nhds ⟨hz, hz'⟩)
+    refine harmonicAt_comp_analyticAt ?_ ha
     rwa [Function.comp_apply, e'.left_inv hx']
   refine (harmonicAt_congr_nhds ?_).1 h1
   have : e'.target ∩ e'.symm ⁻¹' e.source ∈ 𝓝 (e' x) :=

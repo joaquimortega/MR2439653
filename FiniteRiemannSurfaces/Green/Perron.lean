@@ -173,34 +173,25 @@ theorem le_of_mem_perronFamily [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [Preconnec
 
 /-- `g` is the smallest positive superharmonic function with a pole at `z`. -/
 theorem green_le_of [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [PreconnectedSpace X]
-    {V : Set X} (hV : IsOpen V) (hne : V ≠ univ) {z : X} (hz : z ∈ V)
+    {V : Set X} (hV : IsOpen V) {z : X}
     {Φ : X → ℝ} (hΦ : IsHarmonicOn Φ (V \ {z})) (h0 : ∀ x ∈ V \ {z}, 0 ≤ Φ x)
     {c : ℝ} (hc : ∀ᶠ x in 𝓝[≠] z, c ≤ Φ x + Real.log ‖chartAt ℂ z x - chartAt ℂ z z‖) :
     ∀ x ∈ V \ {z}, green V z x ≤ Φ x := fun _ hx ↦
-  -- neither `hne` nor `hz` is needed: the maximum principle is used on `V \ {z}`
-  have _ := And.intro hne hz
   ciSup_le fun v ↦ le_of_mem_perronFamily hV hΦ h0 hc v.property hx
-
-/-- A holomorphic function read in a chart is analytic. -/
-theorem analyticAt_comp_chart_symm [IsManifold 𝓘(ℂ) 1 X] {F : X → ℂ} {U : Set X}
-    (hU : IsOpen U) (hF : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) F U) {e : OpenPartialHomeomorph X ℂ}
-    (he : e ∈ charts X) {ζ : ℂ} (hζ : ζ ∈ e.target) (hζU : e.symm ζ ∈ U) :
-    AnalyticAt ℂ (F ∘ e.symm) ζ := by
-  have h : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (F ∘ e.symm) (e.target ∩ e.symm ⁻¹' U) :=
-    hF.comp (((contMDiffOn_symm_of_mem_maximalAtlas he).mdifferentiableOn one_ne_zero).mono
-      inter_subset_left) fun _ h ↦ h.2
-  exact (mdifferentiableOn_iff_differentiableOn.1 h).analyticAt
-    ((e.isOpen_inter_preimage_symm hU).mem_nhds ⟨hζ, hζU⟩)
 
 /-- The logarithm of the modulus of a holomorphic function is harmonic off the zeros. -/
 theorem isHarmonicOn_log_norm [IsManifold 𝓘(ℂ) 1 X] {F : X → ℂ} {U : Set X}
     (hU : IsOpen U) (hF : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) F U) (h0 : ∀ x ∈ U, F x ≠ 0) :
-    IsHarmonicOn (fun x ↦ Real.log ‖F x‖) U := fun _ he _ hζ ↦
-  (analyticAt_comp_chart_symm hU hF he hζ.1 hζ.2).harmonicAt_log_norm (h0 _ hζ.2)
+    IsHarmonicOn (fun x ↦ Real.log ‖F x‖) U := fun e he _ hζ ↦
+  have ha : AnalyticAt ℂ (F ∘ e.symm) _ :=
+    DifferentiableOn.analyticAt (s := e.target ∩ e.symm ⁻¹' U)
+      (fun _ hw ↦ (differentiableAt_comp_symm he hU hF hw.1 hw.2).differentiableWithinAt)
+      ((e.isOpen_inter_preimage_symm hU).mem_nhds hζ)
+  ha.harmonicAt_log_norm (h0 _ hζ.2)
 
 /-- The comparison of a member with `log (N / ‖F‖)`, where `F` is holomorphic, bounded by `N` and
 vanishes at the pole. -/
-private theorem le_log_div_of_mem [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [PreconnectedSpace X]
+theorem le_log_div_of_mem [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [PreconnectedSpace X]
     {V : Set X} (hV : IsOpen V) {z : X} (hz : z ∈ V) {F : X → ℂ}
     (hF : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) F V) (hFz : F z = 0) {N : ℝ} (hN : 0 < N)
     (hFN : ∀ x ∈ V, ‖F x‖ ≤ N) {v : X → ℝ} (hv : v ∈ perronFamily V z) {x : X} (hx : x ∈ V)
@@ -215,9 +206,9 @@ private theorem le_log_div_of_mem [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [Precon
   -- near the pole, `F` is at most a constant times the distance to the pole
   obtain ⟨C₁, hC₁, hFC⟩ : ∃ C₁ > 0, ∀ᶠ y in 𝓝 z,
       ‖F y‖ ≤ C₁ * ‖chartAt ℂ z y - chartAt ℂ z z‖ := by
-    have ha := analyticAt_comp_chart_symm hV hF (chartAt_mem_charts z) (mem_chart_target ℂ z)
+    have ha := differentiableAt_comp_symm (chartAt_mem_charts z) hV hF (mem_chart_target ℂ z)
       (by rwa [(chartAt ℂ z).left_inv (mem_chart_source ℂ z)])
-    obtain ⟨C₁, hC₁, h⟩ := ha.differentiableAt.hasDerivAt.isBigO_sub.exists_pos
+    obtain ⟨C₁, hC₁, h⟩ := ha.hasDerivAt.isBigO_sub.exists_pos
     refine ⟨C₁, hC₁, ?_⟩
     have := ((chartAt ℂ z).continuousAt (mem_chart_source ℂ z)).eventually h.bound
     filter_upwards [this,
@@ -294,6 +285,30 @@ private theorem le_log_div_of_mem [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [Precon
     nlinarith
   linarith
 
+omit [ChartedSpace ℂ X] in
+/-- Around a point there is a closed coordinate disc on whose boundary a function with isolated
+level sets avoids a given value. -/
+theorem exists_closedBall_forall_sphere_ne {Y : Type*} {H : X → Y} {c : Y} {O : Set X}
+    (hO : IsOpen O) {x : X} (hne : ∀ᶠ y in 𝓝[≠] x, H y ≠ c) {e : OpenPartialHomeomorph X ℂ}
+    (hxs : x ∈ e.source) (hxO : x ∈ O) :
+    ∃ r > (0 : ℝ), closedBall (e x) r ⊆ e.target ∩ e.symm ⁻¹' O ∧
+      ∀ w ∈ sphere (e x) r, H (e.symm w) ≠ c := by
+  have h1 := eventually_closedBall_chart_subset hO hxs hxO
+  have h2 : ∀ᶠ w in 𝓝[≠] (e x), H (e.symm w) ≠ c := by
+    rw [eventually_nhdsWithin_iff] at hne ⊢
+    have hc : ContinuousAt e.symm (e x) := e.continuousAt_symm (e.map_source hxs)
+    rw [← e.left_inv hxs] at hne
+    filter_upwards [hc.eventually hne, e.open_target.mem_nhds (e.map_source hxs)]
+      with w hw hwt hwx
+    refine hw fun h ↦ hwx ?_
+    rw [e.left_inv hxs] at h
+    exact mem_singleton_iff.2 (by rw [← e.right_inv hwt, mem_singleton_iff.1 h])
+  obtain ⟨R, hR, hRn⟩ := Metric.mem_nhdsWithin_iff.1 h2
+  obtain ⟨r, hr1, hr2⟩ := (h1.and (Ioo_mem_nhdsGT hR)).exists
+  refine ⟨r, hr2.1, hr1, fun w hw ↦ hRn ⟨?_, ?_⟩⟩
+  · rw [mem_ball, mem_sphere.1 hw]; exact hr2.2
+  · exact fun h ↦ hr2.1.ne (by rw [← mem_sphere.1 hw, mem_singleton_iff.1 h, dist_self])
+
 /-- Around every point of `A` other than the pole the members are uniformly bounded, if `A`
 carries a bounded nonconstant holomorphic function. -/
 theorem exists_nhds_forall_le [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [PreconnectedSpace X]
@@ -311,25 +326,9 @@ theorem exists_nhds_forall_le [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [Preconnect
   set e := chartAt ℂ x 
   have hxs : x ∈ e.source := mem_chart_source ℂ x
   -- a closed disc with centre `x` on whose boundary `F` does not vanish
-  obtain ⟨r, hr, hb, hcirc⟩ : ∃ r > (0 : ℝ), closedBall (e x) r ⊆
-      e.target ∩ e.symm ⁻¹' (W ∩ {z}ᶜ) ∧ ∀ w ∈ sphere (e x) r, F (e.symm w) ≠ 0 := by
-    have h1 := eventually_closedBall_chart_subset (hW.inter isOpen_compl_singleton) hxs
-      (e := e) ⟨hAW hx, hxz⟩
-    have h2 : ∀ᶠ w in 𝓝[≠] (e x), F (e.symm w) ≠ 0 := by
-      have h3 := hHne x (hAW hx) (H z)
-      rw [eventually_nhdsWithin_iff] at h3 ⊢
-      have hc : ContinuousAt e.symm (e x) := e.continuousAt_symm (e.map_source hxs)
-      rw [← e.left_inv hxs] at h3
-      filter_upwards [hc.eventually h3, e.open_target.mem_nhds (e.map_source hxs)]
-        with w hw hwt hwx
-      refine sub_ne_zero.2 (hw fun h ↦ hwx ?_)
-      rw [e.left_inv hxs] at h
-      exact mem_singleton_iff.2 (by rw [← e.right_inv hwt, mem_singleton_iff.1 h])
-    obtain ⟨R, hR, hRn⟩ := Metric.mem_nhdsWithin_iff.1 h2
-    obtain ⟨r, hr1, hr2⟩ := (h1.and (Ioo_mem_nhdsGT hR)).exists
-    refine ⟨r, hr2.1, hr1, fun w hw ↦ hRn ⟨?_, ?_⟩⟩
-    · rw [mem_ball, mem_sphere.1 hw]; exact hr2.2
-    · exact fun h ↦ hr2.1.ne (by rw [← mem_sphere.1 hw, mem_singleton_iff.1 h, dist_self])
+  obtain ⟨r, hr, hb, hcirc'⟩ := exists_closedBall_forall_sphere_ne (hW.inter
+    isOpen_compl_singleton) (hHne x (hAW hx) (H z)) hxs ⟨hAW hx, hxz⟩
+  have hcirc : ∀ w ∈ sphere (e x) r, F (e.symm w) ≠ 0 := fun w hw ↦ sub_ne_zero.2 (hcirc' w hw)
   have hbt : closedBall (e x) r ⊆ e.target := hb.trans inter_subset_left
   have hcont : ContinuousOn (fun w ↦ Real.log (N / ‖F (e.symm w)‖)) (sphere (e x) r) := by
     have h1 : ContinuousOn (fun w ↦ ‖F (e.symm w)‖) (sphere (e x) r) := by
@@ -359,9 +358,8 @@ theorem exists_nhds_forall_le [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [Preconnect
 
 /-- Open sets on which the Green function is finite. -/
 theorem bddAbove_perronFamily [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [PreconnectedSpace X]
-    {V : Set X} (hV : IsOpen V) (hne : V ≠ univ) (hH : HasFunction V) {z w : X} (hz : z ∈ V)
+    {V : Set X} (hV : IsOpen V) (hH : HasFunction V) {z w : X} (hz : z ∈ V)
     (hw : w ≠ z) : BddAbove (range fun v : perronFamily V z ↦ v.val w) := by
-  have _ := hne -- implied by the other hypotheses, not needed
   by_cases hwV : w ∈ V
   · obtain ⟨C, O, hO, h⟩ := exists_nhds_forall_le hV subset_rfl hH hz hwV hw
     exact ⟨C, forall_mem_range.2 fun v ↦ h v.val v.property w (mem_of_mem_nhds hO)⟩
@@ -390,31 +388,31 @@ theorem exists_forall_le_of_isCompact [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [Pr
 
 /-- Members lie below the Green function off the pole. -/
 theorem le_green [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [PreconnectedSpace X]
-    {V : Set X} (hV : IsOpen V) (hne : V ≠ univ) (hH : HasFunction V) {z w : X} (hz : z ∈ V)
+    {V : Set X} (hV : IsOpen V) (hH : HasFunction V) {z w : X} (hz : z ∈ V)
     (hw : w ≠ z) {v : X → ℝ} (hv : v ∈ perronFamily V z) : v w ≤ green V z w :=
-  le_ciSup (bddAbove_perronFamily hV hne hH hz hw) ⟨v, hv⟩
+  le_ciSup (bddAbove_perronFamily hV hH hz hw) ⟨v, hv⟩
 
 /-- The Green function is nonnegative. -/
 theorem green_nonneg [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [PreconnectedSpace X]
-    {V : Set X} (hV : IsOpen V) (hne : V ≠ univ) (hH : HasFunction V) {z : X} (hz : z ∈ V)
+    {V : Set X} (hV : IsOpen V) (hH : HasFunction V) {z : X} (hz : z ∈ V)
     (w : X) : 0 ≤ green V z w := by
   rcases eq_or_ne w z with rfl | hw
   · exact (green_self hz).ge
-  exact le_green hV hne hH hz hw (zero_mem_perronFamily V z)
+  exact le_green hV hH hz hw (zero_mem_perronFamily V z)
 
 /-- The Green function increases with the open set. -/
 theorem green_mono [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [PreconnectedSpace X]
-    {V V' : Set X} (hV : IsOpen V) (hV' : IsOpen V') (hne : V' ≠ univ) (hH : HasFunction V')
+    {V V' : Set X} (hV : IsOpen V) (hV' : IsOpen V') (hH : HasFunction V')
     (h : V ⊆ V')
     {z : X} (hz : z ∈ V) (w : X) : green V z w ≤ green V' z w := by
   rcases eq_or_ne w z with rfl | hw
   · rw [green_self hz, green_self (h hz)]
-  exact ciSup_le fun v ↦ le_green hV' hne hH (h hz) hw (perronFamily_subset hV h z v.property)
+  exact ciSup_le fun v ↦ le_green hV' hH (h hz) hw (perronFamily_subset hV h z v.property)
 
 /-- The limit of the Poisson modifications of an increasing sequence of members is harmonic on the
 disc and lies between the members and the Green function. -/
 private theorem exists_harmonic_of_monotone [IsManifold 𝓘(ℂ) 1 X] [T2Space X]
-    [PreconnectedSpace X] {V : Set X} (hV : IsOpen V) (hne : V ≠ univ) (hH : HasFunction V)
+    [PreconnectedSpace X] {V : Set X} (hV : IsOpen V) (hH : HasFunction V)
     {z : X} (hz : z ∈ V) {e : OpenPartialHomeomorph X ℂ} (he : e ∈ charts X) {c : ℂ} {r : ℝ}
     (hr : 0 < r) (hb : closedBall c r ⊆ e.target) (hB : e.symm '' closedBall c r ⊆ V \ {z})
     {q : ℕ → X → ℝ} (hq : ∀ n, q n ∈ perronFamily V z) (hmono : ∀ x, Monotone fun n ↦ q n x) :
@@ -427,7 +425,7 @@ private theorem exists_harmonic_of_monotone [IsManifold 𝓘(ℂ) 1 X] [T2Space 
   have hsz : ∀ ζ ∈ ball c r, e.symm ζ ≠ z := fun ζ hζ ↦
     (hB (mem_image_of_mem _ (ball_subset_closedBall hζ))).2
   have hle : ∀ ζ ∈ ball c r, ∀ n, poissonMod e c r (q n) (e.symm ζ) ≤ green V z (e.symm ζ) :=
-    fun ζ hζ n ↦ le_green hV hne hH hz (hsz ζ hζ) (hmem n)
+    fun ζ hζ n ↦ le_green hV hH hz (hsz ζ hζ) (hmem n)
   have hbdd : ∀ ζ ∈ ball c r, BddAbove (range fun n ↦ poissonMod e c r (q n) (e.symm ζ)) :=
     fun ζ hζ ↦ ⟨_, forall_mem_range.2 (hle ζ hζ)⟩
   have hPm : ∀ x, Monotone fun n ↦ poissonMod e c r (q n) x := fun x n m hnm ↦
@@ -443,7 +441,7 @@ private theorem exists_harmonic_of_monotone [IsManifold 𝓘(ℂ) 1 X] [T2Space 
 
 /-- The Green function is harmonic off the pole. -/
 theorem isHarmonicOn_green [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [PreconnectedSpace X]
-    {V : Set X} (hV : IsOpen V) (hne : V ≠ univ) (hH : HasFunction V) {z : X} (hz : z ∈ V) :
+    {V : Set X} (hV : IsOpen V) (hH : HasFunction V) {z : X} (hz : z ∈ V) :
     IsHarmonicOn (green V z) (V \ {z}) := by
   refine isHarmonicOn_of_exists_chart fun x₀ hx₀ ↦ ?_
   set e := chartAt ℂ x₀ 
@@ -462,7 +460,7 @@ theorem isHarmonicOn_green [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [PreconnectedS
   -- a sequence of members whose values at `x₀` tend to the supremum
   obtain ⟨t, -, ht, htm⟩ := exists_seq_tendsto_sSup
     (range_nonempty fun v : perronFamily V z ↦ v.val x₀)
-    (bddAbove_perronFamily hV hne hH hz hx₀.2)
+    (bddAbove_perronFamily hV hH hz hx₀.2)
   choose v hv using htm
   let q : ℕ → X → ℝ := fun n ↦ Nat.rec (v 0).val (fun m f x ↦ max (f x) ((v (m + 1)).val x)) n
   have hq : ∀ n, q n ∈ perronFamily V z := fun n ↦ by
@@ -476,7 +474,7 @@ theorem isHarmonicOn_green [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [PreconnectedS
     cases n with
     | zero => exact le_rfl
     | succ m => exact le_max_right _ _
-  obtain ⟨hU, hUq, hUg⟩ := exists_harmonic_of_monotone hV hne hH hz he hr0 hb hB hq hmono
+  obtain ⟨hU, hUq, hUg⟩ := exists_harmonic_of_monotone hV hH hz he hr0 hb hB hq hmono
   set U : ℂ → ℝ := fun ζ ↦ ⨆ n, poissonMod e c r (q n) (e.symm ζ) with hUdef
   have hUc : U c = green V z x₀ := by
     refine le_antisymm (hx₀c ▸ hUg c hcb) (le_of_tendsto' ht fun n ↦ (htq n).trans ?_)
@@ -492,7 +490,7 @@ theorem isHarmonicOn_green [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [PreconnectedS
     have hq' : ∀ n, q' n ∈ perronFamily V z := fun n ↦ max_mem_perronFamily hV (hq n) hw
     have hmono' : ∀ x, Monotone fun n ↦ q' n x := fun x n m h ↦
       max_le_max (hmono x h) le_rfl
-    obtain ⟨hU', hUq', hUg'⟩ := exists_harmonic_of_monotone hV hne hH hz he hr0 hb hB hq' hmono'
+    obtain ⟨hU', hUq', hUg'⟩ := exists_harmonic_of_monotone hV hH hz he hr0 hb hB hq' hmono'
     set U' : ℂ → ℝ := fun ζ ↦ ⨆ n, poissonMod e c r (q' n) (e.symm ζ)
     have hUU' : ∀ ζ ∈ ball c r, U ζ ≤ U' ζ := fun ζ hζ ↦
       ciSup_le fun n ↦ (poissonMod_mono he hr0 hb ((hq n).1.1.mono hB) ((hq' n).1.1.mono hB)

@@ -409,8 +409,8 @@ private theorem continuousOn_member [T2Space X] (hV : IsOpen V) {v : X → ℝ}
 variable [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [PreconnectedSpace X]
 
 /-- The Green function read in a chart is measurable on open sets which avoid the pole. -/
-private theorem measurable_indicator_green (hV : IsOpen V) (hne : V ≠ univ)
-    (hH : HasFunction V) (hz : z ∈ V) {S : Set ℂ} (hSo : IsOpen S) (hSt : S ⊆ e.target)
+private theorem measurable_indicator_green (hV : IsOpen V) (hH : HasFunction V) (hz : z ∈ V)
+    {S : Set ℂ} (hSo : IsOpen S) (hSt : S ⊆ e.target)
     (hSz : ∀ ζ ∈ S, e.symm ζ ≠ z) : Measurable (S.indicator (green V z ∘ e.symm)) := by
   classical
   refine measurable_of_Ioi fun q ↦ ?_
@@ -420,7 +420,7 @@ private theorem measurable_indicator_green (hV : IsOpen V) (hne : V ≠ univ)
       ext ζ
       simp only [mem_inter_iff, mem_preimage, mem_Ioi, mem_iUnion, Function.comp_apply,
         exists_and_left, and_congr_right_iff]
-      exact fun hζ ↦ lt_ciSup_iff (bddAbove_perronFamily hV hne hH hz (hSz ζ hζ))
+      exact fun hζ ↦ lt_ciSup_iff (bddAbove_perronFamily hV hH hz (hSz ζ hζ))
     rw [this]
     refine isOpen_iUnion fun v ↦ ContinuousOn.isOpen_inter_preimage ?_ hSo isOpen_Ioi
     exact (isSubharmonicOn_compl_of_mem hV v.property).1.comp (e.continuousOn_symm.mono hSt) hSz
@@ -436,15 +436,15 @@ private theorem measurable_indicator_green (hV : IsOpen V) (hne : V ≠ univ)
   exacts [hSo.measurableSet.compl, .empty]
 
 /-- The Green function read in a chart is measurable. -/
-theorem measurable_green (hV : IsOpen V) (hne : V ≠ univ) (hH : HasFunction V) (hz : z ∈ V) :
+theorem measurable_green (hV : IsOpen V) (hH : HasFunction V) (hz : z ∈ V) :
     Measurable ((e.target \ {e z}).indicator (green V z ∘ e.symm)) :=
-  measurable_indicator_green hV hne hH hz (e.open_target.sdiff isClosed_singleton)
+  measurable_indicator_green hV hH hz (e.open_target.sdiff isClosed_singleton)
     sdiff_subset fun _ ↦ symm_ne_of_mem
 
 /-- The Green function is bounded on compact sets of a chart, up to a logarithmic singularity at
 the pole. -/
-private theorem exists_green_symm_le (hV : IsOpen V) (hne : V ≠ univ)
-    (hH : HasFunction (closure V)) (hz : z ∈ V) (he : e ∈ charts X) {L : Set ℂ}
+private theorem exists_green_symm_le (hV : IsOpen V) (hH : HasFunction (closure V)) (hz : z ∈ V)
+    (he : e ∈ charts X) {L : Set ℂ}
     (hL : IsCompact L) (hLt : L ⊆ e.target) :
     ∃ B : ℝ, 0 ≤ B ∧ ∀ ζ ∈ L, ζ ≠ e z → green V z (e.symm ζ) ≤ B + |Real.log ‖ζ - e z‖| := by
   have hHV : HasFunction V := hH.mono subset_closure
@@ -460,7 +460,7 @@ private theorem exists_green_symm_le (hV : IsOpen V) (hne : V ≠ univ)
     exact ⟨max C 0, le_max_right _ _, fun ζ hζ _ ↦
       (hC ζ hζ).trans (le_add_of_le_of_nonneg (le_max_left _ _) (abs_nonneg _))⟩
   -- near the pole
-  obtain ⟨r, hr, U, hb, hU, hUeq⟩ := exists_harmonicOnNhd_green_add_log hV hne hHV hz
+  obtain ⟨r, hr, U, hb, hU, hUeq⟩ := exists_harmonicOnNhd_green_add_log hV hHV hz
   set τ := chartAt ℂ z
   have hτz : z ∈ τ.source := mem_chart_source ℂ z
   obtain ⟨C₁, hC₁⟩ := exists_eventually_log_norm_le (chartAt_mem_charts z) he hτz hzs
@@ -503,28 +503,28 @@ private theorem integrableOn_abs_log (a : ℂ) {L : Set ℂ} (hL : IsCompact L) 
   simp only [norm_sub_rev a ζ]
 
 /-- The Green function is locally integrable in every chart. -/
-theorem locallyIntegrableOn_green (hV : IsOpen V) (hne : V ≠ univ)
-    (hH : HasFunction (closure V)) (hz : z ∈ V) (he : e ∈ charts X) :
+theorem locallyIntegrableOn_green (hV : IsOpen V) (hH : HasFunction (closure V)) (hz : z ∈ V)
+    (he : e ∈ charts X) :
     LocallyIntegrableOn (green V z ∘ e.symm) e.target := by
   have hHV : HasFunction V := hH.mono subset_closure
   refine (locallyIntegrableOn_iff e.open_target.isLocallyClosed).2 fun L hLt hL ↦ ?_
-  obtain ⟨B, -, hB⟩ := exists_green_symm_le hV hne hH hz he hL hLt
+  obtain ⟨B, -, hB⟩ := exists_green_symm_le hV hH hz he hL hLt
   have hae : ∀ᵐ ζ ∂volume.restrict L,
       (e.target \ {e z}).indicator (green V z ∘ e.symm) ζ = (green V z ∘ e.symm) ζ ∧
       ‖(green V z ∘ e.symm) ζ‖ ≤ B + |Real.log ‖ζ - e z‖| := by
     filter_upwards [ae_restrict_mem hL.measurableSet, ae_restrict_of_ae (volume.ae_ne (e z))]
       with ζ hζ hζa
     refine ⟨indicator_of_mem (show ζ ∈ e.target \ {e z} from ⟨hLt hζ, hζa⟩) _, ?_⟩
-    rw [Function.comp_apply, Real.norm_of_nonneg (green_nonneg hV hne hHV hz _)]
+    rw [Function.comp_apply, Real.norm_of_nonneg (green_nonneg hV hHV hz _)]
     exact hB ζ hζ hζa
   refine Integrable.mono' ((integrableOn_const (C := B) hL.measure_lt_top.ne).add
     (integrableOn_abs_log (e z) hL)) ?_ (hae.mono fun _ h ↦ h.2)
-  exact (measurable_green hV hne hHV hz).aestronglyMeasurable.congr (hae.mono fun _ h ↦ h.1)
+  exact (measurable_green hV hHV hz).aestronglyMeasurable.congr (hae.mono fun _ h ↦ h.1)
 
 /-- The submean inequality for the Green function on discs which do not contain the pole, also
 across the boundary of the open set. -/
-theorem green_le_circleAverage (hV : IsOpen V) (hne : V ≠ univ)
-    (hH : HasFunction (closure V)) (hz : z ∈ V) (he : e ∈ charts X) {c : ℂ} {r : ℝ}
+theorem green_le_circleAverage (hV : IsOpen V) (hH : HasFunction (closure V)) (hz : z ∈ V)
+    (he : e ∈ charts X) {c : ℂ} {r : ℝ}
     (hr : 0 < r) (hb : closedBall c r ⊆ e.target) (hz' : z ∉ e.symm '' closedBall c r) :
     green V z (e.symm c) ≤ Real.circleAverage (green V z ∘ e.symm) c r := by
   have hHV : HasFunction V := hH.mono subset_closure
@@ -536,7 +536,7 @@ theorem green_le_circleAverage (hV : IsOpen V) (hne : V ≠ univ)
   -- the Green function is integrable on the circle
   have hg : CircleIntegrable (green V z ∘ e.symm) c r := by
     have hm : Measurable fun θ ↦ S.indicator (green V z ∘ e.symm) (circleMap c r θ) :=
-      (measurable_indicator_green hV hne hHV hz hSo inter_subset_left fun _ h ↦ h.2).comp
+      (measurable_indicator_green hV hHV hz hSo inter_subset_left fun _ h ↦ h.2).comp
         (continuous_circleMap c r).measurable
     have he' : (fun θ ↦ S.indicator (green V z ∘ e.symm) (circleMap c r θ))
         = fun θ ↦ green V z (e.symm (circleMap c r θ)) := funext fun θ ↦
@@ -545,7 +545,7 @@ theorem green_le_circleAverage (hV : IsOpen V) (hne : V ≠ univ)
     refine intervalIntegrable_iff.2 (Measure.integrableOn_of_bounded (M := C)
       measure_Ioc_lt_top.ne hm.aestronglyMeasurable (.of_forall fun θ ↦ ?_))
     have hθ := sphere_subset_closedBall (hmem θ)
-    rw [Function.comp_apply, Real.norm_of_nonneg (green_nonneg hV hne hHV hz _)]
+    rw [Function.comp_apply, Real.norm_of_nonneg (green_nonneg hV hHV hz _)]
     exact ciSup_le fun v ↦ hC v.val v.property _ (mem_image_of_mem _ hθ)
   refine ciSup_le fun v ↦ ?_
   have hsub := isSubharmonicOn_compl_of_mem hV v.property
@@ -553,7 +553,7 @@ theorem green_le_circleAverage (hV : IsOpen V) (hne : V ≠ univ)
   refine Real.circleAverage_mono (circleIntegrable_chart hsub.1 hr.le
     fun ζ hζ ↦ ⟨hb hζ, (hbz hζ).2⟩) hg fun ζ hζ ↦ ?_
   rw [abs_of_pos hr] at hζ
-  exact le_ciSup (bddAbove_perronFamily hV hne hHV hz (hbz (sphere_subset_closedBall hζ)).2) v
+  exact le_ciSup (bddAbove_perronFamily hV hHV hz (hbz (sphere_subset_closedBall hζ)).2) v
 
 /-! ### The weak equation -/
 
@@ -735,7 +735,7 @@ private theorem neg_integral_member_le (hV : IsOpen V) (he : e ∈ charts X)
 
 open Classical in
 /-- **The weak equation**: `Δg ≥ -2πδ_z` in every chart, in the sense of distributions. -/
-theorem green_weak (hV : IsOpen V) (hne : V ≠ univ) (hH : HasFunction (closure V))
+theorem green_weak (hV : IsOpen V) (hH : HasFunction (closure V))
     (hz : z ∈ V) (he : e ∈ charts X) (hE : ContDiff ℝ (⊤ : ℕ∞) E) (hcs : HasCompactSupport E)
     (hs : tsupport E ⊆ e.target) (h0 : ∀ ζ, 0 ≤ E ζ) :
     -∫ ζ, green V z (e.symm ζ) * Δ E ζ
@@ -743,7 +743,7 @@ theorem green_weak (hV : IsOpen V) (hne : V ≠ univ) (hH : HasFunction (closure
   have hHV : HasFunction V := hH.mono subset_closure
   set S := e.target \ {e z}
   have hSo : IsOpen S := e.open_target.sdiff isClosed_singleton
-  obtain ⟨B, -, hB⟩ := exists_green_symm_le hV hne hH hz he hcs hs
+  obtain ⟨B, -, hB⟩ := exists_green_symm_le hV hH hz he hcs hs
   -- countably many members have the same supremum in the chart
   set U : ℚ → perronFamily V z → Set ℂ := fun q v ↦ S ∩ (v.val ∘ e.symm) ⁻¹' Ioi (q : ℝ)
   have hUo : ∀ q v, IsOpen (U q v) := fun q v ↦
@@ -767,7 +767,7 @@ theorem green_weak (hV : IsOpen V) (hne : V ≠ univ) (hH : HasFunction (closure
     | zero => exact le_max_right _ _
     | succ m => exact le_max_right _ _
   have hqg : ∀ n x, x ≠ z → q n x ≤ green V z x := fun n x hx ↦
-    le_green hV hne hHV hz hx (hq n)
+    le_green hV hHV hz hx (hq n)
   have hqB : ∀ n, ∀ ζ ∈ tsupport E, ζ ≠ e z →
       q n (e.symm ζ) ≤ B + |Real.log ‖ζ - e z‖| := fun n ζ hζ hζa ↦
     (hqg n _ (symm_ne_of_mem ⟨hs hζ, hζa⟩)).trans (hB ζ hζ hζa)
@@ -809,7 +809,7 @@ theorem green_weak (hV : IsOpen V) (hne : V ≠ univ) (hH : HasFunction (closure
 
 open Classical in
 /-- **The weak equation** inside the open set: `Δg = -2πδ_z`. -/
-theorem green_weak_eq (hV : IsOpen V) (hne : V ≠ univ) (hH : HasFunction (closure V))
+theorem green_weak_eq (hV : IsOpen V) (hH : HasFunction (closure V))
     (hz : z ∈ V) (he : e ∈ charts X) (hE : ContDiff ℝ (⊤ : ℕ∞) E) (hcs : HasCompactSupport E)
     (hs : tsupport E ⊆ e.target ∩ e.symm ⁻¹' V) :
     -∫ ζ, green V z (e.symm ζ) * Δ E ζ
@@ -817,7 +817,7 @@ theorem green_weak_eq (hV : IsOpen V) (hne : V ≠ univ) (hH : HasFunction (clos
   have hHV : HasFunction V := hH.mono subset_closure
   set O := e.target ∩ e.symm ⁻¹' V
   have hOo : IsOpen O := e.isOpen_inter_preimage_symm hV
-  have hg := isHarmonicOn_green hV hne hHV hz
+  have hg := isHarmonicOn_green hV hHV hz
   have hE2 : ContDiff ℝ 2 E := hE.of_le (WithTop.coe_le_coe.2 le_top)
   have harm : ∀ u : ℂ → ℝ, HarmonicOnNhd u O → ∫ ζ, u ζ * Δ E ζ = 0 := fun u hu ↦ by
     have := integral_laplacian_smul_eq_zero_of_harmonicOnNhd (μ := volume) hOo hu hE2 hcs hs
@@ -835,7 +835,7 @@ theorem green_weak_eq (hV : IsOpen V) (hne : V ≠ univ) (hH : HasFunction (clos
     (hgO ζ hζ.1 (symm_ne_of_mem ⟨hζ.1.1, hζ.2⟩)).add
       ((analyticAt_id.sub analyticAt_const).harmonicAt_log_norm (sub_ne_zero.2 hζ.2))
   have hbd : IsBoundedUnder (· ≤ ·) (𝓝[≠] a) fun ζ ↦ |u ζ| := by
-    obtain ⟨r, hr, U, -, hU, hUeq⟩ := exists_harmonicOnNhd_green_add_log hV hne hHV hz
+    obtain ⟨r, hr, U, -, hU, hUeq⟩ := exists_harmonicOnNhd_green_add_log hV hHV hz
     set τ := chartAt ℂ z
     have hτz : z ∈ τ.source := mem_chart_source ℂ z
     obtain ⟨C₁, hC₁⟩ := exists_eventually_log_norm_le (chartAt_mem_charts z) he hτz hzs

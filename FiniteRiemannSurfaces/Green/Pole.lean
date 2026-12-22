@@ -26,14 +26,14 @@ namespace FRS
 
 variable {X : Type} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X]
 
+omit [IsManifold 𝓘(ℂ) 1 X] in
 /-- The distances to the pole in two coordinates are comparable near the pole. -/
 theorem exists_eventually_log_norm_le {e e' : OpenPartialHomeomorph X ℂ}
     (he : e ∈ charts X) (he' : e' ∈ charts X) {z : X} (hz : z ∈ e.source) (hz' : z ∈ e'.source) :
     ∃ C : ℝ, ∀ᶠ x in 𝓝[≠] z,
       Real.log ‖e' x - e' z‖ ≤ Real.log ‖e x - e z‖ + C := by
-  have ha : AnalyticAt ℂ (e' ∘ e.symm) (e z) :=
-    analyticAt_transition he he' (e.map_source hz) (by rwa [e.left_inv hz])
-  obtain ⟨C, hC, h⟩ := ha.differentiableAt.hasDerivAt.isBigO_sub.exists_pos
+  have ha := differentiableAt_transition he he' hz hz'
+  obtain ⟨C, hC, h⟩ := ha.hasDerivAt.isBigO_sub.exists_pos
   refine ⟨Real.log C, ?_⟩
   have h1 := (e.continuousAt hz).eventually h.bound
   filter_upwards [nhdsWithin_le_nhds h1, nhdsWithin_le_nhds (e.open_source.mem_nhds hz),
@@ -45,17 +45,15 @@ theorem exists_eventually_log_norm_le {e e' : OpenPartialHomeomorph X ℂ}
   rw [add_comm, ← Real.log_mul hC.ne' h3.ne']
   exact Real.log_le_log h2 hx
 
-/-- The function `max (log (r / ‖τ x - τ z‖)) 0` belongs to the Perron family. -/
-private theorem logCap_mem_perronFamily [T2Space X] {V : Set X} {z : X} {r : ℝ}
-    (hr : 0 < r) (hb : closedBall (chartAt ℂ z z) r ⊆
-      (chartAt ℂ z).target ∩ (chartAt ℂ z).symm ⁻¹' V) :
-    ∃ v ∈ perronFamily V z, ∀ x ∈ (chartAt ℂ z).source,
-      v x = max (Real.log (r / ‖chartAt ℂ z x - chartAt ℂ z z‖)) 0 := by
+/-- The function `max (log (r / ‖e x - e z‖)) 0` belongs to the Perron family. -/
+private theorem logCap_mem_perronFamily [T2Space X] {V : Set X} {z : X}
+    {τ : OpenPartialHomeomorph X ℂ} (hτ : τ ∈ charts X) (hτz : z ∈ τ.source) {r : ℝ}
+    (hr : 0 < r) (hb : closedBall (τ z) r ⊆ τ.target ∩ τ.symm ⁻¹' V) :
+    ∃ v ∈ perronFamily V z, ∀ x ∈ τ.source,
+      v x = max (Real.log (r / ‖τ x - τ z‖)) 0 := by
   classical
-  set τ := chartAt ℂ z
   set a := τ z
   set v : X → ℝ := fun x ↦ if x ∈ τ.source then max (Real.log (r / ‖τ x - a‖)) 0 else 0
-  have hτz : z ∈ τ.source := mem_chart_source ℂ z
   have hbt : closedBall a r ⊆ τ.target := hb.trans inter_subset_left
   set B := τ.symm '' closedBall a r
   have hB : IsCompact B := isCompact_chart_closedBall hbt
@@ -110,7 +108,7 @@ private theorem logCap_mem_perronFamily [T2Space X] {V : Set X} {z : X} {r : ℝ
       ((mem_chart_symm_image (ball_subset_closedBall.trans hbt)).1 hy.1).1
     have hh : IsHarmonicOn (fun y ↦ Real.log (r / ‖τ y - a‖)) O := by
       refine isHarmonicOn_of_exists_chart fun y hy ↦
-        ⟨τ, chartAt_mem_charts z, hOs y hy, ?_⟩
+        ⟨τ, hτ, hOs y hy, ?_⟩
       have hd := (hform y (hOs y hy) hy.2).2
       have h1 : HarmonicAt (fun w ↦ Real.log r - Real.log ‖w - a‖) (τ y) :=
         (harmonicAt_const (Real.log r)).sub
@@ -127,114 +125,122 @@ private theorem logCap_mem_perronFamily [T2Space X] {V : Set X} {z : X} {r : ℝ
         Real.circleAverage_nonneg_of_nonneg fun _ _ ↦ le_rfl⟩
     have h2 := (hh.isSubharmonicOn.max h0 hO).congr hO (v := v) fun y hy ↦ ite_eq_left (hOs y hy)
     exact h2.2 x hxO
-  refine ⟨v, ⟨hsub, ⟨B, hBV, hB, hoff⟩, max (Real.log r) 0, ?_⟩, fun x hx ↦ ite_eq_left hx⟩
-  have h1 : ∀ᶠ x in 𝓝 z, x ∈ τ.source ∧ ‖τ x - a‖ < min r 1 := by
+  obtain ⟨C, hC⟩ := exists_eventually_log_norm_le hτ (chartAt_mem_charts z) hτz
+    (mem_chart_source ℂ z)
+  refine ⟨v, ⟨hsub, ⟨B, hBV, hB, hoff⟩, max (Real.log r + C) 0, ?_⟩, fun x hx ↦ ite_eq_left hx⟩
+  have h1 : ∀ᶠ x in 𝓝 z, x ∈ τ.source ∧ ‖τ x - a‖ < r := by
     have h2 : ContinuousAt (fun x ↦ ‖τ x - a‖) z :=
       ((τ.continuousAt hτz).sub continuousAt_const).norm
     refine (τ.open_source.eventually_mem hτz).and (h2.eventually_lt continuousAt_const ?_)
     simp [a, hr]
-  filter_upwards [nhdsWithin_le_nhds h1, self_mem_nhdsWithin] with x hx hxz
+  filter_upwards [hC, nhdsWithin_le_nhds h1, self_mem_nhdsWithin] with x hxC hx hxz
   have hd := (hform x hx.1 hxz).2
-  have h3 : ‖τ x - a‖ ≤ r := hx.2.le.trans (min_le_left _ _)
-  have h4 : 0 ≤ Real.log (r / ‖τ x - a‖) := Real.log_nonneg ((one_le_div hd).2 h3)
+  have h4 : 0 ≤ Real.log (r / ‖τ x - a‖) := Real.log_nonneg ((one_le_div hd).2 hx.2.le)
   have h5 : v x = Real.log (r / ‖τ x - a‖) := by
     simp only [v, ite_eq_left hx.1, max_eq_left h4]
-  rw [h5, Real.log_div hr.ne' hd.ne', sub_add_cancel]
-  exact le_max_left _ _
+  rw [h5, Real.log_div hr.ne' hd.ne']
+  refine le_trans ?_ (le_max_left _ _)
+  simp only [a]
+  linarith
 
 variable [T2Space X] [PreconnectedSpace X] {V : Set X} {z : X}
 
-/-- The Green function is at least `log (r / ‖τ x - τ z‖)` on the disc of radius `r` around the
-pole. -/
-theorem log_div_le_green (hV : IsOpen V) (hne : V ≠ univ) (hH : HasFunction V) (hz : z ∈ V)
-    {r : ℝ} (hr : 0 < r) (hb : closedBall (chartAt ℂ z z) r ⊆
-      (chartAt ℂ z).target ∩ (chartAt ℂ z).symm ⁻¹' V) {x : X} (hx : x ∈ (chartAt ℂ z).source)
-    (hxz : x ≠ z) :
-    Real.log (r / ‖chartAt ℂ z x - chartAt ℂ z z‖) ≤ green V z x := by
-  obtain ⟨v, hv, hform⟩ := logCap_mem_perronFamily hr hb
-  refine le_trans ?_ (le_green hV hne hH hz hxz hv)
+/-- The Green function is at least `log (r / ‖e x - e z‖)` on the disc of radius `r` around the
+pole, in any chart. -/
+theorem log_div_le_green (hV : IsOpen V) (hH : HasFunction V) (hz : z ∈ V)
+    {e : OpenPartialHomeomorph X ℂ} (he : e ∈ charts X) (hzs : z ∈ e.source) {r : ℝ}
+    (hr : 0 < r) (hb : closedBall (e z) r ⊆ e.target ∩ e.symm ⁻¹' V) {x : X} (hx : x ∈ e.source)
+    (hxz : x ≠ z) : Real.log (r / ‖e x - e z‖) ≤ green V z x := by
+  obtain ⟨v, hv, hform⟩ := logCap_mem_perronFamily he hzs hr hb
+  refine le_trans ?_ (le_green hV hH hz hxz hv)
   rw [hform x hx]
   exact le_max_left _ _
 
-/-- The Green function is at most `m + log (r / ‖τ x - τ z‖)` on the disc of radius `r` around the
-pole, where `m` is a bound on the boundary circle. -/
-private theorem green_le_add_log_div (hV : IsOpen V) (hne : V ≠ univ) (hH : HasFunction V)
-    (hz : z ∈ V) {r : ℝ} (hr : 0 < r) (hb : closedBall (chartAt ℂ z z) r ⊆
-      (chartAt ℂ z).target ∩ (chartAt ℂ z).symm ⁻¹' V) {m : ℝ}
-    (hm : ∀ w ∈ sphere (chartAt ℂ z z) r, green V z ((chartAt ℂ z).symm w) ≤ m) {x : X}
-    (hx : x ∈ (chartAt ℂ z).symm '' ball (chartAt ℂ z z) r) (hxz : x ≠ z) :
-    green V z x ≤ m + Real.log (r / ‖chartAt ℂ z x - chartAt ℂ z z‖) := by
-  set τ := chartAt ℂ z with hτ
-  set a := τ z with ha
-  have hτz : z ∈ τ.source := mem_chart_source ℂ z
-  have hbt : closedBall a r ⊆ τ.target := hb.trans inter_subset_left
-  have hbo : ball a r ⊆ τ.target := ball_subset_closedBall.trans hbt
-  set B := τ.symm '' closedBall a r
+/-- A member which is at most `m` on the boundary of a coordinate disc containing the pole is at
+most `m + log (R / ‖e x - e z‖)` inside. -/
+theorem le_add_log_div_of_mem {e : OpenPartialHomeomorph X ℂ}
+    (he : e ∈ charts X) {a : ℂ} {r : ℝ} (hr : 0 < r)
+    (hb : closedBall a r ⊆ e.target ∩ e.symm ⁻¹' V) (hz : z ∈ e.symm '' ball a r)
+    {v : X → ℝ} (hv : v ∈ perronFamily V z) {m R : ℝ}
+    (hm : ∀ w ∈ sphere a r, v (e.symm w) ≤ m) (hR : r + ‖e z - a‖ ≤ R) {x : X}
+    (hx : x ∈ e.symm '' ball a r) (hxz : x ≠ z) :
+    v x ≤ m + Real.log (R / ‖e x - e z‖) := by
+  have hbt : closedBall a r ⊆ e.target := hb.trans inter_subset_left
+  have hbo : ball a r ⊆ e.target := ball_subset_closedBall.trans hbt
+  have hzs : z ∈ e.source := ((mem_chart_symm_image hbo).1 hz).1
+  set B := e.symm '' closedBall a r
   have hB : IsCompact B := isCompact_chart_closedBall hbt
   have hBV : B ⊆ V := image_subset_iff.2 (hb.trans inter_subset_right)
-  have hBs : B ⊆ τ.source := fun y hy ↦ ((mem_chart_symm_image hbt).1 hy).1
-  have hpos : ∀ y ∈ τ.source, y ≠ z → 0 < ‖τ y - a‖ := fun y hy hyz ↦
-    norm_pos_iff.2 (sub_ne_zero.2 fun h ↦ hyz (τ.injOn hy hτz h))
-  set W := τ.symm '' ball a r ∩ {z}ᶜ
+  have hBs : B ⊆ e.source := fun y hy ↦ ((mem_chart_symm_image hbt).1 hy).1
+  have hpos : ∀ y ∈ e.source, y ≠ z → 0 < ‖e y - e z‖ := fun y hy hyz ↦
+    norm_pos_iff.2 (sub_ne_zero.2 fun h ↦ hyz (e.injOn hy hzs h))
+  have hR0 : 0 < R := lt_of_lt_of_le (add_pos_of_pos_of_nonneg hr (norm_nonneg _)) hR
+  have hRw : ∀ w ∈ closedBall a r, ‖w - e z‖ ≤ R := fun w hw ↦ by
+    have h1 := norm_sub_le_norm_sub_add_norm_sub w a (e z)
+    rw [norm_sub_rev a] at h1
+    rw [mem_closedBall_iff_norm] at hw
+    linarith
+  set W := e.symm '' ball a r ∩ {z}ᶜ
   have hW : IsOpen W := (isOpen_chart_ball hbt).inter isOpen_compl_singleton
   have hWB : W ⊆ B := inter_subset_left.trans (image_mono ball_subset_closedBall)
-  set Φ : X → ℝ := fun y ↦ m + Real.log (r / ‖τ y - a‖)
+  set Φ : X → ℝ := fun y ↦ m + Real.log (R / ‖e y - e z‖)
   have hΦh : IsHarmonicOn Φ W := by
-    refine isHarmonicOn_of_exists_chart fun y hy ↦
-      ⟨τ, chartAt_mem_charts z, hBs (hWB hy), ?_⟩
+    refine isHarmonicOn_of_exists_chart fun y hy ↦ ⟨e, he, hBs (hWB hy), ?_⟩
     have hys := hBs (hWB hy)
     have hd := hpos y hys hy.2
-    have h1 : HarmonicAt (fun w ↦ m + Real.log r - Real.log ‖w - a‖) (τ y) :=
-      (harmonicAt_const (m + Real.log r)).sub
+    have h1 : HarmonicAt (fun w ↦ m + Real.log R - Real.log ‖w - e z‖) (e y) :=
+      (harmonicAt_const (m + Real.log R)).sub
         ((analyticAt_id.sub analyticAt_const).harmonicAt_log_norm (norm_pos_iff.1 hd))
     refine (harmonicAt_congr_nhds ?_).1 h1
-    have h2 : ∀ᶠ w in 𝓝 (τ y), w ∈ τ.target ∧ w ≠ a :=
-      (τ.open_target.eventually_mem (τ.map_source hys)).and
+    have h2 : ∀ᶠ w in 𝓝 (e y), w ∈ e.target ∧ w ≠ e z :=
+      (e.open_target.eventually_mem (e.map_source hys)).and
         (eventually_ne_nhds (sub_ne_zero.1 (norm_pos_iff.1 hd)))
     filter_upwards [h2] with w hw
     simp only [Function.comp_apply, Φ]
-    rw [τ.right_inv hw.1, Real.log_div hr.ne' (norm_ne_zero_iff.2 (sub_ne_zero.2 hw.2)),
+    rw [e.right_inv hw.1, Real.log_div hR0.ne' (norm_ne_zero_iff.2 (sub_ne_zero.2 hw.2)),
       add_sub_assoc]
   have hxW : x ∈ W := ⟨hx, hxz⟩
-  refine ciSup_le fun v ↦ ?_
-  obtain ⟨h1, -, C, hC⟩ := v.property
+  obtain ⟨h1, -, C, hC⟩ := hv
   have hWV : W ⊆ V \ {z} := fun y hy ↦ ⟨hBV (hWB hy), hy.2⟩
   have hΦ0 : ∀ y ∈ W, m ≤ Φ y := fun y hy ↦ by
     have hys := hBs (hWB hy)
     have hd := hpos y hys hy.2
     have h2 := ((mem_chart_symm_image hbo).1 hy.1).2
-    rw [mem_ball_iff_norm] at h2
-    exact le_add_of_nonneg_right (Real.log_nonneg ((one_le_div hd).2 h2.le))
-  have key : ∀ η > (0 : ℝ), v.val x - Φ x - η * (Φ x - m) ≤ 0 := by
+    exact le_add_of_nonneg_right
+      (Real.log_nonneg ((one_le_div hd).2 (hRw _ (ball_subset_closedBall h2))))
+  obtain ⟨C₁, hC₁⟩ := exists_eventually_log_norm_le (chartAt_mem_charts z) he
+    (mem_chart_source ℂ z) hzs
+  have key : ∀ η > (0 : ℝ), v x - Φ x - η * (Φ x - m) ≤ 0 := by
     intro η hη
-    set Ψ : X → ℝ := fun y ↦ v.val y + -(Φ y + η * (Φ y - m))
+    set Ψ : X → ℝ := fun y ↦ v y + -(Φ y + η * (Φ y - m))
     have hΨ : IsSubharmonicOn Ψ W := by
-      refine (h1.mono hWV).add (IsHarmonicOn.isSubharmonicOn fun e he ζ hζ ↦ ?_) hW
-      have h2 := hΦh e he ζ hζ
+      refine (h1.mono hWV).add (IsHarmonicOn.isSubharmonicOn fun e' he' ζ hζ ↦ ?_) hW
+      have h2 := hΦh e' he' ζ hζ
       exact (h2.add ((h2.sub (harmonicAt_const m)).const_smul (c := η))).neg
     have hnear : ∀ᶠ y in 𝓝[≠] z, Ψ y ≤ 0 := by
-      set C' := C - (1 + η) * Real.log r - m
-      filter_upwards [hC, nhdsWithin_le_nhds (τ.open_source.mem_nhds hτz),
-        self_mem_nhdsWithin,
-        (tendsto_log_norm_chart z).eventually (eventually_le_atBot (-C' / η))]
-        with y hy1 hy2 hy3 hy4
+      set C' := C + C₁ - (1 + η) * Real.log R - m
+      have htend : Tendsto (fun y ↦ Real.log ‖e y - e z‖) (𝓝[≠] z) atBot := by
+        refine tendsto_atBot_mono' _ hC₁ ?_
+        exact tendsto_atBot_add_const_right _ C₁ (tendsto_log_norm_chart z)
+      filter_upwards [hC, hC₁, nhdsWithin_le_nhds (e.open_source.mem_nhds hzs),
+        self_mem_nhdsWithin, htend.eventually (eventually_le_atBot (-C' / η))]
+        with y hy1 hy5 hy2 hy3 hy4
       have h3 := mul_le_mul_of_nonneg_left hy4 hη.le
       rw [mul_div_cancel₀ _ hη.ne'] at h3
       have hd := hpos y hy2 hy3
-      simp only [Ψ, Φ, Real.log_div hr.ne' hd.ne']
-      simp only [← hτ, ← ha] at hy1 h3
+      simp only [Ψ, Φ, Real.log_div hR0.ne' hd.ne']
       simp only [C'] at h3
       linarith
     obtain ⟨N, hN, hNo, hzN⟩ := eventually_nhds_iff.1 (eventually_nhdsWithin_iff.1 hnear)
     have hBN : ∀ y ∈ B \ N, y ∈ V \ {z} := fun y hy ↦ ⟨hBV hy.1, fun h ↦ hy.2 (h ▸ hzN)⟩
     have hΨc : ContinuousOn Ψ (B \ N) := by
       have h2 : ContinuousOn Φ (B \ N) := by
-        have h3 : ContinuousOn (fun y ↦ ‖τ y - a‖) (B \ N) :=
-          ((τ.continuousOn.mono (sdiff_subset.trans hBs)).sub continuousOn_const).norm
-        have h4 : ∀ y ∈ B \ N, 0 < ‖τ y - a‖ := fun y hy ↦
+        have h3 : ContinuousOn (fun y ↦ ‖e y - e z‖) (B \ N) :=
+          ((e.continuousOn.mono (sdiff_subset.trans hBs)).sub continuousOn_const).norm
+        have h4 : ∀ y ∈ B \ N, 0 < ‖e y - e z‖ := fun y hy ↦
           hpos y (hBs hy.1) (hBN y hy).2
         exact continuousOn_const.add ((continuousOn_const.div h3 fun y hy ↦ (h4 y hy).ne').log
-          fun y hy ↦ (div_pos hr (h4 y hy)).ne')
+          fun y hy ↦ (div_pos hR0 (h4 y hy)).ne')
       exact (h1.1.mono hBN).add
         (h2.add (continuousOn_const.mul (h2.sub continuousOn_const))).neg
     have := hΨ.le_of_compact (m := 0) hW (fun h ↦ (h ▸ mem_univ z : z ∈ W).2 rfl)
@@ -247,15 +253,18 @@ private theorem green_le_add_log_div (hV : IsOpen V) (hne : V ≠ univ) (hH : Ha
       rw [← ball_union_sphere] at hw
       rcases hw with hw | hw
       · exact mem_image_of_mem _ hw
-      have hwz : τ.symm w ≠ z := (hBN _ hy).2
-      have hΦw : Φ (τ.symm w) = m := by
+      have hwz : e.symm w ≠ z := (hBN _ hy).2
+      have hΦw : m ≤ Φ (e.symm w) := by
+        have hws := sphere_subset_closedBall hw
+        have hd := hpos _ (hBs hy.1) hwz
+        rw [e.right_inv (hbt hws)] at hd
         simp only [Φ]
-        rw [τ.right_inv (hbt (sphere_subset_closedBall hw)), ← dist_eq_norm,
-          mem_sphere.1 hw, div_self hr.ne', Real.log_one, add_zero]
-      have hvm : v.val (τ.symm w) ≤ m :=
-        (le_green hV hne hH hz hwz v.property).trans (hm w hw)
-      have h5 : Ψ (τ.symm w) ≤ 0 := by
-        simp only [Ψ, hΦw]
+        rw [e.right_inv (hbt hws)]
+        exact le_add_of_nonneg_right (Real.log_nonneg ((one_le_div hd).2 (hRw w hws)))
+      have h5 : Ψ (e.symm w) ≤ 0 := by
+        have h6 := hm w hw
+        have h7 := mul_nonneg hη.le (sub_nonneg.2 hΦw)
+        simp only [Ψ]
         linarith
       exact absurd ((mem_Ici.1 hym).trans h5) (not_le.2 hm')
     · exact (hB.diff hNo).of_isClosed_subset
@@ -265,11 +274,11 @@ private theorem green_le_add_log_div (hV : IsOpen V) (hne : V ≠ univ) (hH : Ha
       by_cases hyN : y ∈ N
       · exact (not_le.2 hm') (h.trans (hN y hyN hy.1.2))
       exact hy.2 ⟨⟨hWB hy.1, hyN⟩, h⟩
-  change v.val x ≤ Φ x
+  change v x ≤ Φ x
   by_contra! hlt
   have hΦx := hΦ0 x hxW
   set L := Φ x - m
-  set d := v.val x - Φ x
+  set d := v x - Φ x
   have : 0 < d := by linarith
   have : 0 ≤ L := by linarith
   have := key (d / (2 * (L + 1))) (by positivity)
@@ -277,6 +286,57 @@ private theorem green_le_add_log_div (hV : IsOpen V) (hne : V ≠ univ) (hH : Ha
     rw [div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
     nlinarith
   linarith
+
+omit [IsManifold 𝓘(ℂ) 1 X] in
+/-- A member which is at most `m ≥ 0` on the boundary of a coordinate disc containing the pole is
+at most `m` outside the disc. -/
+theorem le_of_mem_of_notMem_disc (hV : IsOpen V) {e : OpenPartialHomeomorph X ℂ} {a : ℂ}
+    {r : ℝ} (hb : closedBall a r ⊆ e.target) (hz : z ∈ e.symm '' ball a r) {v : X → ℝ}
+    (hv : v ∈ perronFamily V z) {m : ℝ} (hm0 : 0 ≤ m) (hm : ∀ w ∈ sphere a r, v (e.symm w) ≤ m)
+    {x : X} (hx : x ∈ V) (hxb : x ∉ e.symm '' ball a r) : v x ≤ m := by
+  have hsphere : ∀ y ∈ e.symm '' closedBall a r, y ∉ e.symm '' ball a r → v y ≤ m := by
+    rintro _ ⟨w, hw, rfl⟩ hy
+    rw [← ball_union_sphere] at hw
+    exact hm w (hw.resolve_left fun h ↦ hy (mem_image_of_mem _ h))
+  by_cases hxB : x ∈ e.symm '' closedBall a r
+  · exact hsphere x hxB hxb
+  have hB := isCompact_chart_closedBall (e := e) hb
+  set W := V \ e.symm '' closedBall a r
+  have hW : IsOpen W := hV.sdiff hB.isClosed
+  have hzW : z ∉ W := fun h ↦ h.2 (image_mono ball_subset_closedBall hz)
+  obtain ⟨h1, ⟨K, hKV, hK, hK0⟩, -⟩ := hv
+  have hWV : W ⊆ V \ {z} := fun y hy ↦ ⟨hy.1, fun h ↦ hzW (mem_singleton_iff.1 h ▸ hy)⟩
+  refine (h1.mono hWV).le_of_compact hW
+    (fun h ↦ hzW (h ▸ mem_univ z)) (fun m' hm' ↦
+    ⟨(K \ e.symm '' ball a r) ∩ v ⁻¹' Ici m', ?_, ?_, fun y hy ↦ ?_⟩) ⟨hx, hxB⟩
+  · refine fun y hy ↦ ⟨hKV hy.1.1, fun h ↦ ?_⟩
+    exact absurd ((mem_Ici.1 hy.2).trans (hsphere y h hy.1.2)) (not_le.2 hm')
+  · have hKb := hK.diff (isOpen_chart_ball (e := e) hb)
+    refine hKb.of_isClosed_subset ?_ inter_subset_left
+    refine (h1.1.mono fun y hy ↦ ?_).preimage_isClosed_of_isClosed hKb.isClosed isClosed_Ici
+    exact ⟨hKV hy.1, fun h ↦ hy.2 (h ▸ hz)⟩
+  · by_cases hyK : y ∈ K
+    · refine (not_le.1 fun h ↦ hy.2 ⟨⟨hyK, fun hb' ↦ ?_⟩, h⟩).le
+      exact hy.1.2 (image_mono ball_subset_closedBall hb')
+    · rw [hK0 y hyK]
+      linarith
+
+/-- The Green function is at most `m + log (r / ‖τ x - τ z‖)` on the disc of radius `r` around the
+pole, where `m` is a bound on the boundary circle. -/
+private theorem green_le_add_log_div (hV : IsOpen V) (hH : HasFunction V)
+    (hz : z ∈ V) {r : ℝ} (hr : 0 < r) (hb : closedBall (chartAt ℂ z z) r ⊆
+      (chartAt ℂ z).target ∩ (chartAt ℂ z).symm ⁻¹' V) {m : ℝ}
+    (hm : ∀ w ∈ sphere (chartAt ℂ z z) r, green V z ((chartAt ℂ z).symm w) ≤ m) {x : X}
+    (hx : x ∈ (chartAt ℂ z).symm '' ball (chartAt ℂ z z) r) (hxz : x ≠ z) :
+    green V z x ≤ m + Real.log (r / ‖chartAt ℂ z x - chartAt ℂ z z‖) := by
+  have hτz : z ∈ (chartAt ℂ z).source := mem_chart_source ℂ z
+  refine ciSup_le fun v ↦ le_add_log_div_of_mem (chartAt_mem_charts z) hr hb
+    ⟨_, mem_ball_self hr, (chartAt ℂ z).left_inv hτz⟩ v.property (fun w hw ↦ ?_)
+    (by simp) hx hxz
+  have hwz : (chartAt ℂ z).symm w ≠ z := fun h ↦ hr.ne <| by
+    have hwt := (hb (sphere_subset_closedBall hw)).1
+    rw [← mem_sphere.1 hw, ← (chartAt ℂ z).right_inv hwt, h, dist_self]
+  exact (le_green hV hH hz hwz v.property).trans (hm w hw)
 
 omit [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [PreconnectedSpace X] in
 /-- The radius of a closed disc around the pole inside the open set. -/
@@ -288,7 +348,7 @@ private theorem exists_closedBall_pole (hV : IsOpen V) (hz : z ∈ V) :
   exact ⟨r, hr0, hr⟩
 
 /-- In the chart at the pole, `g + log ‖ζ - τ z‖` extends harmonically across the pole. -/
-theorem exists_harmonicOnNhd_green_add_log (hV : IsOpen V) (hne : V ≠ univ) (hH : HasFunction V)
+theorem exists_harmonicOnNhd_green_add_log (hV : IsOpen V) (hH : HasFunction V)
     (hz : z ∈ V) : ∃ r > 0, ∃ U : ℂ → ℝ,
       closedBall (chartAt ℂ z z) r ⊆ (chartAt ℂ z).target ∩ (chartAt ℂ z).symm ⁻¹' V ∧
       HarmonicOnNhd U (ball (chartAt ℂ z z) r) ∧
@@ -300,7 +360,7 @@ theorem exists_harmonicOnNhd_green_add_log (hV : IsOpen V) (hne : V ≠ univ) (h
   have hbt : closedBall a r ⊆ τ.target := hb.trans inter_subset_left
   have hpt : ∀ ζ ∈ closedBall a r, ζ ≠ a → τ.symm ζ ∈ V \ {z} := fun ζ hζ hζa ↦
     ⟨(hb hζ).2, fun h ↦ hζa (by rw [← τ.right_inv (hbt hζ), mem_singleton_iff.1 h])⟩
-  have hg := isHarmonicOn_green hV hne hH hz
+  have hg := isHarmonicOn_green hV hH hz
   set u : ℂ → ℝ := fun ζ ↦ green V z (τ.symm ζ) + Real.log ‖ζ - a‖
   have hu : HarmonicOnNhd u (ball a r \ {a}) := fun ζ hζ ↦ by
     have hζc := ball_subset_closedBall hζ.1
@@ -321,8 +381,9 @@ theorem exists_harmonicOnNhd_green_add_log (hV : IsOpen V) (hne : V ≠ univ) (h
     have hζt := hbt hζc
     have hs : τ.symm ζ ∈ τ.source := τ.map_target hζt
     have hd : 0 < ‖ζ - a‖ := norm_pos_iff.2 (sub_ne_zero.2 hζa)
-    have h1 := log_div_le_green hV hne hH hz hr hb hs (hpt ζ hζc hζa).2
-    have h2 := green_le_add_log_div hV hne hH hz hr hb hm
+    have h1 := log_div_le_green hV hH hz (chartAt_mem_charts z) (mem_chart_source ℂ z) hr hb
+      hs (hpt ζ hζc hζa).2
+    have h2 := green_le_add_log_div hV hH hz hr hb hm
       (mem_image_of_mem _ hζ) (hpt ζ hζc hζa).2
     simp only [← hτ, ← ha, τ.right_inv hζt, Real.log_div hr.ne' hd.ne'] at h1 h2
     rw [abs_le]
@@ -334,13 +395,13 @@ theorem exists_harmonicOnNhd_green_add_log (hV : IsOpen V) (hne : V ≠ univ) (h
 
 /-- The singularity of the Green function is that of `-log ‖k‖`, for a local coordinate `k` which
 is holomorphic on `V` and vanishes only at the pole. -/
-theorem exists_harmonic_green_add_log (hV : IsOpen V) (hne : V ≠ univ)
-    (hH : HasFunction V) (hz : z ∈ V) {k : X → ℂ} (hk : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) k V)
+theorem exists_harmonic_green_add_log (hV : IsOpen V) (hH : HasFunction V) (hz : z ∈ V) {k : X → ℂ}
+    (hk : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) k V)
     (hkz : k z = 0) (hk' : deriv (k ∘ (chartAt ℂ z).symm) (chartAt ℂ z z) ≠ 0)
     (hk0 : ∀ w ∈ V, w ≠ z → k w ≠ 0) :
     ∃ u, IsHarmonicOn u V ∧ ∀ w ∈ V, w ≠ z → u w = green V z w + Real.log ‖k w‖ := by
   classical
-  obtain ⟨r, hr, U, hb, hU, hUeq⟩ := exists_harmonicOnNhd_green_add_log hV hne hH hz
+  obtain ⟨r, hr, U, hb, hU, hUeq⟩ := exists_harmonicOnNhd_green_add_log hV hH hz
   set τ := chartAt ℂ z with hτ
   set a := τ z with ha
   have hτz : z ∈ τ.source := mem_chart_source ℂ z
@@ -348,8 +409,8 @@ theorem exists_harmonic_green_add_log (hV : IsOpen V) (hne : V ≠ univ)
   have hbo : ball a r ⊆ τ.target := ball_subset_closedBall.trans hbt
   set k₁ : ℂ → ℂ := dslope (k ∘ τ.symm) a with hk₁def
   have hkd : DifferentiableOn ℂ (k ∘ τ.symm) (ball a r) := fun ζ hζ ↦
-    (analyticAt_comp_chart_symm hV hk (chartAt_mem_charts z) (hbo hζ)
-      (hb (ball_subset_closedBall hζ)).2).differentiableAt.differentiableWithinAt
+    (differentiableAt_comp_symm (chartAt_mem_charts z) hV hk (hbo hζ)
+      (hb (ball_subset_closedBall hζ)).2).differentiableWithinAt
   have hk₁ : AnalyticAt ℂ k₁ a :=
     ((Complex.differentiableOn_dslope (ball_mem_nhds a hr)).2 hkd).analyticAt (ball_mem_nhds a hr)
   have hk₁a : k₁ a ≠ 0 := by rwa [hk₁def, dslope_same]
@@ -361,7 +422,7 @@ theorem exists_harmonic_green_add_log (hV : IsOpen V) (hne : V ≠ univ)
   · set e := chartAt ℂ x
     refine ⟨e, chartAt_mem_charts x, mem_chart_source ℂ x, ?_⟩
     have hW : IsOpen (V \ {z}) := hV.sdiff isClosed_singleton
-    have h1 := (isHarmonicOn_green hV hne hH hz).harmonicAt (chartAt_mem_charts x)
+    have h1 := (isHarmonicOn_green hV hH hz).harmonicAt (chartAt_mem_charts x)
       (mem_chart_source ℂ x) ⟨hx, hxz⟩
     have h2 := (isHarmonicOn_log_norm hW (hk.mono sdiff_subset)
       fun y hy ↦ hk0 y hy.1 hy.2).harmonicAt (chartAt_mem_charts x) (mem_chart_source ℂ x)
@@ -393,10 +454,10 @@ theorem exists_harmonic_green_add_log (hV : IsOpen V) (hne : V ≠ univ)
     Real.log_mul (norm_ne_zero_iff.2 (sub_ne_zero.2 hwa)) (norm_ne_zero_iff.2 hw1), add_assoc]
 
 /-- The Green function of a connected open set is positive. -/
-theorem green_pos (hV : IsOpen V) (hc : IsPreconnected V) (hne : V ≠ univ)
-    (hH : HasFunction V) (hz : z ∈ V) {w : X} (hw : w ∈ V) (hwz : w ≠ z) :
+theorem green_pos (hV : IsOpen V) (hc : IsPreconnected V) (hH : HasFunction V) (hz : z ∈ V) {w : X}
+    (hw : w ∈ V) (hwz : w ≠ z) :
     0 < green V z w := by
-  have hg := isHarmonicOn_green hV hne hH hz
+  have hg := isHarmonicOn_green hV hH hz
   have hW : IsOpen (V \ {z}) := hV.sdiff isClosed_singleton
   set Z : Set X := {x | x ∈ V \ {z} ∧ green V z x = 0} with hZdef
   have hZ : IsOpen Z := by
@@ -413,7 +474,7 @@ theorem green_pos (hV : IsOpen V) (hc : IsPreconnected V) (hne : V ≠ univ)
     have h2 : IsMaxOn (fun ζ ↦ -green V z (e.symm ζ)) (ball (e x) r) (e x) := fun ζ _ ↦ by
       change -green V z (e.symm ζ) ≤ -green V z (e.symm (e x))
       rw [e.left_inv hxs, hx.2, neg_zero, neg_nonpos]
-      exact green_nonneg hV hne hH hz _
+      exact green_nonneg hV hH hz _
     have h3 := eqOn_const_of_harmonicOnNhd_of_isMaxOn_of_isOpen isOpen_ball (mem_ball_self hr0)
       (convex_ball _ _).isPreconnected h1 h2
     filter_upwards [e.open_source.mem_nhds hxs,
@@ -434,15 +495,16 @@ theorem green_pos (hV : IsOpen V) (hc : IsPreconnected V) (hne : V ≠ univ)
   set P : Set X := (V \ {z}) ∩ green V z ⁻¹' Ioi 0 with hPdef
   have hP : IsOpen P := hg.continuousOn.isOpen_inter_preimage hW isOpen_Ioi
   have hDZ : ∀ x ∈ D, x ≠ z → 0 < green V z x := fun x hx hxz ↦ by
-    refine lt_of_lt_of_le ?_ (log_div_le_green hV hne hH hz hr hb hx.2.1 hxz)
+    refine lt_of_lt_of_le ?_ (log_div_le_green hV hH hz (chartAt_mem_charts z) hτz hr hb hx.2.1
+      hxz)
     have hd : 0 < ‖τ x - τ z‖ :=
       norm_pos_iff.2 (sub_ne_zero.2 fun h ↦ hxz (τ.injOn hx.2.1 hτz h))
     exact Real.log_pos ((one_lt_div hd).2 (mem_ball_iff_norm.1 hx.2.2))
-  refine (green_nonneg hV hne hH hz w).lt_of_ne' fun h0 ↦ ?_
+  refine (green_nonneg hV hH hz w).lt_of_ne' fun h0 ↦ ?_
   have hcover : V ⊆ Z ∪ (D ∪ P) := fun x hx ↦ by
     rcases eq_or_ne x z with rfl | hxz
     · exact Or.inr (Or.inl hzD)
-    rcases (green_nonneg hV hne hH hz x).eq_or_lt with h | h
+    rcases (green_nonneg hV hH hz x).eq_or_lt with h | h
     · exact Or.inl ⟨⟨hx, hxz⟩, h.symm⟩
     · exact Or.inr (Or.inr ⟨⟨hx, hxz⟩, h⟩)
   obtain ⟨x, -, hxZ, hx⟩ := hc Z (D ∪ P) hZ (hD.union hP) hcover
@@ -455,7 +517,6 @@ theorem green_pos (hV : IsOpen V) (hc : IsPreconnected V) (hne : V ≠ univ)
 theorem green_chart_disc {e : OpenPartialHomeomorph X ℂ} (he : e ∈ charts X) {a : ℂ} {T : ℝ}
     (ha : ‖a‖ < 1) (hT : T ∈ Ioc (0 : ℝ) 1)
     (hsub : {ζ : ℂ | ‖ζ‖ < 1 ∧ pseudoHyperbolicExpr ζ a < T} ⊆ e.target)
-    (hne : e.symm '' {ζ : ℂ | ‖ζ‖ < 1 ∧ pseudoHyperbolicExpr ζ a < T} ≠ univ)
     {ζ : ℂ} (hζ : ‖ζ‖ < 1)
     (hζT : pseudoHyperbolicExpr ζ a < T) (hζa : ζ ≠ a) :
     green (e.symm '' {ζ | ‖ζ‖ < 1 ∧ pseudoHyperbolicExpr ζ a < T}) (e.symm a) (e.symm ζ)
@@ -541,7 +602,7 @@ theorem green_chart_disc {e : OpenPartialHomeomorph X ℂ} (he : e ∈ charts X)
   have hwz : w ≠ z := fun h ↦ hζa (by rw [← hew, ← hez, h])
   have hwV : w ∈ V \ {z} := ⟨mem_image_of_mem _ hζD, hwz⟩
   have hΦw : Φ w = Real.log (T / pseudoHyperbolicExpr ζ a) := by simp only [Φ, hew]
-  refine le_antisymm (hΦw ▸ green_le_of hVo hne hzV hΦh hΦ0 hc w hwV) ?_
+  refine le_antisymm (hΦw ▸ green_le_of hVo hΦh hΦ0 hc w hwV) ?_
   have hρζ : 0 < pseudoHyperbolicExpr ζ a := hρpos ζ hζ.le hζa
   -- the members `max (log (T' / ρ)) 0`, for `T' < T`
   have hmem : ∀ T' ∈ Ioo (pseudoHyperbolicExpr ζ a) T,
