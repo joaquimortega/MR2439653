@@ -476,6 +476,7 @@ theorem isOpen_hypDisc [T2Space X] (hV : IsOpen V) (hH : HasFunction (closure V)
     IsOpen (hypDisc V z r) :=
   (continuousOn_hypEDist hV hH z).isOpen_inter_preimage hV isOpen_Iio
 
+omit [IsManifold 𝓘(ℂ) 1 X] in
 /-- Bounds of the density, uniform on a compact set, together with the comparison of the
 distance with the chart. -/
 private theorem exists_compact_comparison [T2Space X] (hV : IsOpen V)

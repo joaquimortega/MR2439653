@@ -203,6 +203,7 @@ private theorem exists_path_of_chain (hp : p ∈ V) (x : ℕ → X) (f : ℕ →
       refine add_le_add ?_ (hgL ▸ hgd L s' le_rfl hs'L)
       exact hγL ▸ hγ s ⟨hs.1, hsL⟩ L ⟨hL0, le_rfl⟩ hsL
 
+omit [IsManifold 𝓘(ℂ) 1 X] in
 /-- Points at finite distance are joined by paths which are almost geodesics. -/
 theorem exists_almost_geodesic (hp : p ∈ V) {c : ℝ} (h : hypEDist V p q < ENNReal.ofReal c) :
     ∃ L ∈ Ico (0 : ℝ) c, ∃ γ : ℝ → X, ContinuousOn γ (Icc 0 L) ∧ MapsTo γ (Icc 0 L) V ∧ γ 0 = p ∧
