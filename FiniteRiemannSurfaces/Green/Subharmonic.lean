@@ -438,7 +438,7 @@ theorem continuousOn_poissonMod [T2Space X] (hb : closedBall c r ⊆ e.target) {
   exact (h1.union h2).mono hsub
 
 /-- The Poisson modification is harmonic on the open coordinate disc. -/
-theorem isHarmonicOn_poissonMod [IsManifold 𝓘(ℂ) 1 X] (he : e ∈ charts X)
+theorem isHarmonicOn_poissonMod (he : e ∈ charts X)
     (hb : closedBall c r ⊆ e.target) (hv : ContinuousOn v (e.symm '' closedBall c r)) :
     IsHarmonicOn (poissonMod e c r v) (e.symm '' ball c r) := by
   have hbo : ball c r ⊆ e.target := ball_subset_closedBall.trans hb
