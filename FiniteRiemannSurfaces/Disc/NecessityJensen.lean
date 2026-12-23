@@ -106,40 +106,18 @@ private theorem lintegral_radial {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) (hb 
     (hc.intervalIntegrable_of_Icc hab)]
   ring
 
-/-- A radius between `tanh (R/2)` and `tanh ((R+1)/2)` on whose circle `f` has no zeros and the
-circle average of `(|f| e^{-φ})^q` is controlled by the `L^q(dm1)` norm. -/
-private theorem exists_radius_aux {φ : ℂ → ℝ} (hφ : ContinuousOn φ 𝔻) {f : ℂ → ℂ}
-    (hf : DifferentiableOn ℂ f 𝔻) (h0 : f 0 ≠ 0) {K q R : ℝ} (hK : 0 < K) (hq : 0 < q)
-    (hR : 1 ≤ R) (hn : ∫⁻ z, ‖wt φ f z‖ₑ ^ q ∂dm1 ≤ ENNReal.ofReal (K ^ q)) :
-    ∃ s ∈ Icc (Real.tanh (R / 2)) (Real.tanh ((R + 1) / 2)),
-      (∀ z : ℂ, ‖z‖ = s → f z ≠ 0) ∧
-      Real.circleAverage (fun z ↦ ‖wt φ f z‖ ^ q) 0 s ≤ K ^ q := by
+/-- In the circles of radius `s < 1` the Lebesgue measure with density `1 / (1 - |z|²)` is read
+in polar coordinates: the weighted circle averages of `(|f| e^{-φ})^q` have integral at most the
+`q`-th power of the `L^q(dm1)` norm. -/
+private theorem lintegral_circleAverage_wt_le {φ : ℂ → ℝ} (hφ : ContinuousOn φ 𝔻) {f : ℂ → ℂ}
+    (hf : DifferentiableOn ℂ f 𝔻) {K q a b : ℝ} (hq : 0 < q) (ha0 : 0 < a) (hb1 : b < 1)
+    (hn : ∫⁻ z, ‖wt φ f z‖ₑ ^ q ∂dm1 ≤ ENNReal.ofReal (K ^ q)) :
+    AEMeasurable (fun s ↦ ENNReal.ofReal (2 * Real.pi * s / (1 - s ^ 2) *
+        Real.circleAverage (fun z ↦ ‖wt φ f z‖ ^ q) 0 s)) (volume.restrict (Icc a b)) ∧
+      ∫⁻ s in Icc a b, ENNReal.ofReal (2 * Real.pi * s / (1 - s ^ 2) *
+        Real.circleAverage (fun z ↦ ‖wt φ f z‖ ^ q) 0 s) ≤ ENNReal.ofReal (K ^ q) := by
   classical
-  set a := Real.tanh (R / 2) with ha
-  set b := Real.tanh ((R + 1) / 2) with hb
-  have ha0 : 0 < a := by
-    rw [ha, Real.tanh_eq_sinh_div_cosh]
-    exact div_pos (Real.sinh_pos_iff.2 (by linarith)) (Real.cosh_pos _)
-  have hab : a < b := by
-    have h := dd_lt_iff (z := (a : ℂ)) (a := 0) (by
-      rw [mem_ball_zero_iff, Complex.norm_real, Real.norm_of_nonneg ha0.le]
-      exact Real.tanh_lt_one _) (mem_ball_self one_pos) (R + 1)
-    rw [discInvolution_zero_left, norm_neg, Complex.norm_real, Real.norm_of_nonneg ha0.le,
-      ← hb, dd_eq_artanh, discInvolution_zero_left, norm_neg, Complex.norm_real,
-      Real.norm_of_nonneg ha0.le, ha, Real.artanh_tanh] at h
-    exact h.1 (by linarith)
-  have hb1 : b < 1 := Real.tanh_lt_one _
-  have hZ : (Norm.norm '' (𝔻 ∩ f ⁻¹' {0})).Countable := (countable_zeros hf h0).image _
-  have hgood : ∀ s ∈ Icc a b, s ∉ Norm.norm '' (𝔻 ∩ f ⁻¹' {0}) → ∀ z : ℂ, ‖z‖ = s → f z ≠ 0 :=
-    fun s hs hsn z hz h ↦ hsn ⟨z, ⟨mem_ball_zero_iff.2 (hz ▸ hs.2.trans_lt hb1), h⟩, hz⟩
-  by_contra hcon
-  push Not at hcon
   set m : ℝ → ℝ := fun s ↦ Real.circleAverage (fun z ↦ ‖wt φ f z‖ ^ q) 0 s with hm
-  have hbig : ∀ᵐ s ∂volume.restrict (Icc a b), K ^ q < m s := by
-    filter_upwards [ae_restrict_mem measurableSet_Icc, ae_restrict_of_ae (hZ.ae_notMem volume)]
-      with s hs hsn
-    exact hcon s hs (hgood s hs hsn)
-  -- polar coordinates
   have hwc : ContinuousOn (fun z ↦ ‖wt φ f z‖ ^ q) 𝔻 :=
     (continuousOn_wt hφ hf.continuousOn).norm.rpow_const fun _ _ ↦ Or.inr hq.le
   set F : ℂ → ℝ≥0∞ := 𝔻.piecewise
@@ -181,28 +159,54 @@ private theorem exists_radius_aux {φ : ℂ → ℝ} (hφ : ContinuousOn φ 𝔻
     simp only [Real.circleAverage_def, smul_eq_mul]
     have := Real.pi_pos.ne'
     field_simp
-  have hle : ∫⁻ s in Icc a b, ENNReal.ofReal (2 * Real.pi * s / (1 - s ^ 2) * m s) ≤
-      ENNReal.ofReal (K ^ q) := by
-    refine le_trans ?_ htot
+  constructor
+  · have h1 : Measurable fun s : ℝ ↦
+        ENNReal.ofReal s * ∫⁻ θ in Ioc 0 (2 * Real.pi), F (circleMap 0 s θ) := by
+      refine (by fun_prop : Measurable fun s : ℝ ↦ ENNReal.ofReal s).mul ?_
+      have h2 : Measurable fun x : ℝ × ℝ ↦ F (circleMap 0 x.1 x.2) :=
+        hFm.comp (by unfold circleMap; fun_prop)
+      exact h2.lintegral_prod_right'
+    refine h1.aemeasurable.congr ?_
+    exact (ae_restrict_mem measurableSet_Icc).mono fun s hs ↦ (hcirc s hs).symm
+  · refine le_trans ?_ htot
     rw [setLIntegral_ball_eq_lintegral_circleMap 0 1 hFm,
       setLIntegral_congr_fun measurableSet_Icc hcirc]
     exact lintegral_mono_set fun s hs ↦ ⟨ha0.trans_le hs.1, hs.2.trans_lt hb1⟩
+
+/-- A radius between `tanh (R/2)` and `tanh ((R+1)/2)` on whose circle `f` has no zeros and the
+circle average of `(|f| e^{-φ})^q` is controlled by the `L^q(dm1)` norm. -/
+private theorem exists_radius_aux {φ : ℂ → ℝ} (hφ : ContinuousOn φ 𝔻) {f : ℂ → ℂ}
+    (hf : DifferentiableOn ℂ f 𝔻) (h0 : f 0 ≠ 0) {K q R : ℝ} (hK : 0 < K) (hq : 0 < q)
+    (hR : 1 ≤ R) (hn : ∫⁻ z, ‖wt φ f z‖ₑ ^ q ∂dm1 ≤ ENNReal.ofReal (K ^ q)) :
+    ∃ s ∈ Icc (Real.tanh (R / 2)) (Real.tanh ((R + 1) / 2)),
+      (∀ z : ℂ, ‖z‖ = s → f z ≠ 0) ∧
+      Real.circleAverage (fun z ↦ ‖wt φ f z‖ ^ q) 0 s ≤ K ^ q := by
+  set a := Real.tanh (R / 2)
+  set b := Real.tanh ((R + 1) / 2)
+  have ha0 : 0 < a := tanh_pos_of_pos (by linarith)
+  have hab : a < b := Real.tanh_strictMono (by linarith)
+  have hb1 : b < 1 := Real.tanh_lt_one _
+  have hZ : (Norm.norm '' (𝔻 ∩ f ⁻¹' {0})).Countable := (countable_zeros hf h0).image _
+  have hgood : ∀ s ∈ Icc a b, s ∉ Norm.norm '' (𝔻 ∩ f ⁻¹' {0}) → ∀ z : ℂ, ‖z‖ = s → f z ≠ 0 :=
+    fun s hs hsn z hz h ↦ hsn ⟨z, ⟨mem_ball_zero_iff.2 (hz ▸ hs.2.trans_lt hb1), h⟩, hz⟩
+  by_contra hcon
+  push Not at hcon
+  set m : ℝ → ℝ := fun s ↦ Real.circleAverage (fun z ↦ ‖wt φ f z‖ ^ q) 0 s
+  have hbig : ∀ᵐ s ∂volume.restrict (Icc a b), K ^ q < m s := by
+    filter_upwards [ae_restrict_mem measurableSet_Icc, ae_restrict_of_ae (hZ.ae_notMem volume)]
+      with s hs hsn
+    exact hcon s hs (hgood s hs hsn)
+  obtain ⟨hmeas, hle⟩ : AEMeasurable (fun s ↦ ENNReal.ofReal (2 * Real.pi * s / (1 - s ^ 2) * m s))
+        (volume.restrict (Icc a b)) ∧
+      ∫⁻ s in Icc a b, ENNReal.ofReal (2 * Real.pi * s / (1 - s ^ 2) * m s) ≤
+        ENNReal.ofReal (K ^ q) :=
+    lintegral_circleAverage_wt_le hφ hf hq ha0 hb1 hn
   set g : ℝ → ℝ≥0∞ := fun s ↦ ENNReal.ofReal (2 * Real.pi * s / (1 - s ^ 2)) with hg
   have hmass : ENNReal.ofReal (K ^ q) ≤ ∫⁻ s in Icc a b, g s * ENNReal.ofReal (K ^ q) := by
     rw [lintegral_mul_const' _ _ ENNReal.ofReal_ne_top, lintegral_radial ha0.le hab.le hb1]
     exact le_mul_of_one_le_left' (ENNReal.one_le_ofReal.2 (one_le_mass hR))
   have hlt : ∫⁻ s in Icc a b, g s * ENNReal.ofReal (K ^ q) <
       ∫⁻ s in Icc a b, ENNReal.ofReal (2 * Real.pi * s / (1 - s ^ 2) * m s) := by
-    have hmeas : AEMeasurable (fun s ↦ ENNReal.ofReal (2 * Real.pi * s / (1 - s ^ 2) * m s))
-        (volume.restrict (Icc a b)) := by
-      have h1 : Measurable fun s : ℝ ↦
-          ENNReal.ofReal s * ∫⁻ θ in Ioc 0 (2 * Real.pi), F (circleMap 0 s θ) := by
-        refine (by fun_prop : Measurable fun s : ℝ ↦ ENNReal.ofReal s).mul ?_
-        have h2 : Measurable fun x : ℝ × ℝ ↦ F (circleMap 0 x.1 x.2) :=
-          hFm.comp (by unfold circleMap; fun_prop)
-        exact h2.lintegral_prod_right'
-      refine h1.aemeasurable.congr ?_
-      exact (ae_restrict_mem measurableSet_Icc).mono fun s hs ↦ (hcirc s hs).symm
     refine lintegral_strict_mono ?_ hmeas ?_ ?_
     · rw [Ne, Measure.restrict_eq_zero, Real.volume_Icc, ENNReal.ofReal_eq_zero, not_le]
       linarith
@@ -218,6 +222,35 @@ private theorem exists_radius_aux {φ : ℂ → ℝ} (hφ : ContinuousOn φ 𝔻
         (mul_lt_mul_of_pos_left hs h2)
   exact absurd (hmass.trans_lt (hlt.trans_le hle)) (lt_irrefl _)
 
+/-- A bound for `log (|f| e^{-φ})` on a circle without zeros, by a function of average at most
+`log K`, gives Jensen's bound for the average of `log |f|`. -/
+private theorem circleAverage_log_norm_le {φ : ℂ → ℝ} (hφ : ContinuousOn φ 𝔻) {f : ℂ → ℂ}
+    (hf : DifferentiableOn ℂ f 𝔻) {s : ℝ} (hs0 : 0 < s) (hs1 : s < 1)
+    (hz : ∀ z : ℂ, ‖z‖ = s → f z ≠ 0) {g : ℂ → ℝ} (hg : CircleIntegrable g 0 s) {K : ℝ}
+    (hgK : Real.circleAverage g 0 s ≤ Real.log K)
+    (hbound : ∀ z : ℂ, ‖z‖ = s → Real.log ‖wt φ f z‖ ≤ g z) :
+    Real.circleAverage (fun z ↦ Real.log ‖f z‖) 0 s ≤
+      Real.log K + Real.circleAverage φ 0 s := by
+  have hsph : sphere (0 : ℂ) |s| ⊆ 𝔻 := fun z hz' ↦ by
+    rw [abs_of_pos hs0, mem_sphere_zero_iff_norm] at hz'
+    exact mem_ball_zero_iff.2 (hz' ▸ hs1)
+  have hf0 : ∀ z ∈ sphere (0 : ℂ) |s|, f z ≠ 0 := fun z hz' ↦
+    hz z (by rwa [abs_of_pos hs0, mem_sphere_zero_iff_norm] at hz')
+  have hφi : CircleIntegrable φ 0 s := (hφ.mono hsph).circleIntegrable'
+  have hlf : CircleIntegrable (fun z ↦ Real.log ‖f z‖) 0 s :=
+    (((hf.continuousOn.mono hsph).norm).log fun z hz' ↦
+      norm_ne_zero_iff.2 (hf0 z hz')).circleIntegrable'
+  have h1 : Real.circleAverage ((fun z ↦ Real.log ‖f z‖) - φ) 0 s ≤
+      Real.circleAverage g 0 s := by
+    refine Real.circleAverage_mono (hlf.sub hφi) hg fun z hz' ↦ ?_
+    have h2 := hf0 z hz'
+    rw [abs_of_pos hs0, mem_sphere_zero_iff_norm] at hz'
+    have h3 := hbound z hz'
+    rw [norm_wt, Real.log_mul (norm_ne_zero_iff.2 h2) (Real.exp_pos _).ne', Real.log_exp] at h3
+    simpa [sub_eq_add_neg] using h3
+  rw [Real.circleAverage_sub hlf hφi] at h1
+  linarith
+
 /-- D5: the choice of the radius. For `p < ∞` the mean over a ring of radii loses nothing. -/
 theorem exists_radius {φ : ℂ → ℝ} (hφ : ContinuousOn φ 𝔻) {f : ℂ → ℂ} {p : ℝ≥0∞}
     (hp : 1 ≤ p) (hf : DifferentiableOn ℂ f 𝔻) (h0 : f 0 ≠ 0) {K R : ℝ} (hK : 0 < K)
@@ -225,9 +258,7 @@ theorem exists_radius {φ : ℂ → ℝ} (hφ : ContinuousOn φ 𝔻) {f : ℂ �
     ∃ s ∈ Icc (Real.tanh (R / 2)) (Real.tanh ((R + 1) / 2)), 0 < s ∧ s < 1 ∧
       Real.circleAverage (fun z ↦ Real.log ‖f z‖) 0 s ≤
         Real.log K + Real.circleAverage φ 0 s := by
-  have ha0 : 0 < Real.tanh (R / 2) := by
-    rw [Real.tanh_eq_sinh_div_cosh]
-    exact div_pos (Real.sinh_pos_iff.2 (by linarith)) (Real.cosh_pos _)
+  have ha0 : 0 < Real.tanh (R / 2) := tanh_pos_of_pos (by linarith)
   -- it is enough to bound `log (|f| e^{-φ})` on the circle by an integrable function
   have main : ∀ s ∈ Icc (Real.tanh (R / 2)) (Real.tanh ((R + 1) / 2)),
       (∀ z : ℂ, ‖z‖ = s → f z ≠ 0) → ∀ g : ℂ → ℝ, CircleIntegrable g 0 s →
@@ -239,26 +270,7 @@ theorem exists_radius {φ : ℂ → ℝ} (hφ : ContinuousOn φ 𝔻) {f : ℂ �
     intro s hs hz g hg hgK hbound
     have hs0 : 0 < s := ha0.trans_le hs.1
     have hs1 : s < 1 := hs.2.trans_lt (Real.tanh_lt_one _)
-    refine ⟨s, hs, hs0, hs1, ?_⟩
-    have hsph : sphere (0 : ℂ) |s| ⊆ 𝔻 := fun z hz' ↦ by
-      rw [abs_of_pos hs0, mem_sphere_zero_iff_norm] at hz'
-      exact mem_ball_zero_iff.2 (hz' ▸ hs1)
-    have hf0 : ∀ z ∈ sphere (0 : ℂ) |s|, f z ≠ 0 := fun z hz' ↦
-      hz z (by rwa [abs_of_pos hs0, mem_sphere_zero_iff_norm] at hz')
-    have hφi : CircleIntegrable φ 0 s := (hφ.mono hsph).circleIntegrable'
-    have hlf : CircleIntegrable (fun z ↦ Real.log ‖f z‖) 0 s :=
-      (((hf.continuousOn.mono hsph).norm).log fun z hz' ↦
-        norm_ne_zero_iff.2 (hf0 z hz')).circleIntegrable'
-    have h1 : Real.circleAverage ((fun z ↦ Real.log ‖f z‖) - φ) 0 s ≤
-        Real.circleAverage g 0 s := by
-      refine Real.circleAverage_mono (hlf.sub hφi) hg fun z hz' ↦ ?_
-      have h2 := hf0 z hz'
-      rw [abs_of_pos hs0, mem_sphere_zero_iff_norm] at hz'
-      have h3 := hbound z hz'
-      rw [norm_wt, Real.log_mul (norm_ne_zero_iff.2 h2) (Real.exp_pos _).ne', Real.log_exp] at h3
-      simpa [sub_eq_add_neg] using h3
-    rw [Real.circleAverage_sub hlf hφi] at h1
-    linarith
+    exact ⟨s, hs, hs0, hs1, circleAverage_log_norm_le hφ hf hs0 hs1 hz hg hgK hbound⟩
   rcases eq_or_ne p ∞ with rfl | hpt
   · have hsup : ∀ z ∈ 𝔻, ‖wt φ f z‖ ≤ K := by
       intro z hz
@@ -268,14 +280,7 @@ theorem exists_radius {φ : ℂ → ℝ} (hφ : ContinuousOn φ 𝔻) {f : ℂ �
       rw [norm_wt]
       exact (ENNReal.ofReal_le_ofReal_iff hK.le).1 h1
     have hZ : (Norm.norm '' (𝔻 ∩ f ⁻¹' {0})).Countable := (countable_zeros hf h0).image _
-    have hab : Real.tanh (R / 2) < Real.tanh ((R + 1) / 2) := by
-      have h1 := Real.artanh_tanh (R / 2)
-      have h2 := Real.artanh_tanh ((R + 1) / 2)
-      by_contra h
-      rw [not_lt] at h
-      have := Real.artanh_le_artanh (Real.neg_one_lt_tanh _) (Real.tanh_lt_one _) h
-      rw [h1, h2] at this
-      linarith
+    have hab : Real.tanh (R / 2) < Real.tanh ((R + 1) / 2) := Real.tanh_strictMono (by linarith)
     obtain ⟨s, hsZ, hs⟩ := (hZ.dense_compl ℝ).exists_between hab
     have hs1 : s < 1 := hs.2.trans (Real.tanh_lt_one _)
     have hz : ∀ z : ℂ, ‖z‖ = s → f z ≠ 0 := fun z hz h ↦
