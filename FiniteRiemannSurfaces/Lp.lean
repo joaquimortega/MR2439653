@@ -85,8 +85,7 @@ theorem lpNorm_rpow {A : Measure X} (φ : X → ℝ) {p : ℝ} (hp : 1 ≤ p) {f
 omit [CompactSpace X] [ConnectedSpace X] [IsManifold 𝓘(ℂ) 1 X] in
 /-- Interpolation in `A^p_φ(S)` is interpolation for the `L^p` norms. -/
 theorem isInterpolatingLp_iff {A : Measure X} {φ : X → ℝ} (hφ : ContinuousOn φ S.carrier) {p : ℝ}
-    (hp : 1 ≤ p)
-    {Λ : Set X} (hΛ : Λ ⊆ S.carrier) (hc : Λ.Countable) : IsInterpolatingLp S.carrier A φ p Λ ↔
+    (hp : 1 ≤ p) {Λ : Set X} (hc : Λ.Countable) : IsInterpolatingLp S.carrier A φ p Λ ↔
       IsInterpN S.carrier (lpNorm S.carrier (fun x ↦ φ x / p) A (ENNReal.ofReal p)) Λ
         (lpNorm Λ (fun x ↦ φ x / p) Measure.count (ENNReal.ofReal p)) := by
   have hp0 : 0 < p := one_pos.trans_le hp
@@ -501,7 +500,7 @@ theorem theorem16 {A ν : Measure X} (hA : IsHypArea S.carrier A) {φ : X → �
       exact nnreal_smul_measure_le _ h₁
     · rw [mul_smul]
       exact nnreal_smul_measure_le _ h₂
-  refine (isInterpolatingLp_iff S hφ hp hΛ hΛc).trans (h7.trans ((forall_congr' hdisc).trans
+  refine (isInterpolatingLp_iff S hφ hp hΛc).trans (h7.trans ((forall_congr' hdisc).trans
     ((forall_eventuallyLCp_iff S.numEnds_pos _ _).trans
     ((upperDensity_lt_one_iff S hc hf hΛ hbd hs s₀ h₀ hs₀).symm.trans ?_))))
   rw [upperDensity_const_mul _ _ _ (inv_ne_zero hp'), ENNReal.coe_inv hp', inv_inv,
