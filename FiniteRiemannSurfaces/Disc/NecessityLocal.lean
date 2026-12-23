@@ -72,7 +72,7 @@ theorem exists_sep_of_isInterpSup (C K : ℝ≥0) : ∃ δ > (0 : ℝ),
   rw [div_le_iff₀ hden]
   nlinarith [dd_nonneg a b]
 
-/-- The dictionary at `p = ∞` for the data. -/
+/-- For `p = ∞` the norm of the data is the sup norm of `Defs`. -/
 theorem eLpNorm_top_cnt1 {Λ : Set ℂ} (hΛ : Λ ⊆ 𝔻) (hc : Λ.Countable) (φ : ℂ → ℝ) (v : ℂ → ℂ) :
     eLpNorm (wt φ v) ∞ (cnt1 Λ) = supNorm Λ φ v := by
   refine eLpNorm_top_eq_supNorm_of_countable hc (cnt1_compl hc) (fun l hl h0 ↦ ?_) v
