@@ -1,0 +1,653 @@
+/-
+Copyright (c) 2026 Joaquim Ortega-Cerdà. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joaquim Ortega-Cerdà
+-/
+module
+
+public import FiniteRiemannSurfaces.Density.LocalTools
+
+/-!
+# From the local conditions near the ends to the densities of the surface (blueprint M14, C3-C5)
+
+The Green function `P` of a large hyperbolic disc of the surface is averaged, in the collar of
+each end, with the kernel of a fixed radius. This does not change it except in the bad set, whose
+contribution is small by part B. So the local conditions `LCp`, `LCm` give the inequalities between
+the sum of `P` over the sequence and its integral, and hence the densities.
+-/
+
+@[expose] public section
+
+open Set Metric MeasureTheory Filter Topology Complex AnalysisToolkit
+open scoped Manifold ENNReal NNReal
+
+namespace FRS.Density
+
+open Disc
+
+variable {X : Type} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X] [T2Space X]
+  [PreconnectedSpace X] [MeasurableSpace X] [BorelSpace X]
+
+variable (S : FiniteSurface X) (hS : IsCompact (closure S.carrier))
+  (hH : HasFunction (closure S.carrier))
+
+include hS hH
+
+/-! ### C3 and C4 -/
+
+omit hS in
+/-- The sum of `P` over the good points of one end, under the upper local condition. -/
+private theorem tsum_collarP_le_of_LCp {μ A : Measure X} {Λ : Set X} (hΛc : Λ.Countable)
+    {s₀ s₁ s₂ R ε s' D r : ℝ} (h₀ : ∀ i, S.inner i < s₀) (hs₀₁ : s₀ ≤ s₁) (hs₀s' : s₀ ≤ s')
+    (hR : 1 ≤ R) (hε : 0 < ε) {z : X} (hz : z ∈ S.carrier) (hr : 0 < r) (i : Fin S.numEnds)
+    {B Cμ : ℝ≥0} (hB0 : B ≠ 0)
+    (hlow : B⁻¹ • areaDisc.restrict {ζ | s₀ < ‖ζ‖} ≤ S.push i s₀ A)
+    (hνle : S.push i s₀ μ ≤ Cμ • areaDisc)
+    (hnear : ∀ w : ℂ, s₁ < ‖w‖ → ‖w‖ < 1 → ∀ ζ ∈ 𝔻, dd ζ w ≤ R → s' < ‖ζ‖ ∧ s₀ < ‖ζ‖ ∧
+      dS S ((S.collar i).symm w) ((S.collar i).symm ζ) < D)
+    (hbad : ∀ w : ℂ, s₀ < ‖w‖ → ‖w‖ < 1 → ∀ ζ : ℂ, s₀ < ‖ζ‖ → ‖ζ‖ < 1 → dd ζ w < R →
+      (S.collar i).symm ζ ∈ hypDisc S.carrier z r →
+      (S.collar i).symm w ∉ goodSet S s₁ D r z → (S.collar i).symm ζ ∈ bad S s₂ (2 * D) r z)
+    (hlc : LCp R ε s' (S.pts i s₀ Λ) (S.push i s₀ μ)) :
+    ∑' w : S.pts i s₀ Λ,
+        (collarPt S i z ⁻¹' goodSet S s₁ D r z).indicator (collarP S r z i) w ≤
+      ENNReal.ofReal (1 - ε) * ((∫⁻ x in S.funnel i s₀, ENNReal.ofReal (P S r z x) ∂μ) /
+          ENNReal.ofReal (2 * Real.pi)) +
+        (ENNReal.ofReal (∫ v, kap R 0 v ∂areaDisc))⁻¹ * (ENNReal.ofReal (Cμ * R) * B) *
+          ∫⁻ x in bad S s₂ (2 * D) r z, ENNReal.ofReal (P S r z x) ∂A := by
+  have hR0 : 0 < R := by linarith
+  set a := ENNReal.ofReal (∫ v, kap R 0 v ∂areaDisc)
+  have ha0 : a ≠ 0 := (ENNReal.ofReal_pos.2 (integral_kap_pos hR)).ne'
+  have hat : a ≠ ∞ := ENNReal.ofReal_ne_top
+  set p := ENNReal.ofReal (2 * Real.pi) with hp
+  have hp0 : p ≠ 0 := (ENNReal.ofReal_pos.2 Real.two_pi_pos).ne'
+  have hpt : p ≠ ∞ := ENNReal.ofReal_ne_top
+  set M := ENNReal.ofReal (Cμ * R)
+  set Φ : X → ℝ≥0∞ := fun x ↦ ENNReal.ofReal (P S r z x)
+  set Y := bad S s₂ (2 * D) r z
+  have hYm : MeasurableSet Y := measurableSet_bad S hH _ _ _ hz
+  set G := goodSet S s₁ D r z
+  set E := ∫⁻ x in Y, Φ x ∂A
+  set ν := S.push i s₀ μ with hν
+  have hνle : ν ≤ Cμ • areaDisc := hνle
+  have : SigmaFinite areaDisc := by
+    unfold areaDisc
+    infer_instance
+  have : SigmaFinite ν := Measure.sigmaFinite_of_le _ hνle
+  set Gi := collarPt S i z ⁻¹' G with hGi
+  have hGim : MeasurableSet Gi :=
+    (measurableSet_goodSet S hH _ _ _ hz).preimage (measurable_collarPt S i z)
+  set Φi := collarP S r z i with hΦi
+  have hΦim : Measurable Φi := measurable_collarP S hH hz hr i
+  set N := {ζ : ℂ | s' < ‖ζ‖ ∧ ‖ζ‖ < 1} ∩ collarPt S i z ⁻¹' Y with hN
+  have hNm : MeasurableSet N :=
+    ((measurableSet_lt measurable_const measurable_norm).inter
+      (measurableSet_lt measurable_norm measurable_const)).inter
+      (hYm.preimage (measurable_collarPt S i z))
+  set W := {ζ : ℂ | s' < ‖ζ‖}
+  set J : ℂ → ℝ≥0∞ := fun w ↦ ∫⁻ ζ in W, Φi ζ * ek R ζ w ∂areaDisc with hJ
+  have hjoint : Measurable (Function.uncurry fun ζ w ↦ Φi ζ * ek R ζ w) :=
+    (hΦim.comp measurable_fst).mul (measurable_ek_uncurry R)
+  have hJm : Measurable J := hjoint.lintegral_prod_left'
+  have hek : ∀ w, Measurable fun ζ ↦ ek R ζ w := fun w ↦
+    (measurable_ek_uncurry R).comp (measurable_id.prodMk measurable_const)
+  -- the sum of the integrals is controlled by the local condition
+  have hcount : (S.pts i s₀ Λ).Countable :=
+    (hΛc.mono inter_subset_left).image _
+  have : Countable (S.pts i s₀ Λ) := hcount.to_subtype
+  have h1 : a * ∑' w : S.pts i s₀ Λ, Gi.indicator Φi w ≤
+      ∫⁻ ζ in W, Φi ζ * discSum R (S.pts i s₀ Λ) ζ ∂areaDisc := by
+    have h2 : ∫⁻ ζ in W, Φi ζ * discSum R (S.pts i s₀ Λ) ζ ∂areaDisc
+        = ∑' w : S.pts i s₀ Λ, J w := by
+      unfold discSum
+      simp_rw [← ENNReal.tsum_mul_left]
+      exact lintegral_tsum fun w ↦ (hΦim.mul (hek w)).aemeasurable
+    rw [h2, ← ENNReal.tsum_mul_left]
+    refine tsum_le_tsum fun ⟨w, x, hx, hxw⟩ ↦ ?_
+    change a * Gi.indicator Φi w ≤ J w
+    have hw0 : s₀ < ‖w‖ := hxw ▸ hx.2.2.1
+    have hw1 : ‖w‖ < 1 := hxw ▸ hx.2.2.2
+    have ht := (collar_coord S h₀ i hw0 hw1).1
+    by_cases hg : w ∈ Gi
+    swap
+    · rw [indicator_of_notMem hg, mul_zero]
+      exact zero_le
+    have hg' : (S.collar i).symm w ∈ G := by
+      rwa [hGi, mem_preimage, collarPt_of_mem S ht] at hg
+    have hws : s₁ < ‖w‖ := by
+      obtain ⟨j, hj⟩ := mem_iUnion.1 hg'.1
+      rcases eq_or_ne j i with rfl | hne
+      · have := hj.2.1
+        rwa [(S.collar j).right_inv ht] at this
+      · exact ((S.disjoint_collar hne).le_bot
+          ⟨hj.1, (S.collar i).map_target ht⟩).elim
+    rw [indicator_of_mem hg]
+    exact (lintegral_collarP_mul_ek S hH h₀ hs₀₁ hR hz hr hws hw1
+      (hnear w hws hw1) hg').ge
+  have h3 : ∫⁻ ζ in W, Φi ζ * discSum R (S.pts i s₀ Λ) ζ ∂areaDisc ≤
+      ENNReal.ofReal (1 - ε) * ((∫⁻ w, J w ∂ν) / p) := by
+    have h4 : ∫⁻ ζ in W, Φi ζ * discSum R (S.pts i s₀ Λ) ζ ∂areaDisc ≤
+        ∫⁻ ζ in W, ENNReal.ofReal (1 - ε) * p⁻¹ * ∫⁻ w, Φi ζ * ek R ζ w ∂ν ∂areaDisc := by
+      refine lintegral_mono_ae ?_
+      filter_upwards [ae_restrict_of_ae ae_mem_areaDisc,
+        ae_restrict_mem (measurableSet_lt measurable_const measurable_norm)] with ζ hζ hζs
+      have hlc := hlc ζ hζs (mem_ball_zero_iff.1 hζ)
+      have hres : ν.restrict 𝔻 = ν := by
+        refine Measure.restrict_eq_self_of_ae_mem ?_
+        exact (ae_push_mem S i s₀ μ).mono fun w hw ↦ mem_ball_zero_iff.2 hw.2
+      have hek' : Measurable fun w ↦ ek R ζ w :=
+        (measurable_ek_uncurry R).comp (measurable_const.prodMk measurable_id)
+      refine (mul_le_mul_right hlc _).trans_eq ?_
+      rw [discMass, hres, lintegral_const_mul _ hek', div_eq_mul_inv, ← hp]
+      unfold ek
+      ring
+    have h5 : Measurable fun ζ ↦ ∫⁻ w, Φi ζ * ek R ζ w ∂ν := hjoint.lintegral_prod_right'
+    refine h4.trans_eq ?_
+    rw [lintegral_const_mul _ h5, lintegral_lintegral_swap hjoint.aemeasurable,
+      div_eq_mul_inv]
+    ring
+  -- the integrals of `J`
+  have h6 : ∫⁻ w, J w ∂ν ≤ a * (∫⁻ w, Gi.indicator Φi w ∂ν) + M * p * (B * E) := by
+    set Jb : ℂ → ℝ≥0∞ := fun w ↦ ∫⁻ ζ, N.indicator Φi ζ * ek R ζ w ∂areaDisc with hJb
+    have hjoint' : Measurable (Function.uncurry fun ζ w ↦ N.indicator Φi ζ * ek R ζ w) :=
+      ((hΦim.indicator hNm).comp measurable_fst).mul (measurable_ek_uncurry R)
+    have hJbm : Measurable Jb := hjoint'.lintegral_prod_left'
+    have h7 : ∫⁻ w, J w ∂ν ≤ ∫⁻ w, (a * Gi.indicator Φi w + Jb w) ∂ν := by
+      refine lintegral_mono_ae ((ae_push_mem S i s₀ μ).mono fun w hw ↦ ?_)
+      have ht := (collar_coord S h₀ i hw.1 hw.2).1
+      by_cases hg : (S.collar i).symm w ∈ G
+      · have hws : s₁ < ‖w‖ := by
+          obtain ⟨j, hj⟩ := mem_iUnion.1 hg.1
+          rcases eq_or_ne j i with rfl | hne
+          · have := hj.2.1
+            rwa [(S.collar j).right_inv ht] at this
+          · exact ((S.disjoint_collar hne).le_bot
+              ⟨hj.1, (S.collar i).map_target ht⟩).elim
+        have hgi : w ∈ Gi := by rwa [hGi, mem_preimage, collarPt_of_mem S ht]
+        rw [indicator_of_mem hgi]
+        exact le_add_right (lintegral_collarP_mul_ek S hH h₀ hs₀₁ hR hz hr
+          hws hw.2 (hnear w hws hw.2) hg).le
+      · exact le_add_left (lintegral_collarP_mul_ek_le S hH h₀ hs₀s' hR0 hz hr
+          (hbad w hw.1 hw.2) hg)
+    have h8 : ∫⁻ w, Jb w ∂ν ≤ M * p * (B * E) := by
+      have h9 : ∫⁻ w, Jb w ∂ν
+          = ∫⁻ ζ, ∫⁻ w, N.indicator Φi ζ * ek R ζ w ∂ν ∂areaDisc :=
+        (lintegral_lintegral_swap hjoint'.aemeasurable).symm
+      have h10 : ∀ᵐ ζ ∂areaDisc, ∫⁻ w, N.indicator Φi ζ * ek R ζ w ∂ν ≤
+          M * p * N.indicator Φi ζ := by
+        refine ae_mem_areaDisc.mono fun ζ hζ ↦ ?_
+        have hek' : Measurable fun w ↦ ek R ζ w :=
+          (measurable_ek_uncurry R).comp (measurable_const.prodMk measurable_id)
+        have hres : ν.restrict 𝔻 = ν := by
+          refine Measure.restrict_eq_self_of_ae_mem ?_
+          exact (ae_push_mem S i s₀ μ).mono fun w hw ↦ mem_ball_zero_iff.2 hw.2
+        have hF := (discMass_upper_bounds hνle hR hζ).1
+        rw [discMass, hres, ← hp, ENNReal.div_le_iff hp0 hpt] at hF
+        rw [lintegral_const_mul _ hek', mul_comm]
+        exact mul_le_mul_left hF _
+      rw [h9]
+      refine (lintegral_mono_ae h10).trans ?_
+      rw [lintegral_const_mul _ (hΦim.indicator hNm)]
+      refine mul_le_mul_right ?_ _
+      exact lintegral_collarP_indicator_le S hH hB0 hz hr hlow hNm hYm
+        (fun ζ hζ ↦ hs₀s'.trans_lt hζ.1.1) fun ζ hζ ↦ hζ.2
+    refine h7.trans ?_
+    rw [lintegral_add_right _ hJbm, lintegral_const_mul _ (hΦim.indicator hGim)]
+    exact add_le_add le_rfl h8
+  -- back to the surface
+  have h11 : ∫⁻ w, Gi.indicator Φi w ∂ν ≤ ∫⁻ x in S.funnel i s₀, Φ x ∂μ := by
+    have haem : AEMeasurable (S.collar i) (μ.restrict (S.funnel i s₀)) :=
+      ((S.collar i).continuousOn.mono fun x (hx : x ∈ S.funnel i s₀) ↦ hx.1).aemeasurable
+        (FiniteSurface.isOpen_funnel s₀).measurableSet
+    rw [hν, FiniteSurface.push, lintegral_map' (hΦim.indicator hGim).aemeasurable haem]
+    refine setLIntegral_mono' (FiniteSurface.isOpen_funnel s₀).measurableSet fun x hx ↦ ?_
+    refine (indicator_le_self _ _ _).trans_eq ?_
+    rw [hΦi, collarP, collarPt_collar S hx]
+  refine (ENNReal.mul_le_mul_iff_right ha0 hat).1 ?_
+  have hq : ENNReal.ofReal (1 - ε) ≤ 1 := ENNReal.ofReal_le_one.2 (by linarith)
+  set q := ENNReal.ofReal (1 - ε)
+  set x := ∫⁻ x in S.funnel i s₀, Φ x ∂μ
+  calc a * ∑' w : S.pts i s₀ Λ, Gi.indicator Φi w
+      ≤ q * ((∫⁻ w, J w ∂ν) / p) := h1.trans h3
+    _ ≤ q * ((a * x + M * p * (B * E)) / p) := by
+        gcongr
+        exact h6.trans (add_le_add (mul_le_mul_right h11 _) le_rfl)
+    _ = a * (q * (x / p)) + q * (M * (B * E)) := by
+        rw [ENNReal.add_div, show M * p * (B * E) = M * (B * E) * p by ring,
+          ENNReal.mul_div_cancel_right hp0 hpt, mul_add, mul_div_assoc]
+        ring
+    _ ≤ a * (q * (x / p)) + M * (B * E) := add_le_add le_rfl (mul_le_of_le_one_left' hq)
+    _ = a * (q * (x / p) + a⁻¹ * (M * B) * E) := by
+        rw [mul_add, show a * (a⁻¹ * (M * ↑B) * E) = a * a⁻¹ * (M * (B * E)) by ring,
+          ENNReal.mul_inv_cancel ha0 hat, one_mul]
+
+/-- The upper local condition at every end bounds the sum of `P` over the sequence by its
+integral, up to a small error. -/
+theorem exists_tsum_P_le_of_LCp {μ : Measure X} (hb : HasBoundedLaplacian S.carrier μ) {Λ : Set X}
+    (hΛ : Λ ⊆ S.carrier) (hsep : IsUniformlySeparated S.carrier Λ) {s₀ R ε s η : ℝ}
+    (h₀ : ∀ i, S.inner i < s₀) (h₁ : s₀ < 1) (hR : 1 ≤ R) (hε : 0 < ε) (hε' : ε < 1) (hs : s < 1)
+    (hη : 0 < η) (h : ∀ i, LCp R ε s (S.pts i s₀ Λ) (S.push i s₀ μ)) :
+    ∃ C : ℝ, ∀ z ∈ S.carrier, ∀ r > 0,
+      ∑' l : ↥(Λ ∩ {w | 1 / 2 < dS S z w}), ENNReal.ofReal (P S r z l) ≤
+        ENNReal.ofReal (1 - ε) * ((∫⁻ w, ENNReal.ofReal (P S r z w) ∂μ) / ENNReal.ofReal (2 *
+        Real.pi)) +
+          ENNReal.ofReal (η * r + C) := by
+  -- the radii, the areas and the constants
+  obtain ⟨s₁, s₂, D, hs₀₁, hss₁, hs₁₂, hs₂, hD, hnear, hbad⟩ :=
+    exists_averaging_setting S hH h₀ h₁ hR (max_lt hs h₁ : max s s₀ < 1)
+  set s' := max s s₀
+  have hss' : s ≤ s' := le_max_left _ _
+  have hs₀s' : s₀ ≤ s' := le_max_right _ _
+  obtain ⟨A, hA⟩ := S.exists_isHypArea hS
+  obtain ⟨B, hB1, hB⟩ := exists_push_area_comparison S hS hH hA h₀ h₁
+  have hB0 : B ≠ 0 := (zero_lt_one.trans_le hB1).ne'
+  obtain ⟨c, Cμ, -, hμ⟩ := exists_push_laplacian_comparison S hS hH hb h₀ h₁
+  set a := ENNReal.ofReal (∫ v, kap R 0 v ∂areaDisc)
+  have ha0 : a ≠ 0 := (ENNReal.ofReal_pos.2 (integral_kap_pos hR)).ne'
+  set p := ENNReal.ofReal (2 * Real.pi)
+  set M := ENNReal.ofReal (Cμ * R)
+  set K : ℝ≥0∞ := Fintype.card (Fin S.numEnds) * (a⁻¹ * (M * B)) with hK
+  have hKt : K ≠ ∞ := ENNReal.mul_ne_top (ENNReal.natCast_ne_top _)
+    (ENNReal.mul_ne_top (ENNReal.inv_ne_top.2 ha0)
+      (ENNReal.mul_ne_top ENNReal.ofReal_ne_top ENNReal.coe_ne_top))
+  set κ := K.toReal with hκ
+  have hκ0 : 0 ≤ κ := ENNReal.toReal_nonneg
+  have hη' : 0 < η / (κ + 1) := div_pos hη (by linarith)
+  have ha' : 0 < 2 * D := by linarith
+  obtain ⟨C₃, hC₃⟩ := exists_lintegral_P_bad_le S hS hH hA hs₂ ha' hη'
+  obtain ⟨C₄, hC₄⟩ := exists_tsum_P_bad_le S hS hH hΛ hsep hs₂ hη' (a := 2 * D)
+  refine ⟨κ * max C₃ 0 + max C₄ 0, fun z hz r hr ↦ ?_⟩
+  have hΛc : Λ.Countable := countable_of_separated S hS hH hΛ hsep
+  set Φ : X → ℝ≥0∞ := fun x ↦ ENNReal.ofReal (P S r z x)
+  set Y := bad S s₂ (2 * D) r z
+  set G := goodSet S s₁ D r z
+  set E := ∫⁻ x in Y, Φ x ∂A
+  set T := ∫⁻ x, Φ x ∂μ
+  -- the good points of one end
+  have hend : ∀ i, ∑' w : S.pts i s₀ Λ, (collarPt S i z ⁻¹' G).indicator (collarP S r z i) w ≤
+      ENNReal.ofReal (1 - ε) * ((∫⁻ x in S.funnel i s₀, Φ x ∂μ) / p) + a⁻¹ * (M * B) * E :=
+    fun i ↦ tsum_collarP_le_of_LCp S hH hΛc h₀ hs₀₁ hs₀s' hR hε hz hr i hB0 (hB i).1
+      ((hμ i).2.trans (Measure.le_iff'.2 fun t ↦ by
+        simp only [smul_apply]
+        exact smul_le_smul_of_nonneg_left (Measure.restrict_apply_le _ _) zero_le))
+      (hnear i) (fun w h1 h2 ζ h3 h4 h5 h6 h7 ↦ hbad i w h1 h2 ζ h3 h4 h5 z hz r h6 h7)
+      (fun ζ h1 h2 ↦ h i ζ (hss'.trans_lt h1) h2)
+  -- the splitting of the sum
+  set L := Λ ∩ {w | 1 / 2 < dS S z w}
+  have hsplit : ∑' l : L, Φ l ≤ (∑' l : ↥(Λ ∩ Y ∩ {w | 1 / 2 < dS S z w}), Φ l) +
+      ∑ i, ∑' w : S.pts i s₀ Λ, (collarPt S i z ⁻¹' G).indicator (collarP S r z i) w :=
+    tsum_P_le_split S hH hs₀₁ hs₁₂ hD hz hr
+  -- conclusion
+  have h2 : ∑ i, ∑' w : S.pts i s₀ Λ, (collarPt S i z ⁻¹' G).indicator (collarP S r z i) w ≤
+      ENNReal.ofReal (1 - ε) * (T / p) + K * E := by
+    refine (Finset.sum_le_sum fun i _ ↦ hend i).trans ?_
+    rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← mul_assoc,
+      ← hK, ← Finset.mul_sum]
+    simp_rw [div_eq_mul_inv]
+    rw [← Finset.sum_mul]
+    exact add_le_add (mul_le_mul_right (mul_le_mul_left (sum_setLIntegral_le S μ s₀ Φ) _) _)
+      le_rfl
+  have h3 : K * E + ∑' l : ↥(Λ ∩ Y ∩ {w | 1 / 2 < dS S z w}), Φ l ≤
+      ENNReal.ofReal (η * r + (κ * max C₃ 0 + max C₄ 0)) := by
+    have h4 : 0 ≤ η / (κ + 1) * r := (mul_pos hη' hr).le
+    have h5 : E ≤ ENNReal.ofReal (η / (κ + 1) * r + max C₃ 0) :=
+      (hC₃ z hz r hr).trans (ENNReal.ofReal_le_ofReal (add_le_add le_rfl (le_max_left _ _)))
+    have h6 : ∑' l : ↥(Λ ∩ Y ∩ {w | 1 / 2 < dS S z w}), Φ l ≤
+        ENNReal.ofReal (η / (κ + 1) * r + max C₄ 0) :=
+      (hC₄ z hz r hr).trans (ENNReal.ofReal_le_ofReal (add_le_add le_rfl (le_max_left _ _)))
+    refine (add_le_add (mul_le_mul_right h5 K) h6).trans_eq ?_
+    have h7 : 0 ≤ η / (κ + 1) * r + max C₃ 0 := add_nonneg h4 (le_max_right _ _)
+    rw [← ENNReal.ofReal_toReal hKt, ← hκ, ← ENNReal.ofReal_mul hκ0,
+      ← ENNReal.ofReal_add (mul_nonneg hκ0 h7) (add_nonneg h4 (le_max_right _ _))]
+    congr 1
+    have : κ + 1 ≠ 0 := by linarith
+    field_simp
+    ring
+  refine hsplit.trans ((add_le_add le_rfl h2).trans ?_)
+  rw [add_comm, add_assoc]
+  exact add_le_add le_rfl h3
+
+omit hS in
+/-- The integral of `P` over the good points of one end, under the lower local condition. -/
+private theorem setLIntegral_P_le_of_LCm {μ A : Measure X} {Λ : Set X} (hΛc : Λ.Countable)
+    {s₀ s₁ s₂ R ε s' D r : ℝ} (h₀ : ∀ i, S.inner i < s₀) (hs₀₁ : s₀ ≤ s₁) (hs₀s' : s₀ ≤ s')
+    (hR : 1 ≤ R) (hD : 1 / 2 < D) {z : X} (hz : z ∈ S.carrier) (hr : 0 < r)
+    (i : Fin S.numEnds) {B C Mn : ℝ≥0} (hB0 : B ≠ 0)
+    (hlow : B⁻¹ • areaDisc.restrict {ζ | s₀ < ‖ζ‖} ≤ S.push i s₀ A)
+    (hνle : S.push i s₀ μ ≤ C • areaDisc)
+    (hnear : ∀ w : ℂ, s₁ < ‖w‖ → ‖w‖ < 1 → ∀ ζ ∈ 𝔻, dd ζ w ≤ R → s' < ‖ζ‖ ∧ s₀ < ‖ζ‖ ∧
+      dS S ((S.collar i).symm w) ((S.collar i).symm ζ) < D)
+    (hbad : ∀ w : ℂ, s₀ < ‖w‖ → ‖w‖ < 1 → ∀ ζ : ℂ, s₀ < ‖ζ‖ → ‖ζ‖ < 1 → dd ζ w < R →
+      (S.collar i).symm ζ ∈ hypDisc S.carrier z r →
+      (S.collar i).symm w ∉ goodSet S s₁ D r z → (S.collar i).symm ζ ∈ bad S s₂ (2 * D) r z)
+    (hMn : ∀ ζ ∈ 𝔻, discSum R (S.pts i s₀ Λ) ζ ≤ Mn)
+    (hlc : LCm R ε s' (S.pts i s₀ Λ) (S.push i s₀ μ)) :
+    ENNReal.ofReal (1 + ε) *
+        ((∫⁻ x in S.funnel i s₀ ∩ goodSet S s₁ D r z, ENNReal.ofReal (P S r z x) ∂μ) /
+          ENNReal.ofReal (2 * Real.pi)) ≤
+      (∑' l : ↥(Λ ∩ {w | 1 / 2 < dS S z w}),
+          (S.funnel i s₀).indicator (fun x ↦ ENNReal.ofReal (P S r z x)) l) +
+        (ENNReal.ofReal (∫ v, kap R 0 v ∂areaDisc))⁻¹ * ((Mn : ℝ≥0∞) * B) *
+          ∫⁻ x in bad S s₂ (2 * D) r z, ENNReal.ofReal (P S r z x) ∂A := by
+  have hR0 : 0 < R := by linarith
+  set a := ENNReal.ofReal (∫ v, kap R 0 v ∂areaDisc)
+  have ha0 : a ≠ 0 := (ENNReal.ofReal_pos.2 (integral_kap_pos hR)).ne'
+  have hat : a ≠ ∞ := ENNReal.ofReal_ne_top
+  set p := ENNReal.ofReal (2 * Real.pi) with hp
+  have hp0 : p ≠ 0 := (ENNReal.ofReal_pos.2 Real.two_pi_pos).ne'
+  have hpt : p ≠ ∞ := ENNReal.ofReal_ne_top
+  set q := ENNReal.ofReal (1 + ε)
+  set Φ : X → ℝ≥0∞ := fun x ↦ ENNReal.ofReal (P S r z x)
+  set Y := bad S s₂ (2 * D) r z
+  have hYm : MeasurableSet Y := measurableSet_bad S hH _ _ _ hz
+  set G := goodSet S s₁ D r z
+  have hGm : MeasurableSet G := measurableSet_goodSet S hH _ _ _ hz
+  set E := ∫⁻ x in Y, Φ x ∂A
+  set L := Λ ∩ {w | 1 / 2 < dS S z w}
+  set ν := S.push i s₀ μ with hν
+  have : SigmaFinite areaDisc := by
+    unfold areaDisc
+    infer_instance
+  have : SigmaFinite ν := Measure.sigmaFinite_of_le _ hνle
+  set Gi := collarPt S i z ⁻¹' G with hGi
+  have hGim : MeasurableSet Gi := hGm.preimage (measurable_collarPt S i z)
+  set Φi := collarP S r z i with hΦi
+  have hΦim : Measurable Φi := measurable_collarP S hH hz hr i
+  set N := {ζ : ℂ | s' < ‖ζ‖ ∧ ‖ζ‖ < 1} ∩ collarPt S i z ⁻¹' Y with hN
+  have hNm : MeasurableSet N :=
+    ((measurableSet_lt measurable_const measurable_norm).inter
+      (measurableSet_lt measurable_norm measurable_const)).inter
+      (hYm.preimage (measurable_collarPt S i z))
+  set W := {ζ : ℂ | s' < ‖ζ‖}
+  set J : ℂ → ℝ≥0∞ := fun w ↦ ∫⁻ ζ in W, Φi ζ * ek R ζ w ∂areaDisc with hJ
+  have hjoint : Measurable (Function.uncurry fun ζ w ↦ Φi ζ * ek R ζ w) :=
+    (hΦim.comp measurable_fst).mul (measurable_ek_uncurry R)
+  have hek : ∀ w, Measurable fun ζ ↦ ek R ζ w := fun w ↦
+    (measurable_ek_uncurry R).comp (measurable_id.prodMk measurable_const)
+  have hcount : (S.pts i s₀ Λ).Countable := (hΛc.mono inter_subset_left).image _
+  have : Countable (S.pts i s₀ Λ) := hcount.to_subtype
+  -- the integral over the good points, in the collar
+  have h1 : ∫⁻ x in S.funnel i s₀ ∩ G, Φ x ∂μ = ∫⁻ w, Gi.indicator Φi w ∂ν :=
+    setLIntegral_funnel_inter S hH μ s₀ hz hr i hGm
+  -- at the good points the averaging is exact
+  have h5 : a * ∫⁻ w, Gi.indicator Φi w ∂ν ≤ ∫⁻ w, J w ∂ν := by
+    rw [← lintegral_const_mul _ (hΦim.indicator hGim)]
+    refine lintegral_mono_ae ((ae_push_mem S i s₀ μ).mono fun w hw ↦ ?_)
+    have ht := (collar_coord S h₀ i hw.1 hw.2).1
+    by_cases hg : w ∈ Gi
+    swap
+    · rw [indicator_of_notMem hg, mul_zero]
+      exact zero_le
+    have hg' : (S.collar i).symm w ∈ G := by
+      rwa [hGi, mem_preimage, collarPt_of_mem S ht] at hg
+    have hws : s₁ < ‖w‖ := by
+      obtain ⟨j, hj⟩ := mem_iUnion.1 hg'.1
+      rcases eq_or_ne j i with rfl | hne
+      · have := hj.2.1
+        rwa [(S.collar j).right_inv ht] at this
+      · exact ((S.disjoint_collar hne).le_bot ⟨hj.1, (S.collar i).map_target ht⟩).elim
+    rw [indicator_of_mem hg]
+    exact (lintegral_collarP_mul_ek S hH h₀ hs₀₁ hR hz hr hws hw.2 (hnear w hws hw.2)
+      hg').ge
+  -- the local condition
+  have h6 : q * ∫⁻ w, J w ∂ν ≤ p * ∫⁻ ζ in W, Φi ζ * discSum R (S.pts i s₀ Λ) ζ ∂areaDisc := by
+    have h7 : ∫⁻ w, J w ∂ν = ∫⁻ ζ in W, ∫⁻ w, Φi ζ * ek R ζ w ∂ν ∂areaDisc :=
+      (lintegral_lintegral_swap hjoint.aemeasurable).symm
+    have h8 : Measurable fun ζ ↦ ∫⁻ w, Φi ζ * ek R ζ w ∂ν := hjoint.lintegral_prod_right'
+    rw [h7, ← lintegral_const_mul _ h8, ← lintegral_const_mul' _ _ hpt]
+    refine lintegral_mono_ae ?_
+    filter_upwards [ae_restrict_of_ae ae_mem_areaDisc,
+      ae_restrict_mem (measurableSet_lt measurable_const measurable_norm)] with ζ hζ hζs
+    have hlc := hlc ζ hζs (mem_ball_zero_iff.1 hζ)
+    have hres : ν.restrict 𝔻 = ν := by
+      refine Measure.restrict_eq_self_of_ae_mem ?_
+      exact (ae_push_mem S i s₀ μ).mono fun w hw ↦ mem_ball_zero_iff.2 hw.2
+    have hek' : Measurable fun w ↦ ek R ζ w :=
+      (measurable_ek_uncurry R).comp (measurable_const.prodMk measurable_id)
+    have h9 : ∫⁻ w, ek R ζ w ∂ν = p * discMass R ν ζ := by
+      rw [discMass, hres, ← hp, ENNReal.mul_div_cancel hp0 hpt]
+      rfl
+    rw [lintegral_const_mul _ hek', h9]
+    calc q * (Φi ζ * (p * discMass R ν ζ)) = p * (Φi ζ * (q * discMass R ν ζ)) := by ring
+      _ ≤ p * (Φi ζ * discSum R (S.pts i s₀ Λ) ζ) := by
+          gcongr
+  -- the sum of the integrals
+  have h10 : ∫⁻ ζ in W, Φi ζ * discSum R (S.pts i s₀ Λ) ζ ∂areaDisc ≤
+      a * (∑' w : S.pts i s₀ Λ, Gi.indicator Φi w) + (Mn : ℝ≥0∞) * (B * E) := by
+    set Jb : ℂ → ℝ≥0∞ := fun w ↦ ∫⁻ ζ, N.indicator Φi ζ * ek R ζ w ∂areaDisc with hJb
+    have h11 : ∫⁻ ζ in W, Φi ζ * discSum R (S.pts i s₀ Λ) ζ ∂areaDisc
+        = ∑' w : S.pts i s₀ Λ, J w := by
+      unfold discSum
+      simp_rw [← ENNReal.tsum_mul_left]
+      exact lintegral_tsum fun w ↦ (hΦim.mul (hek w)).aemeasurable
+    have h12 : ∀ w : S.pts i s₀ Λ, J w ≤ a * Gi.indicator Φi w + Jb w := by
+      rintro ⟨w, x, hx, hxw⟩
+      change J w ≤ a * Gi.indicator Φi w + Jb w
+      have hw0 : s₀ < ‖w‖ := hxw ▸ hx.2.2.1
+      have hw1 : ‖w‖ < 1 := hxw ▸ hx.2.2.2
+      have ht := (collar_coord S h₀ i hw0 hw1).1
+      by_cases hg : (S.collar i).symm w ∈ G
+      · have hws : s₁ < ‖w‖ := by
+          obtain ⟨j, hj⟩ := mem_iUnion.1 hg.1
+          rcases eq_or_ne j i with rfl | hne
+          · have := hj.2.1
+            rwa [(S.collar j).right_inv ht] at this
+          · exact ((S.disjoint_collar hne).le_bot
+              ⟨hj.1, (S.collar i).map_target ht⟩).elim
+        have hgi : w ∈ Gi := by rwa [hGi, mem_preimage, collarPt_of_mem S ht]
+        rw [indicator_of_mem hgi]
+        exact le_add_right (lintegral_collarP_mul_ek S hH h₀ hs₀₁ hR hz hr hws hw1
+          (hnear w hws hw1) hg).le
+      · exact le_add_left (lintegral_collarP_mul_ek_le S hH h₀ hs₀s' hR0 hz hr
+          (hbad w hw0 hw1) hg)
+    have h13 : ∑' w : S.pts i s₀ Λ, Jb w ≤ (Mn : ℝ≥0∞) * (B * E) := by
+      have h14 : ∑' w : S.pts i s₀ Λ, Jb w
+          = ∫⁻ ζ, N.indicator Φi ζ * discSum R (S.pts i s₀ Λ) ζ ∂areaDisc := by
+        unfold discSum
+        simp_rw [← ENNReal.tsum_mul_left]
+        exact (lintegral_tsum fun w : S.pts i s₀ Λ ↦
+          ((hΦim.indicator hNm).mul (hek w)).aemeasurable).symm
+      have h15 : ∫⁻ ζ, N.indicator Φi ζ * discSum R (S.pts i s₀ Λ) ζ ∂areaDisc ≤
+          ∫⁻ ζ, (Mn : ℝ≥0∞) * N.indicator Φi ζ ∂areaDisc := by
+        refine lintegral_mono_ae (ae_mem_areaDisc.mono fun ζ hζ ↦ ?_)
+        rw [mul_comm (Mn : ℝ≥0∞)]
+        exact mul_le_mul_right (hMn ζ hζ) _
+      rw [h14]
+      refine h15.trans ?_
+      rw [lintegral_const_mul _ (hΦim.indicator hNm)]
+      refine mul_le_mul_right ?_ _
+      exact lintegral_collarP_indicator_le S hH hB0 hz hr hlow hNm hYm
+        (fun ζ hζ ↦ hs₀s'.trans_lt hζ.1.1) fun ζ hζ ↦ hζ.2
+    rw [h11]
+    refine (tsum_le_tsum h12).trans ?_
+    rw [tsum_add, ENNReal.tsum_mul_left]
+    exact add_le_add le_rfl h13
+  -- the good points of the collar are points of `Λ` away from `z`
+  have h16 : ∑' w : S.pts i s₀ Λ, Gi.indicator Φi w ≤
+      ∑' l : L, (S.funnel i s₀).indicator Φ l :=
+    tsum_collarP_le_tsum S r Λ s₀ z i fun x hx ↦ hD.trans hx.2.1
+  -- conclusion for this end
+  refine (ENNReal.mul_le_mul_iff_right ha0 hat).1 ?_
+  set x := ∫⁻ w, Gi.indicator Φi w ∂ν
+  set T := ∑' l : L, (S.funnel i s₀).indicator Φ l
+  have h18 : q * (a * x) ≤ p * (a * T + (Mn : ℝ≥0∞) * (B * E)) :=
+    (mul_le_mul_right h5 _).trans <| h6.trans <| mul_le_mul_right
+      (h10.trans (add_le_add (mul_le_mul_right h16 _) le_rfl)) _
+  calc a * (q * ((∫⁻ x in S.funnel i s₀ ∩ G, Φ x ∂μ) / p))
+      = q * (a * x) / p := by
+        rw [h1]
+        simp only [div_eq_mul_inv]
+        ring
+    _ ≤ p * (a * T + (Mn : ℝ≥0∞) * (B * E)) / p := by gcongr
+    _ = a * T + (Mn : ℝ≥0∞) * (B * E) := by
+        rw [mul_comm p, ENNReal.mul_div_cancel_right hp0 hpt]
+    _ = a * (T + a⁻¹ * ((Mn : ℝ≥0∞) * B) * E) := by
+        rw [mul_add, show a * (a⁻¹ * ((Mn : ℝ≥0∞) * B) * E)
+            = a * a⁻¹ * ((Mn : ℝ≥0∞) * (B * E)) by ring,
+          ENNReal.mul_inv_cancel ha0 hat, one_mul]
+
+/-- The lower local condition at every end bounds the integral of `P` by its sum over the
+sequence, up to a small error. -/
+theorem exists_lintegral_P_le_of_LCm {μ : Measure X} (hb : HasBoundedLaplacian S.carrier μ)
+    {Λ : Set X} (hΛ : Λ ⊆ S.carrier) (hsep : IsUniformlySeparated S.carrier Λ) {s₀ R ε s η : ℝ}
+    (h₀ : ∀ i, S.inner i < s₀) (h₁ : s₀ < 1) (hR : 1 ≤ R) (hs : s < 1) (hη : 0 < η)
+    (h : ∀ i, LCm R ε s (S.pts i s₀ Λ) (S.push i s₀ μ)) : ∃ C : ℝ, ∀ z ∈ S.carrier, ∀ r > 0,
+      ENNReal.ofReal (1 + ε) * ((∫⁻ w, ENNReal.ofReal (P S r z w) ∂μ) / ENNReal.ofReal (2 *
+      Real.pi)) ≤
+        ∑' l : ↥(Λ ∩ {w | 1 / 2 < dS S z w}), ENNReal.ofReal (P S r z l) + ENNReal.ofReal (η *
+        r + C) := by
+  have hR0 : 0 < R := by linarith
+  -- the radii, the areas and the constants
+  obtain ⟨s₁, s₂, D, hs₀₁, hss₁, hs₁₂, hs₂, hD, hnear, hbad⟩ :=
+    exists_averaging_setting S hH h₀ h₁ hR (max_lt hs h₁ : max s s₀ < 1)
+  set s' := max s s₀
+  have hss' : s ≤ s' := le_max_left _ _
+  have hs₀s' : s₀ ≤ s' := le_max_right _ _
+  obtain ⟨A, hA⟩ := S.exists_isHypArea hS
+  obtain ⟨B, hB1, hB⟩ := exists_push_area_comparison S hS hH hA h₀ h₁
+  have hB0 : B ≠ 0 := (zero_lt_one.trans_le hB1).ne'
+  obtain ⟨cμ, Cμ, -, -, hμ⟩ := restrict_carrier_bounds S hS hb hA
+  obtain ⟨Mn, hMn⟩ := exists_discSum_le S hS hH hΛ hsep h₀ h₁ hR0
+  set a := ENNReal.ofReal (∫ v, kap R 0 v ∂areaDisc)
+  have ha0 : a ≠ 0 := (ENNReal.ofReal_pos.2 (integral_kap_pos hR)).ne'
+  set p := ENNReal.ofReal (2 * Real.pi)
+  have hp0 : p ≠ 0 := (ENNReal.ofReal_pos.2 Real.two_pi_pos).ne'
+  set q := ENNReal.ofReal (1 + ε)
+  set K : ℝ≥0∞ := Fintype.card (Fin S.numEnds) * (a⁻¹ * ((Mn : ℝ≥0∞) * B)) + q * Cμ / p with hK
+  have hKt : K ≠ ∞ := by
+    refine ENNReal.add_ne_top.2 ⟨ENNReal.mul_ne_top (ENNReal.natCast_ne_top _)
+      (ENNReal.mul_ne_top (ENNReal.inv_ne_top.2 ha0)
+        (ENNReal.mul_ne_top ENNReal.coe_ne_top ENNReal.coe_ne_top)), ?_⟩
+    exact ENNReal.div_ne_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top ENNReal.coe_ne_top) hp0
+  set κ := K.toReal with hκ
+  have hκ0 : 0 ≤ κ := ENNReal.toReal_nonneg
+  have hη' : 0 < η / (κ + 1) := div_pos hη (by linarith)
+  obtain ⟨C₃, hC₃⟩ := exists_lintegral_P_bad_le S hS hH hA hs₂ (a := 2 * D) (by linarith) hη'
+  refine ⟨κ * max C₃ 0, fun z hz r hr ↦ ?_⟩
+  have hΛc : Λ.Countable := countable_of_separated S hS hH hΛ hsep
+  set Φ : X → ℝ≥0∞ := fun x ↦ ENNReal.ofReal (P S r z x)
+  set Y := bad S s₂ (2 * D) r z
+  set G := goodSet S s₁ D r z
+  set E := ∫⁻ x in Y, Φ x ∂A
+  set L := Λ ∩ {w | 1 / 2 < dS S z w}
+  -- the good points of one end
+  have hend : ∀ i, q * ((∫⁻ x in S.funnel i s₀ ∩ G, Φ x ∂μ) / p) ≤
+      (∑' l : L, (S.funnel i s₀).indicator Φ l) + a⁻¹ * ((Mn : ℝ≥0∞) * B) * E := by
+    intro i
+    obtain ⟨_, C, -, hμ'⟩ := exists_push_laplacian_comparison S hS hH hb h₀ h₁
+    exact setLIntegral_P_le_of_LCm S hH hΛc h₀ hs₀₁ hs₀s' hR hD hz hr i hB0 (hB i).1
+      ((hμ' i).2.trans (Measure.le_iff'.2 fun t ↦ by
+        simp only [smul_apply]
+        exact smul_le_smul_of_nonneg_left (Measure.restrict_apply_le _ _) zero_le))
+      (hnear i) (fun w h2 h3 ζ h4 h5 h6 h7 h8 ↦ hbad i w h2 h3 ζ h4 h5 h6 z hz r h7 h8)
+      (hMn i) (fun ζ h2 h3 ↦ h i ζ (hss'.trans_lt h2) h3)
+  -- the splitting of the integral
+  have hsplit : ∫⁻ x, Φ x ∂μ ≤ Cμ * E + ∑ i, ∫⁻ x in S.funnel i s₀ ∩ G, Φ x ∂μ :=
+    lintegral_P_le_split S hH hs₀₁ hs₁₂ hD hz hr hμ
+  -- conclusion
+  set T := ∑' l : L, Φ l
+  set Mc : ℝ≥0∞ := a⁻¹ * ((Mn : ℝ≥0∞) * B)
+  have hsum : ∑ i, ∑' l : L, (S.funnel i s₀).indicator Φ l ≤ T := sum_tsum_funnel_le S _ _ _
+  have h1 : q * ((∫⁻ x, Φ x ∂μ) / p) ≤ T + K * E := by
+    have h2 : q * ((∫⁻ x, Φ x ∂μ) / p) ≤
+        q * Cμ / p * E + ∑ i, q * ((∫⁻ x in S.funnel i s₀ ∩ G, Φ x ∂μ) / p) := by
+      refine (mul_le_mul_right (ENNReal.div_le_div_right hsplit p) q).trans_eq ?_
+      rw [← Finset.mul_sum]
+      simp only [div_eq_mul_inv]
+      rw [← Finset.sum_mul]
+      ring
+    refine h2.trans ?_
+    refine (add_le_add le_rfl (Finset.sum_le_sum fun i _ ↦ hend i)).trans ?_
+    rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+    refine (add_le_add le_rfl (add_le_add hsum le_rfl)).trans_eq ?_
+    rw [hK]
+    ring
+  refine h1.trans (add_le_add le_rfl ?_)
+  have h5 : E ≤ ENNReal.ofReal (η / (κ + 1) * r + max C₃ 0) :=
+    (hC₃ z hz r hr).trans (ENNReal.ofReal_le_ofReal (add_le_add le_rfl (le_max_left _ _)))
+  refine (mul_le_mul_right h5 K).trans ?_
+  rw [← ENNReal.ofReal_toReal hKt, ← hκ, ← ENNReal.ofReal_mul hκ0]
+  refine ENNReal.ofReal_le_ofReal ?_
+  have h6 : κ * (η / (κ + 1)) ≤ η := by
+    rw [← mul_div_assoc, div_le_iff₀ (by linarith)]
+    nlinarith
+  calc κ * (η / (κ + 1) * r + max C₃ 0) = κ * (η / (κ + 1)) * r + κ * max C₃ 0 := by ring
+    _ ≤ η * r + κ * max C₃ 0 := add_le_add (mul_le_mul_of_nonneg_right h6 hr.le) le_rfl
+
+/-! ### C5: the densities -/
+
+/-- **C5**, upper density. One radius and the upper local condition at every end give
+`D⁺ < 1`. -/
+theorem upperDensity_lt_one_of_LCp {μ : Measure X}
+    (hb : HasBoundedLaplacian S.carrier μ) {Λ : Set X} (hΛ : Λ ⊆ S.carrier)
+    (hsep : IsUniformlySeparated S.carrier Λ) {s₀ : ℝ} (h₀ : ∀ i, S.inner i < s₀) (h₁ : s₀ < 1)
+    (h : ∃ ε > 0, ∃ R ≥ 1, ∃ s < 1, ∀ i, LCp R ε s (S.pts i s₀ Λ) (S.push i s₀ μ)) :
+    upperDensity S.carrier μ Λ < 1 := by
+  obtain ⟨ε₀, hε₀, R, hR, s, hs, h⟩ := h
+  set ε := min ε₀ (1 / 2)
+  have hε0 : 0 < ε := lt_min hε₀ (by norm_num)
+  have hε2 : ε ≤ 1 / 2 := min_le_right _ _
+  have h' : ∀ i, LCp R ε s (S.pts i s₀ Λ) (S.push i s₀ μ) := fun i ζ h2 h3 ↦
+    (h i ζ h2 h3).trans (mul_le_mul_left
+      (ENNReal.ofReal_le_ofReal (sub_le_sub_left (min_le_left _ _) 1)) _)
+  obtain ⟨c, C₀, hc, hmass⟩ := exists_mass_P S hS hH hb
+  obtain ⟨C, hC⟩ := exists_tsum_P_le_of_LCp S hS hH hb hΛ hsep h₀ h₁ hR hε0 (by linarith : ε < 1) hs
+    (show 0 < ε * c / 4 by positivity) h'
+  have hlim : upperDensity S.carrier μ Λ ≤ ENNReal.ofReal (1 - ε / 2) := by
+    refine limsup_le_of_le (h := ?_)
+    filter_upwards [eventually_gt_atTop (0 : ℝ),
+      eventually_ge_atTop ((C + ε * C₀ / 2) / (ε * c / 4))] with r hr hr'
+    rw [div_le_iff₀ (by positivity)] at hr'
+    refine iSup₂_le fun z hz ↦ ?_
+    rw [densityRatio_eq S hH μ hΛ hz hr]
+    refine ENNReal.div_le_of_le_mul ?_
+    set M := (∫⁻ w, ENNReal.ofReal (P S r z w) ∂μ) / ENNReal.ofReal (2 * Real.pi)
+    have h1 : ENNReal.ofReal (ε * c / 4 * r + C) ≤ ENNReal.ofReal (ε / 2) * M := by
+      refine le_trans ?_ (mul_le_mul_right (hmass z hz r hr).1 _)
+      rw [← ENNReal.ofReal_mul (by positivity)]
+      exact ENNReal.ofReal_le_ofReal (by linarith)
+    refine (hC z hz r hr).trans ((add_le_add le_rfl h1).trans_eq ?_)
+    rw [← add_mul, ← ENNReal.ofReal_add (by linarith) (by positivity)]
+    congr 2
+    ring
+  exact hlim.trans_lt (ENNReal.ofReal_lt_one.2 (by linarith))
+
+/-- **C5**, lower density. One radius and the lower local condition at every end give
+`1 < D⁻`. -/
+theorem one_lt_lowerDensity_of_LCm {μ : Measure X}
+    (hb : HasBoundedLaplacian S.carrier μ) {Λ : Set X} (hΛ : Λ ⊆ S.carrier)
+    (hsep : IsUniformlySeparated S.carrier Λ) {s₀ : ℝ} (h₀ : ∀ i, S.inner i < s₀) (h₁ : s₀ < 1)
+    (h : ∃ ε > 0, ∃ R ≥ 1, ∃ s < 1, ∀ i, LCm R ε s (S.pts i s₀ Λ) (S.push i s₀ μ)) :
+    1 < lowerDensity S.carrier μ Λ := by
+  obtain ⟨ε, hε0, R, hR, s, hs, h⟩ := h
+  obtain ⟨c, C₀, hc, hmass⟩ := exists_mass_P S hS hH hb
+  obtain ⟨C, hC⟩ := exists_lintegral_P_le_of_LCm S hS hH hb hΛ hsep h₀ h₁ hR hs
+    (show 0 < ε * c / 4 by positivity) h
+  have hlim : ENNReal.ofReal (1 + ε / 2) ≤ lowerDensity S.carrier μ Λ := by
+    refine le_liminf_of_le (h := ?_)
+    filter_upwards [eventually_gt_atTop (0 : ℝ), eventually_gt_atTop (C₀ / c),
+      eventually_ge_atTop ((C + ε * C₀ / 2) / (ε * c / 4))] with r hr hr₀ hr'
+    rw [div_le_iff₀ (by positivity)] at hr'
+    rw [div_lt_iff₀ hc] at hr₀
+    refine le_iInf₂ fun z hz ↦ ?_
+    rw [densityRatio_eq S hH μ hΛ hz hr]
+    set M := (∫⁻ w, ENNReal.ofReal (P S r z w) ∂μ) / ENNReal.ofReal (2 * Real.pi)
+    have hMt : M ≠ ∞ := (hmass z hz r hr).2
+    have hM0 : M ≠ 0 := ((ENNReal.ofReal_pos.2 (by linarith : 0 < c * r - C₀)).trans_le
+      (hmass z hz r hr).1).ne'
+    have h1 : ENNReal.ofReal (ε * c / 4 * r + C) ≤ ENNReal.ofReal (ε / 2) * M := by
+      refine le_trans ?_ (mul_le_mul_right (hmass z hz r hr).1 _)
+      rw [← ENNReal.ofReal_mul (by positivity)]
+      exact ENNReal.ofReal_le_ofReal (by linarith)
+    refine (ENNReal.le_div_iff_mul_le (Or.inl hM0) (Or.inl hMt)).2 ?_
+    have h2 := (hC z hz r hr).trans (add_le_add le_rfl h1)
+    have h3 : ENNReal.ofReal (1 + ε) * M
+        = ENNReal.ofReal (1 + ε / 2) * M + ENNReal.ofReal (ε / 2) * M := by
+      rw [← add_mul, ← ENNReal.ofReal_add (by positivity) (by positivity)]
+      congr 2
+      ring
+    rw [h3] at h2
+    exact (ENNReal.add_le_add_iff_right (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hMt)).1 h2
+  exact (ENNReal.one_lt_ofReal.2 (by linarith)).trans_le hlim
+
+end FRS.Density

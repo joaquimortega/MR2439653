@@ -1,7 +1,7 @@
 # rv5: review of the Lean statements (branch scaffold)
 
 Read: every `.lean` file under `port/FiniteRiemannSurfaces/`, NOTEBOOK.md, rv1-rv4, blueprint M01-M16 (last part of M14 only through the Lean files), the paper as extracted text.
-"Lean" = elaborated by me; "hand" = argument on paper only. The test file (compiles, no errors) is `/tmp/claude-1000/s/889324249558/scratchpad/rv5/Refute.lean`. No project file was changed.
+"Lean" = elaborated by me; "hand" = argument on paper only. The test file (compiles, no errors) is a scratch file (not in the repository). No project file was changed.
 
 **Verdict.** Two statements must be changed. I found no other false statement. `Theorem1A`, `Theorem1B`, `theorem16`, `theorem17` state the theorems of the paper, up to the notebook entries and the small differences in m1-m3.
 

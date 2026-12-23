@@ -1,0 +1,26 @@
+{
+  "challenge_module": "FRSChallenge",
+  "solution_module": "FRSSolution",
+  "theorem_names": [
+    "FRS.Final.lemma3",
+    "FRS.Final.proposition4",
+    "FRS.Final.lemma5",
+    "FRS.Final.theorem6",
+    "FRS.Final.proposition7",
+    "FRS.Final.exists_associatedWeight",
+    "FRS.Final.theorem9",
+    "FRS.Final.lemma10",
+    "FRS.Final.lemma14",
+    "FRS.Final.theorem13",
+    "FRS.Final.theorem1A",
+    "FRS.Final.theorem1B",
+    "FRS.Final.exists_hypArea",
+    "FRS.Final.theorem16",
+    "FRS.Final.theorem17"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}

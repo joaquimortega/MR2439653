@@ -27,3 +27,10 @@ name = "OrtegaCerdaMultipliers"
 weak.linter.mathlibStandardSet = true
 weak.linter.unusedVariables.analyzeTactics = true
 weak.linter.style.longFile = 1500
+
+# Self-contained statements of the main results, for `lake comparator`; see comparator/README.md.
+[[lean_lib]]
+name = "FRSChallenge"
+
+[[lean_lib]]
+name = "FRSSolution"
