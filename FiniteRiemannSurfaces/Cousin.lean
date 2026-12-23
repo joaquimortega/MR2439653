@@ -164,6 +164,87 @@ private theorem length_le_sum_length_dbar (V : Set X) {ι : Type}
           Finset.sum_mul]
         rfl
 
+omit [T2Space X] in
+/-- The form `∑ χ_a c_ab ∂̄χ_b` of a holomorphic Cousin datum is smooth on `S`. -/
+private theorem isSmoothOn_cousin_form {S : Set X} (hS : IsOpen S) {ι : Type} [Fintype ι]
+    {U : ι → Set X} (hU : ∀ a, IsOpen (U a)) {χ : ι → X → ℝ}
+    (hχs : ∀ a, IsSmoothOn univ fun x ↦ (χ a x : ℂ)) (hχU : ∀ a, tsupport (χ a) ⊆ U a)
+    {c : ι → ι → X → ℂ} (hself : ∀ a x, c a a x = 0)
+    (hhol : ∀ a b, MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (c a b) (U a ∩ U b ∩ S)) :
+    (∑ a, ∑ b, Form01.mulFun (fun x ↦ (χ a x : ℂ) * c a b x)
+      (Form01.dbar fun x ↦ (χ b x : ℂ))).IsSmoothOn S := by
+  set ψ : ι → X → ℂ := fun a x ↦ (χ a x : ℂ)
+  have ψ_zero : ∀ a x, x ∉ tsupport (χ a) → ψ a =ᶠ[𝓝 x] fun _ ↦ 0 := fun a x hx ↦ by
+    filter_upwards [notMem_tsupport_iff_eventuallyEq.1 hx] with y hy
+    simp [ψ, hy]
+  have hopen : ∀ a b, IsOpen (U a ∩ U b ∩ S) := fun a b ↦ ((hU a).inter (hU b)).inter hS
+  refine Form01.IsSmoothOn.sum fun a _ ↦ Form01.IsSmoothOn.sum fun b _ ↦ ?_
+  refine Form01.isSmoothOn_mulFun_of_locally hS fun x hx ↦ ?_
+  by_cases hab : a = b
+  · subst hab
+    exact ⟨univ, isOpen_univ, mem_univ _, Or.inr fun y _ e _ _ ↦ by simp [hself]⟩
+  by_cases ha : x ∈ tsupport (χ a)
+  swap
+  · refine ⟨(tsupport (χ a))ᶜ, (isClosed_tsupport _).isOpen_compl, ha, Or.inr fun y hy e _ _ ↦ ?_⟩
+    simp [image_eq_zero_of_notMem_tsupport hy]
+  by_cases hb : x ∈ tsupport (χ b)
+  swap
+  · refine ⟨(tsupport (χ b))ᶜ, (isClosed_tsupport _).isOpen_compl, hb,
+      Or.inr fun y hy e _ hye ↦ ?_⟩
+    change _ * AnalysisToolkit.dbar (ψ b ∘ e.symm) (e y) = 0
+    rw [dbar_comp_symm_eq_zero (ψ_zero b y hy) hye, mul_zero]
+  refine ⟨U a ∩ U b ∩ S, hopen a b, ⟨⟨hχU a ha, hχU b hb⟩, hx⟩, Or.inl ⟨?_, ?_⟩⟩
+  · exact (isSmoothOn_iff (hopen a b)).2 fun e he ↦
+      ((isSmoothOn_iff (hopen a b)).1 ((hχs a).mono (subset_univ _)) e he).mul
+        ((isSmoothOn_iff (hopen a b)).1 ((hhol a b).isSmoothOn (hopen a b)) e he)
+  · exact (Form01.isSmoothOn_dbar isOpen_univ (hχs b)).mono (subset_univ _)
+
+omit [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X] [T2Space X] in
+/-- The form of a Cousin datum vanishes where no two different members of the partition of unity
+are supported. -/
+private theorem sum_sum_dbar_eq_zero {ι : Type} [Fintype ι] {χ : ι → X → ℝ}
+    {c : ι → ι → X → ℂ} (hself : ∀ a x, c a a x = 0) {e : OpenPartialHomeomorph X ℂ} {x : X}
+    (hx : x ∈ e.source)
+    (h : ∀ a b, a ≠ b → x ∈ tsupport (χ a) → x ∈ tsupport (χ b) → False) :
+    ∑ a, ∑ b, (χ a x : ℂ) * c a b x *
+      AnalysisToolkit.dbar ((fun y ↦ (χ b y : ℂ)) ∘ e.symm) (e x) = 0 := by
+  refine Finset.sum_eq_zero fun a _ ↦ Finset.sum_eq_zero fun b _ ↦ ?_
+  by_cases hab : a = b
+  · subst hab
+    simp [hself]
+  by_cases ha : x ∈ tsupport (χ a)
+  swap
+  · simp [image_eq_zero_of_notMem_tsupport ha]
+  have hb : (fun y ↦ (χ b y : ℂ)) =ᶠ[𝓝 x] fun _ ↦ 0 := by
+    filter_upwards [notMem_tsupport_iff_eventuallyEq.1 (h a b hab ha)] with y hy
+    simp [hy]
+  rw [dbar_comp_symm_eq_zero hb hx, mul_zero]
+
+omit [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [TopologicalSpace X] in
+/-- A combination of numbers of norm at most `1` with nonnegative coefficients of sum at most `1`
+has norm at most `1`. -/
+private theorem norm_sum_mul_le_one {ι : Type} [Fintype ι] {t : ι → ℝ} (ht : ∀ d, 0 ≤ t d)
+    (hsum : ∑ d, t d ≤ 1) {c : ι → ℂ} (hc : ∀ d, ‖c d‖ ≤ 1) : ‖∑ d, (t d : ℂ) * c d‖ ≤ 1 := by
+  refine (norm_sum_le_of_le _ fun d _ ↦ ?_).trans hsum
+  rw [norm_mul, Complex.norm_of_nonneg (ht d)]
+  exact mul_le_of_le_one_right (ht d) (hc d)
+
+omit [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [TopologicalSpace X] in
+/-- The differences of the smooth solutions `∑ χ_d c_ad` are the cocycle. -/
+private theorem sum_mul_sub_sum_mul_eq {ι : Type} [Fintype ι] {χ : ι → X → ℝ}
+    {c : ι → ι → X → ℂ} {a b : ι} {x : X} (hχ : ∑ d, χ d x = 1)
+    (h : ∀ d, χ d x ≠ 0 → c a d x - c b d x = c a b x) :
+    ∑ d, (χ d x : ℂ) * c a d x - ∑ d, (χ d x : ℂ) * c b d x = c a b x := by
+  have h1 : ∀ d, (χ d x : ℂ) * c a d x - (χ d x : ℂ) * c b d x = (χ d x : ℂ) * c a b x := by
+    intro d
+    by_cases hd : χ d x = 0
+    · simp [hd]
+    rw [← mul_sub, h d hd]
+  have h2 : ∑ d, (χ d x : ℂ) = 1 := by
+    rw [← Complex.ofReal_sum, hχ, Complex.ofReal_one]
+  rw [← Finset.sum_sub_distrib, Finset.sum_congr rfl fun d _ ↦ h1 d, ← Finset.sum_mul, h2,
+    one_mul]
+
 /-- **The first Cousin problem with bounds.** On a finite open cover of the closure of `S` whose
 members do not meet on the boundary of `S`, a holomorphic cocycle bounded by `1` is the coboundary
 of holomorphic functions bounded by a constant that does not depend on the cocycle. -/
@@ -213,12 +294,8 @@ theorem exists_bounded_cousin {S : Set X} (hS : IsOpen S) (hc : IsCompact (closu
     · rw [c0_of a b x h.1.1 h.1.2 h.2]
       exact hcb a b x h
     · simp [c0, indicator_of_notMem h]
-  have hopen : ∀ a b, IsOpen (U a ∩ U b ∩ S) := fun a b ↦ ((hU a).inter (hU b)).inter hS
   have c0_hol : ∀ a b, MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (c0 a b) (U a ∩ U b ∩ S) := fun a b ↦
     (hch a b).congr fun x hx ↦ indicator_of_mem hx _
-  have ψ_zero : ∀ a x, x ∉ tsupport (χ a) → ψ a =ᶠ[𝓝 x] fun _ ↦ 0 := fun a x hx ↦ by
-    filter_upwards [notMem_tsupport_iff_eventuallyEq.1 hx] with y hy
-    simp [ψ, hy]
   -- the form
   set s : ι → X → ℂ := fun a x ↦ ∑ b, ψ b x * c0 a b x
   set ω : Form01 X :=
@@ -227,40 +304,12 @@ theorem exists_bounded_cousin {S : Set X} (hS : IsOpen S) (hc : IsCompact (closu
       ψ a x * c0 a b x * AnalysisToolkit.dbar (ψ b ∘ e.symm) (e x) := fun e x ↦ by
     simp only [hω, Form01.coeff_sum]
     rfl
-  have hsmooth : ω.IsSmoothOn S := by
-    refine Form01.IsSmoothOn.sum fun a _ ↦ Form01.IsSmoothOn.sum fun b _ ↦ ?_
-    refine Form01.isSmoothOn_mulFun_of_locally hS fun x hx ↦ ?_
-    by_cases hab : a = b
-    · subst hab
-      exact ⟨univ, isOpen_univ, mem_univ _, Or.inr fun y _ e _ _ ↦ by simp [c0_self]⟩
-    by_cases ha : x ∈ tsupport (χ a)
-    swap
-    · refine ⟨(tsupport (χ a))ᶜ, (isClosed_tsupport _).isOpen_compl, ha, Or.inr fun y hy e _ _ ↦ ?_⟩
-      simp [ψ, image_eq_zero_of_notMem_tsupport hy]
-    by_cases hb : x ∈ tsupport (χ b)
-    swap
-    · refine ⟨(tsupport (χ b))ᶜ, (isClosed_tsupport _).isOpen_compl, hb,
-        Or.inr fun y hy e _ hye ↦ ?_⟩
-      change _ * AnalysisToolkit.dbar (ψ b ∘ e.symm) (e y) = 0
-      rw [dbar_comp_symm_eq_zero (ψ_zero b y hy) hye, mul_zero]
-    refine ⟨U a ∩ U b ∩ S, hopen a b, ⟨⟨hχU a ha, hχU b hb⟩, hx⟩, Or.inl ⟨?_, ?_⟩⟩
-    · exact (isSmoothOn_iff (hopen a b)).2 fun e he ↦
-        ((isSmoothOn_iff (hopen a b)).1 ((hχs a).mono (subset_univ _)) e he).mul
-          ((isSmoothOn_iff (hopen a b)).1 ((c0_hol a b).isSmoothOn (hopen a b)) e he)
-    · exact (Form01.isSmoothOn_dbar isOpen_univ (hχs b)).mono (subset_univ _)
+  have hsmooth : ω.IsSmoothOn S := isSmoothOn_cousin_form hS hU hχs hχU c0_self c0_hol
   have hzero : ∀ e ∈ charts X, ∀ x ∈ e.source ∩ S, x ∉ K → ω.coeff e x = 0 := by
     intro e _ x hx hxK
     rw [ω_coeff]
-    refine Finset.sum_eq_zero fun a _ ↦ Finset.sum_eq_zero fun b _ ↦ ?_
-    by_cases hab : a = b
-    · subst hab
-      simp [c0_self]
-    by_cases ha : x ∈ tsupport (χ a)
-    swap
-    · simp [ψ, image_eq_zero_of_notMem_tsupport ha]
-    have hb : x ∉ tsupport (χ b) := fun hb ↦
+    exact sum_sum_dbar_eq_zero c0_self hx.1 fun a b hab ha hb ↦
       hxK ⟨subset_closure hx.2, mem_iUnion.2 ⟨⟨(a, b), hab⟩, ha, hb⟩⟩
-    rw [dbar_comp_symm_eq_zero (ψ_zero b x hb) hx.1, mul_zero]
   -- the length of the form
   have hB0 : 0 ≤ ∑ b, M b := Finset.sum_nonneg fun b _ ↦ hM0 b
   have hlen : ∀ x ∈ S, ω.length S x ≤ ENNReal.ofReal (∑ b, M b) := by
@@ -287,25 +336,14 @@ theorem exists_bounded_cousin {S : Set X} (hS : IsOpen S) (hc : IsCompact (closu
     have h := (hsol a).sub hu'
     rw [sub_self] at h
     exact (isDbarSol_zero_iff ((hU a).inter hS)).1 h
-  · refine (norm_sub_le _ _).trans (add_le_add ?_ (huC x hx.2))
-    refine (norm_sum_le_of_le _ fun b _ ↦ ?_).trans (hχ1 x)
-    rw [norm_mul]
-    have : ‖ψ b x‖ = χ b x := by simp [ψ, abs_of_nonneg (hχ0 b x)]
-    rw [this]
-    exact mul_le_of_le_one_right (hχ0 b x) (c0_le a b x)
+  · exact (norm_sub_le _ _).trans (add_le_add
+      (norm_sum_mul_le_one (fun d ↦ hχ0 d x) (hχ1 x) fun d ↦ c0_le a d x) (huC x hx.2))
   · obtain ⟨⟨hxa, hxb⟩, hxS⟩ := hx
-    have h1 : ∀ d, ψ d x * c0 a d x - ψ d x * c0 b d x = ψ d x * c a b x := by
-      intro d
-      by_cases hd' : χ d x = 0
-      · simp [ψ, hd']
-      have hxd : x ∈ U d := hχU d (subset_closure hd')
-      rw [c0_of a d x hxa hxd hxS, c0_of b d x hxb hxd hxS,
-        ← hcc a b d x ⟨⟨⟨hxa, hxb⟩, hxd⟩, hxS⟩]
-      ring
-    have h2 : ∑ d, ψ d x = 1 := by
-      simp only [ψ, ← Complex.ofReal_sum, hχO x (hLO (subset_closure hxS)), Complex.ofReal_one]
-    simp only [Pi.sub_apply, sub_sub_sub_cancel_right, s]
-    rw [← Finset.sum_sub_distrib, Finset.sum_congr rfl fun d _ ↦ h1 d, ← Finset.sum_mul, h2,
-      one_mul]
+    change s a x - u x - (s b x - u x) = c a b x
+    rw [sub_sub_sub_cancel_right, ← c0_of a b x hxa hxb hxS]
+    refine sum_mul_sub_sum_mul_eq (c := c0) (hχO x (hLO (subset_closure hxS))) fun d hd ↦ ?_
+    have hxd : x ∈ U d := hχU d (subset_closure hd)
+    rw [c0_of a d x hxa hxd hxS, c0_of b d x hxb hxd hxS, c0_of a b x hxa hxb hxS,
+      ← hcc a b d x ⟨⟨⟨hxa, hxb⟩, hxd⟩, hxS⟩, add_sub_cancel_right]
 
 end FRS
