@@ -66,7 +66,7 @@ classification:
 status:
   scope: >-
     Proved: all the numbered results of the paper, as corrected in NOTEBOOK.md, except the first sentence of
-    Lemma 3. About 44200 lines in FiniteRiemannSurfaces/ (112 files), plus the vendored project
+    Lemma 3. About 45800 lines in FiniteRiemannSurfaces/ (112 files), plus the vendored project
     OrtegaCerdaMultipliers/ (44 files); no sorry, axiom or native_decide; no linter
     warning with the Mathlib standard set; 15 main theorems checked by lake comparator.
   sorry_count: 0
@@ -175,7 +175,7 @@ automation:
         statements and the corrected paper (reviews/rv1–rv6). Each agent worked in its own git worktree with
         a memory-capped build wrapper; a script checked at every merge that no reviewed statement changed.
       cost:
-        wall_time: "about 11 hours, including pauses for usage limits"
+        wall_time: "about 14 hours, including pauses for usage limits"
         spend_usd: "subscription-based usage"
         hardware: "API-only; Lean builds on one Linux workstation"
       prompting_notes: >-

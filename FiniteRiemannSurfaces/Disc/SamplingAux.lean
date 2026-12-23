@@ -32,12 +32,6 @@ theorem dd_triangle {z w u : ℂ} (hz : z ∈ 𝔻) (hw : w ∈ 𝔻) (hu : u �
   simp only [dd]
   linarith
 
-/-- The automorphisms `discInvolution z` preserve `dd`. -/
-theorem dd_map {z a b : ℂ} (hz : z ∈ 𝔻) (ha : a ∈ 𝔻) (hb : b ∈ 𝔻) :
-    dd (discInvolution z a) (discInvolution z b) = dd a b := by
-  rw [dd, dd, hyperbolicDist_discInvolution (mem_ball_zero_iff.1 hz) (mem_ball_zero_iff.1 ha)
-    (mem_ball_zero_iff.1 hb)]
-
 /-- `discInvolution z` is an involution of the disc. -/
 theorem discInvolution_twice {z w : ℂ} (hz : z ∈ 𝔻) (hw : w ∈ 𝔻) :
     discInvolution z (discInvolution z w) = w :=

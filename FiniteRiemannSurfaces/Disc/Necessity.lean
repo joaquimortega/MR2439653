@@ -490,12 +490,6 @@ private noncomputable def moveTowards (z : ℂ) (η : ℝ) (l : ℂ) : ℂ :=
   discInvolution z
     ((Real.tanh ((dd z l - η) / 2) / Real.tanh (dd z l / 2) : ℝ) * discInvolution z l)
 
-/-- The automorphisms `discInvolution z` preserve the distance `dd`. -/
-private theorem dd_discInvolution_discInvolution {z a b : ℂ} (hz : z ∈ 𝔻) (ha : a ∈ 𝔻)
-    (hb : b ∈ 𝔻) : dd (discInvolution z a) (discInvolution z b) = dd a b := by
-  rw [dd, dd, hyperbolicDist_discInvolution (mem_ball_zero_iff.1 hz) (mem_ball_zero_iff.1 ha)
-    (mem_ball_zero_iff.1 hb)]
-
 /-- The distance from `z`, read at the origin through `discInvolution z`. -/
 private theorem dd_eq_dd_zero_discInvolution (z w : ℂ) :
     dd z w = dd 0 (discInvolution z w) := by
@@ -537,7 +531,7 @@ private theorem dd_moveTowards {z l : ℂ} (hz : z ∈ 𝔻) (hl : l ∈ 𝔻) {
   rw [hev]
   refine ⟨hψm hv𝔻, ?_, ?_⟩
   · have h1 : dd (ψ v) l = dd v (ψ l) := by
-      rw [← dd_discInvolution_discInvolution hz hv𝔻 (hψm hl), ← hψ, hψψ l hl]
+      rw [← dd_map hz hv𝔻 (hψm hl), ← hψ, hψψ l hl]
     rw [h1, dd, hψlu, hv, hyperbolicDist_radial ha.le hle (Real.tanh_lt_one _) hu1,
       Real.artanh_tanh, Real.artanh_tanh]
     linarith
@@ -612,7 +606,7 @@ private theorem tsum_gR_le_discMass {c C : ℝ≥0} {φ : ℂ → ℝ} {μ : Mea
   have hZsep : Sep δ Z := by
     refine ⟨image_subset_iff.2 fun γ hγ ↦ hψm (hΓ𝔻 hγ), ?_⟩
     rintro _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩ hab
-    rw [dd_discInvolution_discInvolution hz (hΓ𝔻 ha) (hΓ𝔻 hb)]
+    rw [dd_map hz (hΓ𝔻 ha) (hΓ𝔻 hb)]
     exact hΓ.2 a ha b hb fun h' ↦ hab (h' ▸ rfl)
   have hgZ : ∀ a ∈ Z, g a = 0 := by
     rintro _ ⟨γ, hγ, rfl⟩

@@ -69,9 +69,9 @@ The corrected paper is [`fixed/finite_riemann_surfaces_fixed.pdf`](fixed/finite_
 ## Checks
 
 - [comparator](https://github.com/leanprover/comparator) accepts the 15 theorems of `FRS.Final` ("Your solution is okay!", one run with 12 GB). `FRSChallenge.lean` states them with Mathlib only. See [`comparator/README.md`](comparator/README.md) and the log `comparator/last_run.log`.
-- `lake build` gives no warning in `FiniteRiemannSurfaces/` (Mathlib standard linter set).
+- `lake build` gives no warning in `FiniteRiemannSurfaces/` (Mathlib standard linter set) and `#lint` finds nothing. See [`blueprint/QUALITY_PASS.md`](blueprint/QUALITY_PASS.md).
 - The axioms of all the constants of the project are `propext`, `Classical.choice` and `Quot.sound`.
-- The formalization has 112 files and about 44200 lines, without the vendored code.
+- The formalization has 112 files and about 45800 lines, without the vendored code.
 
 ## Building
 

@@ -700,4 +700,10 @@ theorem lipschitz_wt (C : ℝ≥0) : ∃ C_L ≥ (1 : ℝ), ∀ c φ μ, IsDW c 
   exact mul_le_mul (le_max_right _ _) (by linarith) (norm_nonneg _)
     (le_trans (by norm_num) (le_max_left _ _))
 
+/-- The automorphisms `discInvolution z` preserve `dd`. -/
+theorem dd_map {z a b : ℂ} (hz : z ∈ 𝔻) (ha : a ∈ 𝔻) (hb : b ∈ 𝔻) :
+    dd (discInvolution z a) (discInvolution z b) = dd a b := by
+  rw [dd, dd, hyperbolicDist_discInvolution (mem_ball_zero_iff.1 hz) (mem_ball_zero_iff.1 ha)
+    (mem_ball_zero_iff.1 hb)]
+
 end FRS.Disc
