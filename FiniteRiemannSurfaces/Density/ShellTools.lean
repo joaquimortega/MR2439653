@@ -268,43 +268,39 @@ private theorem le_neg_laplacian_barrier_band {s₁ s₂ M L Y : ℝ} (hs₂0 : 
     linarith
   linarith
 
-/-! ### The barrier in an end -/
+/-! ### The test function of the barrier estimate -/
 
-variable {X : Type} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X] [T2Space X]
-  [PreconnectedSpace X] [MeasurableSpace X] [BorelSpace X]
+/-- The barrier cut off near the circle of radius `s₁`, extended by zero outside the disc. -/
+private noncomputable def shellTest (s₁ s₂ L Y : ℝ) (a : ℂ) : ℂ → ℝ :=
+  (ball 0 1).indicator fun w ↦ cutoff s₁ s₂ w * barrier L (Y - yfun a w)
 
-variable (S : FiniteSurface X) (hS : IsCompact (closure S.carrier))
-  (hH : HasFunction (closure S.carrier))
+/-- In the disc the test function is the product of the cut off and the barrier. -/
+private theorem shellTest_eventuallyEq (s₁ s₂ L Y : ℝ) (a : ℂ) {ζ : ℂ} (hζ : ‖ζ‖ < 1) :
+    shellTest s₁ s₂ L Y a =ᶠ[𝓝 ζ] fun w ↦ cutoff s₁ s₂ w * barrier L (Y - yfun a w) := by
+  filter_upwards [isOpen_ball.mem_nhds (mem_ball_zero_iff.2 hζ)] with w hw
+  exact indicator_of_mem hw _
 
-include hH
+/-- The test function vanishes inside the circle of radius `s₁`. -/
+private theorem shellTest_eq_zero {s₁ s₂ L Y : ℝ} (hs₁0 : 0 ≤ s₁) (hs : s₁ < s₂) (a : ℂ)
+    {ζ : ℂ} (h : ‖ζ‖ ≤ s₁) : shellTest s₁ s₂ L Y a ζ = 0 :=
+  indicator_apply_eq_zero.2 fun _ ↦ by rw [cutoff_eq_zero hs₁0 hs h, zero_mul]
 
-omit [MeasurableSpace X] [BorelSpace X] in
-/-- **The barrier estimate.** If `yfun a ≤ Y - 1` on the set and `Y - 1 - L ≤ yfun a` on the part
-`F` outside the cut off, the integral of the Green function over `F` for the area of the disc is
-bounded by `L + 3`. -/
-theorem lintegral_gcol_shell_le {V : Set X} (hV : IsOpen V) (hVS : closure V ⊆ S.carrier)
-    {z : X} (hz : z ∈ V) (i : Fin S.numEnds) {s₁ s₂ M G L Y : ℝ} (hs₁ : S.inner i < s₁)
-    (hs : s₁ < s₂) (hs₂ : s₂ < 1) (hL : 0 ≤ L) (hM0 : 0 ≤ M) (hG0 : 0 ≤ G)
-    (hM : ∀ ζ : ℂ, ‖ζ‖ ≤ 1 → ‖fderiv ℝ (cutoff s₁ s₂) ζ‖ ≤ M ∧ |Δ (cutoff s₁ s₂) ζ| ≤ M)
-    (hG : ∫⁻ ζ in {ζ : ℂ | s₁ ≤ ‖ζ‖ ∧ ‖ζ‖ ≤ s₂}, ENNReal.ofReal (gcol S V z i ζ) ≤
-      ENNReal.ofReal G)
-    {a : ℂ} (ha : ‖a‖ < 1)
-    (hup : ∀ ζ : ℂ, s₁ ≤ ‖ζ‖ → ‖ζ‖ < 1 → (S.collar i).symm ζ ∈ V → yfun a ζ ≤ Y - 1)
-    {F : Set ℂ} (hF : MeasurableSet F) (hFs : F ⊆ {ζ | s₂ < ‖ζ‖ ∧ ‖ζ‖ < 1})
-    (hlow : ∀ ζ ∈ F, (S.collar i).symm ζ ∈ V → Y - 1 - L ≤ yfun a ζ) :
-    ∫⁻ ζ in F, ENNReal.ofReal (gcol S V z i ζ) ∂areaDisc ≤
-      ENNReal.ofReal ((2 * Real.pi + (M + 4 * M / (1 - s₂ ^ 2)) * G) * (L + 3)) := by
-  have hVS' : V ⊆ S.carrier := subset_closure.trans hVS
-  have hs₁0 : 0 < s₁ := (S.inner_mem i).1.trans hs₁
-  have : 0 < s₂ := hs₁0.trans hs
-  have hs₂2 : 0 < 1 - s₂ ^ 2 := by nlinarith
-  set C := M + 4 * M / (1 - s₂ ^ 2) with hC
-  have hC0 : 0 ≤ C := add_nonneg hM0 (div_nonneg (by linarith) hs₂2.le)
+/-- The test function is at most `L + 2`. -/
+private theorem shellTest_le {L : ℝ} (hL : 0 ≤ L) (s₁ s₂ Y : ℝ) (a ζ : ℂ) :
+    shellTest s₁ s₂ L Y a ζ ≤ L + 2 := by
+  refine indicator_apply_le' (fun _ ↦ ?_) fun _ ↦ by linarith
+  have := mul_le_mul (cutoff_le_one s₁ s₂ ζ) (barrier_le hL (Y - yfun a ζ))
+    (barrier_nonneg _ _) zero_le_one
+  rwa [one_mul] at this
+
+/-- The test function is smooth, with compact support in `s₁ ≤ |ζ| < 1`. -/
+private theorem contDiff_shellTest {s₁ s₂ : ℝ} (L Y : ℝ) (hs₁0 : 0 ≤ s₁) (hs : s₁ < s₂) {a : ℂ}
+    (ha : ‖a‖ < 1) :
+    ContDiff ℝ (⊤ : ℕ∞) (shellTest s₁ s₂ L Y a) ∧ HasCompactSupport (shellTest s₁ s₂ L Y a) ∧
+      tsupport (shellTest s₁ s₂ L Y a) ⊆ {ζ | ‖ζ‖ < 1 ∧ s₁ ≤ ‖ζ‖} := by
   set E₀ : ℂ → ℝ := fun w ↦ cutoff s₁ s₂ w * barrier L (Y - yfun a w) with hE₀
-  set E : ℂ → ℝ := (ball 0 1).indicator E₀ with hEdef
-  have hEb : ∀ ζ : ℂ, ‖ζ‖ < 1 → E =ᶠ[𝓝 ζ] E₀ := fun ζ hζ ↦ by
-    filter_upwards [isOpen_ball.mem_nhds (mem_ball_zero_iff.2 hζ)] with w hw
-    exact indicator_of_mem hw _
+  set E := shellTest s₁ s₂ L Y a with hEdef
+  replace hEdef : E = (ball 0 1).indicator E₀ := hEdef
   set ρ := √(1 - Real.exp (-Y))
   have hρ1 : ρ < 1 := by
     rw [Real.sqrt_lt' one_pos]
@@ -320,7 +316,7 @@ theorem lintegral_gcol_shell_le {V : Set X} (hV : IsOpen V) (hVS : closure V ⊆
     rw [hEdef, indicator_of_mem h, hE₀]
     by_cases h2 : ‖ζ‖ ≤ s₁
     · change cutoff s₁ s₂ ζ * _ = 0
-      rw [cutoff_eq_zero hs₁0.le hs h2, zero_mul]
+      rw [cutoff_eq_zero hs₁0 hs h2, zero_mul]
     have h3 : ρ < pseudoHyperbolicExpr ζ a :=
       lt_of_not_ge fun h3 ↦ hζ ⟨⟨h1, h3⟩, (not_le.1 h2).le⟩
     have hp0 : 0 ≤ pseudoHyperbolicExpr ζ a := pseudoHyperbolicExpr_nonneg _ _
@@ -344,26 +340,82 @@ theorem lintegral_gcol_shell_le {V : Set X} (hV : IsOpen V) (hVS : closure V ⊆
   have hE₀s : ∀ ζ : ℂ, ‖ζ‖ < 1 → ContDiffAt ℝ (⊤ : ℕ∞) E₀ ζ := fun ζ hζ ↦
     (contDiff_cutoff s₁ s₂).contDiffAt.mul
       ((contDiff_barrier L).contDiffAt.comp ζ (contDiffAt_const.sub (contDiffAt_yfun ha hζ)))
-  obtain ⟨hEc, hEs, hEt⟩ := contDiff_of_eq_zero hK
+  obtain ⟨hEc, hEs, hEt⟩ := contDiff_of_eq_zero (E := E) hK
     (show K ⊆ ball 0 1 from fun ζ hζ ↦ mem_ball_zero_iff.2 hζ.1.1)
     (fun ζ hζ ↦ (hE₀s ζ (mem_ball_zero_iff.1 hζ)).congr_of_eventuallyEq
-      (hEb ζ (mem_ball_zero_iff.1 hζ))) hE0
-  have hta : tsupport E ⊆ ann S i := fun ζ hζ ↦
-    ⟨hs₁.trans_le (hEt hζ).2, (hEt hζ).1.1⟩
-  have hEnn : ∀ ζ, 0 ≤ E ζ := indicator_nonneg fun ζ _ ↦
-    mul_nonneg (cutoff_nonneg _ _ _) (barrier_nonneg _ _)
-  have hweak := (integral_gcol_laplacian S hH hV hVS hz i hEc hEs hta).1 hEnn
-  have hEz : (S.collar i).source.indicator (E ∘ S.collar i) z ≤ L + 2 := by
-    refine indicator_apply_le' (fun _ ↦ ?_) fun _ ↦ by linarith
-    refine indicator_apply_le' (fun _ ↦ ?_) fun _ ↦ by linarith
-    have := mul_le_mul (cutoff_le_one s₁ s₂ (S.collar i z))
-      (barrier_le hL (Y - yfun a (S.collar i z))) (barrier_nonneg _ _) zero_le_one
-    rwa [one_mul] at this
-  have hint := (integrable_gcol_mul_laplacian S hH hV hVS hz i hEc hEs hta).neg
-  set g := gcol S V z i
-  have hg0 : ∀ ζ, 0 ≤ g ζ := gcol_nonneg S hH hV hVS' hz i
-  have hgm : Measurable g := measurable_gcol S hH hV hVS' hz i
+      (shellTest_eventuallyEq s₁ s₂ L Y a (mem_ball_zero_iff.1 hζ))) hE0
+  exact ⟨hEc, hEs, hEt.trans fun ζ hζ ↦ ⟨hζ.1.1, hζ.2⟩⟩
+
+/-- Where the barrier is active, `-ΔE` is nonnegative up to an error in the band
+`s₁ ≤ |ζ| ≤ s₂`. -/
+private theorem neg_laplacian_shellTest_add_nonneg {s₁ s₂ M L Y : ℝ} (hs₁0 : 0 ≤ s₁)
+    (hs : s₁ < s₂) (hs₂ : s₂ < 1) (hL : 0 ≤ L) (hM0 : 0 ≤ M)
+    (hM : ∀ ζ : ℂ, ‖ζ‖ ≤ 1 → ‖fderiv ℝ (cutoff s₁ s₂) ζ‖ ≤ M ∧ |Δ (cutoff s₁ s₂) ζ| ≤ M)
+    {a : ℂ} (ha : ‖a‖ < 1) {ζ : ℂ} (hζ1 : ‖ζ‖ < 1) (hup : s₁ ≤ ‖ζ‖ → yfun a ζ ≤ Y - 1) :
+    0 ≤ -Δ (shellTest s₁ s₂ L Y a) ζ + (M + 4 * M / (1 - s₂ ^ 2)) * (L + 3) *
+      {ζ : ℂ | s₁ ≤ ‖ζ‖ ∧ ‖ζ‖ ≤ s₂}.indicator (fun _ ↦ (1 : ℝ)) ζ := by
+  have : 0 < s₂ := hs₁0.trans_lt hs
+  have hs₂2 : 0 < 1 - s₂ ^ 2 := by nlinarith
+  set C := M + 4 * M / (1 - s₂ ^ 2) with hC
+  have hC0 : 0 ≤ C := add_nonneg hM0 (div_nonneg (by linarith) hs₂2.le)
   set B : Set ℂ := {ζ | s₁ ≤ ‖ζ‖ ∧ ‖ζ‖ ≤ s₂}
+  set E := shellTest s₁ s₂ L Y a
+  have hΔE : Δ E ζ = Δ (fun w ↦ cutoff s₁ s₂ w * barrier L (Y - yfun a w)) ζ :=
+    (InnerProductSpace.laplacian_congr_nhds (shellTest_eventuallyEq s₁ s₂ L Y a hζ1)).self_of_nhds
+  have hind : 0 ≤ C * (L + 3) * B.indicator (fun _ ↦ (1 : ℝ)) ζ :=
+    mul_nonneg (mul_nonneg hC0 (by linarith))
+      (indicator_nonneg (fun _ _ ↦ zero_le_one) ζ)
+  rcases lt_or_ge ‖ζ‖ s₁ with h1 | h1
+  · have h2 : E =ᶠ[𝓝 ζ] fun _ ↦ (0 : ℝ) := by
+      filter_upwards [(isOpen_lt continuous_norm continuous_const).mem_nhds h1] with w hw
+      exact shellTest_eq_zero hs₁0 hs a (le_of_lt hw)
+    rw [(InnerProductSpace.laplacian_congr_nhds h2).self_of_nhds,
+      InnerProductSpace.laplacian_const]
+    simpa using hind
+  have h4 : 1 ≤ Y - yfun a ζ := by linarith [hup h1]
+  rw [hΔE]
+  rcases le_or_gt ‖ζ‖ s₂ with h3 | h3
+  swap
+  · rw [neg_laplacian_barrier_outer hs₁0 hs ha hζ1 h3]
+    refine add_nonneg (sub_nonneg.2 ?_) hind
+    exact (mul_nonpos_of_nonpos_of_nonneg (deriv_barrierSlope_nonpos h4) (sq_nonneg _)).trans
+      (mul_nonneg (barrierSlope_nonneg _ _) (dens_nonneg _))
+  obtain ⟨hM1, hM2⟩ := hM ζ hζ1.le
+  have := le_neg_laplacian_barrier_band (this.le) hs₂ hL hM0 ha hζ1 h3 hM1 hM2 h4
+  rw [indicator_of_mem (show ζ ∈ B from ⟨h1, h3⟩), mul_one]
+  rw [hC]
+  linarith
+
+/-- Outside the band, where the barrier has slope `1`, `-ΔE` is at least the area of the
+disc. -/
+private theorem dens_le_neg_laplacian_shellTest {s₁ s₂ L Y : ℝ} (hs₁0 : 0 ≤ s₁) (hs : s₁ < s₂)
+    {a : ℂ} (ha : ‖a‖ < 1) {ζ : ℂ} (h1 : s₂ < ‖ζ‖) (h2 : ‖ζ‖ < 1) (h3 : 1 ≤ Y - yfun a ζ)
+    (h4 : Y - yfun a ζ ≤ 1 + L) : dens ζ ≤ -Δ (shellTest s₁ s₂ L Y a) ζ := by
+  rw [(InnerProductSpace.laplacian_congr_nhds
+      (shellTest_eventuallyEq s₁ s₂ L Y a h2)).self_of_nhds,
+    neg_laplacian_barrier_outer hs₁0 hs ha h2 h1, barrierSlope_eq_one h3 h4, one_mul]
+  have := mul_nonpos_of_nonpos_of_nonneg (deriv_barrierSlope_nonpos (L := L) h3)
+    (sq_nonneg ‖∇ (yfun a) ζ‖)
+  linarith
+
+/-! ### The barrier in an end -/
+
+variable {X : Type} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X] [T2Space X]
+  [PreconnectedSpace X] [MeasurableSpace X] [BorelSpace X]
+
+variable (S : FiniteSurface X) (hS : IsCompact (closure S.carrier))
+  (hH : HasFunction (closure S.carrier))
+
+include hH
+
+omit [MeasurableSpace X] [BorelSpace X] in
+/-- The Green function read in a collar is integrable on the compact bands of the annulus. -/
+private theorem integrableOn_gcol_band {V : Set X} (hV : IsOpen V) (hVS : closure V ⊆ S.carrier)
+    {z : X} (hz : z ∈ V) (i : Fin S.numEnds) {s₁ s₂ : ℝ} (hs₁ : S.inner i < s₁) (hs₂ : s₂ < 1) :
+    IsCompact {ζ : ℂ | s₁ ≤ ‖ζ‖ ∧ ‖ζ‖ ≤ s₂} ∧
+      IntegrableOn (gcol S V z i) {ζ : ℂ | s₁ ≤ ‖ζ‖ ∧ ‖ζ‖ ≤ s₂} := by
+  set B : Set ℂ := {ζ | s₁ ≤ ‖ζ‖ ∧ ‖ζ‖ ≤ s₂}
+  set g := gcol S V z i
   have hBc : IsCompact B :=
     (isCompact_closedBall (0 : ℂ) s₂).of_isClosed_subset
       ((isClosed_le continuous_const continuous_norm).inter
@@ -372,6 +424,46 @@ theorem lintegral_gcol_shell_le {V : Set X} (hV : IsOpen V) (hVS : closure V ⊆
   have hBa : B ⊆ ann S i := fun ζ hζ ↦ ⟨hs₁.trans_le hζ.1, hζ.2.trans_lt hs₂⟩
   have hgB : IntegrableOn g B :=
     (locallyIntegrableOn_gcol S hH hV hVS hz i).integrableOn_compact_subset hBa hBc
+  exact ⟨hBc, hgB⟩
+
+omit [MeasurableSpace X] [BorelSpace X] in
+/-- **The barrier estimate.** If `yfun a ≤ Y - 1` on the set and `Y - 1 - L ≤ yfun a` on the part
+`F` outside the cut off, the integral of the Green function over `F` for the area of the disc is
+bounded by `L + 3`. -/
+theorem lintegral_gcol_shell_le {V : Set X} (hV : IsOpen V) (hVS : closure V ⊆ S.carrier)
+    {z : X} (hz : z ∈ V) (i : Fin S.numEnds) {s₁ s₂ M G L Y : ℝ} (hs₁ : S.inner i < s₁)
+    (hs : s₁ < s₂) (hs₂ : s₂ < 1) (hL : 0 ≤ L) (hM0 : 0 ≤ M) (hG0 : 0 ≤ G)
+    (hM : ∀ ζ : ℂ, ‖ζ‖ ≤ 1 → ‖fderiv ℝ (cutoff s₁ s₂) ζ‖ ≤ M ∧ |Δ (cutoff s₁ s₂) ζ| ≤ M)
+    (hG : ∫⁻ ζ in {ζ : ℂ | s₁ ≤ ‖ζ‖ ∧ ‖ζ‖ ≤ s₂}, ENNReal.ofReal (gcol S V z i ζ) ≤
+      ENNReal.ofReal G)
+    {a : ℂ} (ha : ‖a‖ < 1)
+    (hup : ∀ ζ : ℂ, s₁ ≤ ‖ζ‖ → ‖ζ‖ < 1 → (S.collar i).symm ζ ∈ V → yfun a ζ ≤ Y - 1)
+    {F : Set ℂ} (hF : MeasurableSet F) (hFs : F ⊆ {ζ | s₂ < ‖ζ‖ ∧ ‖ζ‖ < 1})
+    (hlow : ∀ ζ ∈ F, (S.collar i).symm ζ ∈ V → Y - 1 - L ≤ yfun a ζ) :
+    ∫⁻ ζ in F, ENNReal.ofReal (gcol S V z i ζ) ∂areaDisc ≤
+      ENNReal.ofReal ((2 * Real.pi + (M + 4 * M / (1 - s₂ ^ 2)) * G) * (L + 3)) := by
+  have hVS' : V ⊆ S.carrier := subset_closure.trans hVS
+  have hs₁0 : 0 < s₁ := (S.inner_mem i).1.trans hs₁
+  have : 0 < s₂ := hs₁0.trans hs
+  have hs₂2 : 0 < 1 - s₂ ^ 2 := by nlinarith
+  set C := M + 4 * M / (1 - s₂ ^ 2)
+  have hC0 : 0 ≤ C := add_nonneg hM0 (div_nonneg (by linarith) hs₂2.le)
+  set E := shellTest s₁ s₂ L Y a with hEdef
+  obtain ⟨hEc, hEs, hEt⟩ := contDiff_shellTest L Y hs₁0.le hs ha
+  rw [← hEdef] at hEc hEs hEt
+  have hta : tsupport E ⊆ ann S i := fun ζ hζ ↦ ⟨hs₁.trans_le (hEt hζ).2, (hEt hζ).1⟩
+  have hEnn : ∀ ζ, 0 ≤ E ζ := indicator_nonneg fun ζ _ ↦
+    mul_nonneg (cutoff_nonneg _ _ _) (barrier_nonneg _ _)
+  have hweak := (integral_gcol_laplacian S hH hV hVS hz i hEc hEs hta).1 hEnn
+  have hEz : (S.collar i).source.indicator (E ∘ S.collar i) z ≤ L + 2 :=
+    indicator_apply_le' (fun _ ↦ shellTest_le hL _ _ _ _ _) fun _ ↦ by linarith
+  have hint := (integrable_gcol_mul_laplacian S hH hV hVS hz i hEc hEs hta).neg
+  set g := gcol S V z i
+  have hg0 : ∀ ζ, 0 ≤ g ζ := gcol_nonneg S hH hV hVS' hz i
+  have hgm : Measurable g := measurable_gcol S hH hV hVS' hz i
+  set B : Set ℂ := {ζ | s₁ ≤ ‖ζ‖ ∧ ‖ζ‖ ≤ s₂}
+  obtain ⟨hBc, hgB⟩ : IsCompact B ∧ IntegrableOn g B :=
+    integrableOn_gcol_band S hH hV hVS hz i hs₁ hs₂
   set H : ℂ → ℝ := fun ζ ↦ -(g ζ * Δ E ζ) + C * (L + 3) * B.indicator g ζ with hHdef
   have hHi : Integrable H :=
     hint.add ((hgB.integrable_indicator hBc.measurableSet).const_mul _)
@@ -391,8 +483,6 @@ theorem lintegral_gcol_shell_le {V : Set X} (hV : IsOpen V) (hVS : closure V ⊆
     rw [h1]
     linarith
   -- the pointwise inequalities
-  have hΔE : ∀ ζ : ℂ, ‖ζ‖ < 1 → Δ E ζ = Δ E₀ ζ := fun ζ hζ ↦
-    (InnerProductSpace.laplacian_congr_nhds (hEb ζ hζ)).self_of_nhds
   have hHnn : ∀ ζ, 0 ≤ H ζ := by
     intro ζ
     have hBg : 0 ≤ C * (L + 3) * B.indicator g ζ :=
@@ -406,30 +496,9 @@ theorem lintegral_gcol_shell_le {V : Set X} (hV : IsOpen V) (hVS : closure V ⊆
     have hζ1 : ‖ζ‖ < 1 := by
       by_contra h
       exact hg (indicator_of_notMem (fun h' : ζ ∈ ann S i ↦ h h'.2) _)
-    have key : 0 ≤ -Δ E ζ + C * (L + 3) * B.indicator (fun _ ↦ (1 : ℝ)) ζ := by
-      have hind : 0 ≤ C * (L + 3) * B.indicator (fun _ ↦ (1 : ℝ)) ζ :=
-        mul_nonneg (mul_nonneg hC0 (by linarith))
-          (indicator_nonneg (fun _ _ ↦ zero_le_one) ζ)
-      rcases lt_or_ge ‖ζ‖ s₁ with h1 | h1
-      · have h2 : E =ᶠ[𝓝 ζ] fun _ ↦ (0 : ℝ) := by
-          filter_upwards [(isOpen_lt continuous_norm continuous_const).mem_nhds h1] with w hw
-          exact hE0 w fun h ↦ not_lt.2 h.2 hw
-        rw [(InnerProductSpace.laplacian_congr_nhds h2).self_of_nhds,
-          InnerProductSpace.laplacian_const]
-        simpa using hind
-      have h4 : 1 ≤ Y - yfun a ζ := by linarith [hup ζ h1 hζ1 hζV]
-      rw [hΔE ζ hζ1]
-      rcases le_or_gt ‖ζ‖ s₂ with h3 | h3
-      swap
-      · rw [hE₀, neg_laplacian_barrier_outer hs₁0.le hs ha hζ1 h3]
-        refine add_nonneg (sub_nonneg.2 ?_) hind
-        exact (mul_nonpos_of_nonpos_of_nonneg (deriv_barrierSlope_nonpos h4) (sq_nonneg _)).trans
-          (mul_nonneg (barrierSlope_nonneg _ _) (dens_nonneg _))
-      obtain ⟨hM1, hM2⟩ := hM ζ hζ1.le
-      have := le_neg_laplacian_barrier_band (this.le) hs₂ hL hM0 ha hζ1 h3 hM1 hM2 h4
-      rw [indicator_of_mem (show ζ ∈ B from ⟨h1, h3⟩), mul_one]
-      rw [hE₀, hC]
-      linarith
+    have key : 0 ≤ -Δ E ζ + C * (L + 3) * B.indicator (fun _ ↦ (1 : ℝ)) ζ :=
+      neg_laplacian_shellTest_add_nonneg hs₁0.le hs hs₂ hL hM0 hM ha hζ1
+        fun h1 ↦ hup ζ h1 hζ1 hζV
     have e : H ζ = g ζ * (-Δ E ζ + C * (L + 3) * B.indicator (fun _ ↦ (1 : ℝ)) ζ) := by
       simp only [hHdef]
       by_cases h : ζ ∈ B
@@ -453,11 +522,7 @@ theorem lintegral_gcol_shell_le {V : Set X} (hV : IsOpen V) (hVS : closure V ⊆
     refine mul_le_mul_of_nonneg_left ?_ (hg0 ζ)
     have h3 : 1 ≤ Y - yfun a ζ := by linarith [hup ζ (hs.le.trans h1.le) h2 hζV]
     have h4 : Y - yfun a ζ ≤ 1 + L := by linarith [hlow ζ hζ hζV]
-    rw [hΔE ζ h2, hE₀, neg_laplacian_barrier_outer hs₁0.le hs ha h2 h1,
-      barrierSlope_eq_one h3 h4, one_mul]
-    have := mul_nonpos_of_nonpos_of_nonneg (deriv_barrierSlope_nonpos (L := L) h3)
-      (sq_nonneg ‖∇ (yfun a) ζ‖)
-    linarith
+    exact dens_le_neg_laplacian_shellTest hs₁0.le hs ha h1 h2 h3 h4
   rw [setLIntegral_areaDisc hF (fun ζ hζ ↦ mem_ball_zero_iff.2 (hFs hζ).2) hgm.ennreal_ofReal]
   refine (setLIntegral_mono' hF fun ζ hζ ↦ ?_).trans ((setLIntegral_le_lintegral F
     fun ζ ↦ ENNReal.ofReal (H ζ)).trans ?_)
@@ -468,18 +533,110 @@ theorem lintegral_gcol_shell_le {V : Set X} (hV : IsOpen V) (hVS : closure V ⊆
 
 /-! ### The shell in one end -/
 
-omit [PreconnectedSpace X] in
-/-- The part of a disc at distance at least `ρ` from the centre is measurable. -/
-theorem measurableSet_far {z : X} {r ρ : ℝ} :
-    MeasurableSet {w ∈ hypDisc S.carrier z r | ENNReal.ofReal ρ ≤ hypEDist S.carrier z w} := by
-  have h : {w ∈ hypDisc S.carrier z r | ENNReal.ofReal ρ ≤ hypEDist S.carrier z w}
-      = hypDisc S.carrier z r \ hypDisc S.carrier z ρ := by
-    ext w
-    refine ⟨fun h ↦ ⟨h.1, fun h' ↦ not_lt.2 h.2 h'.2⟩, fun h ↦ ⟨h.1, ?_⟩⟩
-    exact not_lt.1 fun h' ↦ h.2 ⟨h.1.1, h'⟩
-  rw [h]
-  exact (isOpen_hypDisc S.isOpen_carrier hH z _).measurableSet.diff
-    (isOpen_hypDisc S.isOpen_carrier hH z _).measurableSet
+omit hH [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X] [T2Space X]
+  [PreconnectedSpace X] [MeasurableSpace X] [BorelSpace X] in
+/-- The width of the barrier for a shell of width `a`, when the distances of the surface and of the
+disc are comparable with ratio `1 ± θ` up to the constant `CA`. -/
+private theorem shell_width_le {θ CA a r Δr : ℝ} (hθ0 : 0 < θ) (hθ4 : θ ≤ 1 / 4) (hCA0 : 0 ≤ CA)
+    (ha : 0 < a) (hr : 0 < r) (hΔ : Δr ≤ r) :
+    (Δr + CA) / (1 - θ) - ((Δr - a - CA) / (1 + θ) - 2 * Real.log 2) ≤
+      4 * θ * r + (3 * CA + a + 2) := by
+  have h1θ : 0 < 1 - θ := by linarith
+  have h2θ : 0 < 1 + θ := by linarith
+  have h3 : Δr / (1 - θ) - Δr / (1 + θ) ≤ 4 * θ * r := by
+    have h4 : Δr / (1 - θ) - Δr / (1 + θ) = Δr * (2 * θ / ((1 - θ) * (1 + θ))) := by
+      rw [div_sub_div _ _ h1θ.ne' h2θ.ne', mul_div_assoc']
+      ring
+    have h5 : 0 ≤ 2 * θ / ((1 - θ) * (1 + θ)) :=
+      div_nonneg (by linarith) (mul_pos h1θ h2θ).le
+    have h6 : 2 * θ / ((1 - θ) * (1 + θ)) ≤ 4 * θ := by
+      rw [div_le_iff₀ (mul_pos h1θ h2θ)]
+      have : θ * θ ≤ 1 / 4 * (1 / 4) := mul_le_mul hθ4 hθ4 hθ0.le (by norm_num)
+      have h7 : 2 ≤ 4 * ((1 - θ) * (1 + θ)) := by linarith
+      have := mul_le_mul_of_nonneg_left h7 hθ0.le
+      linarith
+    rw [h4]
+    refine (mul_le_mul_of_nonneg_right hΔ h5).trans ?_
+    exact (mul_le_mul_of_nonneg_left h6 hr.le).trans_eq (by ring)
+  have h8 : CA / (1 - θ) ≤ 2 * CA := by
+    rw [div_le_iff₀ h1θ]
+    have := mul_le_mul_of_nonneg_left (show 1 ≤ 2 * (1 - θ) by linarith) hCA0
+    linarith
+  have h9 : (a + CA) / (1 + θ) ≤ a + CA := div_le_self (by linarith) (by linarith)
+  have e : (Δr + CA) / (1 - θ) - ((Δr - a - CA) / (1 + θ) - 2 * Real.log 2)
+      = (Δr / (1 - θ) - Δr / (1 + θ)) + CA / (1 - θ) + (a + CA) / (1 + θ) + 2 * Real.log 2 := by
+    ring
+  have := Real.log_two_lt_d9
+  rw [e]
+  linarith
+
+omit hH [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [PreconnectedSpace X] in
+/-- The part of a funnel in a measurable set, read in the collar, is measurable, and it is the
+preimage of this set of the collar. -/
+private theorem funnel_inter_eq_preimage (i : Fin S.numEnds) {t s : ℝ} (hts : t < s)
+    (hi : S.inner i < s) {E : Set X} (hE : MeasurableSet E) :
+    MeasurableSet ({ζ : ℂ | s < ‖ζ‖ ∧ ‖ζ‖ < 1} ∩ (S.collar i).symm ⁻¹' E) ∧
+      S.funnel i s ∩ E = S.funnel i t ∩
+        S.collar i ⁻¹' ({ζ : ℂ | s < ‖ζ‖ ∧ ‖ζ‖ < 1} ∩ (S.collar i).symm ⁻¹' E) := by
+  set F : Set ℂ := {ζ | s < ‖ζ‖ ∧ ‖ζ‖ < 1} ∩ (S.collar i).symm ⁻¹' E
+  have hfun : S.funnel i s ⊆ S.funnel i t := fun x hx ↦ ⟨hx.1, hts.trans hx.2.1, hx.2.2⟩
+  have hAn : MeasurableSet {ζ : ℂ | s < ‖ζ‖ ∧ ‖ζ‖ < 1} :=
+    ((isOpen_lt continuous_const continuous_norm).inter
+      (isOpen_lt continuous_norm continuous_const)).measurableSet
+  have hFm : MeasurableSet F := by
+    have htar : {ζ : ℂ | s < ‖ζ‖ ∧ ‖ζ‖ < 1} ⊆ (S.collar i).target := fun ζ hζ ↦
+      ann_subset_target S i ⟨hi.trans hζ.1, hζ.2⟩
+    have h : F = {ζ : ℂ | s < ‖ζ‖ ∧ ‖ζ‖ < 1} ∩
+        ((S.collar i).target ∩ (S.collar i).symm ⁻¹' E) := by
+      ext ζ
+      exact ⟨fun h ↦ ⟨h.1, htar h.1, h.2⟩, fun h ↦ ⟨h.1, h.2.2⟩⟩
+    rw [h]
+    exact hAn.inter (measurableSet_inter_preimage_of_continuousOn
+      (S.collar i).continuousOn_symm (S.collar i).open_target.measurableSet hE)
+  refine ⟨hFm, ?_⟩
+  ext x
+  constructor
+  · intro h
+    refine ⟨hfun h.1, ⟨h.1.2.1, h.1.2.2⟩, ?_⟩
+    rw [mem_preimage, (S.collar i).left_inv h.1.1]
+    exact h.2
+  · rintro ⟨h3, h4, h5⟩
+    refine ⟨⟨h3.1, h4.1, h4.2⟩, ?_⟩
+    rwa [mem_preimage, (S.collar i).left_inv h3.1] at h5
+
+/-- The integral of the Green function over the band `s₁ ≤ |ζ| ≤ s₂` of a collar is controlled by
+its integral over the corresponding band of the surface. -/
+private theorem lintegral_gcol_band_le {A : Measure X} {V : Set X} (hVo : IsOpen V)
+    (hVS : V ⊆ S.carrier) {z : X} (hzV : z ∈ V) (i : Fin S.numEnds) {t s₁ s₂ : ℝ} {B Cb G : ℝ≥0}
+    (hti : S.inner i < t) (h1 : t < s₁) (h21 : s₂ < 1) (hB0 : 0 < B)
+    (hlo : B⁻¹ • areaDisc.restrict {ζ | t < ‖ζ‖} ≤ S.push i t A)
+    (hCb : ∫⁻ x in collarBand S i s₁ s₂, ENNReal.ofReal (green S.carrier z x) ∂A ≤ Cb)
+    (hG : B * Cb ≤ G) :
+    ∫⁻ ζ in {ζ : ℂ | s₁ ≤ ‖ζ‖ ∧ ‖ζ‖ ≤ s₂}, ENNReal.ofReal (gcol S V z i ζ) ≤
+      ENNReal.ofReal G := by
+  set Bd := {ζ : ℂ | s₁ ≤ ‖ζ‖ ∧ ‖ζ‖ ≤ s₂}
+  have hBm : MeasurableSet Bd :=
+    ((isClosed_le continuous_const continuous_norm).inter
+      (isClosed_le continuous_norm continuous_const)).measurableSet
+  have hgm := measurable_gcol S hH hVo hVS hzV i
+  have h3 : ∫⁻ ζ in Bd, ENNReal.ofReal (gcol S V z i ζ)
+      ≤ ∫⁻ ζ in Bd, ENNReal.ofReal (gcol S V z i ζ) ∂areaDisc := by
+    have hB1 : Bd ⊆ ball 0 1 := fun ζ hζ ↦ mem_ball_zero_iff.2 (hζ.2.trans_lt h21)
+    rw [setLIntegral_areaDisc hBm hB1 hgm.ennreal_ofReal]
+    refine setLIntegral_mono' hBm fun ζ hζ ↦ le_mul_of_one_le_left zero_le ?_
+    exact ENNReal.one_le_ofReal.2 (one_le_dens (mem_ball_zero_iff.1 (hB1 hζ)))
+  have h4 := setLIntegral_gcol_le S i hgm hti hB0 hlo hBm
+    fun ζ hζ ↦ h1.trans_le hζ.1
+  have h5 : ∫⁻ x in S.funnel i t ∩ S.collar i ⁻¹' Bd, ENNReal.ofReal (green V z x) ∂A
+      ≤ (Cb : ℝ≥0∞) := by
+    refine le_trans ?_ hCb
+    refine le_trans (lintegral_mono fun x ↦ ENNReal.ofReal_le_ofReal
+      (green_le_green_all S hH hVo S.isOpen_carrier hVS subset_rfl hzV x))
+      (lintegral_mono_set fun x hx ↦ ?_)
+    exact ⟨hx.1.1, hx.2.1, hx.2.2⟩
+  refine h3.trans (h4.trans ?_)
+  rw [ENNReal.ofReal_coe_nnreal]
+  exact (mul_le_mul_right h5 _).trans (by exact_mod_cast hG)
 
 include hS in
 /-- The integral of the Green function of `D(z, r)` over the part of the shell of width `a` which
@@ -534,93 +691,20 @@ theorem lintegral_shell_end {A : Measure X} {z : X} (hz : z ∈ S.carrier) {r a 
     exact zero_le
   set Δr := r - b
   set Y₂ := (Δr + CA) / (1 - θ) with hY₂
-  set Y₁ := (Δr - a - CA) / (1 + θ) - 2 * Real.log 2 with hY₁
+  set Y₁ := (Δr - a - CA) / (1 + θ) - 2 * Real.log 2
   set L := max 0 (Y₂ - Y₁)
   have h1θ : 0 < 1 - θ := by linarith
   have h2θ : 0 < 1 + θ := by linarith
-  have hL : L ≤ 4 * θ * r + C' := by
-    refine max_le hL0 ?_
-    have h3 : Δr / (1 - θ) - Δr / (1 + θ) ≤ 4 * θ * r := by
-      have h4 : Δr / (1 - θ) - Δr / (1 + θ) = Δr * (2 * θ / ((1 - θ) * (1 + θ))) := by
-        rw [div_sub_div _ _ h1θ.ne' h2θ.ne', mul_div_assoc']
-        ring
-      have h5 : 0 ≤ 2 * θ / ((1 - θ) * (1 + θ)) :=
-        div_nonneg (by linarith) (mul_pos h1θ h2θ).le
-      have h6 : 2 * θ / ((1 - θ) * (1 + θ)) ≤ 4 * θ := by
-        rw [div_le_iff₀ (mul_pos h1θ h2θ)]
-        have : θ * θ ≤ 1 / 4 * (1 / 4) := mul_le_mul hθ4 hθ4 hθ0.le (by norm_num)
-        have h7 : 2 ≤ 4 * ((1 - θ) * (1 + θ)) := by linarith
-        have := mul_le_mul_of_nonneg_left h7 hθ0.le
-        linarith
-      rw [h4]
-      refine (mul_le_mul_of_nonneg_right (by linarith : Δr ≤ r) h5).trans ?_
-      exact (mul_le_mul_of_nonneg_left h6 hr.le).trans_eq (by ring)
-    have h8 : CA / (1 - θ) ≤ 2 * CA := by
-      rw [div_le_iff₀ h1θ]
-      have := mul_le_mul_of_nonneg_left (show 1 ≤ 2 * (1 - θ) by linarith) hCA0
-      linarith
-    have h9 : (a + CA) / (1 + θ) ≤ a + CA := div_le_self (by linarith) (by linarith)
-    have e : Y₂ - Y₁ = (Δr / (1 - θ) - Δr / (1 + θ)) + CA / (1 - θ) + (a + CA) / (1 + θ)
-        + 2 * Real.log 2 := by
-      rw [hY₂, hY₁]
-      ring
-    have := Real.log_two_lt_d9
-    rw [e, hC']
-    linarith
+  have hL : L ≤ 4 * θ * r + C' :=
+    max_le hL0 (shell_width_le hθ0 hθ4 hCA0 ha hr (show Δr ≤ r by linarith))
   set F : Set ℂ := {ζ | s₂ < ‖ζ‖ ∧ ‖ζ‖ < 1} ∩ (S.collar i).symm ⁻¹' Sh
-  have hAn : MeasurableSet {ζ : ℂ | s₂ < ‖ζ‖ ∧ ‖ζ‖ < 1} :=
-    ((isOpen_lt continuous_const continuous_norm).inter
-      (isOpen_lt continuous_norm continuous_const)).measurableSet
-  have hFm : MeasurableSet F := by
-    have htar : {ζ : ℂ | s₂ < ‖ζ‖ ∧ ‖ζ‖ < 1} ⊆ (S.collar i).target := fun ζ hζ ↦
-      ann_subset_target S i ⟨h1i.trans (h2.trans hζ.1), hζ.2⟩
-    have h : F = {ζ : ℂ | s₂ < ‖ζ‖ ∧ ‖ζ‖ < 1} ∩
-        ((S.collar i).target ∩ (S.collar i).symm ⁻¹' Sh) := by
-      ext ζ
-      exact ⟨fun h ↦ ⟨h.1, htar h.1, h.2⟩, fun h ↦ ⟨h.1, h.2.2⟩⟩
-    rw [h]
-    exact hAn.inter (measurableSet_inter_preimage_of_continuousOn
-      (S.collar i).continuousOn_symm (S.collar i).open_target.measurableSet hShm)
-  have hset : S.funnel i s₂ ∩ Sh = S.funnel i t ∩ S.collar i ⁻¹' F := by
-    ext x
-    constructor
-    · intro h
-      refine ⟨hfun h.1, ⟨h.1.2.1, h.1.2.2⟩, ?_⟩
-      rw [mem_preimage, (S.collar i).left_inv h.1.1]
-      exact h.2
-    · rintro ⟨h3, h4, h5⟩
-      refine ⟨⟨h3.1, h4.1, h4.2⟩, ?_⟩
-      rwa [mem_preimage, (S.collar i).left_inv h3.1] at h5
+  obtain ⟨hFm, hset⟩ := funnel_inter_eq_preimage S i h12 (h1i.trans h2) hShm
   have hmem : ∀ ζ : ℂ, t < ‖ζ‖ → ‖ζ‖ < 1 →
       (S.collar i).symm ζ ∈ S.funnel i t ∧ S.collar i ((S.collar i).symm ζ) = ζ := by
     intro ζ h3 h4
     obtain ⟨h5, h6⟩ := collar_symm_mem S i (hti.trans h3) h4.le
     exact ⟨⟨h5, by rwa [h6], by rwa [h6]⟩, h6⟩
-  have hband : ∫⁻ ζ in {ζ : ℂ | s₁ ≤ ‖ζ‖ ∧ ‖ζ‖ ≤ s₂}, ENNReal.ofReal (gcol S V z i ζ)
-      ≤ ENNReal.ofReal G := by
-    set Bd := {ζ : ℂ | s₁ ≤ ‖ζ‖ ∧ ‖ζ‖ ≤ s₂}
-    have hBm : MeasurableSet Bd :=
-      ((isClosed_le continuous_const continuous_norm).inter
-        (isClosed_le continuous_norm continuous_const)).measurableSet
-    have hgm := measurable_gcol S hH hVo hVS hzV i
-    have h3 : ∫⁻ ζ in Bd, ENNReal.ofReal (gcol S V z i ζ)
-        ≤ ∫⁻ ζ in Bd, ENNReal.ofReal (gcol S V z i ζ) ∂areaDisc := by
-      have hB1 : Bd ⊆ ball 0 1 := fun ζ hζ ↦ mem_ball_zero_iff.2 (hζ.2.trans_lt h21)
-      rw [setLIntegral_areaDisc hBm hB1 hgm.ennreal_ofReal]
-      refine setLIntegral_mono' hBm fun ζ hζ ↦ le_mul_of_one_le_left zero_le ?_
-      exact ENNReal.one_le_ofReal.2 (one_le_dens (mem_ball_zero_iff.1 (hB1 hζ)))
-    have h4 := setLIntegral_gcol_le S i hgm hti hB0 hlo hBm
-      fun ζ hζ ↦ h1.trans_le hζ.1
-    have h5 : ∫⁻ x in S.funnel i t ∩ S.collar i ⁻¹' Bd, ENNReal.ofReal (green V z x) ∂A
-        ≤ (Cb : ℝ≥0∞) := by
-      refine le_trans ?_ hCb
-      refine le_trans (lintegral_mono fun x ↦ ENNReal.ofReal_le_ofReal
-        (green_le_green_all S hH hVo S.isOpen_carrier hVS subset_rfl hzV x))
-        (lintegral_mono_set fun x hx ↦ ?_)
-      exact ⟨hx.1.1, hx.2.1, hx.2.2⟩
-    refine h3.trans (h4.trans ?_)
-    rw [ENNReal.ofReal_coe_nnreal]
-    exact (mul_le_mul_right h5 _).trans (by exact_mod_cast hG)
+  have hband := lintegral_gcol_band_le S hH hVo hVS hzV i hti h1 h21 hB0 hlo hCb hG
   have hbar := lintegral_gcol_shell_le S hH hVo hVc hzV i (s₁ := s₁) (s₂ := s₂) (M := M)
     (G := G) (L := L) (Y := Y₂ + 1) h1i h2 h21 (le_max_left _ _) hM0 G.coe_nonneg hM hband
     ha₀ (fun ζ h3 h4 h5 ↦ by

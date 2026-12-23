@@ -108,7 +108,7 @@ private theorem gR_eq_log {R : ℝ} (hR0 : 0 < R) {w : ℂ} (hw : w ∈ ball (0 
     gR R (dd 0 w) = Real.log (tR R / ‖w‖) := by
   have hsI := tR_mem_Ioo hR0
   have hw𝔻 : w ∈ 𝔻 := ball_subset_ball hsI.2.le hw
-  rw [gR_dd_zero_left R hw𝔻]
+  rw [gR_dd_zero_of_norm_lt R (mem_ball_zero_iff.1 hw𝔻)]
   rcases eq_or_ne w 0 with rfl | hw0
   · simp only [norm_zero, Real.log_zero, sub_zero, div_zero]
     exact max_eq_left (Real.log_nonpos hsI.1.le hsI.2.le)
@@ -131,7 +131,7 @@ private theorem discSum_zero_le {R : ℝ} (hR0 : 0 < R) {Λ : Set ℂ} (hΛ : Λ
       exact not_lt.1 fun h ↦ hl ⟨l.property, h⟩
     have h2 : gR R (dd 0 (l : ℂ)) = 0 := by
       have hl𝔻 := hΛ l.property
-      rw [gR_dd_zero_left R hl𝔻]
+      rw [gR_dd_zero_of_norm_lt R (mem_ball_zero_iff.1 hl𝔻)]
       refine max_eq_left (sub_nonpos.2 (Real.log_le_log (tR_mem_Ioo hR0).1 ?_))
       refine not_lt.1 fun h ↦ ?_
       exact (not_lt.2 h1) ((mem_ball_tR_iff hl𝔻).1 (mem_ball_zero_iff.2 h))
@@ -171,44 +171,25 @@ private theorem ofReal_logAverage_le (R : ℝ) (hR0 : 0 < R) (μ : Measure ℂ) 
     ← div_eq_mul_inv]
   exact ENNReal.div_le_div_right h1 _
 
-/-- The local form of E4 at the origin: if the points of `Λ` carry more than the mass of `μ`, a
-normalized function that is small on `Λ` is small at `0`. -/
-theorem small_at_zero (c C : ℝ≥0) (hc : 0 < c) {δ ε : ℝ} (hδ : 0 < δ) (hε : 0 < ε) :
-    ∃ R₀ : ℝ, ∀ R ≥ R₀, ∃ η > (0 : ℝ), ∀ φ μ, IsDW c C φ μ → ∀ Λ, Sep δ Λ →
-      ENNReal.ofReal (1 + ε) * discMass R μ 0 ≤ discSum R Λ 0 → ∀ f, DifferentiableOn ℂ f 𝔻 →
-        (∀ z ∈ 𝔻, ‖wt φ f z‖ ≤ 1) → (∀ l ∈ Λ, ‖wt φ f l‖ ≤ η) → ‖wt φ f 0‖ < 1 / 2 := by
-  have hc' : (0 : ℝ) < c := by exact_mod_cast hc
-  set B : ℝ := Real.log 8 + C / Real.pi with hB
-  have hB0 : 0 ≤ B := add_nonneg (Real.log_nonneg (by norm_num)) (by positivity)
-  refine ⟨max 1 ((B + 1) / (ε * c) + 2), fun R hR ↦ ?_⟩
-  have hR1 : 1 ≤ R := (le_max_left _ _).trans hR
-  have hR0 : 0 < R := by linarith
-  have hRB : B + 1 ≤ ε * (c * (R - 2)) := by
-    have h1 : (B + 1) / (ε * c) ≤ R - 2 := by linarith [(le_max_right _ _).trans hR]
-    rw [div_le_iff₀ (mul_pos hε hc')] at h1
-    linarith
+/-- Small values of a function on a separated set can be interpolated, in the hyperbolic disc of
+radius `R` about the origin, by a small function holomorphic in the disc of radius `R + 1`. -/
+private theorem exists_small_interpolant (C : ℝ≥0) {δ R : ℝ} (hδ : 0 < δ) (hR0 : 0 < R) :
+    ∃ M > (0 : ℝ), ∀ c φ μ, IsDW c C φ μ → ∀ Λ, Sep δ Λ → ∀ f : ℂ → ℂ, ∀ η : ℝ, 0 ≤ η →
+      (∀ l ∈ Λ, ‖wt φ f l‖ ≤ η) → ∃ (Z : Finset ℂ) (Q : ℂ → ℂ),
+        (∀ l, l ∈ Z ↔ l ∈ Λ ∧ dd 0 l < R) ∧ DifferentiableOn ℂ Q (ball 0 (tR (R + 1))) ∧
+        (∀ a ∈ Z, Q a = f a) ∧
+        ∀ w ∈ ball (0 : ℂ) (tR (R + 1)), ‖Q w‖ ≤ η * M * Real.exp (φ w) := by
   obtain ⟨A, hA⟩ := exists_local_phase C (R + 1)
-  set s : ℝ := tR R with hs
   set s' : ℝ := tR (R + 1) with hs'
-  have hsI := tR_mem_Ioo hR0
   have hs'I := tR_mem_Ioo (R := R + 1) (by linarith)
-  rw [← hs] at hsI
   rw [← hs'] at hs'I
-  have hss' : s < s' := tR_lt_tR hR0 (lt_add_one R)
   set τ : ℝ := Real.tanh (δ / 2) with hτ
   have hτI := tR_mem_Ioo hδ
   rw [tR, ← hτ] at hτI
   set N : ℕ := ⌈pack δ R⌉₊
-  set M : ℝ := (N + 1) * Real.exp (2 * A) * τ⁻¹ ^ N with hM
-  have hτ1 : 1 ≤ τ⁻¹ := (one_le_inv₀ hτI.1).2 hτI.2.le
   have : 0 < τ⁻¹ := inv_pos.2 hτI.1
-  have hM0 : 0 < M := by positivity
-  refine ⟨1 / (4 * M), by positivity, fun φ μ h Λ hΛ hmass f hf hle hΛle ↦ ?_⟩
-  classical
-  by_contra h0
-  rw [not_lt] at h0
-  set η : ℝ := 1 / (4 * M) with hη
-  have hη0 : 0 < η := by positivity
+  refine ⟨(N + 1) * Real.exp (2 * A) * τ⁻¹ ^ N, by positivity,
+    fun c φ μ h Λ hΛ f η hη0 hΛle ↦ ?_⟩
   have h0𝔻 : (0 : ℂ) ∈ 𝔻 := mem_ball_self one_pos
   have hs'𝔻 : ball (0 : ℂ) s' ⊆ 𝔻 := ball_subset_ball hs'I.2.le
   -- the points in the disc of radius `R`
@@ -249,19 +230,26 @@ theorem small_at_zero (c C : ℝ≥0) (hc : 0 < c) {δ ε : ℝ} (hδ : 0 < δ) 
     rw [hτ, Real.artanh_tanh, Real.artanh_tanh] at h9
     rw [hτ]
     exact h9.1 (by linarith)
-  obtain ⟨Q, hQd, hQZ, hQb'⟩ := exists_correction hs'I.2.le hHs hHA' hZs hτI hsep hZN hη0.le hfl
-  have hQb : ∀ w ∈ ball (0 : ℂ) s', ‖Q w‖ ≤ 1 / 4 * Real.exp (φ w) := fun w hw ↦ by
-    have e : η * M = 1 / 4 := by
-      rw [hη]
-      field_simp
-    rw [← e, hM]
-    exact hQb' w hw
-  -- Jensen for the corrected function
+  obtain ⟨Q, hQd, hQZ, hQb⟩ := exists_correction hs'I.2.le hHs hHA' hZs hτI hsep hZN hη0 hfl
+  exact ⟨Z, Q, hmemZ, hQd, hQZ, hQb⟩
+
+/-- Jensen's formula for `f - Q`: if `|f| e^{-φ} ≤ 1`, `|f(0)| e^{-φ(0)} ≥ 1/2` and `Q` is a
+correction with `|Q| ≤ e^φ / 4` agreeing with `f` on `Z`, then the Jensen sum over `Z` exceeds the
+logarithmic average of `μ` by at most `log 8`. -/
+private theorem sum_log_le_of_peak {c C : ℝ≥0} {φ : ℂ → ℝ} {μ : Measure ℂ} (h : IsDW c C φ μ)
+    {s s' : ℝ} (hsI : s ∈ Ioo (0 : ℝ) 1) (hss' : s < s') (hs'1 : s' ≤ 1) {f Q : ℂ → ℂ}
+    (hf : DifferentiableOn ℂ f 𝔻) (hQd : DifferentiableOn ℂ Q (ball 0 s'))
+    (hle : ∀ z ∈ 𝔻, ‖wt φ f z‖ ≤ 1) (hQb : ∀ w ∈ ball (0 : ℂ) s', ‖Q w‖ ≤ 1 / 4 * Real.exp (φ w))
+    (h0 : 1 / 2 ≤ ‖wt φ f 0‖) (Z : Finset ℂ) (hZball : ∀ a ∈ Z, a ∈ ball (0 : ℂ) s)
+    (hQZ : ∀ a ∈ Z, Q a = f a) :
+    ∑ a ∈ Z, Real.log (s / ‖a‖) ≤
+      Real.log 8 + (2 * Real.pi)⁻¹ * ∫ w in ball (0 : ℂ) s, Real.log (s / ‖w‖) ∂μ := by
+  have hs'𝔻 : ball (0 : ℂ) s' ⊆ 𝔻 := ball_subset_ball hs'1
   set g : ℂ → ℂ := fun w ↦ f w - Q w with hg
   have hgd : DifferentiableOn ℂ g (ball 0 s') := (hf.mono hs'𝔻).sub hQd
   have hga : AnalyticOnNhd ℂ g (closedBall 0 s) :=
     (hgd.analyticOnNhd isOpen_ball).mono (closedBall_subset_ball hss')
-  have h0s' : (0 : ℂ) ∈ ball (0 : ℂ) s' := mem_ball_self hs'I.1
+  have h0s' : (0 : ℂ) ∈ ball (0 : ℂ) s' := mem_ball_self (hsI.1.trans hss')
   have hg0 : 1 / 4 * Real.exp (φ 0) ≤ ‖g 0‖ := by
     rw [norm_wt, Real.exp_neg, ← div_eq_mul_inv, le_div_iff₀ (Real.exp_pos _)] at h0
     have h1 := hQb 0 h0s'
@@ -272,8 +260,6 @@ theorem small_at_zero (c C : ℝ≥0) (hc : 0 < c) {δ ε : ℝ} (hδ : 0 < δ) 
     rw [← norm_pos_iff]
     exact lt_of_lt_of_le (by positivity) hg0
   have hgZ : ∀ a ∈ Z, g a = 0 := fun a ha ↦ sub_eq_zero.2 (hQZ a ha).symm
-  have hZball : ∀ a ∈ Z, a ∈ ball (0 : ℂ) s := fun a ha ↦
-    (mem_ball_tR_iff (hZ𝔻 a ha)).2 ((hmemZ a).1 ha).2
   have hJ := jensen_fun hsI.1 hga hg0' Z fun a ha ↦ ⟨hZball a ha, hgZ a ha⟩
   have hsphere : sphere (0 : ℂ) |s| ⊆ 𝔻 := by
     rw [abs_of_pos hsI.1]
@@ -310,12 +296,50 @@ theorem small_at_zero (c C : ℝ≥0) (hc : 0 < c) {δ ε : ℝ} (hδ : 0 < δ) 
     have h1 := Real.log_le_log (by positivity) hg0
     rwa [Real.log_mul (by norm_num) (Real.exp_pos _).ne', Real.log_exp] at h1
   have hW := jensen_weight h.weight h.upper hsI
-  set Φ : ℝ := (2 * Real.pi)⁻¹ * ∫ w in ball (0 : ℂ) s, Real.log (s / ‖w‖) ∂μ
-  have hsum : ∑ a ∈ Z, Real.log (s / ‖a‖) ≤ Real.log 8 + Φ := by
-    have h8 : Real.log 8 = Real.log 2 - Real.log (1 / 4) := by
-      rw [← Real.log_div two_ne_zero (by norm_num)]
-      norm_num
+  have h8 : Real.log 8 = Real.log 2 - Real.log (1 / 4) := by
+    rw [← Real.log_div two_ne_zero (by norm_num)]
+    norm_num
+  linarith
+
+/-- The local form of E4 at the origin: if the points of `Λ` carry more than the mass of `μ`, a
+normalized function that is small on `Λ` is small at `0`. -/
+theorem small_at_zero (c C : ℝ≥0) (hc : 0 < c) {δ ε : ℝ} (hδ : 0 < δ) (hε : 0 < ε) :
+    ∃ R₀ : ℝ, ∀ R ≥ R₀, ∃ η > (0 : ℝ), ∀ φ μ, IsDW c C φ μ → ∀ Λ, Sep δ Λ →
+      ENNReal.ofReal (1 + ε) * discMass R μ 0 ≤ discSum R Λ 0 → ∀ f, DifferentiableOn ℂ f 𝔻 →
+        (∀ z ∈ 𝔻, ‖wt φ f z‖ ≤ 1) → (∀ l ∈ Λ, ‖wt φ f l‖ ≤ η) → ‖wt φ f 0‖ < 1 / 2 := by
+  have hc' : (0 : ℝ) < c := by exact_mod_cast hc
+  set B : ℝ := Real.log 8 + C / Real.pi with hB
+  have hB0 : 0 ≤ B := add_nonneg (Real.log_nonneg (by norm_num)) (by positivity)
+  refine ⟨max 1 ((B + 1) / (ε * c) + 2), fun R hR ↦ ?_⟩
+  have hR1 : 1 ≤ R := (le_max_left _ _).trans hR
+  have hR0 : 0 < R := by linarith
+  have hRB : B + 1 ≤ ε * (c * (R - 2)) := by
+    have h1 : (B + 1) / (ε * c) ≤ R - 2 := by linarith [(le_max_right _ _).trans hR]
+    rw [div_le_iff₀ (mul_pos hε hc')] at h1
     linarith
+  obtain ⟨M, hM0, hinterp⟩ := exists_small_interpolant C hδ hR0
+  set s : ℝ := tR R with hs
+  set s' : ℝ := tR (R + 1) with hs'
+  have hsI := tR_mem_Ioo hR0
+  have hs'I := tR_mem_Ioo (R := R + 1) (by linarith)
+  rw [← hs] at hsI
+  rw [← hs'] at hs'I
+  have hss' : s < s' := tR_lt_tR hR0 (lt_add_one R)
+  refine ⟨1 / (4 * M), by positivity, fun φ μ h Λ hΛ hmass f hf hle hΛle ↦ ?_⟩
+  by_contra h0
+  rw [not_lt] at h0
+  have h0𝔻 : (0 : ℂ) ∈ 𝔻 := mem_ball_self one_pos
+  obtain ⟨Z, Q, hmemZ, hQd, hQZ, hQb'⟩ :=
+    hinterp c φ μ h Λ hΛ f (1 / (4 * M)) (by positivity) hΛle
+  have hQb : ∀ w ∈ ball (0 : ℂ) s', ‖Q w‖ ≤ 1 / 4 * Real.exp (φ w) := fun w hw ↦ by
+    have e : 1 / (4 * M) * M = 1 / 4 := by field_simp
+    rw [← e]
+    exact hQb' w hw
+  have hZball : ∀ a ∈ Z, a ∈ ball (0 : ℂ) s := fun a ha ↦
+    (mem_ball_tR_iff (hΛ.1 ((hmemZ a).1 ha).1)).2 ((hmemZ a).1 ha).2
+  set Φ : ℝ := (2 * Real.pi)⁻¹ * ∫ w in ball (0 : ℂ) s, Real.log (s / ‖w‖) ∂μ
+  have hsum : ∑ a ∈ Z, Real.log (s / ‖a‖) ≤ Real.log 8 + Φ :=
+    sum_log_le_of_peak h hsI hss' hs'I.2.le hf hQd hle hQb h0 Z hZball hQZ
   -- comparison with the mass
   have hleft := discSum_zero_le hR0 hΛ.1 Z hmemZ
   rw [← hs] at hleft

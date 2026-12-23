@@ -163,21 +163,6 @@ private theorem supNorm_indicator_of_subset {V W : Set X} (h : V ⊆ W) (φ : X 
       ENNReal.ofReal (‖V.indicator f z‖ * Real.exp (-φ z))) x (h hx))
     rw [indicator_of_mem hx]
 
-omit [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [BorelSpace X] in
-/-- A weight is continuous. -/
-private theorem IsWeight.continuousOn_surface {V : Set X} (hV : IsOpen V) (h : IsWeight V φ μ) :
-    ContinuousOn φ V := by
-  intro x hx
-  refine ContinuousAt.continuousWithinAt ?_
-  set e := chartAt ℂ x
-  have hxe : x ∈ e.source := mem_chart_source ℂ x
-  have hc := (h.2 e (chart_mem_atlas ℂ x)).continuousOn.continuousAt
-    ((e.isOpen_inter_preimage_symm hV).mem_nhds
-      ⟨e.map_source hxe, by rwa [mem_preimage, e.left_inv hxe]⟩)
-  refine (hc.comp (e.continuousAt hxe)).congr ?_
-  filter_upwards [e.open_source.mem_nhds hxe] with y hy
-  simp only [Function.comp_apply, e.left_inv hy]
-
 /-- A good pair and a uniformly separated set satisfy the hypotheses of Proposition 7 for the sup
 norm. -/
 theorem IsGoodPair.isInterpSetting (h : IsGoodPair S φ μ) (hΛ : Λ ⊆ S.carrier)
@@ -186,7 +171,7 @@ theorem IsGoodPair.isInterpSetting (h : IsGoodPair S φ μ) (hΛ : Λ ⊆ S.carr
   isCompact_closure := h.isCompact_closure
   hasFunction := h.hasFunction
   blaschke := h.blaschke
-  norm := isWeightedNorm_supNorm (h.weight.continuousOn_surface S.isOpen_carrier)
+  norm := isWeightedNorm_supNorm (h.weight.continuousOn S.isOpen_carrier)
   subset := hΛ
   separated := hs
   data := isDataNorm_supNorm Λ φ

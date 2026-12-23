@@ -54,6 +54,110 @@ theorem nhds_dd {z a : ℂ} {r : ℝ} (hz : z ∈ 𝔻) (ha : a ∈ 𝔻) (h : d
     𝔻 ∩ {w | dd w a < r} ∈ 𝓝 z :=
   inter_mem (isOpen_ball.mem_nhds hz) ((continuousAt_dd hz ha).eventually_lt_const h)
 
+/-- If the terms of a family indexed by a separated set vanish at distance `3 δ / 16` from their
+point, then near a point `z` with `dd z l < δ / 2` the sum reduces to the term of `l`. -/
+private theorem tsum_eventuallyEq_single {δ : ℝ} {Λ : Set ℂ} (hΛ : Sep δ Λ) {g : Λ → ℂ → ℂ}
+    (hg : ∀ l : Λ, ∀ w ∈ 𝔻, 3 * δ / 16 ≤ dd w l → g l w = 0) {z : ℂ} (hz : z ∈ 𝔻) (l : Λ)
+    (hl : dd z l < δ / 2) : (fun w ↦ ∑' l : Λ, g l w) =ᶠ[𝓝 z] g l := by
+  filter_upwards [nhds_dd hz (hΛ.1 l.property) hl] with w hw
+  obtain ⟨hwD, hwl : dd w l < δ / 2⟩ := hw
+  refine tsum_eq_single l fun l' hl' ↦ hg l' w hwD ?_
+  have h2 := hΛ.2 l l.property l' l'.property fun e ↦ hl' (Subtype.ext e.symm)
+  have h3 := dd_le_add (hΛ.1 l.property) (hΛ.1 l'.property) hwD
+  linarith [dd_nonneg w l]
+
+/-- If the terms of a family indexed by a set of points of the disc vanish at distance
+`3 δ / 16` from their point, then the sum vanishes near the points which are at distance at least
+`δ / 4` from the set. -/
+private theorem tsum_eventuallyEq_zero {δ : ℝ} (hδ : 0 < δ) {Λ : Set ℂ} (hΛ : Λ ⊆ 𝔻)
+    {g : Λ → ℂ → ℂ} (hg : ∀ l : Λ, ∀ w ∈ 𝔻, 3 * δ / 16 ≤ dd w l → g l w = 0) {z : ℂ}
+    (hz : z ∈ 𝔻) (hfar : ∀ l ∈ Λ, δ / 4 ≤ dd z l) :
+    (fun w ↦ ∑' l : Λ, g l w) =ᶠ[𝓝 z] fun _ ↦ 0 := by
+  have h2 : ∀ᶠ w in 𝓝 z, dd w z < δ / 16 :=
+    (continuousAt_dd hz hz).eventually_lt_const (by
+      change dd z z < _
+      rw [dd_self]
+      positivity)
+  filter_upwards [h2, isOpen_ball.mem_nhds hz] with w hw hwD
+  refine (tsum_congr fun l : Λ ↦ hg l w hwD ?_).trans tsum_zero
+  have h4 := TauCeti.hyperbolicDist_triangle hz (hΛ l.property) hwD
+  rw [TauCeti.hyperbolicDist_comm z w] at h4
+  have h5 := hfar l l.property
+  simp only [dd] at hw h5 ⊢
+  linarith
+
+/-- The invariant `∂̄` derivative of the radial cut-off `X (‖ψ_l w‖²)` about a point `l` of the
+disc is bounded by any bound for `X'` on `[0, 1]`. -/
+private theorem norm_dbar_radial_cutoff_le {X : ℝ → ℝ} (hX : Differentiable ℝ X) {M : ℝ}
+    (hM : ∀ x ∈ Icc (0 : ℝ) 1, ‖deriv X x‖ ≤ M) {l z : ℂ} (hl : l ∈ 𝔻) (hz : z ∈ 𝔻) :
+    (1 - ‖z‖ ^ 2) * ‖dbar (fun w ↦ (X (‖discInvolution l w‖ ^ 2) : ℂ)) z‖ ≤ M := by
+  have hl1 := mem_ball_zero_iff.1 hl
+  have hz1 := mem_ball_zero_iff.1 hz
+  have hφ1 : ‖discInvolution l z‖ < 1 := mem_ball_zero_iff.1 (mapsTo_discInvolution hl1 hz)
+  have hXd : DifferentiableAt ℝ X (‖discInvolution l z‖ ^ 2) := hX.differentiableAt
+  have hhol : DifferentiableAt ℂ (discInvolution l) z :=
+    (differentiableOn_discInvolution hl1).differentiableAt (isOpen_ball.mem_nhds hz)
+  have hf : DifferentiableAt ℝ (cplx fun u ↦ X (‖u‖ ^ 2)) (discInvolution l z) :=
+    ofRealCLM.differentiableAt.comp _ (hXd.comp (f := fun u : ℂ ↦ ‖u‖ ^ 2) _
+      (differentiableAt_id.norm_sq ℂ))
+  have e : dbar (fun w ↦ (X (‖discInvolution l w‖ ^ 2) : ℂ)) z =
+      ((deriv X (‖discInvolution l z‖ ^ 2) : ℝ) : ℂ) * discInvolution l z *
+        conj (deriv (discInvolution l) z) := by
+    rw [show (fun w ↦ (X (‖discInvolution l w‖ ^ 2) : ℂ)) =
+        fun w ↦ (cplx fun u ↦ X (‖u‖ ^ 2)) (discInvolution l w) from rfl,
+      dbar_comp_of_differentiableAt hf hhol, dbar_cplx_comp_norm_sq hXd]
+  have h1 : 0 < 1 - ‖z‖ ^ 2 := by nlinarith [norm_nonneg z]
+  have h2 : 0 ≤ 1 - ‖discInvolution l z‖ ^ 2 := by
+    nlinarith [norm_nonneg (discInvolution l z)]
+  have h3 : ‖deriv X (‖discInvolution l z‖ ^ 2)‖ ≤ M :=
+    hM _ ⟨sq_nonneg _, by nlinarith [norm_nonneg (discInvolution l z)]⟩
+  rw [e, norm_mul, norm_mul, Complex.norm_real, RCLike.norm_conj,
+    norm_deriv_discInvolution hl1 hz1]
+  have h4 : (1 - ‖z‖ ^ 2) * (‖deriv X (‖discInvolution l z‖ ^ 2)‖ * ‖discInvolution l z‖ *
+      ((1 - ‖discInvolution l z‖ ^ 2) / (1 - ‖z‖ ^ 2))) =
+      ‖deriv X (‖discInvolution l z‖ ^ 2)‖ * ‖discInvolution l z‖ *
+        (1 - ‖discInvolution l z‖ ^ 2) := by
+    field_simp
+  rw [h4]
+  refine (mul_le_of_le_one_right (mul_nonneg (norm_nonneg _) (norm_nonneg _))
+    (by nlinarith [sq_nonneg ‖discInvolution l z‖])).trans ?_
+  exact (mul_le_of_le_one_right (norm_nonneg _) hφ1.le).trans h3
+
+/-- The radial cut-off about `l` of a function holomorphic near `l` in the form `v e^{H - c}` is
+of class `C¹`. -/
+private theorem contDiffAt_radial_cutoff_mul {X : ℝ → ℝ} (hX : ContDiff ℝ 1 X) {l z : ℂ}
+    (hl : l ∈ 𝔻) (hz : z ∈ 𝔻) (hzl : dd z l < 1) {H : ℂ → ℂ}
+    (hH : DifferentiableOn ℂ H (𝔻 ∩ {z | dd z l < 1})) (v c : ℂ) :
+    ContDiffAt ℝ 1 (fun w ↦ (X (‖discInvolution l w‖ ^ 2) : ℂ) * (v * cexp (H w - c))) z := by
+  have hHs : ContDiffAt ℝ 1 H z :=
+    ((hH.analyticAt (nhds_dd hz hl hzl)).contDiffAt (n := 1)).restrict_scalars ℝ
+  have hφs : ContDiffAt ℝ 1 (discInvolution l) z :=
+    ((((differentiableOn_discInvolution (mem_ball_zero_iff.1 hl)).analyticOnNhd isOpen_ball)
+      z hz).contDiffAt (n := 1)).restrict_scalars ℝ
+  have hχs : ContDiffAt ℝ 1 (fun w ↦ X (‖discInvolution l w‖ ^ 2)) z :=
+    hX.contDiffAt.comp z (hφs.norm_sq ℝ)
+  exact (ofRealCLM.contDiff.contDiffAt.comp z hχs).mul
+    (contDiffAt_const.mul (hHs.sub contDiffAt_const).cexp)
+
+/-- The `∂̄` derivative of a radial cut-off about `l` times a function `v e^{H - c}`, with `H`
+holomorphic near `l`, falls on the cut-off only. -/
+private theorem dbar_radial_cutoff_mul {X : ℝ → ℝ} (hX : Differentiable ℝ X) {l z : ℂ}
+    (hl : l ∈ 𝔻) (hz : z ∈ 𝔻) (hzl : dd z l < 1) {H : ℂ → ℂ}
+    (hH : DifferentiableOn ℂ H (𝔻 ∩ {z | dd z l < 1})) (v c : ℂ) :
+    dbar (fun w ↦ (X (‖discInvolution l w‖ ^ 2) : ℂ) * (v * cexp (H w - c))) z =
+      dbar (fun w ↦ (X (‖discInvolution l w‖ ^ 2) : ℂ)) z * (v * cexp (H z - c)) := by
+  have hφs : DifferentiableAt ℝ (discInvolution l) z :=
+    ((differentiableOn_discInvolution (mem_ball_zero_iff.1 hl)).differentiableAt
+      (isOpen_ball.mem_nhds hz)).restrictScalars ℝ
+  have hχd : DifferentiableAt ℝ (fun w ↦ (X (‖discInvolution l w‖ ^ 2) : ℂ)) z := by
+    refine ofRealCLM.differentiableAt.comp z ?_
+    exact (hX.differentiableAt).comp z (hφs.norm_sq ℂ)
+  have hhol : DifferentiableAt ℂ (fun w ↦ v * cexp (H w - c)) z := by
+    have hH' : DifferentiableAt ℂ H z := hH.differentiableAt (nhds_dd hz hl hzl)
+    exact (hH'.sub_const _).cexp.const_mul _
+  rw [dbar_mul hχd (hhol.restrictScalars ℝ), dbar_eq_zero_of_differentiableAt hhol, mul_zero,
+    add_zero]
+
 /-- The interpolation problem has a solution of class `C¹`, supported near the points, whose
 `∂̄` vanishes near them, with bounds depending only on the separation constant. -/
 theorem exists_smooth_interp {δ' : ℝ} (hδ'0 : 0 < δ') (hδ1 : δ' ≤ 1) :
@@ -89,47 +193,15 @@ theorem exists_smooth_interp {δ' : ℝ} (hδ'0 : 0 < δ') (hδ1 : δ' ≤ 1) :
   set g₁ : Λ → ℂ → ℂ := fun l z ↦ (χ l z : ℂ) * (v l * cexp (H l z - H l l)) with hg₁
   set u₀ : ℂ → ℂ := fun z ↦ ∑' l : Λ, g₁ l z 
   -- near a point of the disc only one term can be nonzero
-  have hloc : ∀ z ∈ 𝔻, ∀ l : Λ, dd z l < δ' / 2 → u₀ =ᶠ[𝓝 z] g₁ l := by
-    intro z hz l hl
-    filter_upwards [nhds_dd hz (hΛ.1 l.property) hl] with w hw
-    obtain ⟨hwD, hwl : dd w l < δ' / 2⟩ := hw
-    refine tsum_eq_single l fun l' hl' ↦ ?_
-    have hfar : 3 * δ' / 16 ≤ dd w l' := by
-      have h2 := hΛ.2 l l.property l' l'.property fun e ↦ hl' (Subtype.ext e.symm)
-      have h3 := dd_le_add (hΛ.1 l.property) (hΛ.1 l'.property) hwD
-      linarith
-    simp only [hg₁, hχ0 l' l'.property w hwD hfar, Complex.ofReal_zero, zero_mul]
-  have hzero' : ∀ z ∈ 𝔻, (∀ l ∈ Λ, δ' / 4 ≤ dd z l) → u₀ =ᶠ[𝓝 z] fun _ ↦ 0 := by
-    intro z hz hfar
-    have h1 : ∀ᶠ w in 𝓝 z, w ∈ 𝔻 ∧ ∀ l ∈ Λ, 3 * δ' / 16 ≤ dd w l := by
-      have h2 : ∀ᶠ w in 𝓝 z, dd w z < δ' / 16 :=
-        (continuousAt_dd hz hz).eventually_lt_const (by
-          change dd z z < _
-          rw [dd_self]
-          positivity)
-      filter_upwards [h2, isOpen_ball.mem_nhds hz] with w hw hwD
-      refine ⟨hwD, fun l hl ↦ ?_⟩
-      have h4 := TauCeti.hyperbolicDist_triangle hz (hΛ.1 hl) hwD
-      rw [TauCeti.hyperbolicDist_comm z w] at h4
-      have h5 := hfar l hl
-      simp only [dd] at hw h5 ⊢
-      linarith
-    filter_upwards [h1] with w hw
-    refine (tsum_congr fun l : Λ ↦ ?_).trans tsum_zero
-    simp only [hg₁, hχ0 l l.property w hw.1 (hw.2 l l.property), Complex.ofReal_zero, zero_mul]
-  have hg₁s : ∀ (l : Λ), ∀ z ∈ 𝔻, dd z l < 1 → ContDiffAt ℝ 1 (g₁ l) z := by
-    intro l z hz hl
-    have hl1 := mem_ball_zero_iff.1 (hΛ.1 l.property)
-    have hopen := nhds_dd hz (hΛ.1 l.property) hl
-    have hHs : ContDiffAt ℝ 1 (H l) z :=
-      (((hHd l).analyticAt hopen).contDiffAt (n := 1)).restrict_scalars ℝ
-    have hφs : ContDiffAt ℝ 1 (discInvolution l) z :=
-      ((((differentiableOn_discInvolution hl1).analyticOnNhd isOpen_ball) z hz).contDiffAt
-        (n := 1)).restrict_scalars ℝ
-    have hχs : ContDiffAt ℝ 1 (χ l) z :=
-      (hXs.of_le (by exact_mod_cast le_top)).contDiffAt.comp z (hφs.norm_sq ℝ)
-    exact (ofRealCLM.contDiff.contDiffAt.comp z hχs).mul
-      (contDiffAt_const.mul (hHs.sub contDiffAt_const).cexp)
+  have hg₁0 : ∀ l : Λ, ∀ w ∈ 𝔻, 3 * δ' / 16 ≤ dd w l → g₁ l w = 0 := fun l w hw h ↦ by
+    simp only [hg₁, hχ0 l l.property w hw h, Complex.ofReal_zero, zero_mul]
+  have hloc : ∀ z ∈ 𝔻, ∀ l : Λ, dd z l < δ' / 2 → u₀ =ᶠ[𝓝 z] g₁ l := fun _ hz l hl ↦
+    tsum_eventuallyEq_single hΛ hg₁0 hz l hl
+  have hzero' : ∀ z ∈ 𝔻, (∀ l ∈ Λ, δ' / 4 ≤ dd z l) → u₀ =ᶠ[𝓝 z] fun _ ↦ 0 := fun _ hz h ↦
+    tsum_eventuallyEq_zero hδ'0 hΛ.1 hg₁0 hz h
+  have hg₁s : ∀ (l : Λ), ∀ z ∈ 𝔻, dd z l < 1 → ContDiffAt ℝ 1 (g₁ l) z := fun l z hz hl ↦
+    contDiffAt_radial_cutoff_mul (hXs.of_le (by exact_mod_cast le_top)) (hΛ.1 l.property) hz hl
+      (hHd l) _ _
   have hu₀s : ContDiffOn ℝ 1 u₀ 𝔻 := by
     intro z hz
     refine ContDiffAt.contDiffWithinAt ?_
@@ -147,21 +219,8 @@ theorem exists_smooth_interp {δ' : ℝ} (hδ'0 : 0 < δ') (hδ1 : δ' ≤ 1) :
     have he := hloc z hz l hl2
     refine ⟨?_, he.eq_of_nhds⟩
     rw [dbar_congr he]
-    have hl1 := mem_ball_zero_iff.1 (hΛ.1 l.property)
-    have hd1 : dd z l < 1 := hl2.trans_le (by linarith)
-    have hφs : DifferentiableAt ℝ (discInvolution l) z :=
-      ((differentiableOn_discInvolution hl1).differentiableAt
-        (isOpen_ball.mem_nhds hz)).restrictScalars ℝ
-    have hχd : DifferentiableAt ℝ (fun w ↦ (χ l w : ℂ)) z := by
-      refine ofRealCLM.differentiableAt.comp z ?_
-      exact ((hXs.differentiable (by simp)).differentiableAt).comp z (hφs.norm_sq ℂ)
-    have hhol : DifferentiableAt ℂ (fun w ↦ v l * cexp (H l w - H l l)) z := by
-      have hH' : DifferentiableAt ℂ (H l) z :=
-        (hHd l).differentiableAt (nhds_dd hz (hΛ.1 l.property) hd1)
-      exact (hH'.sub_const _).cexp.const_mul _
-    change dbar (fun w ↦ (χ l w : ℂ) * (v l * cexp (H l w - H l l))) z = _
-    rw [dbar_mul hχd (hhol.restrictScalars ℝ), dbar_eq_zero_of_differentiableAt hhol, mul_zero,
-      add_zero]
+    exact dbar_radial_cutoff_mul (hXs.differentiable (by simp)) (hΛ.1 l.property) hz
+      (hl2.trans_le (by linarith)) (hHd l) _ _
   have hdbar0 : ∀ z ∈ 𝔻, ∀ l : Λ, dd z l < δ' / 8 → dbar u₀ z = 0 := by
     intro z hz l hl
     have hχe : (fun w ↦ (χ l w : ℂ)) =ᶠ[𝓝 z] fun _ ↦ 1 := by
@@ -171,39 +230,8 @@ theorem exists_smooth_interp {δ' : ℝ} (hδ'0 : 0 < δ') (hδ1 : δ' ≤ 1) :
   have hdbar_far : ∀ z ∈ 𝔻, (∀ l ∈ Λ, δ' / 4 ≤ dd z l) → dbar u₀ z = 0 := by
     intro z hz hfar
     rw [dbar_congr (hzero' z hz hfar), dbar_const]
-  have hdχ : ∀ l ∈ Λ, ∀ z ∈ 𝔻, (1 - ‖z‖ ^ 2) * ‖dbar (fun w ↦ (χ l w : ℂ)) z‖ ≤ MX := by
-    intro l hl z hz
-    have hl1 := mem_ball_zero_iff.1 (hΛ.1 hl)
-    have hz1 := mem_ball_zero_iff.1 hz
-    have hφ1 : ‖discInvolution l z‖ < 1 := mem_ball_zero_iff.1 (mapsTo_discInvolution hl1 hz)
-    have hXd : DifferentiableAt ℝ X (‖discInvolution l z‖ ^ 2) :=
-      (hXs.differentiable (by simp)).differentiableAt
-    have hhol : DifferentiableAt ℂ (discInvolution l) z :=
-      (differentiableOn_discInvolution hl1).differentiableAt (isOpen_ball.mem_nhds hz)
-    have hf : DifferentiableAt ℝ (cplx fun u ↦ X (‖u‖ ^ 2)) (discInvolution l z) :=
-      ofRealCLM.differentiableAt.comp _ (hXd.comp (f := fun u : ℂ ↦ ‖u‖ ^ 2) _
-        (differentiableAt_id.norm_sq ℂ))
-    have e : dbar (fun w ↦ (χ l w : ℂ)) z =
-        ((deriv X (‖discInvolution l z‖ ^ 2) : ℝ) : ℂ) * discInvolution l z *
-          conj (deriv (discInvolution l) z) := by
-      rw [show (fun w ↦ (χ l w : ℂ)) = fun w ↦ (cplx fun u ↦ X (‖u‖ ^ 2)) (discInvolution l w)
-        from rfl, dbar_comp_of_differentiableAt hf hhol, dbar_cplx_comp_norm_sq hXd]
-    have h1 : 0 < 1 - ‖z‖ ^ 2 := by nlinarith [norm_nonneg z]
-    have h2 : 0 ≤ 1 - ‖discInvolution l z‖ ^ 2 := by
-      nlinarith [norm_nonneg (discInvolution l z)]
-    have h3 : ‖deriv X (‖discInvolution l z‖ ^ 2)‖ ≤ MX :=
-      hMX _ ⟨sq_nonneg _, by nlinarith [norm_nonneg (discInvolution l z)]⟩
-    rw [e, norm_mul, norm_mul, Complex.norm_real, RCLike.norm_conj,
-      norm_deriv_discInvolution hl1 hz1]
-    have h4 : (1 - ‖z‖ ^ 2) * (‖deriv X (‖discInvolution l z‖ ^ 2)‖ * ‖discInvolution l z‖ *
-        ((1 - ‖discInvolution l z‖ ^ 2) / (1 - ‖z‖ ^ 2))) =
-        ‖deriv X (‖discInvolution l z‖ ^ 2)‖ * ‖discInvolution l z‖ *
-          (1 - ‖discInvolution l z‖ ^ 2) := by
-      field_simp
-    rw [h4]
-    refine (mul_le_of_le_one_right (mul_nonneg (norm_nonneg _) (norm_nonneg _))
-      (by nlinarith [sq_nonneg ‖discInvolution l z‖])).trans ?_
-    exact (mul_le_of_le_one_right (norm_nonneg _) hφ1.le).trans h3
+  have hdχ : ∀ l ∈ Λ, ∀ z ∈ 𝔻, (1 - ‖z‖ ^ 2) * ‖dbar (fun w ↦ (χ l w : ℂ)) z‖ ≤ MX :=
+    fun l hl z hz ↦ norm_dbar_radial_cutoff_le (hXs.differentiable (by simp)) hMX (hΛ.1 hl) hz
   have hXχ : ∀ l z, |χ l z| ≤ 1 := fun l z ↦ by
     have h := smoothCutoff_mem_Icc s₁ s₂ (‖discInvolution l z‖ ^ 2)
     exact abs_le.2 ⟨(by norm_num : (-1 : ℝ) ≤ 0).trans h.1, h.2⟩

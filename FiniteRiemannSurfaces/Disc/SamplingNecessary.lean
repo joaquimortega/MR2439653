@@ -57,6 +57,47 @@ private theorem neg_log_tR_half_le : -Real.log (tR (1 / 2)) ≤ 2 := by
   rw [Real.log_exp] at this
   linarith
 
+/-- The kernel of `discMass` at the origin is at most `log (t / max s ‖w‖)` on `‖w‖ < t` and
+vanishes outside, where `t` and `s` are the radii of the hyperbolic radii `R` and `1/2`. -/
+private theorem ofReal_kap_zero_le {R : ℝ} (hR : 1 ≤ R) {w : ℂ} (hw : w ∈ 𝔻) :
+    ENNReal.ofReal (kap R 0 w) ≤ (ball (0 : ℂ) (tR R)).indicator
+      (fun w ↦ ENNReal.ofReal (Real.log (tR R / max (tR (1 / 2)) ‖w‖))) w := by
+  have hR0 : 0 < R := by linarith
+  set t : ℝ := tR R with ht
+  set s : ℝ := tR (1 / 2) with hs
+  have htI := tR_mem_Ioo hR0
+  have hsI := tR_mem_Ioo (R := 1 / 2) (by norm_num)
+  rw [← ht] at htI
+  rw [← hs] at hsI
+  have hst : s < t := tR_lt_tR (by norm_num) (by linarith)
+  by_cases hwt : w ∈ ball (0 : ℂ) t
+  swap
+  · have h1 : gR R (dd 0 w) = 0 := by
+      rw [gR_dd_zero_of_norm_lt R (mem_ball_zero_iff.1 hw), ← ht]
+      exact max_eq_left (sub_nonpos.2 (Real.log_le_log htI.1
+        (not_lt.1 fun h ↦ hwt (mem_ball_zero_iff.2 h))))
+    rw [kap, h1, ite_self, ENNReal.ofReal_zero]
+    exact zero_le
+  rw [indicator_of_mem hwt]
+  refine ENNReal.ofReal_le_ofReal ?_
+  have hp0 : 0 ≤ Real.log (t / max s ‖w‖) :=
+    Real.log_nonneg ((one_le_div (lt_max_of_lt_left hsI.1)).2
+      (max_le hst.le (mem_ball_zero_iff.1 hwt).le))
+  rw [kap]
+  split_ifs with hd
+  swap
+  · exact hp0
+  have hsw : s < ‖w‖ := by
+    refine lt_of_not_ge fun hle ↦ ?_
+    have h1 : Real.artanh ‖w‖ ≤ Real.artanh s :=
+      Real.artanh_le_artanh (by linarith [norm_nonneg w]) hsI.2 hle
+    rw [hs, tR, Real.artanh_tanh] at h1
+    rw [dd_zero_left] at hd
+    linarith
+  rw [gR_dd_zero_of_norm_lt R (mem_ball_zero_iff.1 hw), ← ht]
+  refine max_le hp0 (le_of_eq ?_)
+  rw [max_eq_right hsw.le, Real.log_div htI.1.ne' (hsI.1.trans hsw).ne']
+
 /-- The mass of the kernel at the origin is at most the difference between the Green potential of
 `μ` at `0` and its average over the circle of hyperbolic radius `1/2`. -/
 private theorem discMass_le_ofReal_potential {c C : ℝ≥0} {φ : ℂ → ℝ} {μ : Measure ℂ}
@@ -157,32 +198,7 @@ private theorem discMass_le_ofReal_potential {c C : ℝ≥0} {φ : ℂ → ℝ} 
   rw [ofReal_integral_eq_lintegral_ofReal hpi
     ((ae_restrict_mem measurableSet_ball).mono hp0), ← lintegral_indicator measurableSet_ball,
     ← lintegral_indicator measurableSet_ball]
-  refine lintegral_mono fun w ↦ indicator_apply_le fun hw ↦ ?_
-  by_cases hwt : w ∈ ball (0 : ℂ) t
-  swap
-  · have h1 : gR R (dd 0 w) = 0 := by
-      rw [gR_dd_zero_left R hw, ← ht]
-      exact max_eq_left (sub_nonpos.2 (Real.log_le_log htI.1
-        (not_lt.1 fun h ↦ hwt (mem_ball_zero_iff.2 h))))
-    rw [kap, h1, ite_self, ENNReal.ofReal_zero]
-    exact zero_le
-  rw [indicator_of_mem hwt]
-  refine ENNReal.ofReal_le_ofReal ?_
-  rw [kap]
-  split_ifs with hd
-  swap
-  · exact hp0 w hwt
-  have hsw : s < ‖w‖ := by
-    refine lt_of_not_ge fun hle ↦ ?_
-    have h1 : Real.artanh ‖w‖ ≤ Real.artanh s :=
-      Real.artanh_le_artanh (by linarith [norm_nonneg w]) hsI.2 hle
-    rw [hs, tR, Real.artanh_tanh] at h1
-    rw [dd_zero_left] at hd
-    linarith
-  rw [gR_dd_zero_left R hw, ← ht]
-  refine max_le (hp0 w hwt) (le_of_eq ?_)
-  change _ = Real.log (t / max s ‖w‖)
-  rw [max_eq_right hsw.le, Real.log_div htI.1.ne' (hsI.1.trans hsw).ne']
+  exact lintegral_mono fun w ↦ indicator_apply_le fun hw ↦ ofReal_kap_zero_le hR hw
 
 /-- The logarithmic sum over finitely many points of `Λ` is at most the sum of the kernel plus
 twice the number of points close to the origin. -/
@@ -252,7 +268,8 @@ private theorem ofReal_sum_log_le {Λ : Set ℂ} (hΛ : LocFin Λ) {R : ℝ} (hR
       rw [dd_zero_left]
       refine lt_of_not_ge fun hle ↦ ?_
       exact (not_le.2 hls) (h5.1 (by linarith))
-    rw [kap, ite_eq_left hd, gR_dd_zero_left R (hZ𝔻 l hlZ), ← ht, max_eq_right hls.le,
+    rw [kap, ite_eq_left hd, gR_dd_zero_of_norm_lt R (mem_ball_zero_iff.1 (hZ𝔻 l hlZ)), ← ht,
+      max_eq_right hls.le,
       Real.log_div htI.1.ne' (hsI.1.trans hls).ne']
     exact le_max_right _ _
   rw [← Finset.sum_filter_add_sum_filter_not Z (fun l ↦ ‖l‖ ≤ s), ← hnear, ← hfar, add_comm]

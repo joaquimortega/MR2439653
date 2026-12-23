@@ -32,12 +32,6 @@ theorem dd_triangle {z w u : ℂ} (hz : z ∈ 𝔻) (hw : w ∈ 𝔻) (hu : u �
   simp only [dd]
   linarith
 
-/-- The automorphisms `discInvolution z` preserve `dd`. -/
-theorem dd_map {z a b : ℂ} (hz : z ∈ 𝔻) (ha : a ∈ 𝔻) (hb : b ∈ 𝔻) :
-    dd (discInvolution z a) (discInvolution z b) = dd a b := by
-  rw [dd, dd, hyperbolicDist_discInvolution (mem_ball_zero_iff.1 hz) (mem_ball_zero_iff.1 ha)
-    (mem_ball_zero_iff.1 hb)]
-
 /-- `discInvolution z` is an involution of the disc. -/
 theorem discInvolution_twice {z w : ℂ} (hz : z ∈ 𝔻) (hw : w ∈ 𝔻) :
     discInvolution z (discInvolution z w) = w :=
@@ -307,11 +301,5 @@ theorem tR_lt_tR {a b : ℝ} (ha : 0 < a) (hab : a < b) : tR a < tR b := by
   have h1 := Real.artanh_le_artanh (x := tR b) (y := tR a) (by linarith [hB.1]) hA.2 h
   rw [tR, tR, Real.artanh_tanh, Real.artanh_tanh] at h1
   linarith
-
-/-- The truncated Green function at the origin. -/
-theorem gR_dd_zero_left (R : ℝ) {w : ℂ} (hw : w ∈ 𝔻) :
-    gR R (dd 0 w) = max 0 (Real.log (tR R) - Real.log ‖w‖) := by
-  have h : dd 0 w / 2 = Real.artanh ‖w‖ := by rw [dd_zero_left]; ring
-  rw [gR, h, Real.tanh_artanh ⟨by linarith [norm_nonneg w], mem_ball_zero_iff.1 hw⟩, tR]
 
 end FRS.Disc

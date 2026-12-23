@@ -20,6 +20,28 @@ open scoped Manifold ENNReal NNReal ComplexConjugate
 
 namespace FRS
 
+/-- A function of period `c` on a set stable under the translations by multiples of `c` is
+invariant under all of them. -/
+private theorem apply_add_int_mul_eq_of_eqOn_period {N : ℂ → ℂ} {U : Set ℂ} {c : ℂ}
+    (hshift : ∀ n : ℤ, ∀ w ∈ U, w + n * c ∈ U) (hN : ∀ w ∈ U, N (w + c) = N w) (n : ℤ) :
+    ∀ w ∈ U, N (w + n * c) = N w := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    intro w hw
+    have e : w + ((n + 1 : ℤ) : ℂ) * c = w + (n : ℤ) * c + c := by
+      push_cast; ring
+    rw [e, hN _ (hshift _ _ hw), ih w hw]
+  | pred n ih =>
+    intro w hw
+    have e : w + (-(n : ℤ) : ℂ) * c = w + ((-(n : ℤ) - 1 : ℤ) : ℂ) * c + c := by
+      push_cast; ring
+    have h := ih w hw
+    push_cast at h e ⊢
+    rw [e, hN] at h
+    · exact h
+    · simpa using hshift (-(n : ℤ) - 1) w hw
+
 /-- A zero-free holomorphic function on an annulus is a power of `ζ` times an exponential. -/
 theorem exists_zpow_mul_exp {a b : ℝ} (ha : 0 < a) {f : ℂ → ℂ}
     (hf : DifferentiableOn ℂ f {ζ | a < ‖ζ‖ ∧ ‖ζ‖ < b})
@@ -75,27 +97,7 @@ theorem exists_zpow_mul_exp {a b : ℝ} (ha : 0 < a) {f : ℂ → ℂ}
     simp only at h
     simp only [hN, h]
     ring
-  have hNn : ∀ (n : ℤ), ∀ w ∈ U, N (w + n * (2 * Real.pi * Complex.I)) = N w := by
-    intro n
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      intro w hw
-      have e : w + ((n + 1 : ℤ) : ℂ) * (2 * Real.pi * Complex.I)
-          = w + (n : ℤ) * (2 * Real.pi * Complex.I) + 2 * Real.pi * Complex.I := by
-        push_cast; ring
-      rw [e, hN1 _ (hshift _ _ hw), ih w hw]
-    | pred n ih =>
-      intro w hw
-      have e : w + (-(n : ℤ) : ℂ) * (2 * Real.pi * Complex.I)
-          = w + ((-(n : ℤ) - 1 : ℤ) : ℂ) * (2 * Real.pi * Complex.I)
-            + 2 * Real.pi * Complex.I := by
-        push_cast; ring
-      have h := ih w hw
-      push_cast at h e ⊢
-      rw [e, hN1] at h
-      · exact h
-      · simpa using hshift (-(n : ℤ) - 1) w hw
+  have hNn := apply_add_int_mul_eq_of_eqOn_period (c := 2 * Real.pi * Complex.I) hshift hN1
   have hlogU : ∀ ζ : ℂ, a < ‖ζ‖ → ‖ζ‖ < b → Complex.log ζ ∈ U := fun ζ h1 h2 ↦ by
     have h0' : 0 < ‖ζ‖ := ha.trans h1
     simp only [U, mem_ofPred_eq, Complex.log_re]

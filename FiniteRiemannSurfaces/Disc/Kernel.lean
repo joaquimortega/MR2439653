@@ -20,24 +20,14 @@ open scoped Manifold ENNReal NNReal
 
 namespace FRS.Disc
 
-/-- The hyperbolic tangent is strictly increasing. -/
-private theorem tanh_lt_tanh {x y : ℝ} (h : x < y) : Real.tanh x < Real.tanh y := by
-  rw [Real.tanh_eq_sinh_div_cosh, Real.tanh_eq_sinh_div_cosh,
-    div_lt_div_iff₀ (Real.cosh_pos x) (Real.cosh_pos y)]
-  have := Real.sinh_pos_iff.2 (sub_pos.2 h)
-  rw [Real.sinh_sub] at this
-  linarith
-
 /-- The hyperbolic tangent of a positive number is positive. -/
 theorem tanh_pos_of_pos {x : ℝ} (h : 0 < x) : 0 < Real.tanh x := by
-  simpa using tanh_lt_tanh h
+  simpa using Real.tanh_strictMono h
 
 /-- `h` is decreasing on the positive numbers. -/
 private theorem hh_anti {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) : hh b ≤ hh a := by
-  refine neg_le_neg (Real.log_le_log (tanh_pos_of_pos (by positivity)) ?_)
-  rcases hab.eq_or_lt with rfl | h
-  · rfl
-  · exact (tanh_lt_tanh (by linarith)).le
+  exact neg_le_neg (Real.log_le_log (tanh_pos_of_pos (by positivity))
+    (Real.tanh_strictMono.monotone (by linarith)))
 
 /-- `h` is nonnegative. -/
 private theorem hh_nonneg {d : ℝ} (hd : 0 < d) : 0 ≤ hh d :=
@@ -186,15 +176,20 @@ theorem gR_add_le {R d η : ℝ} (hR : 0 < R) (hd : 1 / 2 < d) (hη : 0 < η) (h
 theorem dd_zero_left (w : ℂ) : dd 0 w = 2 * Real.artanh ‖w‖ := by
   rw [dd, TauCeti.hyperbolicDist_def, TauCeti.pseudoHyperbolicExpr_zero_left]
 
+/-- The pseudohyperbolic distance from the origin is the modulus. -/
+theorem tanh_dd_zero_div_two {w : ℂ} (hw : ‖w‖ < 1) : Real.tanh (dd 0 w / 2) = ‖w‖ := by
+  rw [dd_zero_left, mul_div_cancel_left₀ _ (two_ne_zero' ℝ),
+    Real.tanh_artanh ⟨by linarith [norm_nonneg w], hw⟩]
+
+/-- The truncated Green function with pole at the origin. -/
+theorem gR_dd_zero_of_norm_lt (R : ℝ) {w : ℂ} (hw : ‖w‖ < 1) :
+    gR R (dd 0 w) = max 0 (Real.log (tR R) - Real.log ‖w‖) := by
+  rw [gR, tanh_dd_zero_div_two hw, tR]
+
 /-- The truncated Green function with pole at the origin, in the variable `x = ‖w‖ ^ 2`. -/
 private theorem gR_dd_zero {R : ℝ} {w : ℂ} (hw : ‖w‖ < 1) :
     gR R (dd 0 w) = max 0 (Real.log (tR R) - Real.log (‖w‖ ^ 2) / 2) := by
-  have h : Real.tanh (dd 0 w / 2) = ‖w‖ := by
-    rw [dd_zero_left, mul_div_cancel_left₀ _ (two_ne_zero' ℝ),
-      Real.tanh_artanh ⟨by linarith [norm_nonneg w], hw⟩]
-  have h2 : Real.log (‖w‖ ^ 2) / 2 = Real.log ‖w‖ := by
-    rw [Real.log_pow]; push_cast; ring
-  rw [gR, h, h2, tR]
+  rw [gR_dd_zero_of_norm_lt R hw, Real.log_pow, Nat.cast_ofNat, mul_div_cancel_left₀ _ two_ne_zero]
 
 /-- The one variable integral behind the area of the truncated Green function. -/
 private theorem integral_log_div_sq {a : ℝ} (ha : 0 < a) (ha1 : a < 1) :
@@ -297,7 +292,7 @@ theorem integral_gR {R : ℝ} (hR : 0 < R) {z : ℂ} (hz : z ∈ 𝔻) :
   simp only [dd_discInvolution hz1 (mem_ball_zero_iff.1 hw)]
 
 /-- The disc distance from a point is a measurable function. -/
-private theorem measurable_dd (z : ℂ) : Measurable fun w ↦ dd z w := by
+theorem measurable_dd (z : ℂ) : Measurable fun w ↦ dd z w := by
   have h : Measurable Real.artanh := by
     unfold Real.artanh
     fun_prop
@@ -306,7 +301,7 @@ private theorem measurable_dd (z : ℂ) : Measurable fun w ↦ dd z w := by
   exact (h.comp (by fun_prop)).const_mul 2
 
 /-- The truncated Green function with a given pole is measurable. -/
-private theorem measurable_gR (R : ℝ) (z : ℂ) : Measurable fun w ↦ gR R (dd z w) := by
+theorem measurable_gR (R : ℝ) (z : ℂ) : Measurable fun w ↦ gR R (dd z w) := by
   have h : Measurable fun d ↦ gR R d := by
     unfold gR
     simp only [Real.tanh_eq_sinh_div_cosh]
@@ -329,7 +324,7 @@ theorem kap_le_gR (R : ℝ) (z w : ℂ) : kap R z w ≤ gR R (dd z w) := by
   exacts [le_rfl, gR_nonneg _ _]
 
 /-- The truncated Green function is integrable. -/
-private theorem integrable_gR {R : ℝ} (hR : 0 < R) {z : ℂ} (hz : z ∈ 𝔻) :
+theorem integrable_gR {R : ℝ} (hR : 0 < R) {z : ℂ} (hz : z ∈ 𝔻) :
     Integrable (fun w ↦ gR R (dd z w)) areaDisc := by
   refine Integrable.of_integral_ne_zero ?_
   rw [integral_gR hR hz]
@@ -343,22 +338,6 @@ private theorem integrable_kap {R : ℝ} (hR : 0 < R) {z : ℂ} (hz : z ∈ 𝔻
   (integrable_gR hR hz).mono' (measurable_kap R z).aestronglyMeasurable
     (.of_forall fun w ↦ by
       rw [Real.norm_of_nonneg (kap_nonneg _ _ _)]; exact kap_le_gR _ _ _)
-
-/-- `tanh x ≤ x` for `x ≥ 0`. -/
-private theorem tanh_le_self' {x : ℝ} (hx : 0 ≤ x) : Real.tanh x ≤ x := by
-  have h : MonotoneOn (fun y ↦ y * Real.cosh y - Real.sinh y) (Ici 0) := by
-    refine monotoneOn_of_hasDerivWithinAt_nonneg (f' := fun y ↦ y * Real.sinh y) (convex_Ici 0)
-      (by fun_prop) (fun y _ ↦ ?_) fun y hy ↦ ?_
-    · refine HasDerivAt.hasDerivWithinAt ?_
-      refine (((hasDerivAt_id y).mul (Real.hasDerivAt_cosh y)).sub
-        (Real.hasDerivAt_sinh y)).congr_deriv ?_
-      simp
-    · rw [interior_Ici] at hy
-      exact mul_nonneg (mem_Ioi.1 hy).le (Real.sinh_nonneg_iff.2 (mem_Ioi.1 hy).le)
-  have := h self_mem_Ici hx hx
-  simp only [zero_mul, Real.sinh_zero, sub_zero] at this
-  rw [Real.tanh_eq_sinh_div_cosh, div_le_iff₀ (Real.cosh_pos x)]
-  linarith
 
 /-- The area for `areaDisc` of a disc of radius `r` around a point of the disc. -/
 private theorem areaDisc_setOf_dd_lt {z : ℂ} (hz : z ∈ 𝔻) {r : ℝ} (hr : 0 ≤ r) :
@@ -442,15 +421,14 @@ private theorem lintegral_gR_sub_kap_le {R : ℝ} {z : ℂ} (hz : z ∈ 𝔻) (h
       field_simp
       ring
     rw [e]
-    exact mul_le_mul_of_nonneg_left (tanh_le_self' (by positivity)) (by positivity)
+    exact mul_le_mul_of_nonneg_left (Real.tanh_le_self (by positivity)) (by positivity)
   have h3 := mul_le_mul_of_nonneg_left h1 (show 0 ≤ 4 * Real.pi by positivity)
   have h4 := Real.pi_lt_d4
   have h5 := Real.pi_pos
   rw [hs] at h2 h3 ⊢
   nlinarith
 
-/-- Cutting off the disc of radius `1/2` changes the integral by at most
-2. -/
+/-- Cutting off the disc of radius `1/2` changes the integral by at most `2`. -/
 theorem integral_kap_bounds {R : ℝ} (hR : 0 < R) {z : ℂ} (hz : z ∈ 𝔻) :
     4 * Real.pi * Real.log (Real.cosh (R / 2)) - 2 ≤ ∫ w, kap R z w ∂areaDisc ∧
       ∫ w, kap R z w ∂areaDisc ≤ 4 * Real.pi * Real.log (Real.cosh (R / 2)) := by
@@ -468,7 +446,7 @@ theorem integral_kap_bounds {R : ℝ} (hR : 0 < R) {z : ℂ} (hz : z ∈ 𝔻) :
   linarith
 
 /-- `log cosh` increases at most as fast as its argument. -/
-private theorem log_cosh_add_le (x : ℝ) {y : ℝ} (hy : 0 ≤ y) :
+theorem log_cosh_add_le (x : ℝ) {y : ℝ} (hy : 0 ≤ y) :
     Real.log (Real.cosh (x + y)) ≤ Real.log (Real.cosh x) + y := by
   have h : Real.cosh (x + y) ≤ Real.cosh x * Real.exp y := by
     rw [Real.cosh_add, ← Real.cosh_add_sinh y, mul_add]
@@ -623,8 +601,8 @@ theorem discMass_bounds {c C : ℝ≥0} {φ : ℂ → ℝ} {μ : Measure ℂ} (h
       (∫⁻ w in 𝔻, ENNReal.ofReal (gR R (dd z w)) ∂μ) / ENNReal.ofReal (2 * Real.pi) ≤
         discMass R μ z + ENNReal.ofReal (C / Real.pi) ∧
       discMass (R + 1) μ z ≤ discMass R μ z + ENNReal.ofReal (2 * C) := by
-  refine ⟨le_discMass hR hz (le_trans (Measure.le_iff'.2 fun s ↦ ?_) h.lower), discMass_upper_bounds
-    h.upper hR hz⟩
+  refine ⟨le_discMass hR hz (le_trans (Measure.le_iff'.2 fun s ↦ ?_) h.lower),
+    discMass_upper_bounds h.upper hR hz⟩
   simp only [smul_apply, ENNReal.smul_def, smul_eq_mul]
   gcongr
   exact Measure.restrict_le_self

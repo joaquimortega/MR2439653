@@ -412,15 +412,6 @@ theorem exists_averaging_setting {s₀ R s : ℝ} (h₀ : ∀ i, S.inner i < s�
   set s₂ := Real.tanh ((c + 2 * R) / 2) with hs₂
   have hs'₁ : s' ≤ s₁ := htc ▸ Real.tanh_strictMono.monotone (by linarith)
   have h12 : s₁ ≤ s₂ := Real.tanh_strictMono.monotone (by linarith)
-  -- the collar coordinate beyond the radius `s₀`
-  have hcollar : ∀ i, ∀ w : ℂ, s₀ < ‖w‖ → ‖w‖ < 1 → w ∈ (S.collar i).target ∧
-      (S.collar i).symm w ∈ (S.collar i).source ∧ S.collar i ((S.collar i).symm w) = w := by
-    intro i w hw hw1
-    have hi := S.inner_mem i
-    have ht : w ∈ (S.collar i).target := by
-      rw [S.collar_target i]
-      exact ⟨(h₀ i).trans hw, hw1.trans ((one_lt_inv₀ hi.1).2 hi.2)⟩
-    exact ⟨ht, (S.collar i).map_target ht, (S.collar i).right_inv ht⟩
   have hnear : ∀ i, ∀ w : ℂ, s₁ < ‖w‖ → ‖w‖ < 1 → ∀ ζ ∈ 𝔻, dd ζ w ≤ R →
       s < ‖ζ‖ ∧ s₀ < ‖ζ‖ ∧
         dS S ((S.collar i).symm w) ((S.collar i).symm ζ) < 2 * R + 2 := by
@@ -434,7 +425,8 @@ theorem exists_averaging_setting {s₀ R s : ℝ} (h₀ : ∀ i, S.inner i < s�
       have h1 : dd 0 ζ ≤ c := (dd_zero_le_iff hζ1 c).2 (by rwa [htc])
       exact (dd_triangle h0 hw𝔻 hζ).trans (add_le_add h1 hd)
     refine ⟨hs's.trans_lt hζs, hs's₀.trans_lt hζs, ?_⟩
-    obtain ⟨-, hsrc, hinv⟩ := hcollar i w (hs's₀.trans_lt (hs'₁.trans_lt hw)) hw1
+    obtain ⟨hsrc, hinv⟩ := collar_symm_mem S i
+      ((h₀ i).trans (hs's₀.trans_lt (hs'₁.trans_lt hw))) hw1.le
     have hp : (S.collar i).symm w ∈ S.funnel i sA :=
       ⟨hsrc, by rw [hinv]; exact ⟨hs'A.trans_lt (hs'₁.trans_lt hw), hw1⟩⟩
     obtain ⟨x, ⟨hx, hxV⟩, hxζ⟩ := (hA i _ hp).1 ζ hζ (by
@@ -448,8 +440,8 @@ theorem exists_averaging_setting {s₀ R s : ℝ} (h₀ : ∀ i, S.inner i < s�
   intro i w hw hw1 ζ hζ hζ1 hd z hz r hV hgood
   have hζ𝔻 : ζ ∈ 𝔻 := mem_ball_zero_iff.2 hζ1
   have hw𝔻 : w ∈ 𝔻 := mem_ball_zero_iff.2 hw1
-  obtain ⟨-, hζsrc, hζinv⟩ := hcollar i ζ hζ hζ1
-  obtain ⟨-, hwsrc, hwinv⟩ := hcollar i w hw hw1
+  obtain ⟨hζsrc, hζinv⟩ := collar_symm_mem S i ((h₀ i).trans hζ) hζ1.le
+  obtain ⟨hwsrc, hwinv⟩ := collar_symm_mem S i ((h₀ i).trans hw) hw1.le
   have hxS : (S.collar i).symm ζ ∈ S.carrier := hV.1
   refine ⟨hxS, ?_⟩
   by_cases hws : ‖w‖ ≤ s₁
@@ -469,21 +461,10 @@ theorem exists_averaging_setting {s₀ R s : ℝ} (h₀ : ∀ i, S.inner i < s�
     linarith
   · rw [not_le] at hws
     refine Or.inr ?_
-    have hfin := (dS_finite_continuous_triangle S hH).1
     have hwS : (S.collar i).symm w ∈ S.carrier := FiniteSurface.funnel_subset_carrier s₀
       ⟨hwsrc, by rw [hwinv]; exact ⟨hw, hw1⟩⟩
     have hdist := (hnear i w hws hw1 ζ hζ𝔻 hd.le).2.2
-    have htri : ∀ p ∈ S.carrier, ∀ q ∈ S.carrier, ∀ x ∈ S.carrier,
-        dS S p x ≤ dS S p q + dS S q x := by
-      intro p hp q hq x hx
-      unfold dS
-      rw [← ENNReal.toReal_add (hfin p hp q hq) (hfin q hq x hx)]
-      exact ENNReal.toReal_mono (ENNReal.add_ne_top.2 ⟨hfin p hp q hq, hfin q hq x hx⟩)
-        ((dS_finite_continuous_triangle S hH).2.2 p q x)
-    have hcomm : dS S ((S.collar i).symm ζ) ((S.collar i).symm w)
-        = dS S ((S.collar i).symm w) ((S.collar i).symm ζ) := by
-      unfold dS
-      rw [hypEDist_comm]
+    have hmet := dS_metric S hH
     have hr : dS S z ((S.collar i).symm ζ) < r := by
       have hpos : 0 < r := ENNReal.ofReal_pos.1 (zero_le.trans_lt hV.2)
       have h := ENNReal.toReal_strict_mono ENNReal.ofReal_ne_top hV.2
@@ -493,11 +474,11 @@ theorem exists_averaging_setting {s₀ R s : ℝ} (h₀ : ∀ i, S.inner i < s�
     by_cases h1 : 2 * R + 2 < dS S z ((S.collar i).symm w)
     · have h2 : r - (2 * R + 2) ≤ dS S z ((S.collar i).symm w) :=
         not_lt.1 fun h2 ↦ hgood ⟨hfun, h1, h2⟩
-      have h3 := htri z hz _ hxS _ hwS
-      rw [hcomm] at h3
+      have h3 := hmet.2.2.2 z hz _ hxS _ hwS
+      rw [hmet.2.1 ((S.collar i).symm ζ)] at h3
       exact Or.inr ⟨by linarith, hr⟩
     · rw [not_lt] at h1
-      have h3 := htri z hz _ hwS _ hxS
+      have h3 := hmet.2.2.2 z hz _ hwS _ hxS
       exact Or.inl (by linarith)
 
 end FRS.Density

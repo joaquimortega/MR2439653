@@ -24,8 +24,11 @@ namespace Disc
 noncomputable abbrev 𝔻 : Set ℂ := ball (0 : ℂ) 1
 /-- A subharmonic weight in the disc with Laplacian between `c` and `C` times the area. -/
 structure IsDW (c C : ℝ≥0) (φ : ℂ → ℝ) (μ : Measure ℂ) : Prop where
+  /-- `φ` is a subharmonic weight in the disc with Laplacian `μ`. -/
   weight : AnalysisToolkit.IsSubharmonicWeight 𝔻 φ μ
+  /-- The Laplacian is at least `c` times the area. -/
   lower : c • areaDisc ≤ μ
+  /-- The Laplacian is at most `C` times the area. -/
   upper : μ ≤ C • areaDisc
 /-- Lebesgue measure in the disc with the density `1 / (1 - |z|²)`. -/
 noncomputable def dm1 : Measure ℂ :=

@@ -143,13 +143,6 @@ theorem smul_measure_le {α : Type*} [MeasurableSpace α] {c₁ c₂ : ℝ≥0�
     simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
     exact mul_le_mul_left h _
 
-/-- A measure multiplied by a constant is monotone in the measure. -/
-theorem smul_measure_mono {α : Type*} [MeasurableSpace α] (c : ℝ≥0∞) {m n : Measure α}
-    (h : m ≤ n) : c • m ≤ c • n :=
-  Measure.le_iff.2 fun s _ ↦ by
-    simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul]
-    exact mul_le_mul_right (h s) c
-
 /-- A density over a smaller set gives a smaller measure. -/
 theorem withDensity_mono_set {s t : Set ℂ} (h : s ⊆ t) (f : ℂ → ℝ≥0∞) :
     (volume.restrict s).withDensity f ≤ (volume.restrict t).withDensity f :=

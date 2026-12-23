@@ -458,6 +458,141 @@ private theorem exists_lipschitz_cutoff {r₀ r₁ r₂ : ℝ} (h₀ : 0 < r₀)
   refine ⟨b, c, f, K, hb', hc, hK, fun z hz hz' ↦ ?_, d, hd', hf0⟩
   simp only [hfdef, hκ1 z hz hz', one_mul]
 
+/-- The remainder `f Δχ + 2 ∇f · ∇χ` of the product rule is bounded, if `f` is Lipschitz and the
+remainder vanishes outside the unit disc. -/
+private theorem exists_abs_cutoff_remainder_le {f χ : ℂ → ℝ} {K : ℝ≥0} (hK : LipschitzWith K f)
+    (hχ : ContDiff ℝ (⊤ : ℕ∞) χ)
+    (h0 : ∀ z : ℂ, 1 < ‖z‖ → f z * Δ χ z + 2 * (lineDeriv ℝ f z 1 * fderiv ℝ χ z 1
+      + lineDeriv ℝ f z Complex.I * fderiv ℝ χ z Complex.I) = 0) :
+    ∃ Q : ℝ, ∀ z, |f z * Δ χ z + 2 * (lineDeriv ℝ f z 1 * fderiv ℝ χ z 1
+      + lineDeriv ℝ f z Complex.I * fderiv ℝ χ z Complex.I)| ≤ Q := by
+  set χ₁ : ℂ → ℝ := fun z ↦ fderiv ℝ χ z 1
+  set χ₂ : ℂ → ℝ := fun z ↦ fderiv ℝ χ z Complex.I
+  have hχc : ContDiff ℝ 2 χ := hχ.of_le (WithTop.coe_le_coe.2 le_top)
+  have hχ₁c : Continuous χ₁ := (contDiff_fderiv_dir hχ 1).continuous
+  have hχ₂c : Continuous χ₂ := (contDiff_fderiv_dir hχ Complex.I).continuous
+  have hfc : Continuous f := hK.continuous
+  set g : ℂ → ℝ := fun z ↦ |f z * Δ χ z| + 2 * (K * ‖(1 : ℂ)‖ * |χ₁ z|
+    + K * ‖Complex.I‖ * |χ₂ z|)
+  have hgc : Continuous g :=
+    (hfc.mul hχc.continuous_laplacian).abs.add
+      (((continuous_const.mul hχ₁c.abs).add (continuous_const.mul hχ₂c.abs)).const_mul 2)
+  obtain ⟨Q, hQ⟩ := (isCompact_closedBall (0 : ℂ) 1).exists_bound_of_continuousOn
+    hgc.continuousOn
+  refine ⟨max Q 0, fun z ↦ ?_⟩
+  rcases le_or_gt ‖z‖ 1 with hz | hz
+  · refine le_trans ?_ ((le_abs_self _).trans ((hQ z (mem_closedBall_zero_iff.2 hz)).trans
+      (le_max_left _ _)))
+    refine (abs_add_le _ _).trans (add_le_add le_rfl ?_)
+    rw [abs_mul, abs_two]
+    refine mul_le_mul_of_nonneg_left ((abs_add_le _ _).trans (add_le_add ?_ ?_)) zero_le_two <;>
+    · rw [abs_mul]
+      exact mul_le_mul_of_nonneg_right (norm_lineDeriv_le_of_lipschitz ℝ hK) (abs_nonneg _)
+  · rw [h0 z hz, abs_zero]
+    exact le_max_right _ _
+
+/-- Integration by parts for a product of a cut-off `χ` and a test function `η`: the function `φ`
+may be replaced by a Lipschitz `f` in the terms which involve derivatives of `χ`. -/
+private theorem integral_mul_laplacian_cutoff_mul {φ f χ η : ℂ → ℝ} {K : ℝ≥0}
+    (hK : LipschitzWith K f) (hχ : ContDiff ℝ (⊤ : ℕ∞) χ) (hη : ContDiff ℝ (⊤ : ℕ∞) η)
+    (hηc : HasCompactSupport η) (I4 : Integrable fun z ↦ χ z * φ z * Δ η z)
+    (hfφ : ∀ z : ℂ, φ z * (2 * (fderiv ℝ χ z 1 * fderiv ℝ η z 1
+          + fderiv ℝ χ z Complex.I * fderiv ℝ η z Complex.I) + η z * Δ χ z)
+      = f z * (2 * (fderiv ℝ χ z 1 * fderiv ℝ η z 1
+          + fderiv ℝ χ z Complex.I * fderiv ℝ η z Complex.I) + η z * Δ χ z)) :
+    ∫ z, φ z * Δ (fun z ↦ χ z * η z) z = (∫ z, χ z * φ z * Δ η z)
+      - ∫ z, (f z * Δ χ z + 2 * (lineDeriv ℝ f z 1 * fderiv ℝ χ z 1
+        + lineDeriv ℝ f z Complex.I * fderiv ℝ χ z Complex.I)) * η z := by
+  set χ₁ : ℂ → ℝ := fun z ↦ fderiv ℝ χ z 1 with hχ₁
+  set χ₂ : ℂ → ℝ := fun z ↦ fderiv ℝ χ z Complex.I with hχ₂
+  set q : ℂ → ℝ := fun z ↦ f z * Δ χ z
+    + 2 * (lineDeriv ℝ f z 1 * χ₁ z + lineDeriv ℝ f z Complex.I * χ₂ z) with hqdef
+  have hχη : ContDiff ℝ (⊤ : ℕ∞) (fun z ↦ χ z * η z) := hχ.mul hη
+  have hχc : ContDiff ℝ 2 χ := hχ.of_le (WithTop.coe_le_coe.2 le_top)
+  have hχ₁c : Continuous χ₁ := (contDiff_fderiv_dir hχ 1).continuous
+  have hχ₂c : Continuous χ₂ := (contDiff_fderiv_dir hχ Complex.I).continuous
+  have hfc : Continuous f := hK.continuous
+  set η₁ : ℂ → ℝ := fun z ↦ fderiv ℝ η z 1 with hη₁
+  set η₂ : ℂ → ℝ := fun z ↦ fderiv ℝ η z Complex.I with hη₂
+  set χ₁₁ : ℂ → ℝ := fun z ↦ fderiv ℝ χ₁ z 1
+  set χ₂₂ : ℂ → ℝ := fun z ↦ fderiv ℝ χ₂ z Complex.I
+  have hΔχ : ∀ z, Δ χ z = χ₁₁ z + χ₂₂ z := fun z ↦ laplacian_eq_fderiv_fderiv hχ z
+  have hΔm : ∀ z, Δ (fun z ↦ χ z * η z) z
+      = χ z * Δ η z + 2 * (χ₁ z * η₁ z + χ₂ z * η₂ z) + η z * Δ χ z := by
+    intro z
+    rw [laplacian_eq_fderiv_fderiv hχη, laplacian_eq_fderiv_fderiv hη,
+      laplacian_eq_fderiv_fderiv hχ, fderiv_fderiv_mul hχ hη, fderiv_fderiv_mul hχ hη]
+    simp only [hχ₁, hχ₂, hη₁, hη₂]
+    ring
+  have hη₁c : Continuous η₁ := (contDiff_fderiv_dir hη 1).continuous
+  have hη₂c : Continuous η₂ := (contDiff_fderiv_dir hη Complex.I).continuous
+  have hηd : Continuous η := hη.continuous
+  have hχ₁₁c : Continuous χ₁₁ :=
+    (contDiff_fderiv_dir (contDiff_fderiv_dir hχ 1) 1).continuous
+  have hχ₂₂c : Continuous χ₂₂ :=
+    (contDiff_fderiv_dir (contDiff_fderiv_dir hχ Complex.I) Complex.I).continuous
+  have hη₁s : HasCompactSupport η₁ := hηc.fderiv_apply ℝ 1
+  have hη₂s : HasCompactSupport η₂ := hηc.fderiv_apply ℝ Complex.I
+  have icc : ∀ g : ℂ → ℝ, Continuous g → HasCompactSupport g → Integrable g := fun g hg hgc ↦
+    hg.integrable_of_hasCompactSupport hgc
+  -- the four basic integrals
+  have I1 : Integrable fun z ↦ f z * (η₁ z * χ₁ z + η z * χ₁₁ z) :=
+    icc _ (hfc.mul ((hη₁c.mul hχ₁c).add (hηd.mul hχ₁₁c)))
+      ((hη₁s.mul_right.add hηc.mul_right).mul_left)
+  have I2 : Integrable fun z ↦ f z * (η₂ z * χ₂ z + η z * χ₂₂ z) :=
+    icc _ (hfc.mul ((hη₂c.mul hχ₂c).add (hηd.mul hχ₂₂c)))
+      ((hη₂s.mul_right.add hηc.mul_right).mul_left)
+  have I3 : Integrable fun z ↦ f z * (η z * Δ χ z) :=
+    icc _ (hfc.mul (hηd.mul hχc.continuous_laplacian)) (hηc.mul_right.mul_left)
+  have I5 : ∀ v : ℂ, ∀ g : ℂ → ℝ, Continuous g →
+      Integrable fun z ↦ lineDeriv ℝ f z v * (η z * g z) := fun v g hg ↦ by
+    have h1 : Integrable fun z ↦ η z * g z := icc _ (hηd.mul hg) hηc.mul_right
+    exact h1.bdd_mul (measurable_lineDeriv hfc).aestronglyMeasurable
+      (.of_forall fun z ↦ norm_lineDeriv_le_of_lipschitz ℝ hK)
+  have J1 := integral_lineDeriv_parts hK hη hηc hχ 1
+  have J2 := integral_lineDeriv_parts hK hη hηc hχ Complex.I
+  -- assembling
+  have I6 : Integrable fun z ↦ f z * (2 * (χ₁ z * η₁ z + χ₂ z * η₂ z) + η z * Δ χ z) :=
+    icc _ (hfc.mul ((((hχ₁c.mul hη₁c).add (hχ₂c.mul hη₂c)).const_mul 2).add
+      (hηd.mul hχc.continuous_laplacian)))
+      ((((hη₁s.mul_left.add hη₂s.mul_left).mul_left).add hηc.mul_right).mul_left)
+  have E1 : ∫ z, φ z * Δ (fun z ↦ χ z * η z) z = (∫ z, χ z * φ z * Δ η z)
+      + ∫ z, f z * (2 * (χ₁ z * η₁ z + χ₂ z * η₂ z) + η z * Δ χ z) := by
+    rw [← integral_add I4 I6]
+    refine integral_congr_ae (.of_forall fun z ↦ ?_)
+    dsimp only
+    rw [hΔm, ← hfφ]
+    ring
+  have E2 : ∫ z, f z * (2 * (χ₁ z * η₁ z + χ₂ z * η₂ z) + η z * Δ χ z)
+      = 2 * (∫ z, f z * (η₁ z * χ₁ z + η z * χ₁₁ z))
+        + 2 * (∫ z, f z * (η₂ z * χ₂ z + η z * χ₂₂ z)) - ∫ z, f z * (η z * Δ χ z) := by
+    have i12 : Integrable fun z ↦ 2 * (f z * (η₁ z * χ₁ z + η z * χ₁₁ z))
+        + 2 * (f z * (η₂ z * χ₂ z + η z * χ₂₂ z)) := (I1.const_mul 2).add (I2.const_mul 2)
+    rw [← integral_const_mul, ← integral_const_mul,
+      ← integral_add (I1.const_mul 2) (I2.const_mul 2), ← integral_sub i12 I3]
+    refine integral_congr_ae (.of_forall fun z ↦ ?_)
+    simp only [hΔχ]
+    ring
+  have E3 : ∫ z, q z * η z = (∫ z, f z * (η z * Δ χ z))
+      + 2 * (∫ z, lineDeriv ℝ f z 1 * (η z * χ₁ z))
+      + 2 * (∫ z, lineDeriv ℝ f z Complex.I * (η z * χ₂ z)) := by
+    have i1 := (I5 1 χ₁ hχ₁c).const_mul 2
+    have i2 := (I5 Complex.I χ₂ hχ₂c).const_mul 2
+    have i12 : Integrable fun z ↦ f z * (η z * Δ χ z)
+        + 2 * (lineDeriv ℝ f z 1 * (η z * χ₁ z)) := I3.add i1
+    rw [← integral_const_mul, ← integral_const_mul, ← integral_add I3 i1, ← integral_add i12 i2]
+    refine integral_congr_ae (.of_forall fun z ↦ ?_)
+    simp only [hqdef]
+    ring
+  change ∫ z, lineDeriv ℝ f z 1 * (η z * χ₁ z) = _ at J1
+  change ∫ z, lineDeriv ℝ f z Complex.I * (η z * χ₂ z) = _ at J2
+  change ∫ z, lineDeriv ℝ f z 1 * (η z * χ₁ z)
+    = -∫ z, f z * (η₁ z * χ₁ z + η z * χ₁₁ z) at J1
+  change ∫ z, lineDeriv ℝ f z Complex.I * (η z * χ₂ z)
+    = -∫ z, f z * (η₂ z * χ₂ z + η z * χ₂₂ z) at J2
+  rw [E1, E2, E3, J1, J2]
+  linarith
+
 /-- **Weak product rule**: the product of a locally Lipschitz weight on an annulus with a cut-off
 `χ` which vanishes inside and is `1` near the outer circle. -/
 theorem exists_weak_product_rule {r₀ r₁ r₂ : ℝ} (h₀ : 0 < r₀) (h₁ : r₀ < r₁) (h₂ : r₁ < r₂)
@@ -507,26 +642,7 @@ theorem exists_weak_product_rule {r₀ r₁ r₂ : ℝ} (h₀ : 0 < r₀) (h₁ 
     (hfc.measurable.mul hχc.continuous_laplacian.measurable).add
       (((measurable_lineDeriv hfc).mul hχ₁c.measurable).add
         ((measurable_lineDeriv hfc).mul hχ₂c.measurable) |>.const_mul 2)
-  -- the bound of `q`
-  obtain ⟨Q, hQ⟩ : ∃ Q : ℝ, ∀ z, |q z| ≤ Q := by
-    set g : ℂ → ℝ := fun z ↦ |f z * Δ χ z| + 2 * (K * ‖(1 : ℂ)‖ * |χ₁ z|
-      + K * ‖Complex.I‖ * |χ₂ z|)
-    have hgc : Continuous g :=
-      (hfc.mul hχc.continuous_laplacian).abs.add
-        (((continuous_const.mul hχ₁c.abs).add (continuous_const.mul hχ₂c.abs)).const_mul 2)
-    obtain ⟨Q, hQ⟩ := (isCompact_closedBall (0 : ℂ) 1).exists_bound_of_continuousOn
-      hgc.continuousOn
-    refine ⟨max Q 0, fun z ↦ ?_⟩
-    rcases le_or_gt ‖z‖ 1 with hz | hz
-    · refine le_trans ?_ ((le_abs_self _).trans ((hQ z (mem_closedBall_zero_iff.2 hz)).trans
-        (le_max_left _ _)))
-      refine (abs_add_le _ _).trans (add_le_add le_rfl ?_)
-      rw [abs_mul, abs_two]
-      refine mul_le_mul_of_nonneg_left ((abs_add_le _ _).trans (add_le_add ?_ ?_)) zero_le_two <;>
-      · rw [abs_mul]
-        exact mul_le_mul_of_nonneg_right (norm_lineDeriv_le_of_lipschitz ℝ hK) (abs_nonneg _)
-    · rw [hq0 z (Or.inr (h₃.trans hz)), abs_zero]
-      exact le_max_right _ _
+  obtain ⟨Q, hQ⟩ := exists_abs_cutoff_remainder_le hK hχ fun z hz ↦ hq0 z (Or.inr (h₃.trans hz))
   refine ⟨q, Q, hqm, hQ, hq0, fun η hη hηc hηs ↦ ?_⟩
   -- the test function `χ η` on the annulus
   have hχη : ContDiff ℝ (⊤ : ℕ∞) (fun z ↦ χ z * η z) := hχ.mul hη
@@ -543,53 +659,8 @@ theorem exists_weak_product_rule {r₀ r₁ r₂ : ℝ} (h₀ : 0 < r₀) (h₁ 
       rw [hχ0 y hlt.le, zero_mul]
     exact ⟨h₁.trans_le h2, mem_ball_zero_iff.1 h1⟩
   have hmain := h.integral_mul_laplacian _ hχη hχηc hχηs
-  set η₁ : ℂ → ℝ := fun z ↦ fderiv ℝ η z 1 with hη₁
-  set η₂ : ℂ → ℝ := fun z ↦ fderiv ℝ η z Complex.I with hη₂
-  set χ₁₁ : ℂ → ℝ := fun z ↦ fderiv ℝ χ₁ z 1 with hχ₁₁
-  set χ₂₂ : ℂ → ℝ := fun z ↦ fderiv ℝ χ₂ z Complex.I with hχ₂₂
-  have hΔχ : ∀ z, Δ χ z = χ₁₁ z + χ₂₂ z := fun z ↦ laplacian_eq_fderiv_fderiv hχ z
-  have hΔm : ∀ z, Δ (fun z ↦ χ z * η z) z
-      = χ z * Δ η z + 2 * (χ₁ z * η₁ z + χ₂ z * η₂ z) + η z * Δ χ z := by
-    intro z
-    rw [laplacian_eq_fderiv_fderiv hχη, laplacian_eq_fderiv_fderiv hη,
-      laplacian_eq_fderiv_fderiv hχ, fderiv_fderiv_mul hχ hη, fderiv_fderiv_mul hχ hη]
-    simp only [hχ₁, hχ₂, hη₁, hη₂]
-    ring
-  -- `φ` may be replaced by `f` where the derivatives of `χ` live
-  have hfφ : ∀ z : ℂ, φ z * (2 * (χ₁ z * η₁ z + χ₂ z * η₂ z) + η z * Δ χ z)
-      = f z * (2 * (χ₁ z * η₁ z + χ₂ z * η₂ z) + η z * Δ χ z) := by
-    intro z
-    by_cases hz : b ≤ ‖z‖ ∧ ‖z‖ ≤ c
-    · rw [hffφ z hz.1 hz.2]
-    · have : ‖z‖ < r₁ ∨ r₂ < ‖z‖ := by
-        rw [not_and_or, not_le, not_le] at hz
-        rcases hz with hz | hz
-        · exact Or.inl (hz.trans hb')
-        · exact Or.inr (hc.trans hz)
-      obtain ⟨e1, e2, e3⟩ := hconst z this
-      simp [e1, e2, e3]
-  have hη₁c : Continuous η₁ := (contDiff_fderiv_dir hη 1).continuous
-  have hη₂c : Continuous η₂ := (contDiff_fderiv_dir hη Complex.I).continuous
-  have hηd : Continuous η := hη.continuous
   have hΔηc : Continuous (Δ η) :=
     (hη.of_le (WithTop.coe_le_coe.2 le_top)).continuous_laplacian
-  have hχ₁₁c : Continuous χ₁₁ :=
-    (contDiff_fderiv_dir (contDiff_fderiv_dir hχ 1) 1).continuous
-  have hχ₂₂c : Continuous χ₂₂ :=
-    (contDiff_fderiv_dir (contDiff_fderiv_dir hχ Complex.I) Complex.I).continuous
-  have hη₁s : HasCompactSupport η₁ := hηc.fderiv_apply ℝ 1
-  have hη₂s : HasCompactSupport η₂ := hηc.fderiv_apply ℝ Complex.I
-  have icc : ∀ g : ℂ → ℝ, Continuous g → HasCompactSupport g → Integrable g := fun g hg hgc ↦
-    hg.integrable_of_hasCompactSupport hgc
-  -- the four basic integrals
-  have I1 : Integrable fun z ↦ f z * (η₁ z * χ₁ z + η z * χ₁₁ z) :=
-    icc _ (hfc.mul ((hη₁c.mul hχ₁c).add (hηd.mul hχ₁₁c)))
-      ((hη₁s.mul_right.add hηc.mul_right).mul_left)
-  have I2 : Integrable fun z ↦ f z * (η₂ z * χ₂ z + η z * χ₂₂ z) :=
-    icc _ (hfc.mul ((hη₂c.mul hχ₂c).add (hηd.mul hχ₂₂c)))
-      ((hη₂s.mul_right.add hηc.mul_right).mul_left)
-  have I3 : Integrable fun z ↦ f z * (η z * Δ χ z) :=
-    icc _ (hfc.mul (hηd.mul hχc.continuous_laplacian)) (hηc.mul_right.mul_left)
   have I4 : Integrable fun z ↦ χ z * φ z * Δ η z := by
     have : Continuous fun z ↦ χ z * φ z * Δ η z := by
       refine continuous_iff_continuousAt.2 fun z ↦ ?_
@@ -607,55 +678,22 @@ theorem exists_weak_product_rule {r₀ r₁ r₂ : ℝ} (h₀ : 0 < r₀) (h₁ 
             linarith
           filter_upwards [(isClosed_tsupport η).isOpen_compl.mem_nhds hz'] with y hy
           rw [TauCeti.laplacian_of_notMem_tsupport hy, mul_zero]
-    exact icc _ this hηc.laplacian.mul_left
-  have I5 : ∀ v : ℂ, ∀ g : ℂ → ℝ, Continuous g →
-      Integrable fun z ↦ lineDeriv ℝ f z v * (η z * g z) := fun v g hg ↦ by
-    have h1 : Integrable fun z ↦ η z * g z := icc _ (hηd.mul hg) hηc.mul_right
-    exact h1.bdd_mul (measurable_lineDeriv hfc).aestronglyMeasurable
-      (.of_forall fun z ↦ norm_lineDeriv_le_of_lipschitz ℝ hK)
-  have J1 := integral_lineDeriv_parts hK hη hηc hχ 1
-  have J2 := integral_lineDeriv_parts hK hη hηc hχ Complex.I
-  -- assembling
-  have I6 : Integrable fun z ↦ f z * (2 * (χ₁ z * η₁ z + χ₂ z * η₂ z) + η z * Δ χ z) :=
-    icc _ (hfc.mul ((((hχ₁c.mul hη₁c).add (hχ₂c.mul hη₂c)).const_mul 2).add
-      (hηd.mul hχc.continuous_laplacian)))
-      ((((hη₁s.mul_left.add hη₂s.mul_left).mul_left).add hηc.mul_right).mul_left)
-  have E1 : ∫ z, φ z * Δ (fun z ↦ χ z * η z) z = (∫ z, χ z * φ z * Δ η z)
-      + ∫ z, f z * (2 * (χ₁ z * η₁ z + χ₂ z * η₂ z) + η z * Δ χ z) := by
-    rw [← integral_add I4 I6]
-    refine integral_congr_ae (.of_forall fun z ↦ ?_)
-    dsimp only
-    rw [hΔm, ← hfφ]
-    ring
-  have E2 : ∫ z, f z * (2 * (χ₁ z * η₁ z + χ₂ z * η₂ z) + η z * Δ χ z)
-      = 2 * (∫ z, f z * (η₁ z * χ₁ z + η z * χ₁₁ z))
-        + 2 * (∫ z, f z * (η₂ z * χ₂ z + η z * χ₂₂ z)) - ∫ z, f z * (η z * Δ χ z) := by
-    have i12 : Integrable fun z ↦ 2 * (f z * (η₁ z * χ₁ z + η z * χ₁₁ z))
-        + 2 * (f z * (η₂ z * χ₂ z + η z * χ₂₂ z)) := (I1.const_mul 2).add (I2.const_mul 2)
-    rw [← integral_const_mul, ← integral_const_mul,
-      ← integral_add (I1.const_mul 2) (I2.const_mul 2), ← integral_sub i12 I3]
-    refine integral_congr_ae (.of_forall fun z ↦ ?_)
-    simp only [hΔχ]
-    ring
-  have E3 : ∫ z, q z * η z = (∫ z, f z * (η z * Δ χ z))
-      + 2 * (∫ z, lineDeriv ℝ f z 1 * (η z * χ₁ z))
-      + 2 * (∫ z, lineDeriv ℝ f z Complex.I * (η z * χ₂ z)) := by
-    have i1 := (I5 1 χ₁ hχ₁c).const_mul 2
-    have i2 := (I5 Complex.I χ₂ hχ₂c).const_mul 2
-    have i12 : Integrable fun z ↦ f z * (η z * Δ χ z)
-        + 2 * (lineDeriv ℝ f z 1 * (η z * χ₁ z)) := I3.add i1
-    rw [← integral_const_mul, ← integral_const_mul, ← integral_add I3 i1, ← integral_add i12 i2]
-    refine integral_congr_ae (.of_forall fun z ↦ ?_)
-    simp only [hqdef]
-    ring
-  change ∫ z, lineDeriv ℝ f z 1 * (η z * χ₁ z) = _ at J1
-  change ∫ z, lineDeriv ℝ f z Complex.I * (η z * χ₂ z) = _ at J2
-  change ∫ z, lineDeriv ℝ f z 1 * (η z * χ₁ z)
-    = -∫ z, f z * (η₁ z * χ₁ z + η z * χ₁₁ z) at J1
-  change ∫ z, lineDeriv ℝ f z Complex.I * (η z * χ₂ z)
-    = -∫ z, f z * (η₂ z * χ₂ z + η z * χ₂₂ z) at J2
-  rw [E3, J1, J2]
-  rw [E1, E2] at hmain
+    exact this.integrable_of_hasCompactSupport hηc.laplacian.mul_left
+  -- `φ` may be replaced by `f` where the derivatives of `χ` live
+  have hfφ : ∀ z : ℂ, φ z * (2 * (χ₁ z * fderiv ℝ η z 1 + χ₂ z * fderiv ℝ η z Complex.I)
+        + η z * Δ χ z)
+      = f z * (2 * (χ₁ z * fderiv ℝ η z 1 + χ₂ z * fderiv ℝ η z Complex.I) + η z * Δ χ z) := by
+    intro z
+    by_cases hz : b ≤ ‖z‖ ∧ ‖z‖ ≤ c
+    · rw [hffφ z hz.1 hz.2]
+    · have : ‖z‖ < r₁ ∨ r₂ < ‖z‖ := by
+        rw [not_and_or, not_le, not_le] at hz
+        rcases hz with hz | hz
+        · exact Or.inl (hz.trans hb')
+        · exact Or.inr (hc.trans hz)
+      obtain ⟨e1, e2, e3⟩ := hconst z this
+      simp [e1, e2, e3]
+  rw [integral_mul_laplacian_cutoff_mul hK hχ hη hηc I4 hfφ] at hmain
   linarith
 
 /-! ### E3. All charts -/

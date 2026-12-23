@@ -18,25 +18,17 @@ open scoped Manifold ENNReal NNReal
 
 namespace FRS.Disc
 
-/-- The hyperbolic tangent is strictly increasing. -/
-private theorem tanh_strictMono' : StrictMono Real.tanh := fun x y h ↦ by
-  rw [Real.tanh_eq_sinh_div_cosh, Real.tanh_eq_sinh_div_cosh,
-    div_lt_div_iff₀ (Real.cosh_pos x) (Real.cosh_pos y)]
-  have := Real.sinh_pos_iff.2 (sub_pos.2 h)
-  rw [Real.sinh_sub] at this
-  linarith
-
 /-- The square of the hyperbolic tangent is monotone on the nonnegative numbers. -/
 theorem tanh_sq_le_tanh_sq {x y : ℝ} (hx : 0 ≤ x) (h : x ≤ y) :
     Real.tanh x ^ 2 ≤ Real.tanh y ^ 2 := by
-  have h0 : 0 ≤ Real.tanh x := by simpa using tanh_strictMono'.monotone hx
-  exact pow_le_pow_left₀ h0 (tanh_strictMono'.monotone h) 2
+  have h0 : 0 ≤ Real.tanh x := by simpa using Real.tanh_strictMono.monotone hx
+  exact pow_le_pow_left₀ h0 (Real.tanh_strictMono.monotone h) 2
 
 /-- The square of the hyperbolic tangent is strictly monotone on the nonnegative numbers. -/
 theorem tanh_sq_lt_tanh_sq {x y : ℝ} (hx : 0 ≤ x) (h : x < y) :
     Real.tanh x ^ 2 < Real.tanh y ^ 2 := by
-  have h0 : 0 ≤ Real.tanh x := by simpa using tanh_strictMono'.monotone hx
-  exact pow_lt_pow_left₀ (tanh_strictMono' h) h0 two_ne_zero
+  have h0 : 0 ≤ Real.tanh x := by simpa using Real.tanh_strictMono.monotone hx
+  exact pow_lt_pow_left₀ (Real.tanh_strictMono h) h0 two_ne_zero
 
 /-- A lower bound for `tanh (1/4)`, giving `-log (tanh (1/4)) ≤ 2`. -/
 private theorem neg_two_le_log_tanh : -2 ≤ Real.log (Real.tanh (1 / 4)) := by
@@ -56,6 +48,33 @@ private theorem neg_two_le_log_tanh : -2 ≤ Real.log (Real.tanh (1 / 4)) := by
   have h6 : 0 < (Real.exp (1 / 4))⁻¹ := inv_pos.2 h4
   rw [h3, le_div_iff₀ (by positivity)]
   linarith
+
+/-- The truncated logarithm `max 0 (L - log (max x a) / 2)`, with `a > 0`, is uniformly
+continuous. -/
+private theorem uniformContinuous_max_sub_log (L : ℝ) {a : ℝ} (ha : 0 < a) :
+    UniformContinuous fun x ↦ max 0 (L - Real.log (max x a) / 2) := by
+  have hlog : LipschitzWith a⁻¹.toNNReal fun x ↦ Real.log (max x a) := by
+    refine LipschitzWith.of_le_add_mul' _ fun x y ↦ ?_
+    have hmx : 0 < max x a := lt_max_of_lt_right ha
+    have hmy : 0 < max y a := lt_max_of_lt_right ha
+    have h1 := Real.log_le_sub_one_of_pos (div_pos hmx hmy)
+    rw [Real.log_div hmx.ne' hmy.ne'] at h1
+    have h2 : max x a / max y a - 1 ≤ a⁻¹ * dist x y := by
+      rw [div_sub_one hmy.ne', inv_mul_eq_div]
+      have h3 : max x a - max y a ≤ dist x y := by
+        rw [sub_le_iff_le_add', Real.dist_eq]
+        refine max_le ?_ ?_
+        · linarith [le_max_left y a, le_abs_self (x - y)]
+        · linarith [le_max_right y a, abs_nonneg (x - y)]
+      exact (div_le_div_of_nonneg_right h3 hmy.le).trans
+        (div_le_div_of_nonneg_left dist_nonneg ha (le_max_right _ _))
+    linarith
+  have h : LipschitzWith 1 fun y : ℝ ↦ max 0 (L - y / 2) := by
+    refine LipschitzWith.of_le_add fun x y ↦ ?_
+    rw [Real.dist_eq]
+    refine max_le (add_nonneg (le_max_left _ _) (abs_nonneg _)) ?_
+    linarith [le_max_right 0 (L - y / 2), neg_le_abs (x - y), abs_nonneg (x - y)]
+  exact h.uniformContinuous.comp hlog.uniformContinuous
 
 /-- A smooth nonnegative function `q` of `x = tanh² (d / 2)` which vanishes near `0` and near
 `1` and approximates the truncated Green function for `d ≥ 1 / 2`. -/
@@ -78,29 +97,7 @@ theorem exists_smooth_kernel {R θ : ℝ} (hR : 2 ≤ R) (hθ : 0 < θ) (hθ' : 
   have hL0 : L ≤ 0 := Real.log_nonpos hRpos.le (Real.tanh_lt_one _).le
   set Q : ℝ → ℝ := fun x ↦ max 0 (L - Real.log (max x x₁) / 2) with hQ
   have hQ0 : ∀ x, 0 ≤ Q x := fun x ↦ le_max_left _ _
-  have hlog : LipschitzWith x₁⁻¹.toNNReal fun x ↦ Real.log (max x x₁) := by
-    refine LipschitzWith.of_le_add_mul' _ fun x y ↦ ?_
-    have hmx : 0 < max x x₁ := lt_max_of_lt_right hx1
-    have hmy : 0 < max y x₁ := lt_max_of_lt_right hx1
-    have h1 := Real.log_le_sub_one_of_pos (div_pos hmx hmy)
-    rw [Real.log_div hmx.ne' hmy.ne'] at h1
-    have h2 : max x x₁ / max y x₁ - 1 ≤ x₁⁻¹ * dist x y := by
-      rw [div_sub_one hmy.ne', inv_mul_eq_div]
-      have h3 : max x x₁ - max y x₁ ≤ dist x y := by
-        rw [sub_le_iff_le_add', Real.dist_eq]
-        refine max_le ?_ ?_
-        · linarith [le_max_left y x₁, le_abs_self (x - y)]
-        · linarith [le_max_right y x₁, abs_nonneg (x - y)]
-      exact (div_le_div_of_nonneg_right h3 hmy.le).trans
-        (div_le_div_of_nonneg_left dist_nonneg hx1 (le_max_right _ _))
-    linarith
-  have hQu : UniformContinuous Q := by
-    have h : LipschitzWith 1 fun y : ℝ ↦ max 0 (L - y / 2) := by
-      refine LipschitzWith.of_le_add fun x y ↦ ?_
-      rw [Real.dist_eq]
-      refine max_le (add_nonneg (le_max_left _ _) (abs_nonneg _)) ?_
-      linarith [le_max_right 0 (L - y / 2), neg_le_abs (x - y), abs_nonneg (x - y)]
-    exact h.uniformContinuous.comp hlog.uniformContinuous
+  have hQu : UniformContinuous Q := uniformContinuous_max_sub_log L hx1
   obtain ⟨g, hg, hgQ⟩ := hQu.exists_contDiff_dist_le hθ
   have hg' : ∀ x, Q x - θ < g x ∧ g x < Q x + θ := fun x ↦ by
     have := abs_lt.1 (Real.dist_eq (g x) (Q x) ▸ hgQ x)
@@ -150,7 +147,7 @@ theorem exists_smooth_kernel {R θ : ℝ} (hR : 2 ≤ R) (hθ : 0 < θ) (hθ' : 
         exact absurd (tanh_sq_le_tanh_sq hd0 (show d / 2 ≤ R / 2 by linarith)) (not_le.2 h2)
       have hgR : gR R d = 0 := by
         refine max_eq_left (sub_nonpos.2 ?_)
-        exact Real.log_le_log hRpos (tanh_strictMono'.monotone (by linarith))
+        exact Real.log_le_log hRpos (Real.tanh_strictMono.monotone (by linarith))
       refine ⟨hgR ▸ mul_nonneg (hg0 _) (hχ0 _), ?_⟩
       have := hqle (Real.tanh (d / 2) ^ 2)
       rwa [hQd d hd] at this

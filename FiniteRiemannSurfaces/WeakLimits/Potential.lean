@@ -34,18 +34,19 @@ variable {ν : Measure ℂ} {b : ℝ≥0}
 /-- The weight `(1 - |ζ|²)⁻²` of the hyperbolic area. -/
 private noncomputable def areaWeight (ζ : ℂ) : ℝ := (1 - ‖ζ‖ ^ 2)⁻¹ ^ 2
 
+/-- The density of the hyperbolic area is nonnegative. -/
 private theorem areaWeight_nonneg (ζ : ℂ) : 0 ≤ areaWeight ζ := sq_nonneg _
 
-private theorem one_sub_sq_pos {ζ : ℂ} (hζ : ζ ∈ ball (0 : ℂ) 1) : 0 < 1 - ‖ζ‖ ^ 2 := by
-  have := pow_lt_one₀ (norm_nonneg ζ) (mem_ball_zero_iff.1 hζ) two_ne_zero
-  linarith
-
+/-- For a measure of density at most `b`, a lower integral is at most `b` times the one for the
+hyperbolic area. -/
 private theorem lintegral_le_of_le (h : ν ≤ b • hyperbolicArea) (f : ℂ → ℝ≥0∞) :
     ∫⁻ ζ, f ζ ∂ν ≤ b * ∫⁻ ζ in ball (0 : ℂ) 1, ENNReal.ofReal (areaWeight ζ) * f ζ := by
   refine (lintegral_mono' h le_rfl).trans_eq ?_
   rw [lintegral_smul_measure, lintegral_hyperbolicArea]
   rfl
 
+/-- A function integrable for the hyperbolic area is integrable for every measure of density at
+most `b`, with the corresponding bound of the integral. -/
 private theorem integrable_and_norm_le (h : ν ≤ b • hyperbolicArea) {f : ℂ → ℝ}
     (hf : Measurable f) (hfi : IntegrableOn (fun ζ ↦ f ζ * areaWeight ζ) (ball 0 1)) :
     Integrable f ν ∧ |∫ ζ, f ζ ∂ν| ≤ b * ∫ ζ in ball (0 : ℂ) 1, |f ζ * areaWeight ζ| := by
@@ -70,11 +71,13 @@ private theorem integrable_and_norm_le (h : ν ≤ b • hyperbolicArea) {f : �
 private noncomputable def kernelBound (s : ℝ) (u : ℂ) : ℝ :=
   4 / Real.pi * (1 - s)⁻¹ ^ 2 * (1 + Real.log 2 + |Real.log ‖u‖|)
 
+/-- The bound of the kernel is nonnegative. -/
 private theorem kernelBound_nonneg (s : ℝ) (u : ℂ) : 0 ≤ kernelBound s u := by
   have := Real.log_pos (one_lt_two (α := ℝ))
   unfold kernelBound
   positivity
 
+/-- The translates of the bound of the kernel are integrable on the closed discs. -/
 private theorem integrableOn_kernelBound (s r : ℝ) (z : ℂ) :
     IntegrableOn (fun ζ ↦ kernelBound s (ζ - z)) (closedBall 0 r) := by
   obtain ⟨M, hM⟩ := exists_setIntegral_abs_log_norm_sub_le (μ := volume)
@@ -82,6 +85,7 @@ private theorem integrableOn_kernelBound (s r : ℝ) (z : ℂ) :
   exact ((integrableOn_const measure_closedBall_lt_top.ne).add
     (hM z rfl).1.abs).const_mul _
 
+/-- For `‖z‖ ≤ s < 1` the kernel times the density is at most `kernelBound s (ζ - z)`. -/
 private theorem abs_kernel_mul_le {s : ℝ} (hs : s < 1) {z ζ : ℂ} (hz : ‖z‖ ≤ s)
     (hζ : ζ ∈ ball (0 : ℂ) 1) (hne : ζ ≠ z) :
     |discPotentialKernel z ζ * areaWeight ζ| ≤ kernelBound s (ζ - z) := by
@@ -106,7 +110,7 @@ private theorem abs_kernel_mul_le {s : ℝ} (hs : s < 1) {z ζ : ℂ} (hz : ‖z
     rw [TauCeti.pseudoHyperbolicExpr_comm, TauCeti.pseudoHyperbolicExpr_eq_norm_div_norm,
       one_div_div, norm_sub_rev z ζ, Real.log_div hD.ne' hn.ne']
     linarith [Real.log_le_log hD hD2, neg_le_abs (Real.log ‖ζ - z‖)]
-  have hw := one_sub_sq_pos hζ
+  have hw := TauCeti.one_sub_sq_norm_pos_of_norm_lt_one (mem_ball_zero_iff.1 hζ)
   have : 0 < 1 - s := by linarith
   have : 0 ≤ 1 + Real.log 2 + |Real.log ‖ζ - z‖| := by
     have := Real.log_pos (one_lt_two (α := ℝ))
@@ -124,12 +128,14 @@ private theorem abs_kernel_mul_le {s : ℝ} (hs : s < 1) {z ζ : ℂ} (hz : ‖z
   unfold kernelBound
   gcongr
 
+/-- The kernel times the density is measurable in `ζ`. -/
 private theorem measurable_kernel_mul (z : ℂ) :
     Measurable fun ζ ↦ discPotentialKernel z ζ * areaWeight ζ := by
   refine measurable_discPotentialKernel.of_uncurry_left.mul ?_
   unfold areaWeight
   fun_prop
 
+/-- The bound of the kernel times the density, almost everywhere on the unit disc. -/
 private theorem ae_abs_kernel_mul_le {s : ℝ} (hs : s < 1) {z : ℂ} (hz : ‖z‖ ≤ s) :
     ∀ᵐ ζ ∂volume.restrict (ball (0 : ℂ) 1),
       |discPotentialKernel z ζ * areaWeight ζ| ≤ kernelBound s (ζ - z) := by
@@ -137,12 +143,14 @@ private theorem ae_abs_kernel_mul_le {s : ℝ} (hs : s < 1) {z : ℂ} (hz : ‖z
     ae_restrict_of_ae (Measure.ae_ne volume z)] with ζ hζ hne
   exact abs_kernel_mul_le hs hz hζ hne
 
+/-- The kernel times the density is integrable on the unit disc. -/
 private theorem integrableOn_kernel_mul {s : ℝ} (hs : s < 1) {z : ℂ} (hz : ‖z‖ ≤ s) :
     IntegrableOn (fun ζ ↦ discPotentialKernel z ζ * areaWeight ζ) (ball 0 1) := by
   refine Integrable.mono' ((integrableOn_kernelBound s 1 z).mono_set ball_subset_closedBall)
     (measurable_kernel_mul z).aestronglyMeasurable ?_
   exact ae_abs_kernel_mul_le hs hz
 
+/-- The kernel is continuous in `z` away from the singularity `z = ζ`. -/
 private theorem continuousAt_kernel {z₀ ζ : ℂ} (hz₀ : z₀ ∈ ball (0 : ℂ) 1)
     (hζ : ζ ∈ ball (0 : ℂ) 1) (hne : ζ ≠ z₀) :
     ContinuousAt (fun z ↦ discPotentialKernel z ζ) z₀ := by
@@ -181,11 +189,97 @@ private theorem tendsto_setIntegral_kernelBound (s : ℝ) :
   rw [Measure.restrict_restrict measurableSet_closedBall,
     inter_eq_self_of_subset_left (closedBall_subset_closedBall hδ.le)]
 
+/-- Away from the singularity the kernel is continuous in `z` with values in `L¹` of the
+hyperbolic area. -/
+private theorem tendsto_setIntegral_diff_abs_kernel_sub {s : ℝ} (hs : s < 1) {z₀ : ℂ}
+    (hz₀ : ‖z₀‖ ≤ s) {δ : ℝ} (hδ : 0 < δ) :
+    Tendsto (fun z ↦ ∫ ζ in ball (0 : ℂ) 1 \ ball z₀ δ, |discPotentialKernel z ζ * areaWeight ζ -
+      discPotentialKernel z₀ ζ * areaWeight ζ|) (𝓝[closedBall 0 s] z₀) (𝓝 0) := by
+  have hz₀d : z₀ ∈ ball (0 : ℂ) 1 := mem_ball_zero_iff.2 (hz₀.trans_lt hs)
+  set F : ℂ → ℂ → ℝ := fun z ζ ↦ discPotentialKernel z ζ * areaWeight ζ
+  set c : ℝ := 4 / Real.pi * (1 - s)⁻¹ ^ 2
+  have h0 : (0 : ℝ) = ∫ _ in ball (0 : ℂ) 1 \ ball z₀ δ, (0 : ℝ) := by simp
+  rw [h0]
+  refine tendsto_integral_filter_of_dominated_convergence
+    (fun ζ ↦ c * (1 + Real.log 2 + (|Real.log (δ / 2)| + Real.log 2)) +
+      |F z₀ ζ|) ?_ ?_ ?_ ?_
+  · exact .of_forall fun z ↦ ((measurable_kernel_mul z).sub
+      (measurable_kernel_mul z₀)).abs.aestronglyMeasurable
+  · have h2 : ∀ᶠ z in 𝓝[closedBall 0 s] z₀, dist z z₀ < δ / 2 :=
+      nhdsWithin_le_nhds (ball_mem_nhds _ (half_pos hδ))
+    filter_upwards [h2, self_mem_nhdsWithin] with z hz hzs
+    rw [mem_closedBall_zero_iff] at hzs
+    filter_upwards [ae_restrict_mem (measurableSet_ball.diff measurableSet_ball)] with ζ hζ
+    have hζ1 := mem_ball_zero_iff.1 hζ.1
+    have h3 : δ ≤ dist ζ z₀ := not_lt.1 hζ.2
+    have h4 : δ / 2 ≤ ‖ζ - z‖ := by
+      rw [← dist_eq_norm]
+      linarith [dist_triangle ζ z z₀]
+    have h5 : ‖ζ - z‖ ≤ 2 := (norm_sub_le _ _).trans (by linarith)
+    have h6 : |Real.log ‖ζ - z‖| ≤ |Real.log (δ / 2)| + Real.log 2 := by
+      have l2 := Real.log_pos (one_lt_two (α := ℝ))
+      have a := Real.log_le_log (half_pos hδ) h4
+      have a' := Real.log_le_log ((half_pos hδ).trans_le h4) h5
+      rw [abs_le]
+      constructor
+      · linarith [neg_abs_le (Real.log (δ / 2))]
+      · linarith [abs_nonneg (Real.log (δ / 2))]
+    have hne : ζ ≠ z := by
+      rintro rfl
+      rw [sub_self, norm_zero] at h4
+      linarith
+    have h7 := abs_kernel_mul_le hs hzs hζ.1 hne
+    rw [Real.norm_eq_abs, abs_abs]
+    refine (abs_sub _ _).trans (add_le_add (h7.trans ?_) le_rfl)
+    unfold kernelBound
+    have : 0 < 1 - s := by linarith
+    exact mul_le_mul_of_nonneg_left (by linarith) (by positivity)
+  · have : IsFiniteMeasure (volume.restrict (ball (0 : ℂ) 1 \ ball z₀ δ)) :=
+      isFiniteMeasure_restrict.2
+        ((measure_mono sdiff_subset).trans_lt measure_ball_lt_top).ne
+    exact (integrable_const _).add ((integrableOn_kernel_mul hs hz₀).mono_set sdiff_subset).abs
+  · filter_upwards [ae_restrict_mem (measurableSet_ball.diff measurableSet_ball)] with ζ hζ
+    have hne : ζ ≠ z₀ := by
+      rintro rfl
+      exact hζ.2 (mem_ball_self hδ)
+    have h1 : ContinuousAt (fun z ↦ |F z ζ - F z₀ ζ|) z₀ :=
+      (((continuousAt_kernel hz₀d hζ.1 hne).mul continuousAt_const).sub continuousAt_const).abs
+    have h2 := h1.tendsto.mono_left (nhdsWithin_le_nhds (s := closedBall 0 s))
+    simpa using h2
+
+/-- Near the singularity the kernel carries at most the integral of its bound on a small disc. -/
+private theorem setIntegral_inter_abs_kernel_le {s : ℝ} (hs : s < 1) {z₀ w : ℂ} {δ : ℝ}
+    (hw : ‖w‖ ≤ s) (hwδ : dist w z₀ < δ) :
+    ∫ ζ in ball (0 : ℂ) 1 ∩ ball z₀ δ, |discPotentialKernel w ζ * areaWeight ζ| ≤
+      ∫ u in closedBall (0 : ℂ) (2 * δ), kernelBound s u := by
+  have hg : IntegrableOn (fun ζ ↦ kernelBound s (ζ - w)) (closedBall w (2 * δ)) := by
+    refine (integrableOn_kernelBound s (‖w‖ + 2 * δ) w).mono_set fun x hx ↦ ?_
+    rw [mem_closedBall_zero_iff]
+    rw [mem_closedBall, dist_eq_norm] at hx
+    linarith [norm_le_norm_add_norm_sub' x w]
+  have hsub : ball (0 : ℂ) 1 ∩ ball z₀ δ ⊆ closedBall w (2 * δ) := fun x hx ↦ by
+    have := mem_ball.1 hx.2
+    rw [mem_closedBall]
+    linarith [dist_triangle_right x w z₀]
+  have htr : ∫ ζ in closedBall w (2 * δ), kernelBound s (ζ - w) =
+      ∫ u in closedBall (0 : ℂ) (2 * δ), kernelBound s u := by
+    have := (measurePreserving_add_right volume (-w)).setIntegral_preimage_emb
+      (measurableEmbedding_addRight (-w)) (kernelBound s) (closedBall 0 (2 * δ))
+    convert this using 3
+    · ext x
+      simp [dist_eq_norm, sub_eq_add_neg]
+  rw [← htr]
+  refine (integral_mono_ae ((integrableOn_kernel_mul hs hw).mono_set inter_subset_left).abs
+    (hg.mono_set hsub)
+    (ae_restrict_of_ae_restrict_of_subset inter_subset_left
+      (ae_abs_kernel_mul_le hs hw))).trans ?_
+  exact setIntegral_mono_set hg (.of_forall fun _ ↦ kernelBound_nonneg _ _)
+    (Eventually.of_forall hsub)
+
 /-- The kernel is continuous in `z` with values in `L¹` of the hyperbolic area. -/
 private theorem tendsto_integral_abs_kernel_sub {s : ℝ} (hs : s < 1) {z₀ : ℂ} (hz₀ : ‖z₀‖ ≤ s) :
     Tendsto (fun z ↦ ∫ ζ in ball (0 : ℂ) 1, |discPotentialKernel z ζ * areaWeight ζ -
       discPotentialKernel z₀ ζ * areaWeight ζ|) (𝓝[closedBall 0 s] z₀) (𝓝 0) := by
-  have hz₀d : z₀ ∈ ball (0 : ℂ) 1 := mem_ball_zero_iff.2 (hz₀.trans_lt hs)
   set F : ℂ → ℂ → ℝ := fun z ζ ↦ discPotentialKernel z ζ * areaWeight ζ
   have hint : ∀ z, ‖z‖ ≤ s → IntegrableOn (F z) (ball 0 1) := fun z hz ↦
     integrableOn_kernel_mul hs hz
@@ -199,89 +293,12 @@ private theorem tendsto_integral_abs_kernel_sub {s : ℝ} (hs : s < 1) {z₀ : �
     obtain ⟨t, ht, ht0⟩ := (h1.and self_mem_nhdsWithin).exists
     refine ⟨t / 2, half_pos ht0, ?_⟩
     rwa [mul_div_cancel₀ t two_ne_zero]
-  -- the rest
-  have hfar : Tendsto (fun z ↦ ∫ ζ in ball (0 : ℂ) 1 \ ball z₀ δ, |F z ζ - F z₀ ζ|)
-      (𝓝[closedBall 0 s] z₀) (𝓝 0) := by
-    set c : ℝ := 4 / Real.pi * (1 - s)⁻¹ ^ 2
-    have h0 : (0 : ℝ) = ∫ _ in ball (0 : ℂ) 1 \ ball z₀ δ, (0 : ℝ) := by simp
-    rw [h0]
-    refine tendsto_integral_filter_of_dominated_convergence
-      (fun ζ ↦ c * (1 + Real.log 2 + (|Real.log (δ / 2)| + Real.log 2)) +
-        |F z₀ ζ|) ?_ ?_ ?_ ?_
-    · exact .of_forall fun z ↦ ((measurable_kernel_mul z).sub
-        (measurable_kernel_mul z₀)).abs.aestronglyMeasurable
-    · have h2 : ∀ᶠ z in 𝓝[closedBall 0 s] z₀, dist z z₀ < δ / 2 :=
-        nhdsWithin_le_nhds (ball_mem_nhds _ (half_pos hδ))
-      filter_upwards [h2, self_mem_nhdsWithin] with z hz hzs
-      rw [mem_closedBall_zero_iff] at hzs
-      filter_upwards [ae_restrict_mem (measurableSet_ball.diff measurableSet_ball)] with ζ hζ
-      have hζ1 := mem_ball_zero_iff.1 hζ.1
-      have h3 : δ ≤ dist ζ z₀ := not_lt.1 hζ.2
-      have h4 : δ / 2 ≤ ‖ζ - z‖ := by
-        rw [← dist_eq_norm]
-        linarith [dist_triangle ζ z z₀]
-      have h5 : ‖ζ - z‖ ≤ 2 := (norm_sub_le _ _).trans (by linarith)
-      have h6 : |Real.log ‖ζ - z‖| ≤ |Real.log (δ / 2)| + Real.log 2 := by
-        have l2 := Real.log_pos (one_lt_two (α := ℝ))
-        have a := Real.log_le_log (half_pos hδ) h4
-        have a' := Real.log_le_log ((half_pos hδ).trans_le h4) h5
-        rw [abs_le]
-        constructor
-        · linarith [neg_abs_le (Real.log (δ / 2))]
-        · linarith [abs_nonneg (Real.log (δ / 2))]
-      have hne : ζ ≠ z := by
-        rintro rfl
-        rw [sub_self, norm_zero] at h4
-        linarith
-      have h7 := abs_kernel_mul_le hs hzs hζ.1 hne
-      rw [Real.norm_eq_abs, abs_abs]
-      refine (abs_sub _ _).trans (add_le_add (h7.trans ?_) le_rfl)
-      unfold kernelBound
-      have : 0 < 1 - s := by linarith
-      exact mul_le_mul_of_nonneg_left (by linarith) (by positivity)
-    · have : IsFiniteMeasure (volume.restrict (ball (0 : ℂ) 1 \ ball z₀ δ)) :=
-        isFiniteMeasure_restrict.2
-          ((measure_mono sdiff_subset).trans_lt measure_ball_lt_top).ne
-      exact (integrable_const _).add ((hint z₀ hz₀).mono_set sdiff_subset).abs
-    · filter_upwards [ae_restrict_mem (measurableSet_ball.diff measurableSet_ball)] with ζ hζ
-      have hne : ζ ≠ z₀ := by
-        rintro rfl
-        exact hζ.2 (mem_ball_self hδ)
-      have h1 : ContinuousAt (fun z ↦ |F z ζ - F z₀ ζ|) z₀ :=
-        (((continuousAt_kernel hz₀d hζ.1 hne).mul continuousAt_const).sub continuousAt_const).abs
-      have h2 := h1.tendsto.mono_left (nhdsWithin_le_nhds (s := closedBall 0 s))
-      simpa using h2
   have h2 : ∀ᶠ z in 𝓝[closedBall 0 s] z₀, dist z z₀ < δ :=
     nhdsWithin_le_nhds (ball_mem_nhds _ hδ)
-  filter_upwards [hfar.eventually_lt_const (show (0 : ℝ) < ε / 2 by positivity), h2,
+  filter_upwards [(tendsto_setIntegral_diff_abs_kernel_sub hs hz₀ hδ).eventually_lt_const
+    (show (0 : ℝ) < ε / 2 by positivity), h2,
     self_mem_nhdsWithin] with z hz hzδ hzs
   rw [mem_closedBall_zero_iff] at hzs
-  have hnear : ∀ w : ℂ, ‖w‖ ≤ s → dist w z₀ < δ →
-      ∫ ζ in ball (0 : ℂ) 1 ∩ ball z₀ δ, |F w ζ| ≤
-        ∫ u in closedBall (0 : ℂ) (2 * δ), kernelBound s u := by
-    intro w hw hwδ
-    have hg : IntegrableOn (fun ζ ↦ kernelBound s (ζ - w)) (closedBall w (2 * δ)) := by
-      refine (integrableOn_kernelBound s (‖w‖ + 2 * δ) w).mono_set fun x hx ↦ ?_
-      rw [mem_closedBall_zero_iff]
-      rw [mem_closedBall, dist_eq_norm] at hx
-      linarith [norm_le_norm_add_norm_sub' x w]
-    have hsub : ball (0 : ℂ) 1 ∩ ball z₀ δ ⊆ closedBall w (2 * δ) := fun x hx ↦ by
-      have := mem_ball.1 hx.2
-      rw [mem_closedBall]
-      linarith [dist_triangle_right x w z₀]
-    have htr : ∫ ζ in closedBall w (2 * δ), kernelBound s (ζ - w) =
-        ∫ u in closedBall (0 : ℂ) (2 * δ), kernelBound s u := by
-      have := (measurePreserving_add_right volume (-w)).setIntegral_preimage_emb
-        (measurableEmbedding_addRight (-w)) (kernelBound s) (closedBall 0 (2 * δ))
-      convert this using 3
-      · ext x
-        simp [dist_eq_norm, sub_eq_add_neg]
-    rw [← htr]
-    refine (integral_mono_ae ((hint w hw).mono_set inter_subset_left).abs (hg.mono_set hsub)
-      (ae_restrict_of_ae_restrict_of_subset inter_subset_left
-        (ae_abs_kernel_mul_le hs hw))).trans ?_
-    exact setIntegral_mono_set hg (.of_forall fun _ ↦ kernelBound_nonneg _ _)
-      (Eventually.of_forall hsub)
   have hsplit : ∫ ζ in ball (0 : ℂ) 1, |F z ζ - F z₀ ζ| =
       (∫ ζ in ball (0 : ℂ) 1 ∩ ball z₀ δ, |F z ζ - F z₀ ζ|) +
         ∫ ζ in ball (0 : ℂ) 1 \ ball z₀ δ, |F z ζ - F z₀ ζ| :=
@@ -293,13 +310,14 @@ private theorem tendsto_integral_abs_kernel_sub {s : ℝ} (hs : s < 1) {z₀ : �
       ((hint z₀ hz₀).mono_set inter_subset_left)).abs (i1.add i2) fun ζ ↦ abs_sub _ _).trans ?_
     simp only [Pi.add_apply]
     rw [integral_add i1 i2]
-    exact add_le_add ((hnear z hzs hzδ).trans hsmall.le)
-      ((hnear z₀ hz₀ (by simpa using hδ)).trans hsmall.le)
+    exact add_le_add ((setIntegral_inter_abs_kernel_le hs hzs hzδ).trans hsmall.le)
+      ((setIntegral_inter_abs_kernel_le hs hz₀ (by simpa using hδ)).trans hsmall.le)
   rw [Real.dist_0_eq_abs, abs_of_nonneg (integral_nonneg fun _ ↦ abs_nonneg _), hsplit]
   linarith
 
 /-! ### The potential -/
 
+/-- For a measure of bounded density the potential is the integral of the kernel over the plane. -/
 private theorem discPotential_eq (h : ν ≤ b • hyperbolicArea) (z : ℂ) :
     discPotential ν z = ∫ ζ, discPotentialKernel z ζ ∂ν := by
   unfold discPotential
@@ -307,11 +325,14 @@ private theorem discPotential_eq (h : ν ≤ b • hyperbolicArea) (z : ℂ) :
   filter_upwards [mem_ae_iff.2 (measure_compl_ball_of_le h)] with x hx h'
   exact (h' hx).elim
 
+/-- The kernel is integrable for a measure of bounded density. -/
 private theorem integrable_kernel (h : ν ≤ b • hyperbolicArea) {s : ℝ} (hs : s < 1) {z : ℂ}
     (hz : ‖z‖ ≤ s) : Integrable (discPotentialKernel z) ν :=
   (integrable_and_norm_le h measurable_discPotentialKernel.of_uncurry_left
     (integrableOn_kernel_mul hs hz)).1
 
+/-- The difference of two values of the potential is controlled by the `L¹` distance of the
+kernels for the hyperbolic area. -/
 private theorem abs_discPotential_sub_le (h : ν ≤ b • hyperbolicArea) {s : ℝ} (hs : s < 1)
     {z z' : ℂ} (hz : ‖z‖ ≤ s) (hz' : ‖z'‖ ≤ s) :
     |discPotential ν z - discPotential ν z'| ≤ b * ∫ ζ in ball (0 : ℂ) 1,
@@ -388,7 +409,7 @@ theorem isSubharmonicWeight_discPotential (h : ν ≤ b • hyperbolicArea) :
       refine ENNReal.mul_lt_top ENNReal.coe_lt_top ?_
       refine (setLIntegral_mono (g := fun _ ↦ 1) measurable_const fun ζ hζ ↦ ?_).trans_lt
         (by simp)
-      have := (one_sub_sq_pos hζ).ne'
+      have := (TauCeti.one_sub_sq_norm_pos_of_norm_lt_one (mem_ball_zero_iff.1 hζ)).ne'
       rw [← ENNReal.ofReal_mul (areaWeight_nonneg ζ), areaWeight, ← mul_pow,
         inv_mul_cancel₀ this, one_pow, ENNReal.ofReal_one]
     rw [integral_discPotential_mul_laplacian hfin (hχ.of_le (WithTop.coe_le_coe.2 le_top)) hc hs]
@@ -398,6 +419,163 @@ theorem isSubharmonicWeight_discPotential (h : ν ≤ b • hyperbolicArea) :
 
 /-! ### Vague limits -/
 
+/-- An integrable function which vanishes off the unit disc is close in `L¹` to its restriction
+to a smaller closed disc. -/
+private theorem exists_integral_norm_sub_indicator_lt {F : ℂ → ℝ} (hF : Integrable F)
+    (hF0 : ∀ ζ ∉ ball (0 : ℂ) 1, F ζ = 0) {η : ℝ} (hη : 0 < η) :
+    ∃ t < (1 : ℝ), ∫ ζ, ‖F ζ - (closedBall (0 : ℂ) t).indicator F ζ‖ < η := by
+  obtain ⟨r, -, hr1, hr⟩ := exists_seq_strictMono_tendsto' (zero_lt_one' ℝ)
+  have h1 : Tendsto (fun n ↦ ∫ ζ, ‖F ζ - (closedBall (0 : ℂ) (r n)).indicator F ζ‖)
+      atTop (𝓝 (∫ _ : ℂ, (0 : ℝ))) := by
+    refine tendsto_integral_of_dominated_convergence (fun ζ ↦ ‖F ζ‖) (fun n ↦ ?_)
+      hF.norm (fun n ↦ .of_forall fun ζ ↦ ?_) (.of_forall fun ζ ↦ ?_)
+    · exact (hF.sub (hF.indicator measurableSet_closedBall)).norm.aestronglyMeasurable
+    · rw [norm_norm]
+      by_cases hζ : ζ ∈ closedBall (0 : ℂ) (r n)
+      · simp [indicator_of_mem hζ]
+      · simp [indicator_of_notMem hζ]
+    · by_cases hζ : ζ ∈ ball (0 : ℂ) 1
+      · refine tendsto_const_nhds.congr' ?_
+        filter_upwards [hr.eventually_const_lt (mem_ball_zero_iff.1 hζ)] with n hn
+        rw [indicator_of_mem (mem_closedBall_zero_iff.2 hn.le), sub_self, norm_zero]
+      · have : F ζ = 0 := hF0 ζ hζ
+        have e : ∀ n, (closedBall (0 : ℂ) (r n)).indicator F ζ = 0 := fun n ↦
+          indicator_apply_eq_zero.2 fun _ ↦ this
+        simp [e, this]
+  rw [integral_zero] at h1
+  obtain ⟨n, hn⟩ := (h1.eventually_lt_const (hη)).exists
+  exact ⟨r n, (hr1 n).2, hn⟩
+
+/-- The kernel is approximated in `L¹` of the hyperbolic area by continuous functions with compact
+support in the disc. -/
+private theorem exists_continuous_integral_abs_kernel_sub_le {s : ℝ} (hs : s < 1) {z : ℂ}
+    (hz : ‖z‖ ≤ s) {η : ℝ} (hη0 : 0 < η) :
+    ∃ χ : ℂ → ℝ, Continuous χ ∧ HasCompactSupport χ ∧ tsupport χ ⊆ ball 0 1 ∧
+      IntegrableOn (fun ζ ↦ χ ζ * areaWeight ζ) (ball 0 1) ∧
+      ∫ ζ in ball (0 : ℂ) 1,
+        |discPotentialKernel z ζ * areaWeight ζ - χ ζ * areaWeight ζ| ≤ η := by
+  set F : ℂ → ℝ := (ball (0 : ℂ) 1).indicator
+    (fun ζ ↦ discPotentialKernel z ζ * areaWeight ζ)
+  have hF : Integrable F :=
+    (integrable_indicator_iff measurableSet_ball).2 (integrableOn_kernel_mul hs hz)
+  -- a smaller disc and a continuous approximation
+  obtain ⟨ψ, hψc, hψε, hψ, hψi⟩ := hF.exists_hasCompactSupport_integral_sub_le
+    (show 0 < η / 2 by positivity)
+  obtain ⟨t, ht1, htF⟩ := exists_integral_norm_sub_indicator_lt hF
+    (fun ζ hζ ↦ indicator_of_notMem hζ _) (show 0 < η / 2 by positivity)
+  -- cut the approximation off
+  obtain ⟨t', htt', ht'1⟩ := exists_between (max_lt ht1 (zero_lt_one' ℝ))
+  obtain ⟨θ, θ1, θ2, -, θ4⟩ := exists_continuous_one_zero_of_isCompact
+    (isCompact_closedBall (0 : ℂ) t) (isOpen_ball (x := (0 : ℂ)) (ε := t')).isClosed_compl
+    (disjoint_compl_right_iff_subset.2
+      (closedBall_subset_ball ((le_max_left _ _).trans_lt htt')))
+  set χ : ℂ → ℝ := fun ζ ↦ θ ζ * ψ ζ * (1 - ‖ζ‖ ^ 2) ^ 2 with hχ
+  have hχc : Continuous χ := by
+    have := θ.continuous
+    fun_prop
+  have hχs : tsupport χ ⊆ closedBall 0 t' := by
+    refine closure_minimal (fun x hx ↦ ?_) isClosed_closedBall
+    by_contra h'
+    have : θ x = 0 := θ2 fun h'' ↦ h' (ball_subset_closedBall h'')
+    exact hx (by simp [hχ, this])
+  have hχsD : tsupport χ ⊆ ball 0 1 := hχs.trans (closedBall_subset_ball ht'1)
+  have hχcs : HasCompactSupport χ :=
+    (isCompact_closedBall (0 : ℂ) t').of_isClosed_subset (isClosed_tsupport _) hχs
+  -- the error of the approximation
+  have herr : ∫ ζ in ball (0 : ℂ) 1,
+      |discPotentialKernel z ζ * areaWeight ζ - χ ζ * areaWeight ζ| ≤ η := by
+    have h1 : ∀ ζ ∈ ball (0 : ℂ) 1,
+        |discPotentialKernel z ζ * areaWeight ζ - χ ζ * areaWeight ζ| ≤
+          ‖F ζ - (closedBall (0 : ℂ) t).indicator F ζ‖ + ‖F ζ - ψ ζ‖ := by
+      intro ζ hζ
+      have hFζ : F ζ = discPotentialKernel z ζ * areaWeight ζ := indicator_of_mem hζ _
+      have hχζ : χ ζ * areaWeight ζ = θ ζ * ψ ζ := by
+        have := (TauCeti.one_sub_sq_norm_pos_of_norm_lt_one (mem_ball_zero_iff.1 hζ)).ne'
+        simp only [hχ, areaWeight]
+        field_simp
+      rw [hχζ, ← hFζ, ← Real.norm_eq_abs]
+      by_cases hζt : ζ ∈ closedBall (0 : ℂ) t
+      · have hθ : θ ζ = 1 := θ1 hζt
+        rw [indicator_of_mem hζt, sub_self, norm_zero, zero_add, hθ, one_mul]
+      · rw [indicator_of_notMem hζt, sub_zero]
+        have e : F ζ - θ ζ * ψ ζ = (1 - θ ζ) * F ζ + θ ζ * (F ζ - ψ ζ) := by ring
+        rw [e]
+        refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
+        · rw [norm_mul]
+          refine mul_le_of_le_one_left (norm_nonneg _) ?_
+          rw [Real.norm_eq_abs, abs_le]
+          exact ⟨by linarith [(θ4 ζ).2], by linarith [(θ4 ζ).1]⟩
+        · rw [norm_mul]
+          refine mul_le_of_le_one_left (norm_nonneg _) ?_
+          rw [Real.norm_of_nonneg (θ4 ζ).1]
+          exact (θ4 ζ).2
+    have i1 := (hF.sub (hF.indicator (measurableSet_closedBall (x := (0 : ℂ)) (ε := t)))).norm
+    have i2 := (hF.sub hψi).norm
+    have i3 : IntegrableOn (fun ζ ↦ |discPotentialKernel z ζ * areaWeight ζ -
+        χ ζ * areaWeight ζ|) (ball 0 1) := by
+      refine Integrable.mono' (i1.add i2).integrableOn ?_ ?_
+      · refine ((measurable_kernel_mul z).sub (hχc.measurable.mul ?_)).abs.aestronglyMeasurable
+        unfold areaWeight
+        fun_prop
+      · filter_upwards [ae_restrict_mem measurableSet_ball] with ζ hζ
+        rw [Real.norm_eq_abs, abs_abs]
+        exact h1 ζ hζ
+    refine (setIntegral_mono_on i3 (i1.add i2).integrableOn measurableSet_ball h1).trans ?_
+    refine (setIntegral_le_integral (i1.add i2)
+      (.of_forall fun ζ ↦ add_nonneg (norm_nonneg _) (norm_nonneg _))).trans ?_
+    have h2 := integral_add i1 i2
+    simp only [Pi.add_apply, Pi.sub_apply] at h2 ⊢
+    rw [h2]
+    linarith
+  have hχi : IntegrableOn (fun ζ ↦ χ ζ * areaWeight ζ) (ball 0 1) := by
+    have e : EqOn (fun ζ ↦ θ ζ * ψ ζ) (fun ζ ↦ χ ζ * areaWeight ζ) (ball 0 1) := by
+      intro ζ hζ
+      have := (TauCeti.one_sub_sq_norm_pos_of_norm_lt_one (mem_ball_zero_iff.1 hζ)).ne'
+      simp only [hχ, areaWeight]
+      field_simp
+    refine IntegrableOn.congr_fun ?_ e measurableSet_ball
+    exact (Continuous.integrable_of_hasCompactSupport (θ.continuous.mul hψ)
+      hψc.mul_left).integrableOn
+  exact ⟨χ, hχc, hχcs, hχsD, hχi, herr⟩
+
+/-- The potentials of measures of density at most `b` which converge vaguely converge at each
+point of the disc. -/
+private theorem tendsto_discPotential_of_vagueDisc {ν : ℕ → Measure ℂ} {ν' : Measure ℂ}
+    (h : ∀ n, ν n ≤ b • hyperbolicArea) (h' : ν' ≤ b • hyperbolicArea) (hlim : VagueDisc ν ν')
+    {s : ℝ} (hs : s < 1) {z : ℂ} (hz : ‖z‖ ≤ s) :
+    Tendsto (fun n ↦ discPotential (ν n) z) atTop (𝓝 (discPotential ν' z)) := by
+  rw [Metric.tendsto_nhds]
+  intro ε hε
+  set η : ℝ := ε / (3 * (b + 1))
+  have hη0 : 0 < η := by positivity
+  have hbη : (b : ℝ) * η < ε / 3 := by
+    have h1 : η * (3 * (b + 1)) = ε := div_mul_cancel₀ _ (by positivity)
+    nlinarith
+  obtain ⟨χ, hχc, hχcs, hχsD, hχi, herr⟩ :=
+    exists_continuous_integral_abs_kernel_sub_le hs hz hη0
+  have happ : ∀ m : Measure ℂ, m ≤ b • hyperbolicArea →
+      |discPotential m z - ∫ ζ, χ ζ ∂m| ≤ ε / 3 := by
+    intro m hm
+    have hmχ := (integrable_and_norm_le hm hχc.measurable hχi).1
+    rw [discPotential_eq hm, ← integral_sub (integrable_kernel hm hs hz) hmχ]
+    have hsub : IntegrableOn
+        (fun ζ ↦ (discPotentialKernel z ζ - χ ζ) * areaWeight ζ) (ball 0 1) := by
+      simp_rw [sub_mul]
+      exact (integrableOn_kernel_mul hs hz).sub hχi
+    refine (integrable_and_norm_le hm (f := fun ζ ↦ discPotentialKernel z ζ - χ ζ)
+      (measurable_discPotentialKernel.of_uncurry_left.sub hχc.measurable) hsub).2.trans ?_
+    simp_rw [sub_mul]
+    exact (mul_le_mul_of_nonneg_left herr b.coe_nonneg).trans hbη.le
+  have h1 := Metric.tendsto_nhds.1 (hlim χ hχc hχcs hχsD) (ε / 3) (by positivity)
+  filter_upwards [h1] with n hn
+  have a := happ (ν n) (h n)
+  have c := happ ν' h'
+  rw [Real.dist_eq] at hn ⊢
+  have t1 := abs_sub_le (discPotential (ν n) z) (∫ ζ, χ ζ ∂ν n) (discPotential ν' z)
+  have t2 := abs_sub_le (∫ ζ, χ ζ ∂ν n) (∫ ζ, χ ζ ∂ν') (discPotential ν' z)
+  rw [abs_sub_comm (∫ ζ, χ ζ ∂ν')] at t2
+  linarith
+
 /-- The potentials of measures of density at most `b` which converge vaguely converge uniformly
 on the discs `‖z‖ ≤ s < 1`. -/
 theorem tendstoUniformlyOn_discPotential {ν : ℕ → Measure ℂ} {ν' : Measure ℂ}
@@ -406,142 +584,6 @@ theorem tendstoUniformlyOn_discPotential {ν : ℕ → Measure ℂ} {ν' : Measu
     TendstoUniformlyOn (fun n ↦ discPotential (ν n)) (discPotential ν') atTop
       (closedBall 0 s) := by
   have h' := le_smul_hyperbolicArea_of_vagueDisc h hlim h0 hfin
-  -- convergence at each point
-  have hpt : ∀ z : ℂ, ‖z‖ ≤ s →
-      Tendsto (fun n ↦ discPotential (ν n) z) atTop (𝓝 (discPotential ν' z)) := by
-    intro z hz
-    rw [Metric.tendsto_nhds]
-    intro ε hε
-    set η : ℝ := ε / (3 * (b + 1))
-    have hη0 : 0 < η := by positivity
-    have hbη : (b : ℝ) * η < ε / 3 := by
-      have h1 : η * (3 * (b + 1)) = ε := div_mul_cancel₀ _ (by positivity)
-      nlinarith
-    set F : ℂ → ℝ := (ball (0 : ℂ) 1).indicator
-      (fun ζ ↦ discPotentialKernel z ζ * areaWeight ζ)
-    have hF : Integrable F :=
-      (integrable_indicator_iff measurableSet_ball).2 (integrableOn_kernel_mul hs hz)
-    -- a smaller disc and a continuous approximation
-    obtain ⟨ψ, hψc, hψε, hψ, hψi⟩ := hF.exists_hasCompactSupport_integral_sub_le
-      (show 0 < η / 2 by positivity)
-    obtain ⟨t, ht1, htF⟩ : ∃ t < (1 : ℝ), ∫ ζ, ‖F ζ - (closedBall (0 : ℂ) t).indicator F ζ‖ <
-        η / 2 := by
-      obtain ⟨r, -, hr1, hr⟩ := exists_seq_strictMono_tendsto' (zero_lt_one' ℝ)
-      have h1 : Tendsto (fun n ↦ ∫ ζ, ‖F ζ - (closedBall (0 : ℂ) (r n)).indicator F ζ‖)
-          atTop (𝓝 (∫ _ : ℂ, (0 : ℝ))) := by
-        refine tendsto_integral_of_dominated_convergence (fun ζ ↦ ‖F ζ‖) (fun n ↦ ?_)
-          hF.norm (fun n ↦ .of_forall fun ζ ↦ ?_) (.of_forall fun ζ ↦ ?_)
-        · exact (hF.sub (hF.indicator measurableSet_closedBall)).norm.aestronglyMeasurable
-        · rw [norm_norm]
-          by_cases hζ : ζ ∈ closedBall (0 : ℂ) (r n)
-          · simp [indicator_of_mem hζ]
-          · simp [indicator_of_notMem hζ]
-        · by_cases hζ : ζ ∈ ball (0 : ℂ) 1
-          · refine tendsto_const_nhds.congr' ?_
-            filter_upwards [hr.eventually_const_lt (mem_ball_zero_iff.1 hζ)] with n hn
-            rw [indicator_of_mem (mem_closedBall_zero_iff.2 hn.le), sub_self, norm_zero]
-          · have : F ζ = 0 := indicator_of_notMem hζ _
-            have e : ∀ n, (closedBall (0 : ℂ) (r n)).indicator F ζ = 0 := fun n ↦
-              indicator_apply_eq_zero.2 fun _ ↦ this
-            simp [e, this]
-      rw [integral_zero] at h1
-      obtain ⟨n, hn⟩ := (h1.eventually_lt_const (show 0 < η / 2 by positivity)).exists
-      exact ⟨r n, (hr1 n).2, hn⟩
-    -- cut the approximation off
-    obtain ⟨t', htt', ht'1⟩ := exists_between (max_lt ht1 (zero_lt_one' ℝ))
-    obtain ⟨θ, θ1, θ2, -, θ4⟩ := exists_continuous_one_zero_of_isCompact
-      (isCompact_closedBall (0 : ℂ) t) (isOpen_ball (x := (0 : ℂ)) (ε := t')).isClosed_compl
-      (disjoint_compl_right_iff_subset.2
-        (closedBall_subset_ball ((le_max_left _ _).trans_lt htt')))
-    set χ : ℂ → ℝ := fun ζ ↦ θ ζ * ψ ζ * (1 - ‖ζ‖ ^ 2) ^ 2 with hχ
-    have hχc : Continuous χ := by
-      have := θ.continuous
-      fun_prop
-    have hχs : tsupport χ ⊆ closedBall 0 t' := by
-      refine closure_minimal (fun x hx ↦ ?_) isClosed_closedBall
-      by_contra h'
-      have : θ x = 0 := θ2 fun h'' ↦ h' (ball_subset_closedBall h'')
-      exact hx (by simp [hχ, this])
-    have hχsD : tsupport χ ⊆ ball 0 1 := hχs.trans (closedBall_subset_ball ht'1)
-    have hχcs : HasCompactSupport χ :=
-      (isCompact_closedBall (0 : ℂ) t').of_isClosed_subset (isClosed_tsupport _) hχs
-    -- the error of the approximation
-    have herr : ∫ ζ in ball (0 : ℂ) 1,
-        |discPotentialKernel z ζ * areaWeight ζ - χ ζ * areaWeight ζ| ≤ η := by
-      have h1 : ∀ ζ ∈ ball (0 : ℂ) 1,
-          |discPotentialKernel z ζ * areaWeight ζ - χ ζ * areaWeight ζ| ≤
-            ‖F ζ - (closedBall (0 : ℂ) t).indicator F ζ‖ + ‖F ζ - ψ ζ‖ := by
-        intro ζ hζ
-        have hFζ : F ζ = discPotentialKernel z ζ * areaWeight ζ := indicator_of_mem hζ _
-        have hχζ : χ ζ * areaWeight ζ = θ ζ * ψ ζ := by
-          have := (one_sub_sq_pos hζ).ne'
-          simp only [hχ, areaWeight]
-          field_simp
-        rw [hχζ, ← hFζ, ← Real.norm_eq_abs]
-        by_cases hζt : ζ ∈ closedBall (0 : ℂ) t
-        · have hθ : θ ζ = 1 := θ1 hζt
-          rw [indicator_of_mem hζt, sub_self, norm_zero, zero_add, hθ, one_mul]
-        · rw [indicator_of_notMem hζt, sub_zero]
-          have e : F ζ - θ ζ * ψ ζ = (1 - θ ζ) * F ζ + θ ζ * (F ζ - ψ ζ) := by ring
-          rw [e]
-          refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
-          · rw [norm_mul]
-            refine mul_le_of_le_one_left (norm_nonneg _) ?_
-            rw [Real.norm_eq_abs, abs_le]
-            exact ⟨by linarith [(θ4 ζ).2], by linarith [(θ4 ζ).1]⟩
-          · rw [norm_mul]
-            refine mul_le_of_le_one_left (norm_nonneg _) ?_
-            rw [Real.norm_of_nonneg (θ4 ζ).1]
-            exact (θ4 ζ).2
-      have i1 := (hF.sub (hF.indicator (measurableSet_closedBall (x := (0 : ℂ)) (ε := t)))).norm
-      have i2 := (hF.sub hψi).norm
-      have i3 : IntegrableOn (fun ζ ↦ |discPotentialKernel z ζ * areaWeight ζ -
-          χ ζ * areaWeight ζ|) (ball 0 1) := by
-        refine Integrable.mono' (i1.add i2).integrableOn ?_ ?_
-        · refine ((measurable_kernel_mul z).sub (hχc.measurable.mul ?_)).abs.aestronglyMeasurable
-          unfold areaWeight
-          fun_prop
-        · filter_upwards [ae_restrict_mem measurableSet_ball] with ζ hζ
-          rw [Real.norm_eq_abs, abs_abs]
-          exact h1 ζ hζ
-      refine (setIntegral_mono_on i3 (i1.add i2).integrableOn measurableSet_ball h1).trans ?_
-      refine (setIntegral_le_integral (i1.add i2)
-        (.of_forall fun ζ ↦ add_nonneg (norm_nonneg _) (norm_nonneg _))).trans ?_
-      have h2 := integral_add i1 i2
-      simp only [Pi.add_apply, Pi.sub_apply] at h2 ⊢
-      rw [h2]
-      linarith
-    have hχi : IntegrableOn (fun ζ ↦ χ ζ * areaWeight ζ) (ball 0 1) := by
-      have e : EqOn (fun ζ ↦ θ ζ * ψ ζ) (fun ζ ↦ χ ζ * areaWeight ζ) (ball 0 1) := by
-        intro ζ hζ
-        have := (one_sub_sq_pos hζ).ne'
-        simp only [hχ, areaWeight]
-        field_simp
-      refine IntegrableOn.congr_fun ?_ e measurableSet_ball
-      exact (Continuous.integrable_of_hasCompactSupport (θ.continuous.mul hψ)
-        hψc.mul_left).integrableOn
-    have happ : ∀ m : Measure ℂ, m ≤ b • hyperbolicArea →
-        |discPotential m z - ∫ ζ, χ ζ ∂m| ≤ ε / 3 := by
-      intro m hm
-      have hmχ := (integrable_and_norm_le hm hχc.measurable hχi).1
-      rw [discPotential_eq hm, ← integral_sub (integrable_kernel hm hs hz) hmχ]
-      have hsub : IntegrableOn
-          (fun ζ ↦ (discPotentialKernel z ζ - χ ζ) * areaWeight ζ) (ball 0 1) := by
-        simp_rw [sub_mul]
-        exact (integrableOn_kernel_mul hs hz).sub hχi
-      refine (integrable_and_norm_le hm (f := fun ζ ↦ discPotentialKernel z ζ - χ ζ)
-        (measurable_discPotentialKernel.of_uncurry_left.sub hχc.measurable) hsub).2.trans ?_
-      simp_rw [sub_mul]
-      exact (mul_le_mul_of_nonneg_left herr b.coe_nonneg).trans hbη.le
-    have h1 := Metric.tendsto_nhds.1 (hlim χ hχc hχcs hχsD) (ε / 3) (by positivity)
-    filter_upwards [h1] with n hn
-    have a := happ (ν n) (h n)
-    have c := happ ν' h'
-    rw [Real.dist_eq] at hn ⊢
-    have t1 := abs_sub_le (discPotential (ν n) z) (∫ ζ, χ ζ ∂ν n) (discPotential ν' z)
-    have t2 := abs_sub_le (∫ ζ, χ ζ ∂ν n) (∫ ζ, χ ζ ∂ν') (discPotential ν' z)
-    rw [abs_sub_comm (∫ ζ, χ ζ ∂ν')] at t2
-    linarith
   -- uniformity, by equicontinuity and compactness
   rw [Metric.tendstoUniformlyOn_iff]
   intro ε hε
@@ -552,7 +594,8 @@ theorem tendstoUniformlyOn_discPotential {ν : ℕ → Measure ℂ} {ν' : Measu
     fun z₀ hz₀ ↦ ?_
   have hz₀' := mem_closedBall_zero_iff.1 hz₀
   refine ⟨_, exists_nhdsWithin_abs_sub_le b hs hz₀' (show 0 < ε / 4 by positivity), ?_⟩
-  filter_upwards [Metric.tendsto_nhds.1 (hpt z₀ hz₀') (ε / 4) (by positivity)] with n hn z hz
+  have hpt := tendsto_discPotential_of_vagueDisc h h' hlim hs hz₀'
+  filter_upwards [Metric.tendsto_nhds.1 hpt (ε / 4) (by positivity)] with n hn z hz
   have a := hz (ν n) (h n)
   have c := hz ν' h'
   rw [Real.dist_eq] at hn ⊢

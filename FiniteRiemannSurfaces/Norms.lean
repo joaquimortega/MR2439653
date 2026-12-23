@@ -499,24 +499,10 @@ private theorem mdifferentiableOn_tsum [IsManifold 𝓘(ℂ) 1 X] (hV : IsOpen V
 
 end Interpolation
 
-/-- I1: the constant of interpolation. -/
-theorem IsInterpN.exists_const [IsManifold 𝓘(ℂ) 1 X] [BorelSpace X] {V Λ Λ₀ : Set X}
-    (hV : IsOpen V) {N D : (X → ℂ) → ℝ≥0∞}
-    (hN : IsWeightedNorm V N) (hD : IsDataNorm Λ₀ D) (h₀ : Λ ⊆ Λ₀) (hΛ : Λ ⊆ V)
-    (h : IsInterpN V N Λ D) : ∃ K : ℝ≥0, ∀ v : X → ℂ, D (Λ.indicator v) < ⊤ →
-      ∃ f, MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) f V ∧ (∀ l ∈ Λ, f l = v l) ∧
-        N (V.indicator f) ≤ K * D (Λ.indicator v) := by
-  have hE := isNormOn_holoSpace hV hN
-  have hY : IsNormOn (dataSpace Λ hD.toIsLatticeNorm) D :=
-    { lt_top := fun v hv ↦ hv.2
-      add_le := fun f _ g _ ↦ hD.add_le f g trivial trivial
-      smul_le := fun c f _ ↦ hD.smul_le c f trivial
-      exists_le := fun x ↦ by
-        by_cases hx : x ∈ Λ
-        · obtain ⟨C, hC⟩ := hD.exists_le x (h₀ hx)
-          exact ⟨C, fun v _ ↦ hC v⟩
-        · exact ⟨0, fun v hv ↦ by simp [hv.1 x hx]⟩ }
-  have _ : CompleteSpace (NormSp hE) := by
+/-- The space of holomorphic functions of finite weighted norm is complete. -/
+private theorem completeSpace_holoSpace [IsManifold 𝓘(ℂ) 1 X] [BorelSpace X] {V : Set X}
+    (hV : IsOpen V) {N : (X → ℂ) → ℝ≥0∞} (hN : IsWeightedNorm V N)
+    (hE : IsNormOn (holoSpace hV hN.toIsLatticeNorm) N) : CompleteSpace (NormSp hE) := by
     refine NormSp.completeSpace (fun u hu hs ↦ ?_) fun F f hF hf hlim ↦
       hN.fatou F f (fun n ↦ measOn_of_mdifferentiableOn hV (hF n).2.1)
         (measOn_of_mdifferentiableOn hV hf.2.1) fun x _ ↦ hlim x
@@ -544,7 +530,11 @@ theorem IsInterpN.exists_const [IsManifold 𝓘(ℂ) 1 X] [BorelSpace X] {V Λ �
     exact le_trans (hN.fatou _ _ (fun m ↦ measOn_of_mdifferentiableOn hV (hpart m).1.2.1)
       (measOn_of_mdifferentiableOn hV hmd) fun x _ ↦ (hx x).hasSum.tendsto_sum_nat)
       (liminf_le_of_frequently_le' (Frequently.of_forall fun m ↦ (hpart m).2))
-  have _ : CompleteSpace (NormSp hY) := by
+
+omit [TopologicalSpace X] [ChartedSpace ℂ X] [MeasurableSpace X] in
+/-- The space of data of finite norm is complete. -/
+private theorem completeSpace_dataSpace {Λ Λ₀ : Set X} {D : (X → ℂ) → ℝ≥0∞} (hD : IsDataNorm Λ₀ D)
+    (hY : IsNormOn (dataSpace Λ hD.toIsLatticeNorm) D) : CompleteSpace (NormSp hY) := by
     refine NormSp.completeSpace (fun u hu hs ↦ ?_) fun F f _ _ hlim ↦
       hD.fatou F f (fun _ ↦ trivial) trivial fun x _ ↦ hlim x
     have hx := hY.summable hu hs
@@ -564,6 +554,26 @@ theorem IsInterpN.exists_const [IsManifold 𝓘(ℂ) 1 X] [BorelSpace X] {V Λ �
       fun x _ ↦ ?_) (liminf_le_of_frequently_le' (Frequently.of_forall hpart))
     simp only [Finset.sum_apply]
     exact (hx x).hasSum.tendsto_sum_nat
+
+/-- I1: the constant of interpolation. -/
+theorem IsInterpN.exists_const [IsManifold 𝓘(ℂ) 1 X] [BorelSpace X] {V Λ Λ₀ : Set X}
+    (hV : IsOpen V) {N D : (X → ℂ) → ℝ≥0∞}
+    (hN : IsWeightedNorm V N) (hD : IsDataNorm Λ₀ D) (h₀ : Λ ⊆ Λ₀) (hΛ : Λ ⊆ V)
+    (h : IsInterpN V N Λ D) : ∃ K : ℝ≥0, ∀ v : X → ℂ, D (Λ.indicator v) < ⊤ →
+      ∃ f, MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) f V ∧ (∀ l ∈ Λ, f l = v l) ∧
+        N (V.indicator f) ≤ K * D (Λ.indicator v) := by
+  have hE := isNormOn_holoSpace hV hN
+  have hY : IsNormOn (dataSpace Λ hD.toIsLatticeNorm) D :=
+    { lt_top := fun v hv ↦ hv.2
+      add_le := fun f _ g _ ↦ hD.add_le f g trivial trivial
+      smul_le := fun c f _ ↦ hD.smul_le c f trivial
+      exists_le := fun x ↦ by
+        by_cases hx : x ∈ Λ
+        · obtain ⟨C, hC⟩ := hD.exists_le x (h₀ hx)
+          exact ⟨C, fun v _ ↦ hC v⟩
+        · exact ⟨0, fun v hv ↦ by simp [hv.1 x hx]⟩ }
+  have _ := completeSpace_holoSpace hV hN hE
+  have _ := completeSpace_dataSpace hD hY
   -- the pairs of a function and its values on `Λ`
   let W : Submodule ℂ (NormSp hE × NormSp hY) :=
     { carrier := {w | ∀ l ∈ Λ, NormSp.fn w.1 l = NormSp.fn w.2 l}
