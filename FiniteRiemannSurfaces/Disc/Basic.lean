@@ -30,8 +30,8 @@ theorem dd_self (z : ℂ) : dd z z = 0 := by
   rw [dd, TauCeti.hyperbolicDist_self, mul_zero]
 
 /-- The Green function of a hyperbolic disc of radius `R`, at distance `d` from the centre. -/
-noncomputable def gR (R d : ℝ) : ℝ := max 0 (Real.log (Real.tanh (R / 2)) - Real.log (Real.tanh
-    (d / 2)))
+noncomputable def gR (R d : ℝ) : ℝ :=
+  max 0 (Real.log (Real.tanh (R / 2)) - Real.log (Real.tanh (d / 2)))
 
 /-- The kernel of the density: `gR` outside the disc of radius `1 / 2`. -/
 noncomputable def kap (R : ℝ) (z w : ℂ) : ℝ := if 1 / 2 < dd z w then gR R (dd z w) else 0
@@ -74,13 +74,13 @@ noncomputable def tR (R : ℝ) : ℝ := Real.tanh (R / 2)
 noncomputable def Gt (t : ℝ) (z w : ℂ) : ℝ :=
   Real.log (‖(t : ℂ) ^ 2 - (starRingEnd ℂ) w * z‖ / (t * ‖z - w‖))
 
-/-- finite in the compact subsets of the disc -/
+/-- A subset of the disc with finitely many points in every compact subset of the disc. -/
 def LocFin (Λ : Set ℂ) : Prop := Λ ⊆ 𝔻 ∧ ∀ K ⊆ 𝔻, IsCompact K → (Λ ∩ K).Finite
 
-/-- packing number -/
+/-- The bound for the number of points of a `δ`-separated set in a disc of radius `R`. -/
 noncomputable def pack (δ R : ℝ) : ℝ := Real.sinh ((R + δ / 2) / 2) ^ 2 / Real.sinh (δ / 4) ^ 2
 
-/-- weighted sup norm on a set -/
+/-- The supremum over `E` of `‖f‖ e^{-φ}`. -/
 noncomputable def nrm (φ : ℂ → ℝ) (E : Set ℂ) (f : ℂ → ℂ) : ℝ≥0∞ := ⨆ z ∈ E, ‖wt φ f z‖ₑ
 
 end FRS.Disc

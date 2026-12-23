@@ -33,9 +33,8 @@ theorem exists_isInterpSup {φ : ℂ → ℝ} (hφ : ContinuousOn φ 𝔻) {Λ :
   exact ⟨f, mdifferentiableOn_iff_differentiableOn.1 hf, hfv, hfn⟩
 
 /-- A set of interpolation is separated, uniformly. -/
-theorem exists_sep_of_isInterpSup (C K : ℝ≥0) : ∃ δ >
-    (0 : ℝ), ∀ c φ μ, IsDW c C φ μ → ∀ Λ ⊆ 𝔻, IsInterpSup φ Λ K →
-    Sep δ Λ := by
+theorem exists_sep_of_isInterpSup (C K : ℝ≥0) : ∃ δ > (0 : ℝ),
+    ∀ c φ μ, IsDW c C φ μ → ∀ Λ ⊆ 𝔻, IsInterpSup φ Λ K → Sep δ Λ := by
   obtain ⟨C_L, hC_L, hL⟩ := lipschitz_wt C
   have : (1 : ℝ) ≤ max (K : ℝ) 1 := le_max_right _ _
   have hden : 0 < 2 * C_L * max (K : ℝ) 1 := by positivity
@@ -73,7 +72,7 @@ theorem exists_sep_of_isInterpSup (C K : ℝ≥0) : ∃ δ >
   rw [div_le_iff₀ hden]
   nlinarith [dd_nonneg a b]
 
-/-- The dictionary at `p = ∞` for the data. -/
+/-- For `p = ∞` the norm of the data is the sup norm of `Defs`. -/
 theorem eLpNorm_top_cnt1 {Λ : Set ℂ} (hΛ : Λ ⊆ 𝔻) (hc : Λ.Countable) (φ : ℂ → ℝ) (v : ℂ → ℂ) :
     eLpNorm (wt φ v) ∞ (cnt1 Λ) = supNorm Λ φ v := by
   refine eLpNorm_top_eq_supNorm_of_countable hc (cnt1_compl hc) (fun l hl h0 ↦ ?_) v
@@ -81,8 +80,8 @@ theorem eLpNorm_top_cnt1 {Λ : Set ℂ} (hΛ : Λ ⊆ 𝔻) (hc : Λ.Countable) 
   linarith [one_sub_sq_pos (hΛ hl)]
 
 /-- For `p = ∞` the two notions of interpolation with a constant agree. -/
-theorem isInterpWith_top_iff {φ : ℂ → ℝ} (hφ : ContinuousOn φ 𝔻) {Λ : Set ℂ} (hΛ : LocFin Λ) (K :
-    ℝ≥0) :
+theorem isInterpWith_top_iff {φ : ℂ → ℝ} (hφ : ContinuousOn φ 𝔻) {Λ : Set ℂ} (hΛ : LocFin Λ)
+    (K : ℝ≥0) :
     IsInterpWith ∞ φ Λ K ↔ IsInterpSup φ Λ K := by
   have hc := hΛ.countable
   have hd : ∀ v, eLpNorm (wt φ v) ∞ (cnt1 Λ) = supNorm Λ φ v := eLpNorm_top_cnt1 hΛ.1 hc φ
@@ -190,15 +189,26 @@ theorem exists_osc_le_eLpNorm (A : ℝ) : ∃ C_D : ℝ≥0, ∀ φ : ℂ → �
     ENNReal.ofReal_toReal hEt, ENNReal.ofReal_mul (by positivity)] at h4
   exact h4
 
+/-- Restricting to the union of the discs of radius `1/2` around countably many points of the
+disc does not increase the norm. -/
+theorem eLpNorm_indicator_discs_le {Λ : Set ℂ} (hc : Λ.Countable) (hΛ : Λ ⊆ 𝔻) (g : ℂ → ℂ)
+    (p : ℝ≥0∞) :
+    eLpNorm ((𝔻 ∩ {z | ∃ l ∈ Λ, dd z l < 1 / 2}).indicator g) p dm1 ≤ eLpNorm g p dm1 := by
+  have e : 𝔻 ∩ {z | ∃ l ∈ Λ, dd z l < 1 / 2} = ⋃ l ∈ Λ, 𝔻 ∩ {z | dd z l < 1 / 2} := by
+    ext z
+    simp
+  refine eLpNorm_indicator_le _ (MeasurableSet.nullMeasurableSet ?_)
+  rw [e]
+  exact MeasurableSet.biUnion hc fun l hl ↦ measurableSet_disc_dd (hΛ hl) _
+
 /-- The norm on a separated set is bounded by the local norms; `f` is holomorphic only near the
-points of `Λ` (used by M11,
-    `HasPP`). -/
+points of `Λ`. -/
 theorem exists_eLpNorm_cnt1_le_local (C : ℝ≥0) {δ : ℝ} (hδ : 0 < δ) :
     ∃ K : ℝ≥0, ∀ c φ μ, IsDW c C φ μ → ∀ Λ, Sep δ Λ →
     ∀ p : ℝ≥0∞, 1 ≤ p → ∀ f,
       (∀ l ∈ Λ, DifferentiableOn ℂ f (𝔻 ∩ {z | dd z l < 1 / 2})) →
-      eLpNorm (wt φ f) p (cnt1 Λ) ≤ K * eLpNorm ((𝔻 ∩ {z | ∃ l ∈ Λ, dd z l < 1 / 2}).indicator
-      (wt φ f)) p dm1 := by
+      eLpNorm (wt φ f) p (cnt1 Λ) ≤
+        K * eLpNorm ((𝔻 ∩ {z | ∃ l ∈ Λ, dd z l < 1 / 2}).indicator (wt φ f)) p dm1 := by
   obtain ⟨C_D, hD⟩ := exists_value_le_eLpNorm C
   refine ⟨(max 1 (pack δ (1 / 2))).toNNReal * C_D, fun c φ μ h Λ hΛ p hp f hf ↦ ?_⟩
   rw [ENNReal.coe_mul]
@@ -207,31 +217,20 @@ theorem exists_eLpNorm_cnt1_le_local (C : ℝ≥0) {δ : ℝ} (hδ : 0 < δ) :
 
 /-- The values of a function of the space on a separated set. -/
 theorem exists_eLpNorm_cnt1_le (C : ℝ≥0) {δ : ℝ} (hδ : 0 < δ) :
-    ∃ K : ℝ≥0, ∀ c φ μ, IsDW c C φ μ → ∀ Λ,
-    Sep δ Λ →
-    ∀ p : ℝ≥0∞, 1 ≤ p → ∀ f, MemP p φ f → eLpNorm (wt φ f) p (cnt1 Λ) ≤ K * eLpNorm
-    (wt φ f) p dm1 := by
+    ∃ K : ℝ≥0, ∀ c φ μ, IsDW c C φ μ → ∀ Λ, Sep δ Λ → ∀ p : ℝ≥0∞, 1 ≤ p → ∀ f, MemP p φ f →
+      eLpNorm (wt φ f) p (cnt1 Λ) ≤ K * eLpNorm (wt φ f) p dm1 := by
   obtain ⟨K, hK⟩ := exists_eLpNorm_cnt1_le_local C hδ
   refine ⟨K, fun c φ μ h Λ hΛ p hp f hf ↦ ?_⟩
-  refine (hK c φ μ h Λ hΛ p hp f fun l _ ↦ hf.1.mono inter_subset_left).trans
-    (mul_le_mul_right ?_ _)
-  have hU : MeasurableSet (𝔻 ∩ {z | ∃ l ∈ Λ, dd z l < 1 / 2}) := by
-    have e : 𝔻 ∩ {z | ∃ l ∈ Λ, dd z l < 1 / 2} = ⋃ l ∈ Λ, 𝔻 ∩ {z | dd z l < 1 / 2} := by
-      ext z
-      simp
-    rw [e]
-    exact MeasurableSet.biUnion (hΛ.locFin hδ).countable fun l hl ↦
-      measurableSet_disc_dd (hΛ.1 hl) _
-  rw [eLpNorm_indicator_eq_eLpNorm_restrict hU.nullMeasurableSet]
-  exact eLpNorm_mono_measure _ Measure.restrict_le_self
+  exact (hK c φ μ h Λ hΛ p hp f fun l _ ↦ hf.1.mono inter_subset_left).trans
+    (mul_le_mul_right (eLpNorm_indicator_discs_le (hΛ.locFin hδ).countable hΛ.1 _ _) _)
 
 /-- A test function which vanishes on a separated set away from `z`. -/
 theorem exists_vanishing_test_function (c C : ℝ≥0) (hc : 0 < c) {δ : ℝ} (hδ : 0 < δ) (K : ℝ≥0) :
-    ∃ K₂ : ℝ≥0,
-    ∀ φ μ, IsDW c C φ μ → ∀ Λ', Sep δ Λ' → ∀ p : ℝ≥0∞, 1 ≤ p → IsInterpWith p φ Λ' K →
-      ∀ z ∈ 𝔻, (∀ l ∈ Λ', 1 / 4 ≤ dd z l) → ∃ f, MemP p φ f ∧ (∀ l ∈ Λ', f l = 0) ∧
-        f z = (Real.exp (φ z) * (1 - ‖z‖ ^ 2) ^ (-(p.toReal)⁻¹) : ℝ) ∧ eLpNorm (wt φ f) p dm1 ≤
-        K₂ := by
+    ∃ K₂ : ℝ≥0, ∀ φ μ, IsDW c C φ μ → ∀ Λ', Sep δ Λ' → ∀ p : ℝ≥0∞, 1 ≤ p →
+      IsInterpWith p φ Λ' K → ∀ z ∈ 𝔻, (∀ l ∈ Λ', 1 / 4 ≤ dd z l) →
+        ∃ f, MemP p φ f ∧ (∀ l ∈ Λ', f l = 0) ∧
+          f z = (Real.exp (φ z) * (1 - ‖z‖ ^ 2) ^ (-(p.toReal)⁻¹) : ℝ) ∧
+          eLpNorm (wt φ f) p dm1 ≤ K₂ := by
   obtain ⟨K₁, h9⟩ := exists_peak_function c C hc
   obtain ⟨Kp, hpl⟩ := exists_eLpNorm_cnt1_le C hδ
   refine ⟨K₁ + K * (9 * (Kp * K₁)), fun φ μ h Λ hΛ p hp hi z hz hfar ↦ ?_⟩
@@ -249,17 +248,10 @@ theorem exists_vanishing_test_function (c C : ℝ≥0) (hc : 0 < c) {δ : ℝ} (
     have h1 := hfar l hl
     have h2 : dd z l = 2 * Real.artanh ‖ψ l‖ := by
       rw [dd, TauCeti.hyperbolicDist_comm, ← dd, dd_eq_artanh]
-    have h3 : Real.artanh ‖ψ l‖ < Real.artanh (1 / 9) := by
-      refine lt_of_le_of_ne (Real.artanh_le_artanh (by linarith [norm_nonneg (ψ l)])
-        (by norm_num) hlt.le) fun he ↦ hlt.ne ?_
-      have := congrArg Real.tanh he
-      rwa [Real.tanh_artanh ⟨by linarith [norm_nonneg (ψ l)], by linarith⟩,
-        Real.tanh_artanh ⟨by norm_num, by norm_num⟩] at this
-    have h4 : Real.artanh (1 / 9) ≤ 1 / 8 := by
-      rw [Real.artanh_eq_half_log ⟨by norm_num, by norm_num⟩]
-      have := Real.log_le_sub_one_of_pos (x := (1 + 1 / 9) / (1 - 1 / 9)) (by norm_num)
-      norm_num at this ⊢
-      linarith
+    have h3 := Real.artanh_le_self_div_one_sub_sq (norm_nonneg (ψ l)) (by linarith)
+    have h4 : ‖ψ l‖ / (1 - ‖ψ l‖ ^ 2) < 1 / 8 := by
+      rw [div_lt_iff₀ (by nlinarith [norm_nonneg (ψ l)])]
+      nlinarith [norm_nonneg (ψ l)]
     linarith
   set w : ℂ → ℂ := fun l ↦ f₀ l / ψ l with hw
   have hwn : eLpNorm (wt φ w) p (cnt1 Λ) ≤ 9 * (Kp * K₁) := by
@@ -282,25 +274,11 @@ theorem exists_vanishing_test_function (c C : ℝ≥0) (hc : 0 < c) {δ : ℝ} (
     hf₁n.trans (mul_le_mul_right hwn _)
   set f : ℂ → ℂ := fun v ↦ f₀ v - ψ v * f₁ v with hf
   have hfd : DifferentiableOn ℂ f 𝔻 := hf₀.1.sub (hψd.mul hf₁.1)
-  have hφ := h.weight.continuousOn
-  have hm : ∀ g : ℂ → ℂ, ContinuousOn g 𝔻 → AEStronglyMeasurable (wt φ g) dm1 := fun g hg ↦
-    ((continuousOn_wt hφ hg).aestronglyMeasurable measurableSet_ball).mono_ac
-      dm1_absolutelyContinuous
   have hfn : eLpNorm (wt φ f) p dm1 ≤ (K₁ + K * (9 * (Kp * K₁)) : ℝ≥0) := by
-    have h1 : eLpNorm (wt φ (fun v ↦ ψ v * f₁ v)) p dm1 ≤ eLpNorm (wt φ f₁) p dm1 := by
-      refine eLpNorm_mono_ae (hm _ (hψd.continuousOn.mul hf₁.1.continuousOn))
-        (Eventually.mono (dm1_absolutelyContinuous.ae_le (ae_restrict_mem measurableSet_ball))
-          fun v hv ↦ ?_)
-      rw [norm_wt, norm_wt, norm_mul]
-      exact mul_le_mul_of_nonneg_right
-        (mul_le_of_le_one_left (norm_nonneg _) (hψ1 v hv).le) (Real.exp_nonneg _)
-    have e : wt φ f = wt φ f₀ - wt φ (fun v ↦ ψ v * f₁ v) := by
-      funext v
-      simp only [wt, hf, Pi.sub_apply, sub_mul]
-    rw [e]
-    refine (eLpNorm_sub_le hp).trans ?_
+    refine (eLpNorm_wt_sub_mul_le h.weight.continuousOn hψd.continuousOn hf₁.1.continuousOn
+      (fun v hv ↦ (hψ1 v hv).le) hp).trans ?_
     push_cast
-    exact add_le_add hf₀n (h1.trans hf₁n')
+    exact add_le_add hf₀n hf₁n'
   refine ⟨f, ⟨hfd, hfn.trans_lt ENNReal.coe_lt_top⟩, fun l hl ↦ ?_, ?_, hfn⟩
   · have h1 : ψ l ≠ 0 := norm_pos_iff.1 (lt_of_lt_of_le (by norm_num) (hψl l hl))
     simp only [hf, hf₁v l hl, hw, mul_div_cancel₀ _ h1, sub_self]

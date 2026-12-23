@@ -30,10 +30,7 @@ theorem norm_discInvolution_le_dd {z w : ℂ} (hz : z ∈ 𝔻) (hw : w ∈ 𝔻
   have h1 : 0 ≤ ‖discInvolution w z‖ := norm_nonneg _
   have h2 : ‖discInvolution w z‖ < 1 :=
     mem_ball_zero_iff.1 (mapsTo_discInvolution (mem_ball_zero_iff.1 hw) hz)
-  have h3 : ‖discInvolution w z‖ ≤ Real.artanh ‖discInvolution w z‖ := by
-    have h4 := Real.sum_range_le_log_div h1 h2 1
-    rw [Real.artanh_eq_half_log ⟨by linarith, h2.le⟩]
-    simpa using h4
+  have h3 : ‖discInvolution w z‖ ≤ Real.artanh ‖discInvolution w z‖ := Real.self_le_artanh h1 h2
   rw [dd_eq_artanh]
   linarith
 
@@ -272,10 +269,7 @@ theorem exists_local_bound (A : ℝ) : ∃ C₁ : ℝ, 0 < C₁ ∧ ∀ (φ : �
     rw [norm_mul, Complex.norm_exp, mul_left_comm, ← Real.exp_add, Complex.neg_re]
     refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (norm_nonneg _)
     linarith [(abs_le.1 h4).1]
-  have hq : (p.toReal)⁻¹ ≤ 1 := by
-    rcases eq_or_ne p ∞ with rfl | hpt
-    · simp
-    exact inv_le_one_of_one_le₀ (by simpa using ENNReal.toReal_mono hpt hp)
+  have hq : (p.toReal)⁻¹ ≤ 1 := inv_toReal_le_one hp
   have : (0 : ℝ) ≤ (p.toReal)⁻¹ := inv_nonneg.2 ENNReal.toReal_nonneg
   have h5 : ENNReal.ofReal ((1 - ‖l‖ ^ 2) ^ (p.toReal)⁻¹) *
       ENNReal.ofReal (3 / (1 - ‖l‖ ^ 2)) ^ (p.toReal)⁻¹ ≤ ENNReal.ofReal 3 := by
@@ -297,6 +291,48 @@ theorem exists_local_bound (A : ℝ) : ∃ C₁ : ℝ, 0 < C₁ ∧ ∀ (φ : �
     _ = _ := by ring
 
 /-! ### Bounded overlap -/
+
+/-- The integrals over the discs of radius `1/2` around the points of a separated set add up to at
+most a constant times the integral over their union. -/
+private theorem tsum_setLIntegral_disc_le {δ : ℝ} (hδ : 0 < δ) {Λ : Set ℂ} (hΛ : Sep δ Λ)
+    {F : ℂ → ℝ≥0∞} (hF : AEMeasurable F (dm1.restrict (𝔻 ∩ {z | ∃ l ∈ Λ, dd z l < 1 / 2}))) :
+    ∑' l : Λ, ∫⁻ z in 𝔻 ∩ {z | dd z l < 1 / 2}, F z ∂dm1 ≤
+      ENNReal.ofReal (max 1 (pack δ (1 / 2))) *
+        ∫⁻ z in 𝔻 ∩ {z | ∃ l ∈ Λ, dd z l < 1 / 2}, F z ∂dm1 := by
+  have hc : Λ.Countable := (hΛ.locFin hδ).countable
+  have : Countable Λ := hc.to_subtype
+  set D : ℂ → Set ℂ := fun l ↦ 𝔻 ∩ {z | dd z l < 1 / 2} with hD
+  set U : Set ℂ := 𝔻 ∩ {z | ∃ l ∈ Λ, dd z l < 1 / 2} with hU
+  have hUD : U = ⋃ l ∈ Λ, D l := by
+    ext z
+    simp [hU, hD]
+  have hDU : ∀ l ∈ Λ, D l ⊆ U := fun l hl ↦ hUD ▸ subset_biUnion_of_mem (u := D) hl
+  have hDm : ∀ l ∈ Λ, MeasurableSet (D l) := fun l hl ↦ measurableSet_disc_dd (hΛ.1 hl) _
+  have hUm : MeasurableSet U := hUD ▸ MeasurableSet.biUnion hc hDm
+  have h1 : ∀ l : Λ, ∫⁻ z in D l, F z ∂dm1 = ∫⁻ z, (D l).indicator F z ∂dm1.restrict U :=
+    fun l ↦ by
+      rw [lintegral_indicator (hDm l l.property),
+        Measure.restrict_restrict_of_subset (hDU l l.property)]
+  change ∑' l : Λ, ∫⁻ z in D l, F z ∂dm1 ≤ _
+  simp_rw [h1]
+  rw [← lintegral_tsum fun l : Λ ↦ hF.indicator (hDm l l.property),
+    ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  refine lintegral_mono_ae ((ae_restrict_mem hUm).mono fun z hz ↦ ?_)
+  have hfin := ncard_le_pack (R := 1 / 2) hδ (by norm_num) hΛ hz.1
+  set s := Λ ∩ {w | dd z w < 1 / 2} with hs
+  have h2 : ∀ l : ℂ, l ∈ Λ → (D l).indicator F z = s.indicator (fun _ ↦ F z) l := by
+    intro l hl
+    by_cases h3 : dd z l < 1 / 2
+    · rw [indicator_of_mem (show z ∈ D l from ⟨hz.1, h3⟩),
+        indicator_of_mem (show l ∈ s from ⟨hl, h3⟩)]
+    · rw [indicator_of_notMem (fun h' : z ∈ D l ↦ h3 h'.2),
+        indicator_of_notMem (fun h' : l ∈ s ↦ h3 h'.2)]
+  rw [tsum_congr fun l : Λ ↦ h2 l l.property, tsum_subtype Λ (s.indicator fun _ ↦ F z),
+    indicator_indicator, inter_eq_self_of_subset_right (hs ▸ inter_subset_left),
+    ← tsum_subtype s (fun _ ↦ F z), ENNReal.tsum_set_const]
+  refine mul_le_mul_left ?_ _
+  rw [← hfin.1.cast_ncard_eq, ENat.toENNReal_coe, ← ENNReal.ofReal_natCast]
+  exact ENNReal.ofReal_le_ofReal (hfin.2.trans (le_max_right _ _))
 
 /-- Local estimates at the points of a separated set add up to an estimate in `ℓ^p`. -/
 theorem eLpNorm_cnt1_le_of_local {δ : ℝ} (hδ : 0 < δ) {Λ : Set ℂ} (hΛ : Sep δ Λ) {p : ℝ≥0∞}
@@ -356,31 +392,8 @@ theorem eLpNorm_cnt1_le_of_local {δ : ℝ} (hδ : 0 < δ) {Λ : Set ℂ} (hΛ :
       eLpNorm g p (dm1.restrict s) ^ q = ∫⁻ z in s, F z ∂dm1 := fun s _ _ hs ↦ by
     rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hpt hs, ← hq', one_div,
       ENNReal.rpow_inv_rpow hq0.ne']
-  have hsum : ∑' l : Λ, ∫⁻ z in D l, F z ∂dm1 ≤ ENNReal.ofReal N * ∫⁻ z in U, F z ∂dm1 := by
-    have : Countable Λ := hc.to_subtype
-    have h1 : ∀ l : Λ, ∫⁻ z in D l, F z ∂dm1 = ∫⁻ z, (D l).indicator F z ∂dm1.restrict U :=
-      fun l ↦ by
-        rw [lintegral_indicator (hDm l l.property),
-          Measure.restrict_restrict_of_subset (hDU l l.property)]
-    simp_rw [h1]
-    rw [← lintegral_tsum fun l : Λ ↦ hFm.indicator (hDm l l.property),
-      ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-    refine lintegral_mono_ae ((ae_restrict_mem hUm).mono fun z hz ↦ ?_)
-    have hfin := ncard_le_pack (R := 1 / 2) hδ (by norm_num) hΛ hz.1
-    set s := Λ ∩ {w | dd z w < 1 / 2} with hs
-    have h2 : ∀ l : ℂ, l ∈ Λ → (D l).indicator F z = s.indicator (fun _ ↦ F z) l := by
-      intro l hl
-      by_cases h3 : dd z l < 1 / 2
-      · rw [indicator_of_mem (show z ∈ D l from ⟨hz.1, h3⟩),
-          indicator_of_mem (show l ∈ s from ⟨hl, h3⟩)]
-      · rw [indicator_of_notMem (fun h' : z ∈ D l ↦ h3 h'.2),
-          indicator_of_notMem (fun h' : l ∈ s ↦ h3 h'.2)]
-    rw [tsum_congr fun l : Λ ↦ h2 l l.property, tsum_subtype Λ (s.indicator fun _ ↦ F z),
-      indicator_indicator, inter_eq_self_of_subset_right (hs ▸ inter_subset_left),
-      ← tsum_subtype s (fun _ ↦ F z), ENNReal.tsum_set_const]
-    refine mul_le_mul_left ?_ _
-    rw [← hfin.1.cast_ncard_eq, ENat.toENNReal_coe, ← ENNReal.ofReal_natCast]
-    exact ENNReal.ofReal_le_ofReal (hfin.2.trans (le_max_right _ _))
+  have hsum : ∑' l : Λ, ∫⁻ z in D l, F z ∂dm1 ≤ ENNReal.ofReal N * ∫⁻ z in U, F z ∂dm1 :=
+    tsum_setLIntegral_disc_le hδ hΛ hFm
   have hgD : ∀ l ∈ Λ, AEStronglyMeasurable g (dm1.restrict (D l)) := fun l hl ↦
     hg.mono_measure (Measure.restrict_mono (hDU l hl) le_rfl)
   have hmain : ∑' l : Λ, ENNReal.ofReal (1 - ‖(l : ℂ)‖ ^ 2) * ‖a l‖ₑ ^ q ≤
@@ -468,7 +481,7 @@ theorem eLpNorm_cnt1_le_of_map {S T : Set ℂ} (hSc : S.Countable) (hT : T ⊆ �
 /-! ### The change of the weight under an automorphism -/
 
 /-- The exponent which the change of weight adds to `-φ`. -/
-private noncomputable def t_aux (t n a : ℝ) : ℝ := t * Real.log a - 2 * t * Real.log n
+private noncomputable def shiftExp (t n a : ℝ) : ℝ := t * Real.log a - 2 * t * Real.log n
 
 /-- The weight after the change of variables by `discInvolution z`; `t` is `1/p`. -/
 noncomputable def shiftW (φ : ℂ → ℝ) (z : ℂ) (t : ℝ) : ℂ → ℝ := fun w ↦
@@ -548,16 +561,16 @@ theorem eLpNorm_shiftW {φ : ℂ → ℝ} (hφ : ContinuousOn φ 𝔻) {f : ℂ 
       ‖wt φ f (discInvolution z w)‖ ^ q * ((1 - ‖z‖ ^ 2) / ‖1 - conj z * w‖ ^ 2) := by
     have e1 : ‖wt (shiftW φ z q⁻¹) (f ∘ discInvolution z) w‖ =
         ‖wt φ f (discInvolution z w)‖ *
-          Real.exp (t_aux q⁻¹ ‖1 - conj z * w‖ (1 - ‖z‖ ^ 2)) := by
+          Real.exp (shiftExp q⁻¹ ‖1 - conj z * w‖ (1 - ‖z‖ ^ 2)) := by
       rw [norm_wt, norm_wt, mul_assoc, ← Real.exp_add]
-      simp only [shiftW, t_aux, Function.comp_apply]
+      simp only [shiftW, shiftExp, Function.comp_apply]
       ring_nf
-    have e2 : Real.exp (t_aux q⁻¹ ‖1 - conj z * w‖ (1 - ‖z‖ ^ 2)) ^ q =
+    have e2 : Real.exp (shiftExp q⁻¹ ‖1 - conj z * w‖ (1 - ‖z‖ ^ 2)) ^ q =
         (1 - ‖z‖ ^ 2) / ‖1 - conj z * w‖ ^ 2 := by
       rw [← Real.exp_mul]
-      have : t_aux q⁻¹ ‖1 - conj z * w‖ (1 - ‖z‖ ^ 2) * q =
+      have : shiftExp q⁻¹ ‖1 - conj z * w‖ (1 - ‖z‖ ^ 2) * q =
           Real.log ((1 - ‖z‖ ^ 2) / ‖1 - conj z * w‖ ^ 2) := by
-        rw [Real.log_div hzpos.ne' (pow_ne_zero _ hn.ne'), Real.log_pow, t_aux]
+        rw [Real.log_div hzpos.ne' (pow_ne_zero _ hn.ne'), Real.log_pow, shiftExp]
         field_simp
         push_cast
         ring
