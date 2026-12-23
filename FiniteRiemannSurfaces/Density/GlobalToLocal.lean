@@ -235,6 +235,222 @@ private theorem exists_constants {μ : Measure X} (hb : HasBoundedLaplacian S.ca
     norm_num at h'
     exact h'
 
+omit hS hH [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X] [T2Space X]
+  [PreconnectedSpace X] [MeasurableSpace X] [BorelSpace X] in
+/-- The mass of the disc of radius `R` around a point near the boundary is so large that it
+absorbs the constant `K`. -/
+private theorem exists_discMass_push_eq {μ : Measure ℂ} {c C : ℝ≥0} {s₀ ε K R : ℝ} {ζ : ℂ}
+    (hc : 0 < c) (hμ : c • areaDisc.restrict {ζ | s₀ < ‖ζ‖} ≤ μ) (hμC : μ ≤ C • areaDisc)
+    (hε : 0 < ε) (hR : 1 ≤ R) (hζ : ζ ∈ 𝔻) (hK : K / (ε * c) + 2 ≤ R)
+    (hdisc : ∀ w ∈ 𝔻, dd ζ w < R → s₀ < ‖w‖) :
+    ∃ f : ℝ, 0 ≤ f ∧ discMass R μ ζ = ENNReal.ofReal f ∧ K ≤ ε * f := by
+  have hFtop : discMass R μ ζ ≠ ∞ :=
+    ne_top_of_le_ne_top ENNReal.ofReal_ne_top (discMass_upper_bounds hμC hR hζ).1
+  have hlow : ENNReal.ofReal (c * (R - 2)) ≤ discMass R μ ζ := by
+    refine le_discMass hR hζ (le_trans ?_ hμ)
+    refine Measure.le_iff.2 fun A _ ↦ ?_
+    simp only [smul_apply]
+    refine smul_le_smul_of_nonneg_left ?_ zero_le
+    have hD : ∀ᵐ w ∂areaDisc, w ∈ 𝔻 := by
+      unfold areaDisc AnalysisToolkit.hyperbolicArea
+      exact Measure.ae_smul_measure
+        ((withDensity_absolutelyContinuous _ _).ae_le (ae_restrict_mem measurableSet_ball)) _
+    exact Measure.restrict_mono_ae (hD.mono fun w hw (hd : dd ζ w < R) ↦ hdisc w hw hd) A
+  refine ⟨(discMass R μ ζ).toReal, ENNReal.toReal_nonneg, (ENNReal.ofReal_toReal hFtop).symm, ?_⟩
+  have hc' : (0 : ℝ) < c := hc
+  have hcf : c * (R - 2) ≤ (discMass R μ ζ).toReal :=
+    (ENNReal.ofReal_le_iff_le_toReal hFtop).1 hlow
+  have h2 := (div_le_iff₀ (mul_pos hε hc')).1 (show K / (ε * c) ≤ R - 2 by linarith)
+  calc K ≤ ε * (c * (R - 2)) := by linarith
+    _ ≤ ε * (discMass R μ ζ).toReal := mul_le_mul_of_nonneg_left hcf hε.le
+
+omit hS [MeasurableSpace X] [BorelSpace X] in
+/-- Near the pole `p` of the collar, the counting sum of the kernel is at most the sum of the
+Green function of the disc of the surface, plus a bounded contribution of finitely many points. -/
+private theorem discSum_le_tsum_green {Λ : Set X} {s₀ t R r M : ℝ} {N : ℕ} {i : Fin S.numEnds}
+    {ζ : ℂ} {p : X} (hζD : ζ ∈ 𝔻) (hR0 : 0 < R)
+    (hinner : ∀ w ∈ 𝔻, dd ζ w < R → S.inner i < ‖w‖) (hpt : p ∈ S.funnel i t)
+    (hψp : S.collar i p = ζ) (hpV : p ∈ hypDisc S.carrier p r)
+    (hin : (S.collar i).symm '' {w ∈ 𝔻 | dd ζ w < R} ⊆ hypDisc S.carrier p r)
+    (hout : ∀ q ∈ hypDisc S.carrier p r, q ∈ S.funnel i t)
+    (hN : (Λ ∩ hypDisc S.carrier p 2).encard ≤ N)
+    (hgreen : ∀ w ∈ S.carrier, 1 / 4 ≤ dS S p w → green S.carrier p w ≤ M)
+    (h4 : ∀ x ∈ S.funnel i t, ∀ y ∈ S.funnel i t,
+      (dS S x y ≤ 1 ∨ dd (S.collar i x) (S.collar i y) ≤ 1) →
+        dd (S.collar i x) (S.collar i y) ≤ 2 * dS S x y ∧
+        dS S x y ≤ 2 * dd (S.collar i x) (S.collar i y)) :
+    discSum R (S.pts i s₀ Λ) ζ ≤
+      (∑' l : ↥{l | l ∈ Λ ∧ ENNReal.ofReal (1 / 2) < hypEDist S.carrier p l ∧
+        l ∈ hypDisc S.carrier p r}, ENNReal.ofReal (green (hypDisc S.carrier p r) p l)) +
+        N * ENNReal.ofReal M := by
+  have hp : (S.collar i).symm ζ = p := by rw [← hψp, (S.collar i).left_inv hpt.1]
+  have hpS : p ∈ S.carrier := hpV.1
+  have hVo : IsOpen (hypDisc S.carrier p r) := isOpen_hypDisc S.isOpen_carrier hH p r
+  have hVS : hypDisc S.carrier p r ⊆ S.carrier := fun w hw ↦ hw.1
+  obtain ⟨hWo, hWS, hW⟩ := green_collar_disc S i hζD hR0 hinner
+  rw [hp] at hW
+  rw [discSum_pts]
+  refine tsum_subtype_le_add (f := fun x ↦ ENNReal.ofReal (kap R ζ (S.collar i x)))
+    (g := fun l ↦ ENNReal.ofReal (green (hypDisc S.carrier p r) p l)) hN
+    fun x hx h0 ↦ ?_
+  have hk : 0 < kap R ζ (S.collar i x) := ENNReal.ofReal_pos.1 (pos_iff_ne_zero.2 h0)
+  have hhalf : 1 / 2 < dd ζ (S.collar i x) := by
+    by_contra h
+    rw [kap, ite_eq_right h] at hk
+    exact lt_irrefl _ hk
+  have hkg : kap R ζ (S.collar i x) = gR R (dd ζ (S.collar i x)) := ite_eq_left hhalf
+  have hdR : dd ζ (S.collar i x) < R := by
+    by_contra h
+    rw [hkg, gR_of_le hR0 (not_lt.1 h)] at hk
+    exact lt_irrefl _ hk
+  have hx1 : ‖S.collar i x‖ < 1 := hx.2.2.2
+  have hne : S.collar i x ≠ ζ := fun h ↦ by
+    rw [h, dd_self] at hhalf
+    norm_num at hhalf
+  obtain ⟨hxW, hgW⟩ := hW x hx.2.1 hx1 hdR hne
+  have hxV : x ∈ hypDisc S.carrier p r := hin hxW
+  have hxp : x ≠ p := fun h ↦ hne (h ▸ hψp)
+  have hle : kap R ζ (S.collar i x) ≤ green (hypDisc S.carrier p r) p x := by
+    rw [hkg, ← hgW]
+    exact (green_nonneg_mono S hH hWo hWS ⟨ζ, ⟨hζD, by rwa [dd_self]⟩, hp⟩).2.2 _ hVo
+      hin hVS x hxp
+  have hxS : x ∈ S.carrier := hxV.1
+  have hfin := (dS_finite_continuous_triangle S hH).1 p hpS x hxS
+  by_cases hd : 1 / 2 < dS S p x
+  · exact Or.inl ⟨⟨hx.1, (ENNReal.ofReal_lt_iff_lt_toReal (by norm_num) hfin).2 hd, hxV⟩,
+      ENNReal.ofReal_le_ofReal hle⟩
+  · rw [not_lt] at hd
+    have h4x := (h4 p hpt x (hout x hxV) (Or.inl (by linarith))).1
+    rw [hψp] at h4x
+    refine Or.inr ⟨⟨hx.1, hxS, (ENNReal.lt_ofReal_iff_toReal_lt hfin).2
+      (show dS S p x < 2 by linarith)⟩, ENNReal.ofReal_le_ofReal (hle.trans ?_)⟩
+    exact ((green_nonneg_mono S hH hVo hVS hpV).2.2 _ S.isOpen_carrier hVS subset_rfl x hxp).trans
+      (hgreen x hxS (by linarith))
+
+omit hS in
+/-- The integral of the Green function of the disc of the surface around `p` is at most the
+integral of the kernel without the cut, read in the collar. -/
+private theorem setLIntegral_green_le_lintegral_gR {μ : Measure X} {s₀ t R' r : ℝ}
+    (hs₀t : s₀ ≤ t) {i : Fin S.numEnds} {ζ : ℂ} {p : X} (hζD : ζ ∈ 𝔻) (hR0 : 0 < R')
+    (hinner : ∀ w ∈ 𝔻, dd ζ w < R' → S.inner i < ‖w‖) (hpt : p ∈ S.funnel i t)
+    (hψp : S.collar i p = ζ) (hpV : p ∈ hypDisc S.carrier p r)
+    (hout : ∀ q ∈ hypDisc S.carrier p r, q ∈ S.funnel i t ∧ dd ζ (S.collar i q) < R') :
+    ∫⁻ w in hypDisc S.carrier p r, ENNReal.ofReal (green (hypDisc S.carrier p r) p w) ∂μ ≤
+      ∫⁻ w in 𝔻, ENNReal.ofReal (gR R' (dd ζ w)) ∂S.push i s₀ μ := by
+  have hp : (S.collar i).symm ζ = p := by rw [← hψp, (S.collar i).left_inv hpt.1]
+  have hVo : IsOpen (hypDisc S.carrier p r) := isOpen_hypDisc S.isOpen_carrier hH p r
+  have hVS : hypDisc S.carrier p r ⊆ S.carrier := fun w hw ↦ hw.1
+  obtain ⟨hUo, hUS, hU⟩ := green_collar_disc S i hζD hR0 hinner
+  rw [hp] at hU
+  rw [lintegral_push S i s₀ μ (measurable_gR_dd R' ζ)]
+  have hVF : hypDisc S.carrier p r ⊆ S.funnel i s₀ := fun w hw ↦
+    ⟨(hout w hw).1.1, hs₀t.trans_lt (hout w hw).1.2.1, (hout w hw).1.2.2⟩
+  refine (setLIntegral_mono' hVo.measurableSet fun w hw ↦ ?_).trans (lintegral_mono_set hVF)
+  refine ENNReal.ofReal_le_ofReal ?_
+  rcases eq_or_ne w p with rfl | hwp
+  · rw [green_self hpV]
+    exact le_max_left _ _
+  have hVU : hypDisc S.carrier p r ⊆ (S.collar i).symm '' {w ∈ 𝔻 | dd ζ w < R'} := fun x hx ↦
+    ⟨S.collar i x, ⟨mem_ball_zero_iff.2 (hout x hx).1.2.2, (hout x hx).2⟩,
+      (S.collar i).left_inv (hout x hx).1.1⟩
+  have hne : S.collar i w ≠ ζ := fun h ↦
+    hwp ((S.collar i).injOn (hout w hw).1.1 hpt.1 (h.trans hψp.symm))
+  obtain ⟨-, hg⟩ := hU w (hout w hw).1.1 (hout w hw).1.2.2 (hout w hw).2 hne
+  rw [← hg]
+  exact (green_nonneg_mono S hH hVo hVS hpV).2.2 _ hUo hVU hUS w hwp
+
+omit hS [MeasurableSpace X] [BorelSpace X] in
+/-- Near the pole `p` of the collar, the sum of the Green function of the disc of the surface is
+at most the counting sum of the kernel, plus a bounded contribution of finitely many points. -/
+private theorem tsum_green_le_discSum {Λ : Set X} {s₀ t R r M : ℝ} {N : ℕ} {i : Fin S.numEnds}
+    {ζ : ℂ} {p : X} (hs₀t : s₀ ≤ t) (hζD : ζ ∈ 𝔻) (hR0 : 0 < R)
+    (hinner : ∀ w ∈ 𝔻, dd ζ w < R → S.inner i < ‖w‖) (hpt : p ∈ S.funnel i t)
+    (hψp : S.collar i p = ζ) (hpV : p ∈ hypDisc S.carrier p r)
+    (hout : ∀ q ∈ hypDisc S.carrier p r, q ∈ S.funnel i t ∧ dd ζ (S.collar i q) < R)
+    (hN : (Λ ∩ hypDisc S.carrier p 2).encard ≤ N)
+    (hgreen : ∀ w ∈ S.carrier, 1 / 4 ≤ dS S p w → green S.carrier p w ≤ M)
+    (h4 : ∀ x ∈ S.funnel i t, ∀ y ∈ S.funnel i t,
+      (dS S x y ≤ 1 ∨ dd (S.collar i x) (S.collar i y) ≤ 1) →
+        dd (S.collar i x) (S.collar i y) ≤ 2 * dS S x y ∧
+        dS S x y ≤ 2 * dd (S.collar i x) (S.collar i y)) :
+    (∑' l : ↥{l | l ∈ Λ ∧ ENNReal.ofReal (1 / 2) < hypEDist S.carrier p l ∧
+        l ∈ hypDisc S.carrier p r}, ENNReal.ofReal (green (hypDisc S.carrier p r) p l)) ≤
+      discSum R (S.pts i s₀ Λ) ζ + N * ENNReal.ofReal M := by
+  have hp : (S.collar i).symm ζ = p := by rw [← hψp, (S.collar i).left_inv hpt.1]
+  have hpS : p ∈ S.carrier := hpV.1
+  have hVo : IsOpen (hypDisc S.carrier p r) := isOpen_hypDisc S.isOpen_carrier hH p r
+  have hVS : hypDisc S.carrier p r ⊆ S.carrier := fun w hw ↦ hw.1
+  obtain ⟨hWo, hWS, hW⟩ := green_collar_disc S i hζD hR0 hinner
+  rw [hp] at hW
+  have hVW : hypDisc S.carrier p r ⊆ (S.collar i).symm '' {w ∈ 𝔻 | dd ζ w < R} := fun x hx ↦
+    ⟨S.collar i x, ⟨mem_ball_zero_iff.2 (hout x hx).1.2.2, (hout x hx).2⟩,
+      (S.collar i).left_inv (hout x hx).1.1⟩
+  rw [discSum_pts]
+  refine tsum_subtype_le_add (f := fun l ↦ ENNReal.ofReal (green (hypDisc S.carrier p r) p l))
+    (g := fun x ↦ ENNReal.ofReal (kap R ζ (S.collar i x))) hN fun x hx _ ↦ ?_
+  obtain ⟨hxΛ, hxd, hxV⟩ := hx
+  obtain ⟨hxt, hxR⟩ := hout x hxV
+  have hxS : x ∈ S.carrier := hxV.1
+  have hfin := (dS_finite_continuous_triangle S hH).1 p hpS x hxS
+  have hd : 1 / 2 < dS S p x := (ENNReal.ofReal_lt_iff_lt_toReal (by norm_num) hfin).1 hxd
+  have hxp : x ≠ p := fun h ↦ by
+    have h0 : dS S p x = 0 := by rw [h]; exact (dS_metric S hH).1 p
+    linarith
+  by_cases hdd : 1 / 2 < dd ζ (S.collar i x)
+  · refine Or.inl ⟨⟨hxΛ, hxt.1, hs₀t.trans_lt hxt.2.1, hxt.2.2⟩,
+      ENNReal.ofReal_le_ofReal ?_⟩
+    have hne : S.collar i x ≠ ζ := fun h ↦ by
+      rw [h, dd_self] at hdd
+      norm_num at hdd
+    obtain ⟨-, hgW⟩ := hW x hxt.1 hxt.2.2 hxR hne
+    rw [kap, ite_eq_left hdd, ← hgW]
+    exact (green_nonneg_mono S hH hVo hVS hpV).2.2 _ hWo hVW hWS x hxp
+  · rw [not_lt] at hdd
+    have h4x := (h4 p hpt x hxt (Or.inr (by rw [hψp]; linarith))).2
+    rw [hψp] at h4x
+    refine Or.inr ⟨⟨hxΛ, hxS, (ENNReal.lt_ofReal_iff_toReal_lt hfin).2
+      (show dS S p x < 2 by linarith)⟩, ENNReal.ofReal_le_ofReal ?_⟩
+    exact ((green_nonneg_mono S hH hVo hVS hpV).2.2 _ S.isOpen_carrier hVS subset_rfl x hxp).trans
+      (hgreen x hxS (by linarith))
+
+omit hS in
+/-- The integral of the kernel without the cut, read in the collar, is at most the integral of
+the Green function of the disc of the surface around `p`. -/
+private theorem lintegral_gR_le_setLIntegral_green {μ : Measure X} {s₀ R r : ℝ}
+    {i : Fin S.numEnds} {ζ : ℂ} {p : X} (hζD : ζ ∈ 𝔻) (hR0 : 0 < R)
+    (hinner : ∀ w ∈ 𝔻, dd ζ w < R → S.inner i < ‖w‖) (hpt : p ∈ (S.collar i).source)
+    (hψp : S.collar i p = ζ)
+    (hin : (S.collar i).symm '' {w ∈ 𝔻 | dd ζ w < R} ⊆ hypDisc S.carrier p r) :
+    ∫⁻ w in 𝔻, ENNReal.ofReal (gR R (dd ζ w)) ∂S.push i s₀ μ ≤
+      ∫⁻ w in hypDisc S.carrier p r, ENNReal.ofReal (green (hypDisc S.carrier p r) p w) ∂μ := by
+  have hp : (S.collar i).symm ζ = p := by rw [← hψp, (S.collar i).left_inv hpt]
+  have hVo : IsOpen (hypDisc S.carrier p r) := isOpen_hypDisc S.isOpen_carrier hH p r
+  have hVS : hypDisc S.carrier p r ⊆ S.carrier := fun w hw ↦ hw.1
+  obtain ⟨hUo, hUS, hU⟩ := green_collar_disc S i hζD hR0 hinner
+  rw [hp] at hU
+  rw [lintegral_push S i s₀ μ (measurable_gR_dd R ζ), ← lintegral_indicator hVo.measurableSet]
+  refine (setLIntegral_mono' (FiniteSurface.isOpen_funnel s₀).measurableSet fun w hw ↦ ?_).trans
+    (setLIntegral_le_lintegral _ _)
+  rcases le_or_gt (gR R (dd ζ (S.collar i w))) 0 with h0 | h0
+  · rw [ENNReal.ofReal_of_nonpos h0]
+    exact zero_le
+  have hd : dd ζ (S.collar i w) < R := by
+    by_contra h
+    rw [gR_of_le hR0 (not_lt.1 h)] at h0
+    exact lt_irrefl _ h0
+  have hne : S.collar i w ≠ ζ := fun h ↦ by
+    rw [h, dd_self, gR, zero_div, Real.tanh_zero, Real.log_zero, sub_zero, max_eq_left] at h0
+    · exact lt_irrefl _ h0
+    refine Real.log_nonpos ?_ (Real.tanh_lt_one _).le
+    rw [Real.tanh_eq_sinh_div_cosh]
+    exact div_nonneg (Real.sinh_nonneg_iff.2 (by linarith)) (Real.cosh_pos _).le
+  obtain ⟨hwU, hg⟩ := hU w hw.1 hw.2.2 hd hne
+  have hUV := hin
+  have hwp : w ≠ p := fun h ↦ hne (h ▸ hψp)
+  rw [indicator_of_mem (hUV hwU), ← hg]
+  refine ENNReal.ofReal_le_ofReal ?_
+  exact (green_nonneg_mono S hH hUo hUS ⟨ζ, ⟨hζD, by rwa [dd_self]⟩, hp⟩).2.2 _ hVo hUV hVS w hwp
+
 /-- **D1.** If the upper density is less than one, the local condition `LCp` holds near every end
 for all large radii. -/
 theorem LCp_of_upperDensity_lt_one {μ : Measure X} (hb : HasBoundedLaplacian S.carrier μ)
@@ -283,93 +499,18 @@ theorem LCp_of_upperDensity_lt_one {μ : Measure X} (hb : HasBoundedLaplacian S.
     (r := r) (η := η) (T := R + 1) (hR1.trans hRr') hη0 hR'1
   refine ⟨s, hs1, fun i ζ hζ hζ1 ↦ ?_⟩
   obtain ⟨hpt, hψp, hpV, hdisc, hin, hout⟩ := hs i ζ hζ hζ1
-  set p := (S.collar i).symm ζ with hp
+  set p := (S.collar i).symm ζ
   have hpS : p ∈ S.carrier := hpV.1
   have hζD : ζ ∈ 𝔻 := mem_ball_zero_iff.2 hζ1
-  have hVo : IsOpen (hypDisc S.carrier p r) :=
-    isOpen_hypDisc S.isOpen_carrier hH p r
-  have hVS : hypDisc S.carrier p r ⊆ S.carrier := fun w hw ↦ hw.1
   have hinner : ∀ ρ ≤ R + 1, ∀ w ∈ 𝔻, dd ζ w < ρ → S.inner i < ‖w‖ := fun ρ hρ w hw hd ↦
     ((h₀ i).trans_le hs₀t).trans (hdisc w hw (hd.trans_le hρ))
   have hrr : R ≤ r / (1 + η) := by rw [hr, mul_div_cancel_left₀ _ (by positivity)]
-  obtain ⟨hWo, hWS, hW⟩ := green_collar_disc S i hζD hR0 (hinner R (by linarith))
-  obtain ⟨hUo, hUS, hU⟩ := green_collar_disc S i hζD (hR0.trans_le (hRr'.trans hrR'))
-    (hinner R' hR'1)
-  -- the sum
-  have hsum : discSum R (S.pts i s₀ Λ) ζ ≤
-      (∑' l : ↥{l | l ∈ Λ ∧ ENNReal.ofReal (1 / 2) < hypEDist S.carrier p l ∧
-        l ∈ hypDisc S.carrier p r}, ENNReal.ofReal (green (hypDisc S.carrier p r) p l)) +
-        N * ENNReal.ofReal M := by
-    rw [discSum_pts]
-    refine tsum_subtype_le_add (f := fun x ↦ ENNReal.ofReal (kap R ζ (S.collar i x)))
-      (g := fun l ↦ ENNReal.ofReal (green (hypDisc S.carrier p r) p l)) (hN p hpS)
-      fun x hx h0 ↦ ?_
-    have hk : 0 < kap R ζ (S.collar i x) := ENNReal.ofReal_pos.1 (pos_iff_ne_zero.2 h0)
-    have hhalf : 1 / 2 < dd ζ (S.collar i x) := by
-      by_contra h
-      rw [kap, ite_eq_right h] at hk
-      exact lt_irrefl _ hk
-    have hkg : kap R ζ (S.collar i x) = gR R (dd ζ (S.collar i x)) := ite_eq_left hhalf
-    have hdR : dd ζ (S.collar i x) < R := by
-      by_contra h
-      rw [hkg, gR_of_le hR0 (not_lt.1 h)] at hk
-      exact lt_irrefl _ hk
-    have hx1 : ‖S.collar i x‖ < 1 := hx.2.2.2
-    have hne : S.collar i x ≠ ζ := fun h ↦ by
-      rw [h, dd_self] at hhalf
-      norm_num at hhalf
-    obtain ⟨hxW, hgW⟩ := hW x hx.2.1 hx1 hdR hne
-    have hxV : x ∈ hypDisc S.carrier p r := hin R hrr hxW
-    have hxp : x ≠ p := fun h ↦ hne (h ▸ hψp)
-    have hle : kap R ζ (S.collar i x) ≤ green (hypDisc S.carrier p r) p x := by
-      rw [hkg, ← hgW]
-      exact (green_nonneg_mono S hH hWo hWS ⟨ζ, ⟨hζD, by rwa [dd_self]⟩, rfl⟩).2.2 _ hVo
-        (hin R hrr) hVS x hxp
-    have hxS : x ∈ S.carrier := hxV.1
-    have hfin := (dS_finite_continuous_triangle S hH).1 p hpS x hxS
-    by_cases hd : 1 / 2 < dS S p x
-    · exact Or.inl ⟨⟨hx.1, (ENNReal.ofReal_lt_iff_lt_toReal (by norm_num) hfin).2 hd, hxV⟩,
-        ENNReal.ofReal_le_ofReal hle⟩
-    · rw [not_lt] at hd
-      have h4x := (h4 i p hpt x (hout x hxV).1 (Or.inl (by linarith))).1
-      rw [hψp] at h4x
-      refine Or.inr ⟨⟨hx.1, hxS, (ENNReal.lt_ofReal_iff_toReal_lt hfin).2
-        (show dS S p x < 2 by linarith)⟩, ENNReal.ofReal_le_ofReal (hle.trans ?_)⟩
-      exact ((green_nonneg_mono S hH hVo hVS hpV).2.2 _ S.isOpen_carrier hVS subset_rfl x hxp).trans
-        (hgreen p hpS x hxS (by linarith))
-  -- the mass
-  have hmass : ∫⁻ w in hypDisc S.carrier p r, ENNReal.ofReal (green (hypDisc S.carrier p r) p w) ∂μ
-      ≤ ∫⁻ w in 𝔻, ENNReal.ofReal (gR R' (dd ζ w)) ∂S.push i s₀ μ := by
-    rw [lintegral_push S i s₀ μ (measurable_gR_dd R' ζ)]
-    have hVF : hypDisc S.carrier p r ⊆ S.funnel i s₀ := fun w hw ↦
-      ⟨(hout w hw).1.1, hs₀t.trans_lt (hout w hw).1.2.1, (hout w hw).1.2.2⟩
-    refine (setLIntegral_mono' hVo.measurableSet fun w hw ↦ ?_).trans (lintegral_mono_set hVF)
-    refine ENNReal.ofReal_le_ofReal ?_
-    rcases eq_or_ne w p with rfl | hwp
-    · rw [green_self hpV]
-      exact le_max_left _ _
-    have hVU : hypDisc S.carrier p r ⊆ (S.collar i).symm '' {w ∈ 𝔻 | dd ζ w < R'} := fun x hx ↦
-      ⟨S.collar i x, ⟨mem_ball_zero_iff.2 (hout x hx).1.2.2, (hout x hx).2⟩,
-        (S.collar i).left_inv (hout x hx).1.1⟩
-    have hne : S.collar i w ≠ ζ := fun h ↦ hwp <| by
-      rw [hp, ← h, (S.collar i).left_inv (hout w hw).1.1]
-    obtain ⟨-, hg⟩ := hU w (hout w hw).1.1 (hout w hw).1.2.2 (hout w hw).2 hne
-    rw [← hg]
-    exact (green_nonneg_mono S hH hVo hVS hpV).2.2 _ hUo hVU hUS w hwp
-  -- the two masses of the disc
+  -- the sum, the integral and the two masses of the disc
+  have hsum := discSum_le_tsum_green S hH (s₀ := s₀) hζD hR0 (hinner R (by linarith)) hpt hψp hpV
+    (hin R hrr) (fun q hq ↦ (hout q hq).1) (hN p hpS) (hgreen p hpS) (h4 i)
+  have hmass := setLIntegral_green_le_lintegral_gR S hH (μ := μ) hs₀t hζD
+    (hR0.trans_le (hRr'.trans hrR')) (hinner R' hR'1) hpt hψp hpV hout
   have hup := (discMass_upper_bounds (hμ i).2 hR1 hζD)
-  have hFtop : discMass R (S.push i s₀ μ) ζ ≠ ∞ := ne_top_of_le_ne_top ENNReal.ofReal_ne_top hup.1
-  have hlow : ENNReal.ofReal (c * (R - 2)) ≤ discMass R (S.push i s₀ μ) ζ := by
-    refine le_discMass hR1 hζD (le_trans ?_ (hμ i).1)
-    refine Measure.le_iff.2 fun A _ ↦ ?_
-    simp only [smul_apply]
-    refine smul_le_smul_of_nonneg_left ?_ zero_le
-    have hD : ∀ᵐ w ∂areaDisc, w ∈ 𝔻 := by
-      unfold areaDisc AnalysisToolkit.hyperbolicArea
-      exact Measure.ae_smul_measure
-        ((withDensity_absolutelyContinuous _ _).ae_le (ae_restrict_mem measurableSet_ball)) _
-    refine Measure.restrict_mono_ae (hD.mono fun w hw (hd : dd ζ w < R) ↦ ?_) A
-    exact hs₀t.trans_lt (hdisc w hw (hd.trans (by linarith)))
   have hG : (∫⁻ w in 𝔻, ENNReal.ofReal (gR R' (dd ζ w)) ∂S.push i s₀ μ) /
       ENNReal.ofReal (2 * Real.pi) ≤
         discMass R (S.push i s₀ μ) ζ + ENNReal.ofReal (2 * C + C / Real.pi) := by
@@ -390,15 +531,9 @@ theorem LCp_of_upperDensity_lt_one {μ : Measure X} (hb : HasBoundedLaplacian S.
     rw [hqε]
     exact mul_le_mul_right ((ENNReal.div_le_div_right hmass _).trans hG) _
   -- arithmetic
-  set f := (discMass R (S.push i s₀ μ) ζ).toReal
-  have hFf : discMass R (S.push i s₀ μ) ζ = ENNReal.ofReal f := (ENNReal.ofReal_toReal hFtop).symm
-  have hf0 : 0 ≤ f := ENNReal.toReal_nonneg
+  obtain ⟨f, hf0, hFf, hKf⟩ := exists_discMass_push_eq hc (hμ i).1 (hμ i).2 hε0 hR1 hζD hRK
+    fun w hw hd ↦ hs₀t.trans_lt (hdisc w hw (hd.trans (by linarith)))
   have h13 : 0 ≤ 1 - 3 * ε := by linarith
-  have hKf : K ≤ ε * f := by
-    have hcf : c * (R - 2) ≤ f := (ENNReal.ofReal_le_iff_le_toReal hFtop).1 hlow
-    have h2 := (div_le_iff₀ (mul_pos hε0 hc')).1 (show K / (ε * c) ≤ R - 2 by linarith)
-    calc K ≤ ε * (c * (R - 2)) := by linarith
-      _ ≤ ε * f := mul_le_mul_of_nonneg_left hcf hε0.le
   refine htot.trans ?_
   rw [hFf, ← ENNReal.ofReal_add hf0 (by positivity), ← ENNReal.ofReal_mul h13,
     ← ENNReal.ofReal_natCast N, ← ENNReal.ofReal_mul (Nat.cast_nonneg _),
@@ -472,88 +607,15 @@ theorem LCm_of_one_lt_lowerDensity {μ : Measure X} (hb : HasBoundedLaplacian S.
   set p := (S.collar i).symm ζ
   have hpS : p ∈ S.carrier := hpV.1
   have hζD : ζ ∈ 𝔻 := mem_ball_zero_iff.2 hζ1
-  have hVo : IsOpen (hypDisc S.carrier p r) :=
-    isOpen_hypDisc S.isOpen_carrier hH p r
-  have hVS : hypDisc S.carrier p r ⊆ S.carrier := fun w hw ↦ hw.1
   have hinner : ∀ ρ ≤ R, ∀ w ∈ 𝔻, dd ζ w < ρ → S.inner i < ‖w‖ := fun ρ hρ w hw hd ↦
     ((h₀ i).trans_le hs₀t).trans (hdisc w hw (hd.trans_le hρ))
   have hrr : (1 + η) * r = R := by rw [mul_comm, hrR]
-  obtain ⟨hWo, hWS, hW⟩ := green_collar_disc S i hζD hR0 (hinner R le_rfl)
-  obtain ⟨hUo, hUS, hU⟩ := green_collar_disc S i hζD hR''0 (hinner R'' (hR''r.trans hrR'))
-  have hVW : hypDisc S.carrier p r ⊆ (S.collar i).symm '' {w ∈ 𝔻 | dd ζ w < R} := fun x hx ↦
-    ⟨S.collar i x, ⟨mem_ball_zero_iff.2 (hout x hx).1.2.2, hrr ▸ (hout x hx).2⟩,
-      (S.collar i).left_inv (hout x hx).1.1⟩
-  -- the sum
-  have hsum : (∑' l : ↥{l | l ∈ Λ ∧ ENNReal.ofReal (1 / 2) < hypEDist S.carrier p l ∧
-        l ∈ hypDisc S.carrier p r}, ENNReal.ofReal (green (hypDisc S.carrier p r) p l)) ≤
-      discSum R (S.pts i s₀ Λ) ζ + N * ENNReal.ofReal M := by
-    rw [discSum_pts]
-    refine tsum_subtype_le_add (f := fun l ↦ ENNReal.ofReal (green (hypDisc S.carrier p r) p l))
-      (g := fun x ↦ ENNReal.ofReal (kap R ζ (S.collar i x))) (hN p hpS) fun x hx _ ↦ ?_
-    obtain ⟨hxΛ, hxd, hxV⟩ := hx
-    obtain ⟨hxt, hxR⟩ := hout x hxV
-    rw [hrr] at hxR
-    have hxS : x ∈ S.carrier := hxV.1
-    have hfin := (dS_finite_continuous_triangle S hH).1 p hpS x hxS
-    have hd : 1 / 2 < dS S p x := (ENNReal.ofReal_lt_iff_lt_toReal (by norm_num) hfin).1 hxd
-    have hxp : x ≠ p := fun h ↦ by
-      have h0 : dS S p x = 0 := by rw [h]; exact (dS_metric S hH).1 p
-      linarith
-    by_cases hdd : 1 / 2 < dd ζ (S.collar i x)
-    · refine Or.inl ⟨⟨hxΛ, hxt.1, hs₀t.trans_lt hxt.2.1, hxt.2.2⟩,
-        ENNReal.ofReal_le_ofReal ?_⟩
-      have hne : S.collar i x ≠ ζ := fun h ↦ by
-        rw [h, dd_self] at hdd
-        norm_num at hdd
-      obtain ⟨-, hgW⟩ := hW x hxt.1 hxt.2.2 hxR hne
-      rw [kap, ite_eq_left hdd, ← hgW]
-      exact (green_nonneg_mono S hH hVo hVS hpV).2.2 _ hWo hVW hWS x hxp
-    · rw [not_lt] at hdd
-      have h4x := (h4 i p hpt x hxt (Or.inr (by rw [hψp]; linarith))).2
-      rw [hψp] at h4x
-      refine Or.inr ⟨⟨hxΛ, hxS, (ENNReal.lt_ofReal_iff_toReal_lt hfin).2
-        (show dS S p x < 2 by linarith)⟩, ENNReal.ofReal_le_ofReal ?_⟩
-      exact ((green_nonneg_mono S hH hVo hVS hpV).2.2 _ S.isOpen_carrier hVS subset_rfl x hxp).trans
-        (hgreen p hpS x hxS (by linarith))
-  -- the mass
-  have hmass : ∫⁻ w in 𝔻, ENNReal.ofReal (gR R'' (dd ζ w)) ∂S.push i s₀ μ ≤
-      ∫⁻ w in hypDisc S.carrier p r, ENNReal.ofReal (green (hypDisc S.carrier p r) p w) ∂μ := by
-    rw [lintegral_push S i s₀ μ (measurable_gR_dd R'' ζ), ← lintegral_indicator hVo.measurableSet]
-    refine (setLIntegral_mono' (FiniteSurface.isOpen_funnel s₀).measurableSet fun w hw ↦ ?_).trans
-      (setLIntegral_le_lintegral _ _)
-    rcases le_or_gt (gR R'' (dd ζ (S.collar i w))) 0 with h0 | h0
-    · rw [ENNReal.ofReal_of_nonpos h0]
-      exact zero_le
-    have hd : dd ζ (S.collar i w) < R'' := by
-      by_contra h
-      rw [gR_of_le hR''0 (not_lt.1 h)] at h0
-      exact lt_irrefl _ h0
-    have hne : S.collar i w ≠ ζ := fun h ↦ by
-      rw [h, dd_self, gR, zero_div, Real.tanh_zero, Real.log_zero, sub_zero, max_eq_left] at h0
-      · exact lt_irrefl _ h0
-      refine Real.log_nonpos ?_ (Real.tanh_lt_one _).le
-      rw [Real.tanh_eq_sinh_div_cosh]
-      exact div_nonneg (Real.sinh_nonneg_iff.2 (by linarith)) (Real.cosh_pos _).le
-    obtain ⟨hwU, hg⟩ := hU w hw.1 hw.2.2 hd hne
-    have hUV := hin R'' le_rfl
-    have hwp : w ≠ p := fun h ↦ hne (h ▸ hψp)
-    rw [indicator_of_mem (hUV hwU), ← hg]
-    refine ENNReal.ofReal_le_ofReal ?_
-    exact (green_nonneg_mono S hH hUo hUS ⟨ζ, ⟨hζD, by rwa [dd_self]⟩, rfl⟩).2.2 _ hVo hUV hVS w hwp
-  -- the two masses of the disc
+  -- the sum, the integral and the two masses of the disc
+  have hsum := tsum_green_le_discSum S hH hs₀t hζD hR0 (hinner R le_rfl) hpt hψp hpV
+    (fun q hq ↦ ⟨(hout q hq).1, hrr ▸ (hout q hq).2⟩) (hN p hpS) (hgreen p hpS) (h4 i)
+  have hmass := lintegral_gR_le_setLIntegral_green S hH (μ := μ) (s₀ := s₀) hζD hR''0
+    (hinner R'' (hR''r.trans hrR')) hpt.1 hψp (hin R'' le_rfl)
   have hup := (discMass_upper_bounds (hμ i).2 hR1 hζD)
-  have hFtop : discMass R (S.push i s₀ μ) ζ ≠ ∞ := ne_top_of_le_ne_top ENNReal.ofReal_ne_top hup.1
-  have hlow : ENNReal.ofReal (c * (R - 2)) ≤ discMass R (S.push i s₀ μ) ζ := by
-    refine le_discMass hR1 hζD (le_trans ?_ (hμ i).1)
-    refine Measure.le_iff.2 fun A _ ↦ ?_
-    simp only [smul_apply]
-    refine smul_le_smul_of_nonneg_left ?_ zero_le
-    have hD : ∀ᵐ w ∂areaDisc, w ∈ 𝔻 := by
-      unfold areaDisc AnalysisToolkit.hyperbolicArea
-      exact Measure.ae_smul_measure
-        ((withDensity_absolutelyContinuous _ _).ae_le (ae_restrict_mem measurableSet_ball)) _
-    refine Measure.restrict_mono_ae (hD.mono fun w hw (hd : dd ζ w < R) ↦ ?_) A
-    exact hs₀t.trans_lt (hdisc w hw hd)
   have hG : discMass R (S.push i s₀ μ) ζ ≤
       (∫⁻ w in hypDisc S.carrier p r, ENNReal.ofReal (green (hypDisc S.carrier p r) p w) ∂μ) /
         ENNReal.ofReal (2 * Real.pi) + ENNReal.ofReal (2 * C) := by
@@ -570,14 +632,8 @@ theorem LCm_of_one_lt_lowerDensity {μ : Measure X} (hb : HasBoundedLaplacian S.
   have htot := (ENNReal.mul_le_of_le_div hratio).trans hsum
   rw [hqε] at htot
   -- arithmetic
-  set f := (discMass R (S.push i s₀ μ) ζ).toReal
-  have hFf : discMass R (S.push i s₀ μ) ζ = ENNReal.ofReal f := (ENNReal.ofReal_toReal hFtop).symm
-  have hf0 : 0 ≤ f := ENNReal.toReal_nonneg
-  have hKf : K ≤ ε * f := by
-    have hcf : c * (R - 2) ≤ f := (ENNReal.ofReal_le_iff_le_toReal hFtop).1 hlow
-    have h2 := (div_le_iff₀ (mul_pos hε0 hc')).1 (show K / (ε * c) ≤ R - 2 by linarith)
-    calc K ≤ ε * (c * (R - 2)) := by linarith
-      _ ≤ ε * f := mul_le_mul_of_nonneg_left hcf hε0.le
+  obtain ⟨f, hf0, hFf, hKf⟩ := exists_discMass_push_eq hc (hμ i).1 (hμ i).2 hε0 hR1 hζD hRK
+    fun w hw hd ↦ hs₀t.trans_lt (hdisc w hw hd)
   have h13 : 0 ≤ 1 + 3 * ε := by linarith
   have h2 : ENNReal.ofReal (1 + 3 * ε) * discMass R (S.push i s₀ μ) ζ ≤
       discSum R (S.pts i s₀ Λ) ζ + ENNReal.ofReal (N * M + (1 + 3 * ε) * (2 * C)) := by
