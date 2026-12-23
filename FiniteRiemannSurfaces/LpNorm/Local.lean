@@ -110,58 +110,17 @@ private theorem exists_cauchy_solution : ∃ A : ℝ≥0, ∀ (g : ℂ → ℂ) 
     (hschur.trans (mul_le_mul_right ?_ _))) _
   rwa [eLpNorm_eNorm G hGs.continuous.aestronglyMeasurable]
 
-/-- Local solutions of `∂̄w = η` on a disc of a chart, bounded in the `L^p` norm by the norm of the
-form. -/
-theorem exists_chart_solution {V : Set X} (hV : IsOpen V) (hf : HasFunction (closure V))
-    (hc : IsCompact (closure V)) {w : X → ℝ} (hw : ContinuousOn w V)
-    {σ : Measure X} (hσ : IsLocallyLebesgue V σ) {p : ℝ≥0∞} (hp : 1 ≤ p)
-    {e : OpenPartialHomeomorph X ℂ} (he : e ∈ atlas ℂ X) {a : ℂ} {r : ℝ} (hr : 0 < r)
-    (hsub : closedBall a r ⊆ e.target ∩ e.symm ⁻¹' V) :
-    ∃ C : ℝ≥0, ∀ η : Form01 X, η.IsSmoothOn V → lpNorm V w σ p (η.lengthC V) < ⊤ →
-      ∃ v : X → ℂ, IsSmoothOn (e.source ∩ e ⁻¹' ball a (3 / 4 * r)) v ∧
-        IsDbarSol (e.source ∩ e ⁻¹' ball a (3 / 4 * r)) v η ∧
-        lpNorm V w σ p ((e.source ∩ e ⁻¹' ball a (3 / 4 * r)).indicator v)
-          ≤ C * lpNorm V w σ p (η.lengthC V) := by
+omit [MeasurableSpace X] [T2Space X] [BorelSpace X] in
+/-- A solution of the rescaled equation on the disc of radius `3/4`, read in the chart, solves
+`∂̄v = η` on the corresponding disc of the chart. -/
+private theorem isDbarSol_rescaled {e : OpenPartialHomeomorph X ℂ} (heM : e ∈ charts X) {a : ℂ}
+    {r : ℝ} (hr : 0 < r) {η : Form01 X} {u : ℂ → ℂ} (hus : ContDiff ℝ (⊤ : ℕ∞) u)
+    (hud : ∀ z ∈ ball (0 : ℂ) (3 / 4), dbar u z = r * η.coeff e (e.symm (a + r * z))) :
+    IsSmoothOn (e.source ∩ e ⁻¹' ball a (3 / 4 * r)) (fun y ↦ u ((e y - a) / r)) ∧
+      IsDbarSol (e.source ∩ e ⁻¹' ball a (3 / 4 * r)) (fun y ↦ u ((e y - a) / r)) η := by
   set W := e.source ∩ e ⁻¹' ball a (3 / 4 * r)
   have hWo : IsOpen W := e.isOpen_inter_preimage isOpen_ball
-  have h34 : closedBall a (3 / 4 * r) ⊆ closedBall a r := closedBall_subset_closedBall (by linarith)
-  have hWV : W ⊆ V := fun x hx ↦ by
-    have h := (hsub (h34 (ball_subset_closedBall hx.2))).2
-    rwa [mem_preimage, e.left_inv hx.1] at h
-  have heM : e ∈ charts X := IsManifold.subset_maximalAtlas he
-  set L' := e.symm '' closedBall a r
-  have hL'c : IsCompact L' := (isCompact_closedBall _ _).image_of_continuousOn
-    (e.continuousOn_symm.mono fun z hz ↦ (hsub hz).1)
-  have hL'V : L' ⊆ V ∩ e.source := image_subset_iff.2 fun z hz ↦
-    ⟨(hsub hz).2, e.map_target (hsub hz).1⟩
-  obtain ⟨d, hd, D, hD, hdens⟩ := exists_hypDensity_bounds hV hf heM hL'c hL'V
-  obtain ⟨E, hE, hEb⟩ := exists_exp_abs_le hw (hL'V.trans inter_subset_left) hL'c
-  obtain ⟨-, k, hk⟩ := hσ.exists_eLpNorm_le he hsub (isCompact_closedBall _ _)
-  obtain ⟨-, k₂, hk₂⟩ := hσ.exists_eLpNorm_le he (h34.trans hsub) (isCompact_closedBall _ _)
-  obtain ⟨A, hA⟩ := exists_cauchy_solution
-  obtain ⟨Ca, hCa⟩ := exists_eLpNorm_comp_affine_le a hr
   have hr' : (r : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hr.ne'
-  set b : ℂ := -a / r with hb
-  obtain ⟨Cb, hCb⟩ := exists_eLpNorm_comp_affine_le b (inv_pos.2 hr)
-  have hBz : ∀ z : ℂ, b + ((r⁻¹ : ℝ) : ℂ) * z = (z - a) / r := fun z ↦ by
-    rw [hb, Complex.ofReal_inv]
-    ring
-  refine ⟨(E.toNNReal * Cb * A * (r * D * E).toNNReal * Ca * k) * k₂, fun η hη hfin ↦ ?_⟩
-  set N := lpNorm V w σ p (η.lengthC V)
-  -- the coefficient of `η` in the rescaled chart
-  set g : ℂ → ℂ := fun ζ ↦ (r : ℂ) * η.coeff e (e.symm (a + r * ζ)) with hg
-  set U := (fun ζ : ℂ ↦ a + r * ζ) ⁻¹' (e.target ∩ e.symm ⁻¹' V)
-  have hUo : IsOpen U := (e.isOpen_inter_preimage_symm hV).preimage (by fun_prop)
-  have hAff : ∀ ζ ∈ closedBall (0 : ℂ) 1, a + r * ζ ∈ closedBall a r := fun ζ hζ ↦ by
-    rw [mem_closedBall, dist_eq_norm, add_sub_cancel_left, norm_mul, Complex.norm_real,
-      Real.norm_of_nonneg hr.le]
-    exact mul_le_of_le_one_right hr.le (mem_closedBall_zero_iff.1 hζ)
-  have h1U : closedBall (0 : ℂ) 1 ⊆ U := fun ζ hζ ↦ hsub (hAff ζ hζ)
-  have hgs : ContDiffOn ℝ (⊤ : ℕ∞) g U := by
-    have haff : ContDiff ℝ (⊤ : ℕ∞) fun ζ : ℂ ↦ a + r * ζ :=
-      contDiff_const.add (contDiff_const.mul contDiff_id)
-    exact contDiffOn_const.mul ((hη e heM).comp haff.contDiffOn fun ζ hζ ↦ hζ)
-  obtain ⟨u, hus, hud, hub⟩ := hA g U hUo h1U hgs
   set v : X → ℂ := fun y ↦ u ((e y - a) / r) with hv
   have hζ : ∀ y ∈ W, (e y - a) / r ∈ ball (0 : ℂ) (3 / 4) := fun y hy ↦ by
     have h := mem_ball.1 hy.2
@@ -190,7 +149,7 @@ theorem exists_chart_solution {V : Set X} (hV : IsOpen V) (hf : HasFunction (clo
       hhd.differentiableAt, hhd.deriv, hud _ (hζ y hy)]
     have h1 : a + r * ((e y - a) / r) = e y := by
       rw [mul_div_cancel₀ _ hr', add_sub_cancel]
-    rw [hg, map_div₀, map_one, Complex.conj_ofReal]
+    rw [map_div₀, map_one, Complex.conj_ofReal]
     simp only [h1, e.left_inv hy.1]
     field_simp
   have hsol : IsDbarSol W v η := by
@@ -202,8 +161,44 @@ theorem exists_chart_solution {V : Set X} (hV : IsOpen V) (hf : HasFunction (clo
     rw [hchart x hx.2, h2] at h1
     exact (mul_right_cancel₀ (star_ne_zero.2 (deriv_transition_ne_zero heM he' hx.2.1 hx.1))
       h1).symm
-  refine ⟨v, hvs, hsol, ?_⟩
-  -- the norm of the data in the rescaled chart
+  exact ⟨hvs, hsol⟩
+
+/-- The rescaled coefficient of a form on the closed unit disc is bounded in `L^p` by the norm of
+the form. -/
+private theorem exists_eLpNorm_rescaled_coeff_le {V : Set X} (hV : IsOpen V)
+    (hf : HasFunction (closure V)) (hc : IsCompact (closure V)) {w : X → ℝ}
+    (hw : ContinuousOn w V) {σ : Measure X} (hσ : IsLocallyLebesgue V σ) {p : ℝ≥0∞} (hp : 1 ≤ p)
+    {e : OpenPartialHomeomorph X ℂ} (he : e ∈ atlas ℂ X) {a : ℂ} {r : ℝ} (hr : 0 < r)
+    (hsub : closedBall a r ⊆ e.target ∩ e.symm ⁻¹' V) :
+    ∃ C : ℝ≥0, ∀ η : Form01 X, η.IsSmoothOn V →
+      ContDiffOn ℝ (⊤ : ℕ∞) (fun ζ : ℂ ↦ (r : ℂ) * η.coeff e (e.symm (a + r * ζ)))
+          ((fun ζ : ℂ ↦ a + r * ζ) ⁻¹' (e.target ∩ e.symm ⁻¹' V)) ∧
+        eLpNorm (fun ζ : ℂ ↦ (r : ℂ) * η.coeff e (e.symm (a + r * ζ))) p
+          (volume.restrict (closedBall 0 1)) ≤ C * lpNorm V w σ p (η.lengthC V) := by
+  have heM : e ∈ charts X := IsManifold.subset_maximalAtlas he
+  set L' := e.symm '' closedBall a r
+  have hL'c : IsCompact L' := (isCompact_closedBall _ _).image_of_continuousOn
+    (e.continuousOn_symm.mono fun z hz ↦ (hsub hz).1)
+  have hL'V : L' ⊆ V ∩ e.source := image_subset_iff.2 fun z hz ↦
+    ⟨(hsub hz).2, e.map_target (hsub hz).1⟩
+  obtain ⟨d, hd, D, hD, hdens⟩ := exists_hypDensity_bounds hV hf heM hL'c hL'V
+  obtain ⟨E, hE, hEb⟩ := exists_exp_abs_le hw (hL'V.trans inter_subset_left) hL'c
+  obtain ⟨-, k, hk⟩ := hσ.exists_eLpNorm_le he hsub (isCompact_closedBall _ _)
+  obtain ⟨Ca, hCa⟩ := exists_eLpNorm_comp_affine_le a hr
+  refine ⟨(r * D * E).toNNReal * Ca * k, fun η hη ↦ ?_⟩
+  set N := lpNorm V w σ p (η.lengthC V)
+  set g : ℂ → ℂ := fun ζ ↦ (r : ℂ) * η.coeff e (e.symm (a + r * ζ)) with hg
+  set U := (fun ζ : ℂ ↦ a + r * ζ) ⁻¹' (e.target ∩ e.symm ⁻¹' V)
+  have hAff : ∀ ζ ∈ closedBall (0 : ℂ) 1, a + r * ζ ∈ closedBall a r := fun ζ hζ ↦ by
+    rw [mem_closedBall, dist_eq_norm, add_sub_cancel_left, norm_mul, Complex.norm_real,
+      Real.norm_of_nonneg hr.le]
+    exact mul_le_of_le_one_right hr.le (mem_closedBall_zero_iff.1 hζ)
+  have h1U : closedBall (0 : ℂ) 1 ⊆ U := fun ζ hζ ↦ hsub (hAff ζ hζ)
+  have hgs : ContDiffOn ℝ (⊤ : ℕ∞) g U := by
+    have haff : ContDiff ℝ (⊤ : ℕ∞) fun ζ : ℂ ↦ a + r * ζ :=
+      contDiff_const.add (contDiff_const.mul contDiff_id)
+    exact contDiffOn_const.mul ((hη e heM).comp haff.contDiffOn fun ζ hζ ↦ hζ)
+  refine ⟨hgs, ?_⟩
   set H₀ := V.indicator fun x ↦ η.lengthC V x * (Real.exp (-w x) : ℝ) with hH₀
   have hH₀m : Measurable H₀ := measurable_indicator_mul_exp hV hw
     (measOn_lengthC_of_isOpen hV hc hη)
@@ -249,13 +244,48 @@ theorem exists_chart_solution {V : Set X} (hV : IsOpen V) (hf : HasFunction (clo
       ((hCa p hp _ _).trans (mul_le_mul_right ((hk p hp H₀ hH₀m).1.trans
         (mul_le_mul_right (le_of_eq ?_) _)) _))
     rfl
-  -- the norm of the solution
+  refine hgle.trans_eq ?_
+  push_cast
+  ring
+
+omit [IsManifold 𝓘(ℂ) 1 X] [T2Space X] in
+/-- A continuous function on the plane, read in the rescaled chart and restricted to the disc of
+radius `3 r / 4`, has weighted `L^p` norm bounded by its `L^p` norm on the disc of radius `3/4`. -/
+private theorem exists_lpNorm_rescaled_le {V : Set X} (hV : IsOpen V) {w : X → ℝ}
+    (hw : ContinuousOn w V) {σ : Measure X} (hσ : IsLocallyLebesgue V σ) {p : ℝ≥0∞} (hp : 1 ≤ p)
+    {e : OpenPartialHomeomorph X ℂ} (he : e ∈ atlas ℂ X) {a : ℂ} {r : ℝ} (hr : 0 < r)
+    (hsub : closedBall a r ⊆ e.target ∩ e.symm ⁻¹' V) :
+    ∃ C : ℝ≥0, ∀ u : ℂ → ℂ, Continuous u →
+      lpNorm V w σ p ((e.source ∩ e ⁻¹' ball a (3 / 4 * r)).indicator
+          fun y ↦ u ((e y - a) / r))
+        ≤ C * eLpNorm u p (volume.restrict (ball 0 (3 / 4))) := by
+  set W := e.source ∩ e ⁻¹' ball a (3 / 4 * r)
+  have hWo : IsOpen W := e.isOpen_inter_preimage isOpen_ball
+  have h34 : closedBall a (3 / 4 * r) ⊆ closedBall a r := closedBall_subset_closedBall (by linarith)
+  have hWV : W ⊆ V := fun x hx ↦ by
+    have h := (hsub (h34 (ball_subset_closedBall hx.2))).2
+    rwa [mem_preimage, e.left_inv hx.1] at h
+  set L' := e.symm '' closedBall a r
+  have hL'c : IsCompact L' := (isCompact_closedBall _ _).image_of_continuousOn
+    (e.continuousOn_symm.mono fun z hz ↦ (hsub hz).1)
+  have hL'V : L' ⊆ V := image_subset_iff.2 fun z hz ↦ (hsub hz).2
+  obtain ⟨E, hE, hEb⟩ := exists_exp_abs_le hw hL'V hL'c
+  obtain ⟨-, k₂, hk₂⟩ := hσ.exists_eLpNorm_le he (h34.trans hsub) (isCompact_closedBall _ _)
+  set b : ℂ := -a / r with hb
+  obtain ⟨Cb, hCb⟩ := exists_eLpNorm_comp_affine_le b (inv_pos.2 hr)
+  have hBz : ∀ z : ℂ, b + ((r⁻¹ : ℝ) : ℂ) * z = (z - a) / r := fun z ↦ by
+    rw [hb, Complex.ofReal_inv]
+    ring
+  refine ⟨E.toNNReal * Cb * k₂, fun u hu ↦ ?_⟩
+  set v : X → ℂ := fun y ↦ u ((e y - a) / r) with hv
+  have hvc : ContinuousOn v W := hu.comp_continuousOn
+    (((e.continuousOn.mono inter_subset_left).sub continuousOn_const).div_const _)
   set H := V.indicator fun x ↦ W.indicator v x * (Real.exp (-w x) : ℝ) with hH
   have hHm : Measurable H := by
     refine measurable_indicator_mul_exp hV hw ?_
     unfold MeasOn
     rw [indicator_indicator, inter_eq_right.2 hWV]
-    exact measOn_of_continuousOn hWo hvs.continuousOn
+    exact measOn_of_continuousOn hWo hvc
   set L₂ := closedBall a (3 / 4 * r)
   have hH2 : (e.source ∩ e ⁻¹' L₂).indicator H = H := by
     refine indicator_eq_self.2 fun x hx ↦ ?_
@@ -310,10 +340,39 @@ theorem exists_chart_solution {V : Set X} (hV : IsOpen V) (hf : HasFunction (clo
     exact h6.trans h7
   have e1 : lpNorm V w σ p (W.indicator v) = eLpNorm H p σ := rfl
   rw [e1]
-  refine h3.trans ?_
-  have h8 := h4.trans (mul_le_mul_right (mul_le_mul_right ((hub p hp).trans
-    (mul_le_mul_right hgle _)) _) _)
-  refine (mul_le_mul_right h8 _).trans_eq ?_
+  refine h3.trans ((mul_le_mul_right h4 _).trans_eq ?_)
+  push_cast
+  ring
+
+/-- Local solutions of `∂̄w = η` on a disc of a chart, bounded in the `L^p` norm by the norm of the
+form. -/
+theorem exists_chart_solution {V : Set X} (hV : IsOpen V) (hf : HasFunction (closure V))
+    (hc : IsCompact (closure V)) {w : X → ℝ} (hw : ContinuousOn w V)
+    {σ : Measure X} (hσ : IsLocallyLebesgue V σ) {p : ℝ≥0∞} (hp : 1 ≤ p)
+    {e : OpenPartialHomeomorph X ℂ} (he : e ∈ atlas ℂ X) {a : ℂ} {r : ℝ} (hr : 0 < r)
+    (hsub : closedBall a r ⊆ e.target ∩ e.symm ⁻¹' V) :
+    ∃ C : ℝ≥0, ∀ η : Form01 X, η.IsSmoothOn V → lpNorm V w σ p (η.lengthC V) < ⊤ →
+      ∃ v : X → ℂ, IsSmoothOn (e.source ∩ e ⁻¹' ball a (3 / 4 * r)) v ∧
+        IsDbarSol (e.source ∩ e ⁻¹' ball a (3 / 4 * r)) v η ∧
+        lpNorm V w σ p ((e.source ∩ e ⁻¹' ball a (3 / 4 * r)).indicator v)
+          ≤ C * lpNorm V w σ p (η.lengthC V) := by
+  obtain ⟨A, hA⟩ := exists_cauchy_solution
+  obtain ⟨Cg, hCg⟩ := exists_eLpNorm_rescaled_coeff_le hV hf hc hw hσ hp he hr hsub
+  obtain ⟨Cv, hCv⟩ := exists_lpNorm_rescaled_le hV hw hσ hp he hr hsub
+  have heM : e ∈ charts X := IsManifold.subset_maximalAtlas he
+  refine ⟨Cv * A * Cg, fun η hη _ ↦ ?_⟩
+  obtain ⟨hgs, hgle⟩ := hCg η hη
+  have hUo : IsOpen ((fun ζ : ℂ ↦ a + r * ζ) ⁻¹' (e.target ∩ e.symm ⁻¹' V)) :=
+    (e.isOpen_inter_preimage_symm hV).preimage (by fun_prop)
+  have h1U : closedBall (0 : ℂ) 1 ⊆ (fun ζ : ℂ ↦ a + r * ζ) ⁻¹' (e.target ∩ e.symm ⁻¹' V) :=
+    fun ζ hζ ↦ hsub (by
+      rw [mem_closedBall, dist_eq_norm, add_sub_cancel_left, norm_mul, Complex.norm_real,
+        Real.norm_of_nonneg hr.le]
+      exact mul_le_of_le_one_right hr.le (mem_closedBall_zero_iff.1 hζ))
+  obtain ⟨u, hus, hud, hub⟩ := hA _ _ hUo h1U hgs
+  obtain ⟨hvs, hsol⟩ := isDbarSol_rescaled heM hr hus hud
+  refine ⟨_, hvs, hsol, (hCv u hus.continuous).trans ?_⟩
+  refine (mul_le_mul_right ((hub p hp).trans (mul_le_mul_right hgle _)) _).trans_eq ?_
   push_cast
   ring
 
@@ -374,6 +433,80 @@ theorem coeff_sub_dbar_sum_of_notMem {ι : Type} [Fintype ι] {χ : ι → X →
   change η.coeff f x - dbar ((fun y ↦ ∑ i, (χ i y : ℂ) * v i y) ∘ f.symm) (f x) = _
   rw [dbar_congr (comp_symm_eventuallyEq_zero hxf h), dbar_const, sub_zero]
 
+omit [MeasurableSpace X] [BorelSpace X] [T2Space X] in
+/-- A smooth function on the surface is differentiable when read in a chart. -/
+private theorem differentiableAt_cutoff_comp_symm {χ : X → ℝ}
+    (hχ : IsSmoothOn univ fun x ↦ (χ x : ℂ)) {f : OpenPartialHomeomorph X ℂ} (hfc : f ∈ charts X)
+    {x : X} (hxf : x ∈ f.source) :
+    DifferentiableAt ℝ ((fun y ↦ (χ y : ℂ)) ∘ f.symm) (f x) := by
+  have h := (isSmoothOn_iff isOpen_univ).1 hχ f hfc
+  rw [preimage_univ, inter_univ] at h
+  exact (h.contDiffAt (f.open_target.mem_nhds (f.map_source hxf))).differentiableAt (by simp)
+
+/-- `∂̄` commutes with finite sums of differentiable functions. -/
+private theorem dbar_finsetSum {ι : Type} [Fintype ι] {a : ι → ℂ → ℂ} {z : ℂ}
+    (ha : ∀ j, DifferentiableAt ℝ (a j) z) :
+    dbar (fun z ↦ ∑ j, a j z) z = ∑ j, dbar (a j) z := by
+  simp only [dbar, fderiv_fun_sum fun j _ ↦ ha j, _root_.sum_apply,
+    Finset.mul_sum, ← Finset.sum_add_distrib]
+
+omit [MeasurableSpace X] [BorelSpace X] [T2Space X] in
+/-- The formula for the correction of `η` by the glued solution, in a chart. -/
+private theorem coeff_sub_dbar_sum {V : Set X} (hV : IsOpen V) {ι : Type} [Fintype ι]
+    {η : Form01 X} {W : ι → Set X} (hWo : ∀ i, IsOpen (W i)) {χ : ι → X → ℝ}
+    (hχs : ∀ i, IsSmoothOn univ fun x ↦ (χ i x : ℂ)) (hTW : ∀ i, tsupport (χ i) ⊆ W i)
+    {v : ι → X → ℂ} (hvs : ∀ i, IsSmoothOn (W i) (v i)) (hvd : ∀ i, IsDbarSol (W i) (v i) η)
+    {f : OpenPartialHomeomorph X ℂ} (hfc : f ∈ charts X) {x : X} (hxV : x ∈ V)
+    (hxf : x ∈ f.source) :
+    (η - Form01.dbar fun y ↦ ∑ i, (χ i y : ℂ) * v i y).coeff f x
+      = η.coeff f x * (1 - ∑ j, (χ j x : ℂ))
+        - ∑ j, v j x * dbar ((fun y ↦ (χ j y : ℂ)) ∘ f.symm) (f x) := by
+  set D' : ι → ℂ := fun j ↦ dbar ((fun y ↦ (χ j y : ℂ)) ∘ f.symm) (f x)
+  set g : ι → X → ℂ := fun i y ↦ (χ i y : ℂ) * v i y with hg
+  have hgs : ∀ i, IsSmoothOn V (g i) := fun i ↦
+    isSmoothOn_mul_of_tsupport_subset (hWo i) (hχs i) (hTW i) (hvs i)
+  have hgdiff : ∀ j, DifferentiableAt ℝ (g j ∘ f.symm) (f x) := fun j ↦
+    (IsSmoothOn.isDbarSol hV (hgs j) f hfc x ⟨hxf, hxV⟩).1
+  have hterm : ∀ j, dbar (g j ∘ f.symm) (f x) = (χ j x : ℂ) * η.coeff f x + v j x * D' j := by
+    intro j
+    by_cases hxT : x ∈ tsupport (χ j)
+    · have h1 := hvd j f hfc x ⟨hxf, hTW j hxT⟩
+      change dbar (fun z ↦ ((fun y ↦ (χ j y : ℂ)) ∘ f.symm) z * (v j ∘ f.symm) z) (f x) = _
+      rw [dbar_mul (differentiableAt_cutoff_comp_symm (hχs j) hfc hxf) h1.1, h1.2,
+        Function.comp_apply, Function.comp_apply, f.left_inv hxf, add_comm, mul_comm (D' j)]
+    · have hz : ∀ᶠ y in 𝓝 x, χ j y = 0 := notMem_tsupport_iff_eventuallyEq.1 hxT
+      have e1 : g j ∘ f.symm =ᶠ[𝓝 (f x)] fun _ ↦ 0 :=
+        comp_symm_eventuallyEq_zero hxf (hz.mono fun y hy ↦ by simp [hg, hy])
+      have e2 : (fun y ↦ (χ j y : ℂ)) ∘ f.symm =ᶠ[𝓝 (f x)] fun _ ↦ 0 :=
+        comp_symm_eventuallyEq_zero hxf (hz.mono fun y hy ↦ by simp [hy])
+      have hD : D' j = 0 := by
+        change dbar _ _ = 0
+        rw [dbar_congr e2, dbar_const]
+      rw [dbar_congr e1, dbar_const, hD, hz.self_of_nhds, Complex.ofReal_zero, zero_mul,
+        mul_zero, add_zero]
+  have h1 : dbar ((fun y ↦ ∑ i, g i y) ∘ f.symm) (f x) = ∑ j, dbar (g j ∘ f.symm) (f x) :=
+    dbar_finsetSum hgdiff
+  change η.coeff f x - dbar ((fun y ↦ ∑ i, g i y) ∘ f.symm) (f x) = _
+  rw [h1, Finset.sum_congr rfl fun j _ ↦ hterm j, Finset.sum_add_distrib, ← Finset.sum_mul]
+  ring
+
+omit [MeasurableSpace X] [BorelSpace X] [T2Space X] in
+/-- Where the cut-offs sum to one, their `∂̄` derivatives sum to zero. -/
+private theorem sum_dbar_cutoff_eq_zero {ι : Type} [Fintype ι] {χ : ι → X → ℝ}
+    (hχs : ∀ i, IsSmoothOn univ fun x ↦ (χ i x : ℂ)) {O : Set X} (hOo : IsOpen O)
+    (hO1 : ∀ x ∈ O, ∑ i, χ i x = 1) {f : OpenPartialHomeomorph X ℂ} (hfc : f ∈ charts X) {x : X}
+    (hxf : x ∈ f.source) (hxO : x ∈ O) :
+    ∑ j, dbar ((fun y ↦ (χ j y : ℂ)) ∘ f.symm) (f x) = 0 := by
+  have e : (fun z ↦ ∑ j, ((fun y ↦ (χ j y : ℂ)) ∘ f.symm) z) =ᶠ[𝓝 (f x)] fun _ ↦ 1 := by
+    have hc' : ContinuousAt f.symm (f x) := f.continuousAt_symm (f.map_source hxf)
+    have h' : ∀ᶠ y in 𝓝 (f.symm (f x)), y ∈ O := by
+      rw [f.left_inv hxf]
+      exact hOo.mem_nhds hxO
+    filter_upwards [hc'.eventually h'] with z hz
+    simp only [Function.comp_apply, ← Complex.ofReal_sum, hO1 _ hz, Complex.ofReal_one]
+  rw [← dbar_finsetSum fun j ↦ differentiableAt_cutoff_comp_symm (hχs j) hfc hxf,
+    dbar_congr e, dbar_const]
+
 /-- The correction of `η` by the glued solution is a combination of the derivatives of the
 cut-offs, with coefficients bounded by the norm of the data. -/
 theorem exists_coeff_sub_dbar_sum {V : Set X} (hV : IsOpen V) (hf : HasFunction (closure V))
@@ -394,45 +527,8 @@ theorem exists_coeff_sub_dbar_sum {V : Set X} (hV : IsOpen V) (hf : HasFunction 
         = -∑ j, a j * dbar ((fun y ↦ (χ j y : ℂ)) ∘ f.symm) (f x) ∧
       ∀ j, x ∈ tsupport (χ j) →
         ‖a j‖ₑ ≤ ((∑ i, ∑ j, E i j * (C i + C j)) + ∑ i, F i * C i : ℝ≥0) * B := by
+  have hco := coeff_sub_dbar_sum hV (χ := χ) hWo hχs hTW hvs hvd hfc hxV hxf
   set D' : ι → ℂ := fun j ↦ dbar ((fun y ↦ (χ j y : ℂ)) ∘ f.symm) (f x)
-  set g : ι → X → ℂ := fun i y ↦ (χ i y : ℂ) * v i y with hg
-  have hgs : ∀ i, IsSmoothOn V (g i) := fun i ↦
-    isSmoothOn_mul_of_tsupport_subset (hWo i) (hχs i) (hTW i) (hvs i)
-  have hzt : f x ∈ f.target := f.map_source hxf
-  have hχdiff : ∀ j, DifferentiableAt ℝ ((fun y ↦ (χ j y : ℂ)) ∘ f.symm) (f x) := fun j ↦ by
-    have h := (isSmoothOn_iff isOpen_univ).1 (hχs j) f hfc
-    rw [preimage_univ, inter_univ] at h
-    exact (h.contDiffAt (f.open_target.mem_nhds hzt)).differentiableAt (by simp)
-  have hgdiff : ∀ j, DifferentiableAt ℝ (g j ∘ f.symm) (f x) := fun j ↦
-    (IsSmoothOn.isDbarSol hV (hgs j) f hfc x ⟨hxf, hxV⟩).1
-  have hterm : ∀ j, dbar (g j ∘ f.symm) (f x) = (χ j x : ℂ) * η.coeff f x + v j x * D' j := by
-    intro j
-    by_cases hxT : x ∈ tsupport (χ j)
-    · have h1 := hvd j f hfc x ⟨hxf, hTW j hxT⟩
-      change dbar (fun z ↦ ((fun y ↦ (χ j y : ℂ)) ∘ f.symm) z * (v j ∘ f.symm) z) (f x) = _
-      rw [dbar_mul (hχdiff j) h1.1, h1.2, Function.comp_apply, Function.comp_apply,
-        f.left_inv hxf, add_comm, mul_comm (D' j)]
-    · have hz : ∀ᶠ y in 𝓝 x, χ j y = 0 := notMem_tsupport_iff_eventuallyEq.1 hxT
-      have e1 : g j ∘ f.symm =ᶠ[𝓝 (f x)] fun _ ↦ 0 :=
-        comp_symm_eventuallyEq_zero hxf (hz.mono fun y hy ↦ by simp [hg, hy])
-      have e2 : (fun y ↦ (χ j y : ℂ)) ∘ f.symm =ᶠ[𝓝 (f x)] fun _ ↦ 0 :=
-        comp_symm_eventuallyEq_zero hxf (hz.mono fun y hy ↦ by simp [hy])
-      have hD : D' j = 0 := by
-        change dbar _ _ = 0
-        rw [dbar_congr e2, dbar_const]
-      rw [dbar_congr e1, dbar_const, hD, hz.self_of_nhds, Complex.ofReal_zero, zero_mul,
-        mul_zero, add_zero]
-  have hsum : ∀ (a : ι → ℂ → ℂ), (∀ j, DifferentiableAt ℝ (a j) (f x)) →
-      dbar (fun z ↦ ∑ j, a j z) (f x) = ∑ j, dbar (a j) (f x) := fun a ha ↦ by
-    simp only [dbar, fderiv_fun_sum fun j _ ↦ ha j, _root_.sum_apply,
-      Finset.mul_sum, ← Finset.sum_add_distrib]
-  have hco : (η - Form01.dbar fun y ↦ ∑ i, g i y).coeff f x
-      = η.coeff f x * (1 - ∑ j, (χ j x : ℂ)) - ∑ j, v j x * D' j := by
-    have h1 : dbar ((fun y ↦ ∑ i, g i y) ∘ f.symm) (f x) = ∑ j, dbar (g j ∘ f.symm) (f x) :=
-      hsum (fun j ↦ g j ∘ f.symm) hgdiff
-    change η.coeff f x - dbar ((fun y ↦ ∑ i, g i y) ∘ f.symm) (f x) = _
-    rw [h1, Finset.sum_congr rfl fun j _ ↦ hterm j, Finset.sum_add_distrib, ← Finset.sum_mul]
-    ring
   have hvm : ∀ i, MeasOn V ((W i).indicator (v i)) := fun i ↦ by
     unfold MeasOn
     rw [indicator_indicator, inter_eq_right.2 (hWV i)]
@@ -440,16 +536,7 @@ theorem exists_coeff_sub_dbar_sum {V : Set X} (hV : IsOpen V) (hf : HasFunction 
   by_cases hxO : x ∈ O
   · have h1 : ∑ j, (χ j x : ℂ) = 1 := by
       rw [← Complex.ofReal_sum, hO1 x hxO, Complex.ofReal_one]
-    have h2 : ∑ j, D' j = 0 := by
-      have e3 : (fun z ↦ ∑ j, ((fun y ↦ (χ j y : ℂ)) ∘ f.symm) z) =ᶠ[𝓝 (f x)] fun _ ↦ 1 := by
-        have hc' : ContinuousAt f.symm (f x) := f.continuousAt_symm hzt
-        have h' : ∀ᶠ y in 𝓝 (f.symm (f x)), y ∈ O := by
-          rw [f.left_inv hxf]
-          exact hOo.mem_nhds hxO
-        filter_upwards [hc'.eventually h'] with z hz
-        simp only [Function.comp_apply, ← Complex.ofReal_sum, hO1 _ hz, Complex.ofReal_one]
-      change ∑ j, dbar ((fun y ↦ (χ j y : ℂ)) ∘ f.symm) (f x) = 0
-      rw [← hsum (fun j ↦ (fun y ↦ (χ j y : ℂ)) ∘ f.symm) hχdiff, dbar_congr e3, dbar_const]
+    have h2 : ∑ j, D' j = 0 := sum_dbar_cutoff_eq_zero hχs hOo hO1 hfc hxf hxO
     obtain ⟨k, hk⟩ : ∃ k, χ k x ≠ 0 := by
       by_contra h
       push Not at h
