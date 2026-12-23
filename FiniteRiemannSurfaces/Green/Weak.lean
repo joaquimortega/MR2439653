@@ -153,6 +153,65 @@ private theorem exists_abs_circleAverage_sub_le {E : ℂ → ℝ} (hE : ContDiff
   rw [hdiff, abs_mul, abs_of_pos (inv_pos.2 Real.two_pi_pos), inv_mul_le_iff₀ Real.two_pi_pos]
   linarith
 
+/-- Circle averaging of a fixed radius is symmetric for the pairing of a bounded integrable
+function with a bounded continuous integrable function. -/
+private theorem integral_mul_circleAverage_comm {N E : ℂ → ℝ} (hNm : Measurable N)
+    (hNi : Integrable N) {BN : ℝ} (hNb : ∀ b, ‖N b‖ ≤ BN) (hEc : Continuous E)
+    (hEi : Integrable E) {BE : ℝ} (hBE : ∀ b, ‖E b‖ ≤ BE) (s : ℝ) :
+    (Integrable fun b ↦ N b * Real.circleAverage E b s) ∧
+      (Integrable fun b ↦ Real.circleAverage N b s * E b) ∧
+      ∫ b, N b * Real.circleAverage E b s = ∫ b, Real.circleAverage N b s * E b := by
+  set ν := volume.restrict (Ioc (0 : ℝ) (2 * π))
+  have hav : ∀ (f : ℂ → ℝ) (b : ℂ), Real.circleAverage f b s
+      = (2 * π)⁻¹ * ∫ θ, f (circleMap b s θ) ∂ν := fun f b ↦ by
+    rw [Real.circleAverage_def, smul_eq_mul,
+      intervalIntegral.integral_of_le Real.two_pi_pos.le]
+  have hcm : Continuous fun p : ℂ × ℝ ↦ circleMap p.1 s p.2 := by
+    unfold circleMap; fun_prop
+  have i1 : Integrable (fun p : ℂ × ℝ ↦ N p.1 * E (circleMap p.1 s p.2))
+      (volume.prod ν) :=
+    (hNi.comp_fst ν).mul_bdd (hEc.comp hcm).aestronglyMeasurable (.of_forall fun _ ↦ hBE _)
+  have i2 : Integrable (fun p : ℂ × ℝ ↦ N (circleMap p.1 (-s) p.2) * E p.1)
+      (volume.prod ν) := by
+    have hcm' : Measurable fun p : ℂ × ℝ ↦ circleMap p.1 (-s) p.2 := by
+      refine Continuous.measurable ?_
+      unfold circleMap; fun_prop
+    exact (hEi.comp_fst ν).bdd_mul (hNm.comp hcm').aestronglyMeasurable
+      (.of_forall fun _ ↦ hNb _)
+  have shift : ∀ θ : ℝ, ∫ b, N b * E (circleMap b s θ)
+      = ∫ b, N (circleMap b (-s) θ) * E b := fun θ ↦ by
+    set v : ℂ := circleMap 0 s θ
+    have h1 : ∀ b, circleMap b s θ = b + v := fun b ↦ by simp [v, circleMap]
+    have h2 : ∀ b, circleMap b (-s) θ = b - v := fun b ↦ by
+      simp [v, circleMap, sub_eq_add_neg]
+    simp only [h1, h2]
+    rw [← integral_add_right_eq_self (fun b ↦ N (b - v) * E b) v]
+    simp only [add_sub_cancel_right]
+  have hN' : ∀ b, Real.circleAverage N b s
+      = (2 * π)⁻¹ * ∫ θ, N (circleMap b (-s) θ) ∂ν := fun b ↦ by
+    rw [← Real.circleAverage_neg_radius, Real.circleAverage_def, smul_eq_mul,
+      intervalIntegral.integral_of_le Real.two_pi_pos.le]
+  have l1 : ∫ b, N b * Real.circleAverage E b s
+      = (2 * π)⁻¹ * ∫ b, ∫ θ, N b * E (circleMap b s θ) ∂ν := by
+    rw [← integral_const_mul]
+    refine integral_congr_ae (.of_forall fun b ↦ ?_)
+    simp only [hav, integral_const_mul]
+    ring
+  have l2 : ∫ b, Real.circleAverage N b s * E b
+      = (2 * π)⁻¹ * ∫ b, ∫ θ, N (circleMap b (-s) θ) * E b ∂ν := by
+    rw [← integral_const_mul]
+    refine integral_congr_ae (.of_forall fun b ↦ ?_)
+    simp only [integral_mul_const, hN', mul_assoc]
+  refine ⟨?_, ?_, ?_⟩
+  · refine (i1.integral_prod_left.const_mul (2 * π)⁻¹).congr (.of_forall fun b ↦ ?_)
+    simp only [hav, integral_const_mul]
+    ring
+  · refine (i2.integral_prod_left.const_mul (2 * π)⁻¹).congr (.of_forall fun b ↦ ?_)
+    simp only [integral_mul_const, hN', mul_assoc]
+  · rw [l1, l2, integral_integral_swap i1,
+      integral_integral_swap (f := fun b θ ↦ N (circleMap b (-s) θ) * E b) i2]
+    simp only [shift]
+
 /-- A continuous function with the submean property is weakly subharmonic. -/
 private theorem integral_mul_laplacian_nonneg_of_submean {Ω : Set ℂ} (hΩ : IsOpen Ω)
     {M : ℂ → ℝ} (hM : ContinuousOn M Ω)
@@ -202,58 +261,8 @@ private theorem integral_mul_laplacian_nonneg_of_submean {Ω : Set ℂ} (hΩ : I
       0 ≤ (∫ b, M b * Δ E b) + 4 * C * (∫ b, ‖N b‖) * s := by
     intro s hs'
     have hs0 : 0 < s := hs'.1
-    set ν := volume.restrict (Ioc (0 : ℝ) (2 * π))
-    have hav : ∀ (f : ℂ → ℝ) (b : ℂ), Real.circleAverage f b s
-        = (2 * π)⁻¹ * ∫ θ, f (circleMap b s θ) ∂ν := fun f b ↦ by
-      rw [Real.circleAverage_def, smul_eq_mul,
-        intervalIntegral.integral_of_le Real.two_pi_pos.le]
-    have hcm : Continuous fun p : ℂ × ℝ ↦ circleMap p.1 s p.2 := by
-      unfold circleMap; fun_prop
-    have i1 : Integrable (fun p : ℂ × ℝ ↦ N p.1 * E (circleMap p.1 s p.2))
-        (volume.prod ν) :=
-      (hNi.comp_fst ν).mul_bdd (hEc.comp hcm).aestronglyMeasurable (.of_forall fun _ ↦ hBE _)
-    have i2 : Integrable (fun p : ℂ × ℝ ↦ N (circleMap p.1 (-s) p.2) * E p.1)
-        (volume.prod ν) := by
-      have hcm' : Measurable fun p : ℂ × ℝ ↦ circleMap p.1 (-s) p.2 := by
-        refine Continuous.measurable ?_
-        unfold circleMap; fun_prop
-      exact (hEi.comp_fst ν).bdd_mul (hNm.comp hcm').aestronglyMeasurable
-        (.of_forall fun _ ↦ hNb _)
-    have shift : ∀ θ : ℝ, ∫ b, N b * E (circleMap b s θ)
-        = ∫ b, N (circleMap b (-s) θ) * E b := fun θ ↦ by
-      set v : ℂ := circleMap 0 s θ
-      have h1 : ∀ b, circleMap b s θ = b + v := fun b ↦ by simp [v, circleMap]
-      have h2 : ∀ b, circleMap b (-s) θ = b - v := fun b ↦ by
-        simp [v, circleMap, sub_eq_add_neg]
-      simp only [h1, h2]
-      rw [← integral_add_right_eq_self (fun b ↦ N (b - v) * E b) v]
-      simp only [add_sub_cancel_right]
-    have swap : ∫ b, N b * Real.circleAverage E b s = ∫ b, Real.circleAverage N b s * E b := by
-      have l1 : ∫ b, N b * Real.circleAverage E b s
-          = (2 * π)⁻¹ * ∫ b, ∫ θ, N b * E (circleMap b s θ) ∂ν := by
-        rw [← integral_const_mul]
-        refine integral_congr_ae (.of_forall fun b ↦ ?_)
-        simp only [hav, integral_const_mul]
-        ring
-      have l2 : ∫ b, Real.circleAverage N b s * E b
-          = (2 * π)⁻¹ * ∫ b, ∫ θ, N (circleMap b (-s) θ) * E b ∂ν := by
-        rw [← integral_const_mul]
-        refine integral_congr_ae (.of_forall fun b ↦ ?_)
-        simp only [integral_mul_const]
-        rw [← Real.circleAverage_neg_radius, Real.circleAverage_def, smul_eq_mul,
-          intervalIntegral.integral_of_le Real.two_pi_pos.le, mul_assoc]
-      rw [l1, l2, integral_integral_swap i1,
-        integral_integral_swap (f := fun b θ ↦ N (circleMap b (-s) θ) * E b) i2]
-      simp only [shift]
-    have hav_i : Integrable fun b ↦ N b * Real.circleAverage E b s := by
-      refine (i1.integral_prod_left.const_mul (2 * π)⁻¹).congr (.of_forall fun b ↦ ?_)
-      simp only [hav, integral_const_mul]
-      ring
-    have hav_i' : Integrable fun b ↦ Real.circleAverage N b s * E b := by
-      refine (i2.integral_prod_left.const_mul (2 * π)⁻¹).congr (.of_forall fun b ↦ ?_)
-      simp only [integral_mul_const]
-      rw [← Real.circleAverage_neg_radius, Real.circleAverage_def, smul_eq_mul,
-        intervalIntegral.integral_of_le Real.two_pi_pos.le, mul_assoc]
+    obtain ⟨hav_i, hav_i', swap⟩ :=
+      integral_mul_circleAverage_comm hNm hNi hNb hEc hEi hBE s
     have hNE : Integrable fun b ↦ N b * E b := hNi.mul_bdd hEc.aestronglyMeasurable
       (.of_forall hBE)
     have mono : ∫ b, N b * E b ≤ ∫ b, N b * Real.circleAverage E b s := by
@@ -603,6 +612,69 @@ private theorem integrable_mul_laplacian (hE : ContDiff ℝ (⊤ : ℕ∞) E)
       exact mul_le_mul_of_nonneg_right (hB ζ h hζ) (abs_nonneg _)
     · simp only [laplacian_eq_zero_of_notMem h, mul_zero, norm_zero, abs_zero, le_refl]
 
+/-- The integrals of the truncated and perturbed functions against the Laplacian of a test
+function converge to that of `u + log ‖ζ - a‖`. -/
+private theorem tendsto_integral_truncation_mul_laplacian (hE : ContDiff ℝ (⊤ : ℕ∞) E)
+    (hc : HasCompactSupport E) {T : Set ℂ} (hT : IsOpen T) (hs : tsupport E ⊆ T) {u : ℂ → ℝ}
+    (hu0 : ∀ ζ, 0 ≤ u ζ) {a : ℂ} {B : ℝ}
+    (hB : ∀ ζ ∈ tsupport E, ζ ≠ a → u ζ ≤ B + |Real.log ‖ζ - a‖|)
+    (hMc : ∀ n : ℕ, ContinuousOn (fun ζ ↦ if ζ = a then -(n : ℝ)
+      else max (u ζ + (1 + 1 / ((n : ℝ) + 1)) * Real.log ‖ζ - a‖) (-(n : ℝ))) T) :
+    Tendsto (fun n : ℕ ↦ ∫ ζ, (if ζ = a then -(n : ℝ)
+        else max (u ζ + (1 + 1 / ((n : ℝ) + 1)) * Real.log ‖ζ - a‖) (-(n : ℝ))) * Δ E ζ)
+      atTop (𝓝 (∫ ζ, (u ζ + Real.log ‖ζ - a‖) * Δ E ζ)) := by
+  classical
+  set δ : ℕ → ℝ := fun n ↦ 1 / (n + 1) with hδ
+  have hδ0 : ∀ n, 0 < δ n := fun n ↦ Nat.one_div_pos_of_nat
+  have hδ1 : ∀ n, δ n ≤ 1 := fun n ↦ by
+    rw [hδ]
+    exact div_le_one_of_le₀ (by linarith [Nat.cast_nonneg (α := ℝ) n]) (by positivity)
+  set w : ℕ → ℂ → ℝ := fun n ζ ↦ u ζ + (1 + δ n) * Real.log ‖ζ - a‖
+  set M : ℕ → ℂ → ℝ := fun n ζ ↦ if ζ = a then -(n : ℝ) else max (w n ζ) (-(n : ℝ))
+  have hpert : ∀ n ζ, |(1 + δ n) * Real.log ‖ζ - a‖| ≤ 2 * |Real.log ‖ζ - a‖| := fun n ζ ↦ by
+    rw [abs_mul, abs_of_pos (by linarith [hδ0 n])]
+    exact mul_le_mul_of_nonneg_right (by linarith [hδ1 n]) (abs_nonneg _)
+  have hΔc : Continuous (Δ E) := (hE.of_le (WithTop.coe_le_coe.2 le_top)).continuous_laplacian
+  refine tendsto_integral_of_dominated_convergence
+    (fun ζ ↦ (B + 3 * |Real.log ‖ζ - a‖|) * |Δ E ζ|) (fun n ↦ ?_)
+    (integrable_log_bound hE hc a B 3) (fun n ↦ ?_) ?_
+  · have h1 : Measurable (T.piecewise (M n) 0) :=
+      (hMc n).measurable_piecewise continuousOn_const hT.measurableSet
+    refine (h1.mul hΔc.measurable).aestronglyMeasurable.congr (.of_forall fun ζ ↦ ?_)
+    by_cases h : ζ ∈ tsupport E
+    · rw [Pi.mul_apply, piecewise_eq_of_mem _ _ _ (hs h)]
+    · simp only [Pi.mul_apply, laplacian_eq_zero_of_notMem h, mul_zero]
+  · filter_upwards [volume.ae_ne a] with ζ hζa
+    by_cases h : ζ ∈ tsupport E
+    swap
+    · simp only [laplacian_eq_zero_of_notMem h, mul_zero, norm_zero, abs_zero, le_refl]
+    rw [norm_mul, Real.norm_eq_abs, Real.norm_eq_abs]
+    refine mul_le_mul_of_nonneg_right ?_ (abs_nonneg _)
+    rw [ite_eq_right hζa]
+    have h1 := hB ζ h hζa
+    have h2 := hu0 ζ
+    obtain ⟨h4, h5⟩ := abs_le.1 (hpert n ζ)
+    have : 0 ≤ |Real.log ‖ζ - a‖| := abs_nonneg _
+    rw [abs_le]
+    refine ⟨le_trans ?_ (le_max_left _ _), max_le ?_ ?_⟩
+    · linarith
+    · linarith
+    · linarith [Nat.cast_nonneg (α := ℝ) n]
+  · filter_upwards [volume.ae_ne a] with ζ hζa
+    have h1 : Tendsto (fun n ↦ w n ζ) atTop (𝓝 (u ζ + (1 + 0) * Real.log ‖ζ - a‖)) :=
+      tendsto_const_nhds.add ((tendsto_const_nhds.add
+        tendsto_one_div_add_atTop_nhds_zero_nat).mul_const _)
+    rw [add_zero, one_mul] at h1
+    refine Tendsto.mul_const _ (h1.congr' ?_)
+    have h2 : ∀ᶠ n : ℕ in atTop, -(n : ℝ) ≤ -(2 * |Real.log ‖ζ - a‖|) := by
+      filter_upwards [tendsto_natCast_atTop_atTop.eventually
+        (eventually_ge_atTop (2 * |Real.log ‖ζ - a‖|))] with n hn
+      linarith
+    filter_upwards [h2] with n hn
+    rw [ite_eq_right hζa, max_eq_left]
+    refine hn.trans ?_
+    linarith [(abs_le.1 (hpert n ζ)).1, hu0 ζ]
+
 /-- The weak inequality for a nonnegative member of the family. -/
 private theorem neg_integral_member_le (hV : IsOpen V) (he : e ∈ charts X)
     (hE : ContDiff ℝ (⊤ : ℕ∞) E) (hc : HasCompactSupport E) (hs : tsupport E ⊆ e.target)
@@ -644,11 +716,8 @@ private theorem neg_integral_member_le (hV : IsOpen V) (he : e ∈ charts X)
     rw [e.right_inv hζt, ← ha] at hζ
     linarith [hζ.1, hζ.2]
   -- the truncated and perturbed functions
-  set δ : ℕ → ℝ := fun n ↦ 1 / (n + 1) with hδ
+  set δ : ℕ → ℝ := fun n ↦ 1 / (n + 1)
   have hδ0 : ∀ n, 0 < δ n := fun n ↦ Nat.one_div_pos_of_nat
-  have hδ1 : ∀ n, δ n ≤ 1 := fun n ↦ by
-    rw [hδ]
-    exact div_le_one_of_le₀ (by linarith [Nat.cast_nonneg (α := ℝ) n]) (by positivity)
   set w : ℕ → ℂ → ℝ := fun n ζ ↦ v (e.symm ζ) + (1 + δ n) * Real.log ‖ζ - a‖ 
   set M : ℕ → ℂ → ℝ := fun n ζ ↦ if ζ = a then -(n : ℝ) else max (w n ζ) (-(n : ℝ))
   have hMsub : ∀ n, IsSubharmonicOn (M n) e.target := fun n ↦
@@ -662,57 +731,9 @@ private theorem neg_integral_member_le (hV : IsOpen V) (he : e ∈ charts X)
         (chartAt_mem_charts (0 : ℂ)) hs0 fun y hy ↦ ⟨mem_univ _, hbs hy⟩) hE hc hs h0
   have hΔc : Continuous (Δ E) := (hE.of_le (WithTop.coe_le_coe.2 le_top)).continuous_laplacian
   set F : ℂ → ℝ := fun ζ ↦ (v (e.symm ζ) + Real.log ‖ζ - a‖) * Δ E ζ
-  have hlim : Tendsto (fun n ↦ ∫ ζ, M n ζ * Δ E ζ) atTop (𝓝 (∫ ζ, F ζ)) := by
-    refine tendsto_integral_of_dominated_convergence
-      (fun ζ ↦ (B + 3 * |Real.log ‖ζ - a‖|) * |Δ E ζ|) (fun n ↦ ?_)
-      (integrable_log_bound hE hc a B 3) (fun n ↦ ?_) ?_
-    · have h1 : Measurable (e.target.piecewise (M n) 0) :=
-        (hMc n).measurable_piecewise continuousOn_const e.open_target.measurableSet
-      refine (h1.mul hΔc.measurable).aestronglyMeasurable.congr (.of_forall fun ζ ↦ ?_)
-      by_cases h : ζ ∈ tsupport E
-      · rw [Pi.mul_apply, piecewise_eq_of_mem _ _ _ (hs h)]
-      · simp only [Pi.mul_apply, laplacian_eq_zero_of_notMem h, mul_zero]
-    · filter_upwards [volume.ae_ne a] with ζ hζa
-      by_cases h : ζ ∈ tsupport E
-      swap
-      · simp only [laplacian_eq_zero_of_notMem h, mul_zero, norm_zero, abs_zero, le_refl]
-      rw [norm_mul, Real.norm_eq_abs, Real.norm_eq_abs]
-      refine mul_le_mul_of_nonneg_right ?_ (abs_nonneg _)
-      rw [show M n ζ = max (w n ζ) (-(n : ℝ)) from ite_eq_right hζa]
-      set l := Real.log ‖ζ - a‖ with hl
-      have h1 := hB ζ h hζa
-      have h2 := hv0 (e.symm ζ)
-      have h3 : |(1 + δ n) * l| ≤ 2 * |l| := by
-        rw [abs_mul, abs_of_pos (by linarith [hδ0 n])]
-        exact mul_le_mul_of_nonneg_right (by linarith [hδ1 n]) (abs_nonneg _)
-      obtain ⟨h4, h5⟩ := abs_le.1 h3
-      have : 0 ≤ |l| := abs_nonneg l
-      rw [abs_le]
-      refine ⟨le_trans ?_ (le_max_left _ _), max_le ?_ ?_⟩
-      · simp only [w, ← hl]
-        linarith
-      · simp only [w, ← hl]
-        linarith
-      · linarith [Nat.cast_nonneg (α := ℝ) n]
-    · filter_upwards [volume.ae_ne a] with ζ hζa
-      have h1 : Tendsto (fun n ↦ w n ζ) atTop
-          (𝓝 (v (e.symm ζ) + (1 + 0) * Real.log ‖ζ - a‖)) :=
-        tendsto_const_nhds.add ((tendsto_const_nhds.add
-          tendsto_one_div_add_atTop_nhds_zero_nat).mul_const _)
-      rw [add_zero, one_mul] at h1
-      refine Tendsto.mul_const _ (h1.congr' ?_)
-      have h2 : ∀ᶠ n : ℕ in atTop, -(n : ℝ) ≤ -(2 * |Real.log ‖ζ - a‖|) := by
-        filter_upwards [tendsto_natCast_atTop_atTop.eventually
-          (eventually_ge_atTop (2 * |Real.log ‖ζ - a‖|))] with n hn
-        linarith
-      filter_upwards [h2] with n hn
-      rw [show M n ζ = max (w n ζ) (-(n : ℝ)) from ite_eq_right hζa, max_eq_left]
-      refine hn.trans ?_
-      have h3 : |(1 + δ n) * Real.log ‖ζ - a‖| ≤ 2 * |Real.log ‖ζ - a‖| := by
-        rw [abs_mul, abs_of_pos (by linarith [hδ0 n])]
-        exact mul_le_mul_of_nonneg_right (by linarith [hδ1 n]) (abs_nonneg _)
-      simp only [w]
-      linarith [(abs_le.1 h3).1, hv0 (e.symm ζ)]
+  have hlim : Tendsto (fun n ↦ ∫ ζ, M n ζ * Δ E ζ) atTop (𝓝 (∫ ζ, F ζ)) :=
+    tendsto_integral_truncation_mul_laplacian hE hc e.open_target hs
+      (u := v ∘ e.symm) (fun ζ ↦ hv0 _) hB hMc
   have hF0 : 0 ≤ ∫ ζ, F ζ := ge_of_tendsto' hlim hweak
   have hlog : ∫ ζ, Real.log ‖ζ - a‖ * Δ E ζ = 2 * π * E a :=
     integral_log_norm_sub_mul_laplacian (hE.of_le (WithTop.coe_le_coe.2 le_top)) hc a
