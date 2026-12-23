@@ -120,6 +120,37 @@ theorem isUniquenessSet_of_isSampling {V : Set X} (hs : IsSampling V φ Λ) :
   have h3 := norm_le_of_supNorm_le le_rfl h2 hx
   rwa [zero_mul, norm_le_zero_iff] at h3
 
+/-- The derivative of `Real.smoothTransition` is bounded. -/
+private theorem exists_norm_deriv_smoothTransition_le :
+    ∃ K : ℝ, ∀ x, ‖deriv Real.smoothTransition x‖ ≤ K := by
+  have hΘs : ContDiff ℝ (⊤ : ℕ∞) Real.smoothTransition := Real.smoothTransition.contDiff
+  refine (hΘs.continuous_deriv (by exact_mod_cast le_top)).bounded_above_of_compact_support
+    (HasCompactSupport.of_support_subset_isCompact (isCompact_Icc (a := (0 : ℝ)) (b := 1))
+      fun x hx ↦ ?_)
+  by_contra h'
+  refine hx ?_
+  rcases not_and_or.1 h' with h' | h'
+  · have : Real.smoothTransition =ᶠ[𝓝 x] fun _ ↦ (0 : ℝ) := by
+      filter_upwards [Iio_mem_nhds (not_le.1 h')] with y hy
+      exact Real.smoothTransition.zero_of_nonpos (le_of_lt hy)
+    rw [this.deriv_eq, deriv_const]
+  · have : Real.smoothTransition =ᶠ[𝓝 x] fun _ ↦ (1 : ℝ) := by
+      filter_upwards [Ioi_mem_nhds (not_le.1 h')] with y hy
+      exact Real.smoothTransition.one_of_one_le (le_of_lt hy)
+    rw [this.deriv_eq, deriv_const]
+
+/-- `∂̄` is at most the norm of the real derivative. -/
+private theorem norm_dbar_le_norm_fderiv (χ : ℂ → ℂ) (w : ℂ) :
+    ‖AnalysisToolkit.dbar χ w‖ ≤ ‖fderiv ℝ χ w‖ := by
+  rw [AnalysisToolkit.dbar, norm_mul, show ‖(1 / 2 : ℂ)‖ = 1 / 2 by norm_num]
+  have h1 := (fderiv ℝ χ w).le_opNorm 1
+  have h2 := (fderiv ℝ χ w).le_opNorm Complex.I
+  rw [norm_one, mul_one] at h1
+  rw [Complex.norm_I, mul_one] at h2
+  have h3 := norm_add_le (fderiv ℝ χ w 1) (Complex.I * fderiv ℝ χ w Complex.I)
+  rw [norm_mul, Complex.norm_I, one_mul] at h3
+  linarith
+
 /-- A smooth cut-off on the disc: equal to `1` on `‖w‖ ≤ a`, supported in a smaller disc, with
 `∂̄` at most `c / T` times the hyperbolic density. The constant `c` does not depend on `a`
 nor `T`. -/
@@ -131,21 +162,7 @@ theorem exists_disc_cutOff :
         ‖AnalysisToolkit.dbar χ w‖ ≤ c / T / (1 - ‖w‖ ^ 2) := by
   set Θ := Real.smoothTransition with hΘ
   have hΘs : ContDiff ℝ (⊤ : ℕ∞) Θ := Real.smoothTransition.contDiff
-  obtain ⟨K, hK⟩ : ∃ K, ∀ x, ‖deriv Θ x‖ ≤ K := by
-    refine (hΘs.continuous_deriv (by exact_mod_cast le_top)).bounded_above_of_compact_support
-      (HasCompactSupport.of_support_subset_isCompact (isCompact_Icc (a := (0 : ℝ)) (b := 1))
-        fun x hx ↦ ?_)
-    by_contra h'
-    refine hx ?_
-    rcases not_and_or.1 h' with h' | h'
-    · have : Θ =ᶠ[𝓝 x] fun _ ↦ (0 : ℝ) := by
-        filter_upwards [Iio_mem_nhds (not_le.1 h')] with y hy
-        exact Real.smoothTransition.zero_of_nonpos (le_of_lt hy)
-      rw [this.deriv_eq, deriv_const]
-    · have : Θ =ᶠ[𝓝 x] fun _ ↦ (1 : ℝ) := by
-        filter_upwards [Ioi_mem_nhds (not_le.1 h')] with y hy
-        exact Real.smoothTransition.one_of_one_le (le_of_lt hy)
-      rw [this.deriv_eq, deriv_const]
+  obtain ⟨K, hK⟩ := exists_norm_deriv_smoothTransition_le
   have hK0 : 0 ≤ K := (norm_nonneg _).trans (hK 0)
   refine ⟨2 * K + 1, by positivity, fun a T ha0 ha1 hT ↦ ?_⟩
   have hpos : ∀ w ∈ ball (0 : ℂ) 1, 0 < 1 - ‖w‖ ^ 2 := fun w hw ↦
@@ -226,15 +243,7 @@ theorem exists_disc_cutOff :
           = ‖deriv Θ (ρ w)‖ * (((2 : ℕ) : ℝ) * ‖w‖) / T / (1 - ‖w‖ ^ 2) := by
             field_simp
         _ ≤ (2 * K + 1) / T / (1 - ‖w‖ ^ 2) := by gcongr
-    refine le_trans ?_ hn2
-    rw [AnalysisToolkit.dbar, norm_mul, show ‖(1 / 2 : ℂ)‖ = 1 / 2 by norm_num]
-    have h1 := (fderiv ℝ χ w).le_opNorm 1
-    have h2 := (fderiv ℝ χ w).le_opNorm Complex.I
-    rw [norm_one, mul_one] at h1
-    rw [Complex.norm_I, mul_one] at h2
-    have h3 := norm_add_le (fderiv ℝ χ w 1) (Complex.I * fderiv ℝ χ w Complex.I)
-    rw [norm_mul, Complex.norm_I, one_mul] at h3
-    linarith
+    exact (norm_dbar_le_norm_fderiv χ w).trans hn2
 
 /-- The values of a function of a limit space which vanishes on the limit set are small on the
 points of the zooms. -/
@@ -263,6 +272,182 @@ theorem eventually_norm_le_of_vanishing {P : ℕ → Set ℂ} {Q : Set ℂ}
   rw [h0 l hlQ, norm_zero] at h1
   exact h1.not_gt (by positivity)
 
+/-- The upper bound of a function multiplied by the exponential of a gauge which compares two
+weights up to an error smaller than `log 2`. -/
+private theorem norm_mul_cexp_le {a G : ℂ} {A ψ φ₀ u v : ℝ} (hA : 0 ≤ A)
+    (ha : ‖a‖ ≤ A * Real.exp ψ) (hG : G.re = φ₀ - ψ - (u - v)) (huv : |v - u| < Real.log 2) :
+    ‖a * Complex.exp G‖ ≤ 2 * A * Real.exp φ₀ := by
+  have h2 : ψ + G.re ≤ Real.log 2 + φ₀ := by
+    rw [hG]
+    linarith [(abs_lt.1 huv).2]
+  rw [norm_mul, Complex.norm_exp]
+  refine (mul_le_mul_of_nonneg_right ha (Real.exp_pos _).le).trans ?_
+  rw [mul_assoc, ← Real.exp_add, mul_comm 2 A, mul_assoc]
+  refine mul_le_mul_of_nonneg_left ((Real.exp_le_exp.2 h2).trans_eq ?_) hA
+  rw [Real.exp_add, Real.exp_log two_pos]
+
+/-- The lower bound which goes with `norm_mul_cexp_le`. -/
+private theorem le_norm_mul_cexp (a : ℂ) {G : ℂ} {ψ φ₀ u v : ℝ} (hG : G.re = φ₀ - ψ - (u - v))
+    (huv : |v - u| < Real.log 2) :
+    ‖a‖ * Real.exp (-ψ) / 2 * Real.exp φ₀ ≤ ‖a * Complex.exp G‖ := by
+  have h3 : φ₀ - ψ - Real.log 2 ≤ G.re := by
+    rw [hG]
+    linarith [(abs_lt.1 huv).1]
+  rw [norm_mul, Complex.norm_exp]
+  refine le_trans (le_of_eq ?_)
+    (mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 h3) (norm_nonneg _))
+  rw [Real.exp_sub, Real.exp_sub, Real.exp_log two_pos, Real.exp_neg]
+  ring
+
+omit [MeasurableSpace X] [BorelSpace X] in
+/-- The transplant of Theorem 13. A function `f` of the disc, multiplied by the exponential of a
+holomorphic gauge `G` which compares the weights and by a cut-off `χ`, gives a smooth function
+on the surface with `‖p‖ ≤ 2 A e^φ` wherever `‖f‖ ≤ A e^ψ`, with a small `∂̄`, and large at the
+point of the chart where `f` is. -/
+private theorem exists_gauged_transplant {eₙ : OpenPartialHomeomorph X ℂ}
+    (hem : eₙ ∈ IsManifold.maximalAtlas 𝓘(ℂ) 1 X) {ρ s : ℝ} (htar : eₙ.target = ball 0 ρ)
+    (hsρ : s < ρ) (hρ : ρ ≤ 1) (hs1 : s < 1) {f G χ : ℂ → ℂ} {ψ u v : ℂ → ℝ}
+    (hfd : DifferentiableOn ℂ f (ball 0 1)) (hGd : DifferentiableOn ℂ G (ball 0 ρ))
+    (hre : ∀ w ∈ closedBall (0 : ℂ) s, (G w).re = φ (eₙ.symm w) - ψ w - (u w - v w))
+    (hun : ∀ w ∈ closedBall (0 : ℂ) s, |v w - u w| < Real.log 2)
+    (hdens : ∀ w ∈ closedBall (0 : ℂ) s,
+      ENNReal.ofReal (1 / (1 - ‖w‖ ^ 2)) ≤ hypDensity S.carrier eₙ (eₙ.symm w))
+    {M B a : ℝ} (hM0 : 0 ≤ M) (hfM : ∀ w ∈ ball (0 : ℂ) 1, ‖f w‖ ≤ M * Real.exp (ψ w))
+    (hB : 0 ≤ B) (hχs : ContDiffOn ℝ (⊤ : ℕ∞) χ (ball 0 1)) (hχ1 : ∀ w, ‖χ w‖ ≤ 1)
+    (hχa : ∀ w, ‖w‖ ≤ a → χ w = 1) (hχ0 : ∀ w ∈ ball (0 : ℂ) 1, s < ‖w‖ → χ w = 0)
+    (hχd : ∀ w ∈ ball (0 : ℂ) 1, DifferentiableAt ℝ χ w ∧
+      ‖AnalysisToolkit.dbar χ w‖ ≤ B / (1 - ‖w‖ ^ 2))
+    {w₀ : ℂ} (hw₀a : ‖w₀‖ ≤ a) (hw₀s : ‖w₀‖ ≤ s) :
+    ∃ p : X → ℂ, (∀ U, IsSmoothOn U p) ∧
+      (∀ x, ∀ A : ℝ, 0 ≤ A →
+        (x ∈ eₙ.source → ‖eₙ x‖ ≤ s → ‖f (eₙ x)‖ ≤ A * Real.exp (ψ (eₙ x))) →
+        ‖p x‖ ≤ 2 * A * Real.exp (φ x)) ∧
+      (∀ x ∈ S.carrier, (Form01.dbar p).length S.carrier x ≤
+        ENNReal.ofReal (2 * M * B * Real.exp (φ x))) ∧
+      ‖f w₀‖ * Real.exp (-ψ w₀) / 2 * Real.exp (φ (eₙ.symm w₀)) ≤ ‖p (eₙ.symm w₀)‖ := by
+  have hsr : closedBall (0 : ℂ) s ⊆ ball 0 ρ := closedBall_subset_ball hsρ
+  have hsD : closedBall (0 : ℂ) s ⊆ ball 0 1 := closedBall_subset_ball hs1
+  have hρ1 : ball (0 : ℂ) ρ ⊆ ball 0 1 := ball_subset_ball hρ
+  set H : ℂ → ℂ := fun w ↦ f w * Complex.exp (G w)
+  have hHd : DifferentiableOn ℂ H (ball 0 ρ) :=
+    (hfd.mono hρ1).mul hGd.cexp
+  set F : ℂ → ℂ := fun w ↦ H w * χ w with hF
+  have hFs : ContDiffOn ℝ (⊤ : ℕ∞) F (ball 0 ρ) :=
+    ((hHd.contDiffOn isOpen_ball).restrict_scalars ℝ).mul (hχs.mono hρ1)
+  have hsD' : ∀ w ∈ ball (0 : ℂ) ρ, s < ‖w‖ → F w = 0 := fun w hw h' ↦ by
+    simp only [hF, hχ0 w (hρ1 hw) h', mul_zero]
+  obtain ⟨p, hps, hpe, hpoff, hplen⟩ :=
+    exists_transplant S.carrier hem htar hsρ hFs hsD'
+  have hst : closedBall (0 : ℂ) s ⊆ eₙ.target := by rwa [htar]
+  -- estimates on the support
+  have hHle : ∀ w ∈ closedBall (0 : ℂ) s, ∀ A : ℝ, 0 ≤ A → ‖f w‖ ≤ A * Real.exp (ψ w) →
+      ‖H w‖ ≤ 2 * A * Real.exp (φ (eₙ.symm w)) := fun w hw A hA hfA ↦
+    norm_mul_cexp_le hA hfA (hre w hw) (hun w hw)
+  have hpA : ∀ x, ∀ A : ℝ, 0 ≤ A →
+      (x ∈ eₙ.source → ‖eₙ x‖ ≤ s → ‖f (eₙ x)‖ ≤ A * Real.exp (ψ (eₙ x))) →
+      ‖p x‖ ≤ 2 * A * Real.exp (φ x) := by
+    intro x A hA hfA
+    by_cases hx : x ∈ eₙ.source ∧ ‖eₙ x‖ ≤ s
+    swap
+    · rw [(hpoff x hx).1, norm_zero]
+      positivity
+    have h1 := hHle _ (mem_closedBall_zero_iff.2 hx.2) A hA (hfA hx.1 hx.2)
+    rw [eₙ.left_inv hx.1] at h1
+    rw [hpe x hx.1]
+    simp only [hF, norm_mul]
+    exact (mul_le_of_le_one_right (norm_nonneg _) (hχ1 _)).trans h1
+  -- the `∂̄` of the transplanted function
+  have hpb : ∀ x ∈ S.carrier, (Form01.dbar p).length S.carrier x ≤
+      ENNReal.ofReal (2 * M * B * Real.exp (φ x)) := by
+    intro x _
+    by_cases hx : x ∈ eₙ.source ∧ ‖eₙ x‖ ≤ s
+    swap
+    · rw [(hpoff x hx).2]
+      exact zero_le
+    obtain ⟨hxs, hxn⟩ := hx
+    set w := eₙ x
+    have hws : w ∈ closedBall (0 : ℂ) s := mem_closedBall_zero_iff.2 hxn
+    have hwD := hsD hws
+    have hwx : eₙ.symm w = x := eₙ.left_inv hxs
+    obtain ⟨hχdw, hχb⟩ := hχd w hwD
+    have hHw : DifferentiableAt ℂ H w :=
+      hHd.differentiableAt (isOpen_ball.mem_nhds (hsr hws))
+    have h2 : AnalysisToolkit.dbar F w = H w * AnalysisToolkit.dbar χ w := by
+      rw [hF, dbar_mul (hHw.restrictScalars ℝ) hχdw, dbar_eq_zero_of_differentiableAt hHw,
+        zero_mul, zero_add]
+    have : 0 < 1 - ‖w‖ ^ 2 :=
+      TauCeti.one_sub_sq_norm_pos_of_norm_lt_one (mem_ball_zero_iff.1 hwD)
+    have h3 : ENNReal.ofReal (1 / (1 - ‖w‖ ^ 2)) ≤ hypDensity S.carrier eₙ x := by
+      have := hdens w hws
+      rwa [hwx] at this
+    have h4 := hHle w hws M hM0 (hfM w hwD)
+    rw [hwx] at h4
+    have h5 : ‖AnalysisToolkit.dbar F w‖ ≤
+        2 * M * B * Real.exp (φ x) * (1 / (1 - ‖w‖ ^ 2)) := by
+      rw [h2, norm_mul]
+      refine (mul_le_mul h4 hχb (norm_nonneg _) (by positivity)).trans_eq ?_
+      ring
+    rw [hplen x hxs]
+    refine ENNReal.div_le_of_le_mul ?_
+    refine (ENNReal.ofReal_le_ofReal h5).trans ?_
+    rw [ENNReal.ofReal_mul (by positivity)]
+    gcongr
+  set x₀ := eₙ.symm w₀ with hx₀
+  have hw₀' : w₀ ∈ closedBall (0 : ℂ) s := mem_closedBall_zero_iff.2 hw₀s
+  have hx₀s : x₀ ∈ eₙ.source := eₙ.map_target (hst hw₀')
+  have hew₀ : eₙ x₀ = w₀ := eₙ.right_inv (hst hw₀')
+  have hlow : ‖f w₀‖ * Real.exp (-ψ w₀) / 2 * Real.exp (φ x₀) ≤ ‖p x₀‖ := by
+    have h1 : p x₀ = H w₀ := by
+      rw [hpe x₀ hx₀s]
+      simp only [hF, hew₀, hχa w₀ hw₀a, mul_one]
+    rw [h1, hx₀]
+    exact le_norm_mul_cexp _ (hre w₀ hw₀') (hun w₀ hw₀')
+  exact ⟨p, hps, hpA, hpb, hlow⟩
+
+omit [MeasurableSpace X] [BorelSpace X] [T2Space X] in
+/-- A smooth function which is of size `m / 2` at a point, small on `Λ` and almost holomorphic
+contradicts the sampling inequality. -/
+private theorem false_of_sampling_of_almost_holomorphic (hΛ : Λ ⊆ S.carrier) {Cs : ℝ≥0}
+    (hCs : ∀ f, MemA S.carrier φ f → supNorm S.carrier φ f ≤ Cs * supNorm Λ φ f) {C D M ε m : ℝ}
+    (hC : 0 ≤ C) (hdbar : HasDbarSup S.carrier φ C) (hD : 0 ≤ D) (hε : 0 ≤ ε) (hm : 0 < m)
+    {p : X → ℂ} (hps : IsSmoothOn S.carrier p)
+    (hpb : ∀ x ∈ S.carrier, (Form01.dbar p).length S.carrier x ≤
+      ENNReal.ofReal (D * Real.exp (φ x)))
+    (hpM : ∀ x ∈ S.carrier, ‖p x‖ ≤ 2 * M * Real.exp (φ x))
+    (hpΛ : ∀ l ∈ Λ, ‖p l‖ ≤ 2 * ε * Real.exp (φ l)) {x₀ : X} (hx₀S : x₀ ∈ S.carrier)
+    (hlow : m / 2 * Real.exp (φ x₀) ≤ ‖p x₀‖) (hEm : (Cs + 1) * (C * D) = m / 8)
+    (hεm : 2 * Cs * ε ≤ m / 8) : False := by
+  have hCs0 : (0 : ℝ) ≤ Cs := Cs.coe_nonneg
+  set E : ℝ := C * D
+  obtain ⟨q, hq, hqp⟩ := hdbar.exists_holomorphic S.isOpen_carrier hps hD hpb
+  have hqp' : ∀ x ∈ S.carrier, ‖q x - p x‖ ≤ E * Real.exp (φ x) := hqp
+  -- the sampling inequality
+  have hqmem : MemA S.carrier φ q := by
+    refine ⟨hq, weighted_supNorm_lt_top_of_norm_le (K := E + 2 * M) fun x hx ↦ ?_⟩
+    rw [add_mul]
+    calc ‖q x‖ ≤ ‖q x - p x‖ + ‖p x‖ := by simpa using norm_add_le (q x - p x) (p x)
+      _ ≤ _ := add_le_add (hqp' x hx) (hpM x hx)
+  have : 0 ≤ E := by positivity
+  have hqΛ : supNorm Λ φ q ≤ ENNReal.ofReal (2 * ε + E) := by
+    refine supNorm_le_of_norm_le fun l hl ↦ ?_
+    have hpl := hpΛ l hl
+    rw [add_mul, add_comm]
+    calc ‖q l‖ ≤ ‖q l - p l‖ + ‖p l‖ := by simpa using norm_add_le (q l - p l) (p l)
+      _ ≤ _ := add_le_add (hqp' l (hΛ hl)) hpl
+  have hqS : supNorm S.carrier φ q ≤ ENNReal.ofReal (Cs * (2 * ε + E)) := by
+    rw [ENNReal.ofReal_mul hCs0, ENNReal.ofReal_coe_nnreal]
+    exact (hCs q hqmem).trans (by gcongr)
+  have h1 := norm_le_of_supNorm_le (by positivity) hqS hx₀S
+  have h2 := hqp' x₀ hx₀S
+  rw [norm_sub_rev] at h2
+  have h3 : m / 2 * Real.exp (φ x₀) ≤ (E + Cs * (2 * ε + E)) * Real.exp (φ x₀) := by
+    rw [add_mul]
+    refine hlow.trans (le_trans ?_ (add_le_add h2 h1))
+    simpa using norm_add_le (p x₀ - q x₀) (q x₀)
+  have h4 := le_of_mul_le_mul_right h3 (Real.exp_pos _)
+  have : E + Cs * (2 * ε + E) = (Cs + 1) * E + 2 * Cs * ε := by ring
+  linarith
+
 /-- **Theorem 13**, necessity: the weak limits of a sampling set are uniqueness sets. -/
 theorem isUniquenessSet_of_isWeakLimit (h : IsGoodPair S φ μ) (hΛ : Λ ⊆ S.carrier)
     (hs : IsUniformlySeparated S.carrier Λ) (hsam : IsSampling S.carrier φ Λ) {φ' : ℂ → ℝ}
@@ -283,21 +468,19 @@ theorem isUniquenessSet_of_isWeakLimit (h : IsGoodPair S φ μ) (hΛ : Λ ⊆ S.
   set M := (supNorm (ball (0 : ℂ) 1) φ' f).toReal
   have hfM : ∀ w ∈ ball (0 : ℂ) 1, ‖f w‖ ≤ M * Real.exp (φ' w) := fun w hw ↦
     norm_le_of_supNorm_le ENNReal.toReal_nonneg (ENNReal.ofReal_toReal hf.2.ne).ge hw
-  set m := ‖f w₀‖ * Real.exp (-φ' w₀) with hm
+  set m := ‖f w₀‖ * Real.exp (-φ' w₀)
   have hm0 : 0 < m := mul_pos (norm_pos_iff.2 hfw) (Real.exp_pos _)
   have hM0 : 0 < M := pos_of_mul_pos_left ((norm_pos_iff.2 hfw).trans_le (hfM w₀ hw₀))
     (Real.exp_pos _).le
   obtain ⟨Cs, hCs⟩ := hsam
-  have hCs0 : (0 : ℝ) ≤ Cs := Cs.coe_nonneg
   obtain ⟨C, hC, hdbar⟩ := theorem6 h
   obtain ⟨c, hc, hcut⟩ := exists_disc_cutOff
   set T : ℝ := 16 * C * M * c * (Cs + 1) / m with hT
   have hT0 : 0 < T := by positivity
   obtain ⟨s, hs1, -, χ, hχs, hχ1, hχa, hχ0, hχd⟩ :=
     hcut ‖w₀‖ T (norm_nonneg _) (mem_ball_zero_iff.1 hw₀) hT0
-  set E : ℝ := C * (2 * M * c / T) with hE
-  have hEm : (Cs + 1) * E = m / 8 := by
-    rw [hE, hT]
+  have hEm : (Cs + 1) * (C * (2 * M * (c / T))) = m / 8 := by
+    rw [hT]
     field_simp
     ring
   set ε : ℝ := m / (16 * (Cs + 1))
@@ -322,26 +505,9 @@ theorem isUniquenessSet_of_isWeakLimit (h : IsGoodPair S φ μ) (hΛ : Λ ⊆ S.
         (eventually_norm_le_of_vanishing hQfin hsep hQlim hfd.continuousOn hwφ'.continuousOn h0
           hs1 hε0)))).exists
   clear h1
-  -- the transplanted function
   have hsr : closedBall (0 : ℂ) s ⊆ ball 0 (ρ n) := closedBall_subset_ball hsρ
   have hρ1 : ball (0 : ℂ) (ρ n) ⊆ ball 0 1 := ball_subset_ball (he.mem_Ioc n).2
-  set H : ℂ → ℂ := fun w ↦ f w * Complex.exp (g n w - gs w) with hH
-  have hHd : DifferentiableOn ℂ H (ball 0 (ρ n)) :=
-    (hfd.mono hρ1).mul ((hgd n).sub (hgs.differentiableOn.mono hρ1)).cexp
-  set F : ℂ → ℂ := fun w ↦ H w * χ w with hF
-  have hFs : ContDiffOn ℝ (⊤ : ℕ∞) F (ball 0 (ρ n)) :=
-    ((hHd.contDiffOn isOpen_ball).restrict_scalars ℝ).mul (hχs.mono hρ1)
   set eₙ := e n
-  have hem : eₙ ∈ IsManifold.maximalAtlas 𝓘(ℂ) 1 X := he.mem_maximalAtlas n
-  have hsD' : ∀ w ∈ ball (0 : ℂ) (ρ n), s < ‖w‖ → F w = 0 := fun w hw h' ↦ by
-    simp only [hF, hχ0 w (hρ1 hw) h', mul_zero]
-  obtain ⟨p, hps, hpe, hpoff, hplen⟩ :=
-    exists_transplant S.carrier hem (he.target_eq n) hsρ hFs hsD'
-  have hst : closedBall (0 : ℂ) s ⊆ eₙ.target := by rwa [he.target_eq n]
-  have hsrcD : ∀ x ∈ eₙ.source, eₙ x ∈ ball (0 : ℂ) (ρ n) := fun x hx ↦ by
-    rw [← he.target_eq n]
-    exact eₙ.map_source hx
-  -- estimates on the support
   have hre : ∀ w ∈ closedBall (0 : ℂ) s,
       (g n w - gs w).re = φ (eₙ.symm w) - φ' w - (u n w - discPotential ν' w) := by
     intro w hw
@@ -349,123 +515,17 @@ theorem isUniquenessSet_of_isWeakLimit (h : IsGoodPair S φ μ) (hΛ : Λ ⊆ S.
     have h2 : (gs w).re = φ' w - discPotential ν' w := hgse (hsD hw)
     rw [Complex.sub_re, h1, h2]
     ring
-  have hHn : ∀ w, ‖H w‖ = ‖f w‖ * Real.exp ((g n w - gs w).re) := fun w ↦ by
-    rw [hH]
-    dsimp only
-    rw [norm_mul, Complex.norm_exp]
-  have hHle : ∀ w ∈ closedBall (0 : ℂ) s, ∀ A : ℝ, 0 ≤ A → ‖f w‖ ≤ A * Real.exp (φ' w) →
-      ‖H w‖ ≤ 2 * A * Real.exp (φ (eₙ.symm w)) := by
-    intro w hw A hA hfA
-    have h1 : |discPotential ν' w - u n w| < Real.log 2 := hun w hw
-    have h2 : φ' w + (g n w - gs w).re ≤ Real.log 2 + φ (eₙ.symm w) := by
-      rw [hre w hw]
-      linarith [(abs_lt.1 h1).2]
-    rw [hHn]
-    refine (mul_le_mul_of_nonneg_right hfA (Real.exp_pos _).le).trans ?_
-    rw [mul_assoc, ← Real.exp_add, mul_comm 2 A, mul_assoc]
-    refine mul_le_mul_of_nonneg_left ((Real.exp_le_exp.2 h2).trans_eq ?_) hA
-    rw [Real.exp_add, Real.exp_log two_pos]
-  have hpA : ∀ x, ∀ A : ℝ, 0 ≤ A →
-      (x ∈ eₙ.source → ‖eₙ x‖ ≤ s → ‖f (eₙ x)‖ ≤ A * Real.exp (φ' (eₙ x))) →
-      ‖p x‖ ≤ 2 * A * Real.exp (φ x) := by
-    intro x A hA hfA
-    by_cases hx : x ∈ eₙ.source ∧ ‖eₙ x‖ ≤ s
-    swap
-    · rw [(hpoff x hx).1, norm_zero]
-      positivity
-    have h1 := hHle _ (mem_closedBall_zero_iff.2 hx.2) A hA (hfA hx.1 hx.2)
-    rw [eₙ.left_inv hx.1] at h1
-    rw [hpe x hx.1]
-    simp only [hF, norm_mul]
-    exact (mul_le_of_le_one_right (norm_nonneg _) (hχ1 _)).trans h1
-  have hpM : ∀ x, ‖p x‖ ≤ 2 * M * Real.exp (φ x) := fun x ↦
-    hpA x M hM0.le fun hx _ ↦ hfM _ (hρ1 (hsrcD x hx))
-  -- the `∂̄` of the transplanted function
-  have hpb : ∀ x ∈ S.carrier, (Form01.dbar p).length S.carrier x ≤
-      ENNReal.ofReal (2 * M * c / T * Real.exp (φ x)) := by
-    intro x _
-    by_cases hx : x ∈ eₙ.source ∧ ‖eₙ x‖ ≤ s
-    swap
-    · rw [(hpoff x hx).2]
-      exact zero_le
-    obtain ⟨hxs, hxn⟩ := hx
-    set w := eₙ x
-    have hws : w ∈ closedBall (0 : ℂ) s := mem_closedBall_zero_iff.2 hxn
-    have hwD := hsD hws
-    have hwx : eₙ.symm w = x := eₙ.left_inv hxs
-    obtain ⟨hχdw, hχb⟩ := hχd w hwD
-    have hHw : DifferentiableAt ℂ H w :=
-      hHd.differentiableAt (isOpen_ball.mem_nhds (hsr hws))
-    have h2 : AnalysisToolkit.dbar F w = H w * AnalysisToolkit.dbar χ w := by
-      rw [hF, dbar_mul (hHw.restrictScalars ℝ) hχdw, dbar_eq_zero_of_differentiableAt hHw,
-        zero_mul, zero_add]
-    have : 0 < 1 - ‖w‖ ^ 2 :=
-      TauCeti.one_sub_sq_norm_pos_of_norm_lt_one (mem_ball_zero_iff.1 hwD)
-    have h3 : ENNReal.ofReal (1 / (1 - ‖w‖ ^ 2)) ≤ hypDensity S.carrier eₙ x := by
-      have := (hdens w hws).2
-      rwa [hwx] at this
-    have h4 := hHle w hws M hM0.le (hfM w hwD)
-    rw [hwx] at h4
-    have h5 : ‖AnalysisToolkit.dbar F w‖ ≤
-        2 * M * c / T * Real.exp (φ x) * (1 / (1 - ‖w‖ ^ 2)) := by
-      rw [h2, norm_mul]
-      refine (mul_le_mul h4 hχb (norm_nonneg _) (by positivity)).trans_eq ?_
-      ring
-    rw [hplen x hxs]
-    refine ENNReal.div_le_of_le_mul ?_
-    refine (ENNReal.ofReal_le_ofReal h5).trans ?_
-    rw [ENNReal.ofReal_mul (by positivity)]
-    gcongr
-  obtain ⟨q, hq, hqp⟩ := hdbar.exists_holomorphic S.isOpen_carrier (hps _) (by positivity) hpb
-  have hqp' : ∀ x ∈ S.carrier, ‖q x - p x‖ ≤ E * Real.exp (φ x) := fun x hx ↦ by
-    rw [hE]
-    exact hqp x hx
-  -- the sampling inequality
-  have hqmem : MemA S.carrier φ q := by
-    refine ⟨hq, weighted_supNorm_lt_top_of_norm_le (K := E + 2 * M) fun x hx ↦ ?_⟩
-    rw [add_mul]
-    calc ‖q x‖ ≤ ‖q x - p x‖ + ‖p x‖ := by simpa using norm_add_le (q x - p x) (p x)
-      _ ≤ _ := add_le_add (hqp' x hx) (hpM x)
-  have : 0 ≤ E := by positivity
-  have hqΛ : supNorm Λ φ q ≤ ENNReal.ofReal (2 * ε + E) := by
-    refine supNorm_le_of_norm_le fun l hl ↦ ?_
-    have hpl : ‖p l‖ ≤ 2 * ε * Real.exp (φ l) :=
-      hpA l ε hε0.le fun hls hln ↦
-        hsmall _ ⟨⟨l, ⟨hl, hls⟩, rfl⟩, mem_closedBall_zero_iff.2 hln⟩
-    rw [add_mul, add_comm]
-    calc ‖q l‖ ≤ ‖q l - p l‖ + ‖p l‖ := by simpa using norm_add_le (q l - p l) (p l)
-      _ ≤ _ := add_le_add (hqp' l (hΛ hl)) hpl
-  have hqS : supNorm S.carrier φ q ≤ ENNReal.ofReal (Cs * (2 * ε + E)) := by
-    rw [ENNReal.ofReal_mul hCs0, ENNReal.ofReal_coe_nnreal]
-    exact (hCs q hqmem).trans (by gcongr)
-  -- the point where the function is large
-  set x₀ := eₙ.symm w₀ with hx₀
-  have hw₀' : w₀ ∈ closedBall (0 : ℂ) s := mem_closedBall_zero_iff.2 hw₀s
-  have hx₀s : x₀ ∈ eₙ.source := eₙ.map_target (hst hw₀')
-  have hx₀S : x₀ ∈ S.carrier := he.source_subset n hx₀s
-  have hew₀ : eₙ x₀ = w₀ := eₙ.right_inv (hst hw₀')
-  have hlow : m / 2 * Real.exp (φ x₀) ≤ ‖p x₀‖ := by
-    have h1 : p x₀ = H w₀ := by
-      rw [hpe x₀ hx₀s]
-      simp only [hF, hew₀, hχa w₀ le_rfl, mul_one]
-    have h2 : |discPotential ν' w₀ - u n w₀| < Real.log 2 := hun w₀ hw₀'
-    have h3 : φ x₀ - φ' w₀ - Real.log 2 ≤ (g n w₀ - gs w₀).re := by
-      rw [hre w₀ hw₀', ← hx₀]
-      linarith [(abs_lt.1 h2).1]
-    rw [h1, hHn]
-    refine le_trans (le_of_eq ?_)
-      (mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 h3) (norm_nonneg _))
-    rw [hm, Real.exp_sub, Real.exp_sub, Real.exp_log two_pos, Real.exp_neg]
-    ring
-  have h1 := norm_le_of_supNorm_le (by positivity) hqS hx₀S
-  have h2 := hqp' x₀ hx₀S
-  rw [norm_sub_rev] at h2
-  have h3 : m / 2 * Real.exp (φ x₀) ≤ (E + Cs * (2 * ε + E)) * Real.exp (φ x₀) := by
-    rw [add_mul]
-    refine hlow.trans (le_trans ?_ (add_le_add h2 h1))
-    simpa using norm_add_le (p x₀ - q x₀) (q x₀)
-  have h4 := le_of_mul_le_mul_right h3 (Real.exp_pos _)
-  have : E + Cs * (2 * ε + E) = (Cs + 1) * E + 2 * Cs * ε := by ring
-  linarith
+  obtain ⟨p, hps, hpA, hpb, hlow⟩ := exists_gauged_transplant (S := S) (φ := φ) (G := g n - gs)
+    (B := c / T) (he.mem_maximalAtlas n) (he.target_eq n) hsρ (he.mem_Ioc n).2 hs1 hfd
+    ((hgd n).sub (hgs.differentiableOn.mono hρ1)) hre hun (fun w hw ↦ (hdens w hw).2) hM0.le hfM
+    (by positivity) hχs hχ1 hχa hχ0 hχd le_rfl hw₀s
+  have hst : closedBall (0 : ℂ) s ⊆ eₙ.target := by rwa [he.target_eq n]
+  have hsrcD : ∀ x ∈ eₙ.source, eₙ x ∈ ball (0 : ℂ) 1 := fun x hx ↦
+    hρ1 (by rw [← he.target_eq n]; exact eₙ.map_source hx)
+  refine false_of_sampling_of_almost_holomorphic hΛ hCs hC.le hdbar (by positivity) hε0.le hm0
+    (hps _) hpb (fun x _ ↦ hpA x M hM0.le fun hx _ ↦ hfM _ (hsrcD x hx))
+    (fun l hl ↦ hpA l ε hε0.le fun hls hln ↦
+      hsmall _ ⟨⟨l, ⟨hl, hls⟩, rfl⟩, mem_closedBall_zero_iff.2 hln⟩)
+    (he.source_subset n (eₙ.map_target (hst (mem_closedBall_zero_iff.2 hw₀s)))) hlow hEm hεm
 
 end FRS

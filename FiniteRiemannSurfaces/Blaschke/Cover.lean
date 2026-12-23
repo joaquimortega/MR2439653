@@ -272,8 +272,7 @@ theorem nonempty_collarCover [CompactSpace X] [T2Space X] (S : FiniteSurface X) 
     star := fun a b h ↦ ?_
     branch := fun a b i ha hb hab ↦ ?_ }⟩
   · intro x hx
-    rw [closure_eq_self_union_frontier] at hx
-    rcases hx with hx | hx
+    rcases closure_eq_self_union_frontier S.carrier ▸ hx with hx | hx
     · by_cases hxc : x ∈ S.core t
       · left
         obtain ⟨y, hy, hxy⟩ := mem_iUnion₂.1 (hs hxc)

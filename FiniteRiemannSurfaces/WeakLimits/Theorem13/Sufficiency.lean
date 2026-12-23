@@ -178,6 +178,132 @@ private theorem escapes_of_not_sampling (h : ContinuousOn φ S.carrier) (hΛ : �
   rw [h0, norm_zero] at h2
   linarith [Real.exp_pos (φ a)]
 
+/-- Holomorphic functions on discs which grow to the unit disc, uniformly bounded on the smaller
+discs, have a subsequence which converges along every convergent sequence of points of the
+disc. -/
+private theorem exists_subseq_tendsto_of_shrinking {F : ℕ → ℂ → ℂ} {ρ : ℕ → ℝ}
+    (hρ : ∀ n, ρ n ∈ Ioc (0 : ℝ) 1) (hρt : Tendsto ρ atTop (𝓝 1))
+    (hFd : ∀ n, DifferentiableOn ℂ (F n) (ball 0 (ρ n)))
+    (hFb : ∀ s < (1 : ℝ), ∃ M : ℝ, ∀ n, ∀ w ∈ ball (0 : ℂ) (ρ n), ‖w‖ ≤ s → ‖F n w‖ ≤ M) :
+    ∃ (k : ℕ → ℕ) (H : ℂ → ℂ), StrictMono k ∧ DifferentiableOn ℂ H (ball 0 1) ∧
+      ∀ (x : ℕ → ℂ) (a : ℂ), Tendsto x atTop (𝓝 a) → a ∈ ball (0 : ℂ) 1 →
+        Tendsto (fun j ↦ F (k j) (x j)) atTop (𝓝 (H a)) := by
+  -- the rescaled functions live on the whole disc
+  set G : ℕ → ℂ → ℂ := fun n w ↦ F n ((ρ n : ℂ) * w) with hG
+  have hmap : ∀ n, ∀ w ∈ ball (0 : ℂ) 1,
+      (ρ n : ℂ) * w ∈ ball (0 : ℂ) (ρ n) ∧ ‖(ρ n : ℂ) * w‖ ≤ ‖w‖ := by
+    intro n w hw
+    have h0 := (hρ n).1
+    rw [mem_ball_zero_iff, norm_mul, Complex.norm_real, Real.norm_of_nonneg h0.le]
+    exact ⟨mul_lt_of_lt_one_right h0 (mem_ball_zero_iff.1 hw),
+      mul_le_of_le_one_left (norm_nonneg _) (hρ n).2⟩
+  have hGd : ∀ n, DifferentiableOn ℂ (G n) (ball 0 1) := fun n ↦
+    (hFd n).comp (differentiableOn_id.const_mul _) fun w hw ↦ (hmap n w hw).1
+  have hGb : TauCeti.IsLocallyBoundedOn G (ball 0 1) := by
+    refine TauCeti.isLocallyBoundedOn_def.2 fun L hL hLc ↦ ?_
+    obtain ⟨s, hs1, hLs⟩ : ∃ s < (1 : ℝ), L ⊆ closedBall 0 s := by
+      rcases L.eq_empty_or_nonempty with rfl | hne
+      · exact ⟨0, one_pos, empty_subset _⟩
+      · obtain ⟨x, hx, hmax⟩ := hLc.exists_isMaxOn hne continuous_norm.continuousOn
+        exact ⟨‖x‖, mem_ball_zero_iff.1 (hL hx), fun y hy ↦ mem_closedBall_zero_iff.2 (hmax hy)⟩
+    obtain ⟨M, hM⟩ := hFb s hs1
+    refine ⟨M, fun n w hw ↦ ?_⟩
+    obtain ⟨h1, h2⟩ := hmap n w (hL hw)
+    exact hM n _ h1 (h2.trans (mem_closedBall_zero_iff.1 (hLs hw)))
+  obtain ⟨k, H, hk, hHd, hHlim⟩ := TauCeti.montel isOpen_ball hGd hGb
+  refine ⟨k, H, hk, hHd, fun x a hx ha ↦ ?_⟩
+  have hρ0 : ∀ n, (ρ n : ℂ) ≠ 0 := fun n ↦ Complex.ofReal_ne_zero.2 (hρ n).1.ne'
+  have hρk : Tendsto (fun j ↦ (ρ (k j) : ℂ)) atTop (𝓝 1) := by
+    have := (Complex.continuous_ofReal.tendsto 1).comp (hρt.comp hk.tendsto_atTop)
+    rwa [Complex.ofReal_one] at this
+  have hw : Tendsto (fun j ↦ x j / (ρ (k j) : ℂ)) atTop (𝓝 a) := by
+    have := hx.div hρk one_ne_zero
+    rwa [div_one] at this
+  have h1 := hHlim.tendsto_comp ((hHd.continuousOn a ha)) ha
+    (tendsto_nhdsWithin_iff.2 ⟨hw, hw.eventually_mem (isOpen_ball.mem_nhds ha)⟩)
+  refine h1.congr fun j ↦ ?_
+  simp only [hG, mul_div_cancel₀ _ (hρ0 _)]
+
+omit [T2Space X] in
+/-- Holomorphic functions of the surface, read in zooms and divided by the exponential of the
+gauge which compares the weight with the potential of the measure of the zoom. -/
+private theorem exists_gauged_zoom_functions (h : IsGoodPair S φ μ) {z : ℕ → X} {r : ℕ → ℝ}
+    {e : ℕ → OpenPartialHomeomorph X ℂ} (he : IsZoom S.carrier z r e) {b : ℝ≥0}
+    (hb : ∀ n, (μ.restrict (e n).source).map (e n) ≤ b • hyperbolicArea) {f : ℕ → X → ℂ}
+    (hf : ∀ n, MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (f n) S.carrier) :
+    ∃ F : ℕ → ℂ → ℂ, (∀ n, DifferentiableOn ℂ (F n) (ball 0 (r n))) ∧
+      (∀ n (C : ℝ), ∀ w ∈ ball (0 : ℂ) (r n),
+        ‖f n ((e n).symm w)‖ ≤ C * Real.exp (φ ((e n).symm w)) →
+        ‖F n w‖ ≤ C * Real.exp (discPotential ((μ.restrict (e n).source).map (e n)) w)) ∧
+      ∀ n (C : ℝ), ∀ w ∈ ball (0 : ℂ) (r n),
+        C * Real.exp (φ ((e n).symm w)) ≤ ‖f n ((e n).symm w)‖ →
+        C * Real.exp (discPotential ((μ.restrict (e n).source).map (e n)) w) ≤ ‖F n w‖ := by
+  choose g hgd hge using exists_re_eq_sub_discPotential h he hb
+  set F : ℕ → ℂ → ℂ := fun n w ↦ f n ((e n).symm w) * Complex.exp (-g n w)
+  have hFn : ∀ n, ∀ w ∈ ball (0 : ℂ) (r n), ‖F n w‖ = ‖f n ((e n).symm w)‖ /
+      Real.exp (φ ((e n).symm w)) *
+        Real.exp (discPotential ((μ.restrict (e n).source).map (e n)) w) := by
+    intro n w hw
+    have h1 : (g n w).re = φ ((e n).symm w) -
+        discPotential ((μ.restrict (e n).source).map (e n)) w := hge n hw
+    simp only [F]
+    rw [norm_mul, Complex.norm_exp, Complex.neg_re, h1, div_eq_mul_inv, ← Real.exp_neg, mul_assoc,
+      ← Real.exp_add]
+    ring_nf
+  refine ⟨F, fun n ↦ ?_, fun n C w hw hC ↦ ?_, fun n C w hw hC ↦ ?_⟩
+  · refine DifferentiableOn.mul ?_ (hgd n).neg.cexp
+    refine (differentiableOn_comp_symm S.isOpen_carrier (hf n)
+      (he.mem_maximalAtlas n)).mono fun w hw ↦ ?_
+    have hwt : w ∈ (e n).target := by rwa [he.target_eq n]
+    exact ⟨hwt, he.source_subset n ((e n).map_target hwt)⟩
+  · rw [hFn n w hw]
+    exact mul_le_mul_of_nonneg_right ((div_le_iff₀ (Real.exp_pos _)).2 hC) (Real.exp_pos _).le
+  · rw [hFn n w hw]
+    exact mul_le_mul_of_nonneg_right ((le_div_iff₀ (Real.exp_pos _)).2 hC) (Real.exp_pos _).le
+
+omit [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [BorelSpace X] in
+/-- The measures and the point sets of a zoom with bounded measures converge along a common
+subsequence. -/
+private theorem exists_subseq_zoom_limits (hs : IsUniformlySeparated S.carrier Λ) {z : ℕ → X}
+    {r : ℕ → ℝ} {e : ℕ → OpenPartialHomeomorph X ℂ} (he : IsZoom S.carrier z r e) {b : ℝ≥0}
+    (hνb : ∀ n, (μ.restrict (e n).source).map (e n) ≤ b • hyperbolicArea)
+    (hPfin : ∀ n, (e n '' (Λ ∩ (e n).source)).Finite) :
+    ∃ (ν' : Measure ℂ) (Q : Set ℂ) (m : ℕ → ℕ), StrictMono m ∧ ν' (ball 0 1)ᶜ = 0 ∧
+      (∀ K ⊆ ball (0 : ℂ) 1, IsCompact K → ν' K < ∞) ∧
+      VagueDisc (fun j ↦ (μ.restrict (e (m j)).source).map (e (m j))) ν' ∧ Q ⊆ ball 0 1 ∧
+      (∀ s < (1 : ℝ), (Q ∩ closedBall 0 s).Finite) ∧
+      VagueDisc (fun j ↦ Measure.count.restrict (e (m j) '' (Λ ∩ (e (m j)).source)))
+        (Measure.count.restrict Q) := by
+  obtain ⟨ν', k₁, hk₁, hν0, hνfin, hνlim⟩ := exists_subseq_vagueDisc_of_le hνb
+  have hsep : IsEventuallySeparated fun n ↦ e n '' (Λ ∩ (e n).source) := fun s hs1 ↦
+    he.eventually_pairwise_le_dist hs hs1
+  obtain ⟨Q, k₂, hk₂, hQ, hQfin, hQlim⟩ := exists_subseq_vagueDisc_count
+    (P := fun j ↦ e (k₁ j) '' (Λ ∩ (e (k₁ j)).source))
+    (fun n s _ ↦ (hPfin (k₁ n)).inter_of_left _) (hsep.comp hk₁.tendsto_atTop)
+  exact ⟨ν', Q, k₁ ∘ k₂, hk₁.comp hk₂, hν0, hνfin, hνlim.comp hk₂.tendsto_atTop, hQ, hQfin,
+    hQlim⟩
+
+/-- Functions which tend to zero on point sets, compared with the exponentials of weights, have
+limits which vanish on the limit of the point sets. -/
+private theorem eq_zero_of_vagueDisc_of_tendsto {P : ℕ → Set ℂ} {Q : Set ℂ} (hQ : Q ⊆ ball 0 1)
+    (hQfin : ∀ s < (1 : ℝ), (Q ∩ closedBall 0 s).Finite)
+    (hlim : VagueDisc (fun j ↦ Measure.count.restrict (P j)) (Measure.count.restrict Q))
+    {F : ℕ → ℂ → ℂ} {H : ℂ → ℂ} {u : ℕ → ℂ → ℝ} {ψ : ℂ → ℝ} {ε : ℕ → ℝ}
+    (hF : ∀ (x : ℕ → ℂ) (a : ℂ), Tendsto x atTop (𝓝 a) → a ∈ ball (0 : ℂ) 1 →
+      Tendsto (fun j ↦ F j (x j)) atTop (𝓝 (H a)))
+    (hu : ∀ {x : ℕ → ℂ} {a : ℂ}, Tendsto x atTop (𝓝 a) → a ∈ ball (0 : ℂ) 1 →
+      Tendsto (fun j ↦ u j (x j)) atTop (𝓝 (ψ a)))
+    (hε : Tendsto ε atTop (𝓝 0)) (hFP : ∀ j, ∀ w ∈ P j, ‖F j w‖ ≤ ε j * Real.exp (u j w)) :
+    ∀ l ∈ Q, H l = 0 := by
+  intro l hl
+  obtain ⟨x, hxP, hxl⟩ := exists_tendsto_of_vagueDisc hQ hQfin hlim hl
+  have hlD := hQ hl
+  have h1 := hε.mul (hu hxl hlD).rexp
+  rw [zero_mul] at h1
+  refine norm_le_zero_iff.1 (le_of_tendsto_of_tendsto (hF _ _ hxl hlD).norm h1 ?_)
+  filter_upwards [hxP] with j hj
+  exact hFP j _ hj
+
 /-- A sequence which contradicts the sampling inequality and escapes gives a weak limit which is
 not a uniqueness set. -/
 private theorem exists_weakLimit_not_unique (h : IsGoodPair S φ μ)
@@ -199,79 +325,35 @@ private theorem exists_weakLimit_not_unique (h : IsGoodPair S φ μ)
   have hk₀m : StrictMono k₀ := hψ.comp fun m n hmn ↦ Nat.add_lt_add_right hmn N
   have hzk : Escapes S.carrier (z ∘ k₀) := hz.comp hk₀m.tendsto_atTop
   replace he : IsZoom S.carrier (z ∘ k₀) ρ e := he
-  -- compactness of the measures and of the points
-  obtain ⟨ν', k₁, hk₁, hν0, hνfin, hνlim⟩ := exists_subseq_vagueDisc_of_le hνb
-  have hsep : IsEventuallySeparated fun n ↦ e n '' (Λ ∩ (e n).source) := fun s hs1 ↦
-    he.eventually_pairwise_le_dist hs hs1
-  obtain ⟨Q, k₂, hk₂, hQ, hQfin, hQlim⟩ := exists_subseq_vagueDisc_count
-    (P := fun j ↦ e (k₁ j) '' (Λ ∩ (e (k₁ j)).source))
-    (fun n s _ ↦ (hPfin (k₁ n)).inter_of_left _) (hsep.comp hk₁.tendsto_atTop)
-  have hνlim₂ := hνlim.comp hk₂.tendsto_atTop
-  have hν'b := le_smul_hyperbolicArea_of_vagueDisc (fun j ↦ hνb (k₁ j)) hνlim hν0 hνfin
+  obtain ⟨ν', Q, m, hm, hν0, hνfin, hνlim, hQ, hQfin, hQlim⟩ :=
+    exists_subseq_zoom_limits hs he hνb hPfin
+  have hν'b := le_smul_hyperbolicArea_of_vagueDisc (fun j ↦ hνb (m j)) hνlim hν0 hνfin
   set φ' := discPotential ν'
   have hwφ' := isSubharmonicWeight_discPotential hν'b
   -- the functions in the zooms
   set ν : ℕ → Measure ℂ := fun n ↦ (μ.restrict (e n).source).map (e n)
   set u : ℕ → ℂ → ℝ := fun n ↦ discPotential (ν n)
-  have hg := exists_re_eq_sub_discPotential h he hνb
-  choose g hgd hge using hg
-  set F : ℕ → ℂ → ℂ := fun n w ↦ f (k₀ n) ((e n).symm w) * Complex.exp (-g n w) with hF
+  obtain ⟨F, hFd, hFle, hFge⟩ := exists_gauged_zoom_functions h he hνb fun n ↦ hf (k₀ n)
   have hmemS : ∀ n, ∀ w ∈ ball (0 : ℂ) (ρ n), (e n).symm w ∈ S.carrier := fun n w hw ↦
     he.source_subset n ((e n).map_target (by rwa [he.target_eq n]))
-  have hFd : ∀ n, DifferentiableOn ℂ (F n) (ball 0 (ρ n)) := by
-    intro n
-    refine DifferentiableOn.mul ?_ (hgd n).neg.cexp
-    refine (differentiableOn_comp_symm S.isOpen_carrier (hf (k₀ n))
-      (he.mem_maximalAtlas n)).mono fun w hw ↦ ?_
-    exact ⟨by rwa [he.target_eq n], hmemS n w hw⟩
-  have hFn : ∀ n, ∀ w ∈ ball (0 : ℂ) (ρ n),
-      ‖F n w‖ = ‖f (k₀ n) ((e n).symm w)‖ * Real.exp (-φ ((e n).symm w)) * Real.exp (u n w) := by
-    intro n w hw
-    have h1 : (g n w).re = φ ((e n).symm w) - u n w := hge n hw
-    rw [hF]
-    dsimp only
-    rw [norm_mul, Complex.norm_exp, Complex.neg_re, h1, mul_assoc, ← Real.exp_add]
-    ring_nf
-  have hFle : ∀ n (C : ℝ), ∀ w ∈ ball (0 : ℂ) (ρ n),
-      ‖f (k₀ n) ((e n).symm w)‖ ≤ C * Real.exp (φ ((e n).symm w)) →
-      ‖F n w‖ ≤ C * Real.exp (u n w) := by
-    intro n C w hw hC
-    rw [hFn n w hw]
-    refine mul_le_mul_of_nonneg_right ?_ (Real.exp_pos _).le
-    rwa [Real.exp_neg, ← div_eq_mul_inv, div_le_iff₀ (Real.exp_pos _)]
-  -- the rescaled functions live on the whole disc
-  set G : ℕ → ℂ → ℂ := fun n w ↦ F n ((ρ n : ℂ) * w) with hG
-  have hmap : ∀ n, ∀ w ∈ ball (0 : ℂ) 1,
-      (ρ n : ℂ) * w ∈ ball (0 : ℂ) (ρ n) ∧ ‖(ρ n : ℂ) * w‖ ≤ ‖w‖ := by
-    intro n w hw
-    have h0 := (he.mem_Ioc n).1
-    rw [mem_ball_zero_iff, norm_mul, Complex.norm_real, Real.norm_of_nonneg h0.le]
-    exact ⟨mul_lt_of_lt_one_right h0 (mem_ball_zero_iff.1 hw),
-      mul_le_of_le_one_left (norm_nonneg _) (he.mem_Ioc n).2⟩
-  have hGd : ∀ n, DifferentiableOn ℂ (G n) (ball 0 1) := fun n ↦
-    (hFd n).comp (differentiableOn_id.const_mul _) fun w hw ↦ (hmap n w hw).1
-  have hGb : TauCeti.IsLocallyBoundedOn (fun j ↦ G (k₁ (k₂ j))) (ball 0 1) := by
-    refine TauCeti.isLocallyBoundedOn_def.2 fun L hL hLc ↦ ?_
-    obtain ⟨s, hs1, hLs⟩ : ∃ s < (1 : ℝ), L ⊆ closedBall 0 s := by
-      rcases L.eq_empty_or_nonempty with rfl | hne
-      · exact ⟨0, one_pos, empty_subset _⟩
-      · obtain ⟨x, hx, hmax⟩ := hLc.exists_isMaxOn hne continuous_norm.continuousOn
-        exact ⟨‖x‖, mem_ball_zero_iff.1 (hL hx), fun y hy ↦ mem_closedBall_zero_iff.2 (hmax hy)⟩
+  -- a normal limit
+  have hFb : ∀ s < (1 : ℝ), ∃ M : ℝ, ∀ j, ∀ w ∈ ball (0 : ℂ) (ρ (m j)), ‖w‖ ≤ s →
+      ‖F (m j) w‖ ≤ M := by
+    intro s hs1
     obtain ⟨M, hM⟩ := exists_abs_discPotential_le b hs1
-    refine ⟨Real.exp M, fun j w hw ↦ ?_⟩
-    set n := k₁ (k₂ j)
-    obtain ⟨h1, h2⟩ := hmap n w (hL hw)
-    have h3 := hFle n 1 _ h1 (by rw [one_mul]; exact hb _ _ (hmemS n _ h1))
+    refine ⟨Real.exp M, fun j w hw hws ↦ ?_⟩
+    have h3 := hFle (m j) 1 w hw (by rw [one_mul]; exact hb _ _ (hmemS _ w hw))
     rw [one_mul] at h3
-    refine h3.trans (Real.exp_le_exp.2 ((le_abs_self _).trans (hM _ (hνb n) _ ?_)))
-    exact mem_closedBall_zero_iff.2 (h2.trans (mem_closedBall_zero_iff.1 (hLs hw)))
-  obtain ⟨k₃, H, hk₃, hHd, hHlim⟩ := TauCeti.montel isOpen_ball (fun j ↦ hGd (k₁ (k₂ j))) hGb
-  set k : ℕ → ℕ := fun j ↦ k₁ (k₂ (k₃ j)) with hk
-  have hkt : Tendsto k atTop atTop := (hk₁.comp (hk₂.comp hk₃)).tendsto_atTop
+    exact h3.trans (Real.exp_le_exp.2 ((le_abs_self _).trans
+      (hM _ (hνb _) w (mem_closedBall_zero_iff.2 hws))))
+  obtain ⟨k₃, H, hk₃, hHd, hHlim⟩ := exists_subseq_tendsto_of_shrinking
+    (F := fun j ↦ F (m j)) (ρ := fun j ↦ ρ (m j)) (fun j ↦ he.mem_Ioc _)
+    (he.tendsto_radius.comp hm.tendsto_atTop) (fun j ↦ hFd _) hFb
+  set k : ℕ → ℕ := fun j ↦ m (k₃ j)
+  have hkt : Tendsto k atTop atTop := (hm.comp hk₃).tendsto_atTop
   have hρk : Tendsto (fun j ↦ (ρ (k j) : ℂ)) atTop (𝓝 1) := by
     have := (Complex.continuous_ofReal.tendsto 1).comp (he.tendsto_radius.comp hkt)
     rwa [Complex.ofReal_one] at this
-  have hρ0 : ∀ n, (ρ n : ℂ) ≠ 0 := fun n ↦ Complex.ofReal_ne_zero.2 (he.mem_Ioc n).1.ne'
   -- convergence along sequences of points
   have hulim : ∀ {x : ℕ → ℂ} {a : ℂ}, Tendsto x atTop (𝓝 a) → a ∈ ball (0 : ℂ) 1 →
       Tendsto (fun j ↦ u (k j) (x j)) atTop (𝓝 (φ' a)) := by
@@ -279,66 +361,43 @@ private theorem exists_weakLimit_not_unique (h : IsGoodPair S φ μ)
     refine tendsto_apply_of_tendstoUniformlyOn (F := fun j ↦ u (k j)) (fun s hs1 ↦ ?_)
       hwφ'.continuousOn hx ha
     exact tendstoUniformlyOn_discPotential (fun j ↦ hνb (k j))
-      (hνlim₂.comp hk₃.tendsto_atTop) hν0 hνfin hs1
-  have hHpt : ∀ {x : ℕ → ℂ} {a : ℂ}, Tendsto x atTop (𝓝 a) → a ∈ ball (0 : ℂ) 1 →
-      Tendsto (fun j ↦ F (k j) (x j)) atTop (𝓝 (H a)) := by
-    intro x a hx ha
-    have hw : Tendsto (fun j ↦ x j / (ρ (k j) : ℂ)) atTop (𝓝 a) := by
-      have := hx.div hρk one_ne_zero
-      rwa [div_one] at this
-    have h1 := hHlim.tendsto_comp ((hHd.continuousOn a ha)) ha
-      (tendsto_nhdsWithin_iff.2 ⟨hw, hw.eventually_mem (isOpen_ball.mem_nhds ha)⟩)
-    refine h1.congr fun j ↦ ?_
-    simp only [hG, mul_div_cancel₀ _ (hρ0 _), hk]
+      (hνlim.comp hk₃.tendsto_atTop) hν0 hνfin hs1
   -- the limit function
   have hHb : ∀ w ∈ ball (0 : ℂ) 1, ‖H w‖ ≤ 1 * Real.exp (φ' w) := by
     intro w hw
     rw [one_mul]
     have hx : Tendsto (fun j ↦ (ρ (k j) : ℂ) * w) atTop (𝓝 w) := by
       simpa using hρk.mul_const w
-    refine le_of_tendsto_of_tendsto (hHpt hx hw).norm (hulim hx hw).rexp
+    refine le_of_tendsto_of_tendsto (hHlim _ _ hx hw).norm (hulim hx hw).rexp
       (.of_forall fun j ↦ ?_)
-    have h1 := (hmap (k j) w hw).1
+    have h1 : (ρ (k j) : ℂ) * w ∈ ball (0 : ℂ) (ρ (k j)) := by
+      have h0 := (he.mem_Ioc (k j)).1
+      rw [mem_ball_zero_iff, norm_mul, Complex.norm_real, Real.norm_of_nonneg h0.le]
+      exact mul_lt_of_lt_one_right h0 (mem_ball_zero_iff.1 hw)
     have h2 := hFle (k j) 1 _ h1 (by rw [one_mul]; exact hb _ _ (hmemS _ _ h1))
     rwa [one_mul] at h2
   have h0D : (0 : ℂ) ∈ ball (0 : ℂ) 1 := mem_ball_self one_pos
   have hH0 : Real.exp (φ' 0) / 2 ≤ ‖H 0‖ := by
     refine le_of_tendsto_of_tendsto ((hulim tendsto_const_nhds h0D).rexp.div_const 2)
-      (hHpt tendsto_const_nhds h0D).norm (.of_forall fun j ↦ ?_)
-    dsimp only
+      (hHlim _ _ tendsto_const_nhds h0D).norm (.of_forall fun j ↦ ?_)
     have h1 : (e (k j)).symm 0 = z (k₀ (k j)) := by
       have := (e (k j)).left_inv (he.mem_source (k j))
       rwa [he.apply_eq] at this
-    rw [hFn _ 0 (mem_ball_self (he.mem_Ioc _).1), h1, Real.exp_neg, ← div_eq_mul_inv]
-    have h2 : 1 / 2 ≤ ‖f (k₀ (k j)) (z (k₀ (k j)))‖ / Real.exp (φ (z (k₀ (k j)))) := by
-      rw [le_div_iff₀ (Real.exp_pos _)]
-      linarith [hzf (k₀ (k j))]
-    refine le_trans (le_of_eq ?_) (mul_le_mul_of_nonneg_right h2 (Real.exp_pos _).le)
-    ring
+    have h2 := hFge (k j) (1 / 2) 0 (mem_ball_self (he.mem_Ioc _).1)
+      (by rw [h1, one_div_mul_eq_div]; exact hzf _)
+    rwa [one_div_mul_eq_div] at h2
   have hHQ : ∀ l ∈ Q, H l = 0 := by
-    intro l hl
-    have hlim := hQlim.comp hk₃.tendsto_atTop
-    obtain ⟨x, hxP, hxl⟩ := exists_tendsto_of_vagueDisc hQ hQfin hlim hl
-    have hlD := hQ hl
-    have h1 : Tendsto (fun j : ℕ ↦ 1 / ((k₀ (k j) : ℝ) + 1) * Real.exp (u (k j) (x j)))
-        atTop (𝓝 (0 * Real.exp (φ' l))) :=
+    refine eq_zero_of_vagueDisc_of_tendsto hQ hQfin (hQlim.comp hk₃.tendsto_atTop)
+      (F := fun j ↦ F (k j)) (u := fun j ↦ u (k j)) (hHlim · ·) hulim
       ((tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).comp
-        (hk₀m.tendsto_atTop.comp hkt)).mul (hulim hxl hlD).rexp
-    rw [zero_mul] at h1
-    refine norm_le_zero_iff.1 (le_of_tendsto_of_tendsto (hHpt hxl hlD).norm h1 ?_)
-    filter_upwards [hxP] with j hj
-    change x j ∈ e (k j) '' (Λ ∩ (e (k j)).source) at hj
-    obtain ⟨y, ⟨hyΛ, hys⟩, hyx⟩ := hj
-    have hxb : x j ∈ ball (0 : ℂ) (ρ (k j)) := by
-      rw [← he.target_eq, ← hyx]
-      exact (e (k j)).map_source hys
-    have hsy : (e (k j)).symm (x j) = y := by rw [← hyx, (e (k j)).left_inv hys]
-    refine hFle (k j) _ _ hxb ?_
-    rw [hsy]
+        (hk₀m.tendsto_atTop.comp hkt)) fun j w hj ↦ ?_
+    change w ∈ e (k j) '' (Λ ∩ (e (k j)).source) at hj
+    obtain ⟨y, ⟨hyΛ, hys⟩, rfl⟩ := hj
+    refine hFle (k j) _ _ (by rw [← he.target_eq]; exact (e (k j)).map_source hys) ?_
+    rw [(e (k j)).left_inv hys]
     exact hbΛ _ y hyΛ (he.source_subset _ hys)
-  refine ⟨φ', Q, ⟨hQ, hQfin, z ∘ k₀ ∘ k₁ ∘ k₂, ρ ∘ k₁ ∘ k₂, e ∘ k₁ ∘ k₂, ν',
-    hzk.comp (hk₁.comp hk₂).tendsto_atTop, he.comp (hk₁.comp hk₂).tendsto_atTop, hwφ', hνlim₂,
-    hQlim⟩, fun hU ↦ ?_⟩
+  refine ⟨φ', Q, ⟨hQ, hQfin, z ∘ k₀ ∘ m, ρ ∘ m, e ∘ m, ν', hzk.comp hm.tendsto_atTop,
+    he.comp hm.tendsto_atTop, hwφ', hνlim, hQlim⟩, fun hU ↦ ?_⟩
   have h1 := hU H ⟨mdifferentiableOn_iff_differentiableOn.2 hHd,
     weighted_supNorm_lt_top_of_norm_le hHb⟩ hHQ 0 h0D
   rw [h1, norm_zero] at hH0

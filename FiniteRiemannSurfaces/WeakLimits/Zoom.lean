@@ -52,6 +52,34 @@ private theorem finite_inter_of_isUniformlySeparated (hH : HasFunction (closure 
 
 /-! ### C3 (c): compact control -/
 
+omit [MeasurableSpace X] [T2Space X] [IsManifold 𝓘(ℂ) 1 X] in
+/-- A disc of a collar, moved by a disc automorphism and read in a zoom, is a holomorphic map of
+the unit disc into the closed unit disc. -/
+private theorem IsZoom.differentiableOn_comp_discInvolution {V : Set X}
+    (he : IsZoom V z r e) (n : ℕ) (i : Fin S.numEnds) {a : ℂ} {σ : ℝ} (ha1 : ‖a‖ < 1)
+    (hσw : ∀ w ∈ ball (0 : ℂ) 1, ‖(σ : ℂ) * w‖ < 1)
+    (hpre : ∀ w ∈ ball (0 : ℂ) 1, ‖discInvolution a (σ * w)‖ < 1 ∧
+      S.inner i < ‖discInvolution a (σ * w)‖ ∧
+      (S.collar i).symm (discInvolution a (σ * w)) ∈ (e n).source) :
+    DifferentiableOn ℂ (fun w ↦ e n ((S.collar i).symm (discInvolution a (σ * w)))) (ball 0 1) ∧
+      MapsTo (fun w ↦ e n ((S.collar i).symm (discInvolution a (σ * w)))) (ball 0 1)
+        (closedBall 0 1) := by
+  refine ⟨?_, fun w hw ↦ ?_⟩
+  · have h1 : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (fun w : ℂ ↦ discInvolution a (σ * w)) (ball 0 1) := by
+      refine mdifferentiableOn_iff_differentiableOn.2 ?_
+      exact (differentiableOn_discInvolution ha1).comp (by fun_prop) fun w hw ↦
+        mem_ball_zero_iff.2 (hσw w hw)
+    have h2 : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (S.collar i).symm (S.collar i).target :=
+      (contMDiffOn_symm_of_mem_maximalAtlas (S.collar_mem i)).mdifferentiableOn one_ne_zero
+    have h3 : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (e n) (e n).source :=
+      (contMDiffOn_of_mem_maximalAtlas (he.mem_maximalAtlas n)).mdifferentiableOn one_ne_zero
+    refine mdifferentiableOn_iff_differentiableOn.1 (h3.comp (h2.comp h1 fun w hw ↦ ?_)
+      fun w hw ↦ (hpre w hw).2.2)
+    exact S.mem_collar_target (hpre w hw).2.1 (hpre w hw).1
+  · have h1 := (e n).map_source (hpre w hw).2.2
+    rw [he.target_eq] at h1
+    exact ball_subset_closedBall (ball_subset_ball (he.mem_Ioc n).2 h1)
+
 omit [MeasurableSpace X] [IsManifold 𝓘(ℂ) 1 X] in
 /-- A hyperbolic disc of fixed radius around `z n` is seen by the zoom in a fixed compact disc. -/
 theorem IsZoom.exists_hypDisc_subset_image (hc : IsCompact (closure S.carrier))
@@ -90,9 +118,7 @@ theorem IsZoom.exists_hypDisc_subset_image (hc : IsCompact (closure S.carrier))
   filter_upwards [S.eventually_mem_funnel hc hz fun i ↦ (ht i).2,
     he.hypDisc_subset (R₁ + 1), he.tendsto_radius.eventually (eventually_gt_nhds hsI.2)]
     with n ⟨i, hi⟩ hsrc hrn
-  have htar : ball (0 : ℂ) s ⊆ (e n).target := by
-    rw [he.target_eq]
-    exact ball_subset_ball hrn.le
+  have htar : ball (0 : ℂ) s ⊆ (e n).target := he.target_eq n ▸ ball_subset_ball hrn.le
   refine ⟨htar, fun x hx ↦ ?_⟩
   set a := S.collar i (z n) with ha
   have ha1 : ‖a‖ < 1 := hi.2.2
@@ -122,22 +148,8 @@ theorem IsZoom.exists_hypDisc_subset_image (hc : IsCompact (closure S.carrier))
     refine ⟨hb, hinn, ?_⟩
     rw [← hye, (S.collar i).left_inv hyf.1]
     exact hsrc hy
-  have hHmaps : MapsTo H (ball 0 1) (closedBall 0 1) := fun w hw ↦ by
-    have h1 := (e n).map_source (hpre w hw).2.2
-    rw [he.target_eq] at h1
-    exact ball_subset_closedBall (ball_subset_ball (he.mem_Ioc n).2 h1)
-  have hHd : DifferentiableOn ℂ H (ball 0 1) := by
-    have h1 : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (fun w : ℂ ↦ discInvolution a (σ * w)) (ball 0 1) := by
-      refine mdifferentiableOn_iff_differentiableOn.2 ?_
-      exact (differentiableOn_discInvolution ha1).comp (by fun_prop) fun w hw ↦
-        mem_ball_zero_iff.2 ((hσw w hw).trans hσ1)
-    have h2 : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (S.collar i).symm (S.collar i).target :=
-      (contMDiffOn_symm_of_mem_maximalAtlas (S.collar_mem i)).mdifferentiableOn one_ne_zero
-    have h3 : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (e n) (e n).source :=
-      (contMDiffOn_of_mem_maximalAtlas (he.mem_maximalAtlas n)).mdifferentiableOn one_ne_zero
-    refine mdifferentiableOn_iff_differentiableOn.1 (h3.comp (h2.comp h1 fun w hw ↦ ?_)
-      fun w hw ↦ (hpre w hw).2.2)
-    exact S.mem_collar_target (hpre w hw).2.1 (hpre w hw).1
+  obtain ⟨hHd, hHmaps⟩ :=
+    he.differentiableOn_comp_discInvolution n i ha1 (fun w hw ↦ (hσw w hw).trans hσ1) hpre
   have hH0 : H 0 = 0 := by
     simp only [hH', mul_zero, discInvolution_zero_right, ha, (S.collar i).left_inv hi.1,
       he.apply_eq]
