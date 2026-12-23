@@ -236,6 +236,186 @@ theorem exists_hypDisc_dd_comparison {R η : ℝ} (hR : 1 ≤ R) (hη : 0 < η) 
   exact h2 ⟨mem_ball_zero_iff.1 hw, hwR⟩
 
 omit [PreconnectedSpace X] in
+/-- A uniformly separated set has a bounded number of points in the discs of a fixed radius. -/
+private theorem exists_encard_le_of_separated {Λ : Set X} (hΛ : Λ ⊆ S.carrier)
+    (hs : IsUniformlySeparated S.carrier Λ) (a : ℝ) :
+    ∃ N : ℕ, ∀ z ∈ S.carrier, (Λ ∩ hypDisc S.carrier z a).encard ≤ N := by
+  obtain ⟨ε, hε, hdisj⟩ := hs
+  set ρ := min ε 1
+  have hρ0 : 0 < ρ := lt_min hε one_pos
+  obtain ⟨A, hA⟩ := S.exists_isHypArea hS
+  have hsmall : ∀ l, hypDisc S.carrier l ρ ⊆ hypDisc S.carrier l ε := fun l w hw ↦
+    ⟨hw.1, hw.2.trans_le (ENNReal.ofReal_le_ofReal (min_le_left _ _))⟩
+  set a' := max a 0 + 1 with ha'
+  have ha'0 : 0 < a' := by positivity
+  obtain ⟨B₁, hB₁, h₁⟩ := exists_area_hypDisc_bounds S hS hH hA hρ0
+  obtain ⟨B₂, -, h₂⟩ := exists_area_hypDisc_bounds S hS hH hA ha'0
+  refine ⟨⌈B₁ * B₂⌉₊, fun z hz ↦ ?_⟩
+  have key : ∀ F : Finset X, (F : Set X) ⊆ Λ ∩ hypDisc S.carrier z a →
+      F.card ≤ ⌈B₁ * B₂⌉₊ := by
+    intro F hF
+    have hsub : ∀ l ∈ F, hypDisc S.carrier l ρ ⊆ hypDisc S.carrier z a' := by
+      intro l hl w hw
+      obtain ⟨-, -, hzl⟩ := hF hl
+      refine ⟨hw.1, (hypEDist_triangle z l w).trans_lt ?_⟩
+      rw [ha', ENNReal.ofReal_add (le_max_right _ _) zero_le_one]
+      exact ENNReal.add_lt_add
+        (hzl.trans_le (ENNReal.ofReal_le_ofReal (le_max_left _ _)))
+        (hw.2.trans_le (ENNReal.ofReal_le_ofReal (min_le_right _ _)))
+    have hd : (F : Set X).PairwiseDisjoint fun l ↦ hypDisc S.carrier l ρ := fun l hl l' hl' h ↦
+      (hdisj (hF hl).1 (hF hl').1 h).mono (hsmall l) (hsmall l')
+    have hsum : ∑ l ∈ F, A (hypDisc S.carrier l ρ) ≤ B₂ := by
+      rw [← measure_biUnion_finset hd fun l _ ↦
+        (isOpen_hypDisc S.isOpen_carrier hH l ρ).measurableSet]
+      exact (measure_mono (iUnion₂_subset hsub)).trans (h₂ z hz).2
+    have hlow : (F.card : ℝ≥0∞) * (B₁ : ℝ≥0∞)⁻¹ ≤ B₂ := by
+      rw [← nsmul_eq_mul, ← Finset.sum_const]
+      refine (Finset.sum_le_sum fun l hl ↦ ?_).trans hsum
+      exact (h₁ l (hΛ (hF hl).1)).1
+    have hB0 : (B₁ : ℝ≥0∞) ≠ 0 := by
+      exact_mod_cast (zero_lt_one.trans_le hB₁).ne'
+    have h : (F.card : ℝ≥0∞) ≤ B₁ * B₂ := by
+      have := mul_le_mul_left hlow (B₁ : ℝ≥0∞)
+      rwa [mul_assoc, ENNReal.inv_mul_cancel hB0 ENNReal.coe_ne_top, mul_one, mul_comm] at this
+    have h' : (F.card : ℝ≥0) ≤ B₁ * B₂ := by exact_mod_cast h
+    exact_mod_cast h'.trans (Nat.le_ceil _)
+  by_contra h
+  obtain ⟨t, ht, htc⟩ := exists_subset_encard_eq (Order.add_one_le_of_lt (not_le.1 h))
+  have htf : t.Finite := finite_of_encard_eq_coe (k := ⌈B₁ * B₂⌉₊ + 1) (by simpa using htc)
+  have h1 := key htf.toFinset (by simpa using ht)
+  rw [htf.encard_eq_coe_toFinset_card] at htc
+  have h2 : htf.toFinset.card = ⌈B₁ * B₂⌉₊ + 1 := by exact_mod_cast htc
+  lia
+
+omit [PreconnectedSpace X] [MeasurableSpace X] [BorelSpace X] hS in
+/-- The points of a uniformly separated set are at a positive distance from each other. -/
+private theorem exists_le_dS_of_separated {Λ : Set X} (hΛ : Λ ⊆ S.carrier)
+    (hs : IsUniformlySeparated S.carrier Λ) :
+    ∃ ρ > (0 : ℝ), ∀ l ∈ Λ, ∀ l' ∈ Λ, l ≠ l' → ρ ≤ dS S l l' := by
+  obtain ⟨ε, hε, hdisj⟩ := hs
+  set ρ := min ε 1
+  have hρ0 : 0 < ρ := lt_min hε one_pos
+  have hfin := (dS_finite_continuous_triangle S hH).1
+  have hsmall : ∀ l, hypDisc S.carrier l ρ ⊆ hypDisc S.carrier l ε := fun l w hw ↦
+    ⟨hw.1, hw.2.trans_le (ENNReal.ofReal_le_ofReal (min_le_left _ _))⟩
+  refine ⟨ρ, hρ0, ?_⟩
+  intro l hl l' hl' h
+  refine le_of_not_gt fun hlt ↦ ?_
+  have h1 : l' ∈ hypDisc S.carrier l ρ := by
+    refine ⟨hΛ hl', ?_⟩
+    rw [← ENNReal.ofReal_toReal (hfin l (hΛ hl) l' (hΛ hl'))]
+    exact (ENNReal.ofReal_lt_ofReal_iff hρ0).2 hlt
+  have h2 : l' ∈ hypDisc S.carrier l' ρ :=
+    ⟨hΛ hl', by rw [hypEDist_self]; exact ENNReal.ofReal_pos.2 hρ0⟩
+  exact disjoint_left.1 (hdisj hl hl' h) (hsmall _ h1) (hsmall _ h2)
+
+omit [PreconnectedSpace X] [MeasurableSpace X] [BorelSpace X] hS in
+/-- A set with a bounded number of points in the unit discs has finitely many points in every
+compact subset of the surface. -/
+private theorem finite_inter_of_encard_le {Λ K : Set X} {N : ℕ}
+    (hN : ∀ z ∈ S.carrier, (Λ ∩ hypDisc S.carrier z 1).encard ≤ N) (hKS : K ⊆ S.carrier)
+    (hK : IsCompact K) : (Λ ∩ K).Finite := by
+  obtain ⟨T, hTK, hT, hcov⟩ := hK.elim_finite_subcover_image (b := K)
+    (c := fun z ↦ hypDisc S.carrier z 1) (fun z _ ↦ isOpen_hypDisc S.isOpen_carrier hH z 1)
+    fun z hz ↦ mem_iUnion₂.2 ⟨z, hz, hKS hz, by rw [hypEDist_self]; simp⟩
+  refine (hT.biUnion fun z hz ↦ finite_of_encard_le_coe (hN z (hKS (hTK hz)))).subset ?_
+  intro l hl
+  obtain ⟨z, hz, h⟩ := mem_iUnion₂.1 (hcov hl.2)
+  exact mem_iUnion₂.2 ⟨z, hz, hl.1, h⟩
+
+omit hS hH [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X] [T2Space X]
+  [PreconnectedSpace X] [MeasurableSpace X] [BorelSpace X] in
+/-- A circle at hyperbolic distance at least `1` from the circle of radius `s`. -/
+private theorem exists_radius_one_le_dd {s : ℝ} (hs0 : 0 < s) (hs1 : s < 1) :
+    ∃ s', s < s' ∧ s' < 1 ∧
+      ∀ a b : ℂ, ‖a‖ ≤ s → s' ≤ ‖b‖ → ‖b‖ < 1 → 1 ≤ dd a b := by
+  have hsm : s ∈ Ioo (-1 : ℝ) 1 := ⟨by linarith, hs1⟩
+  set s' := Real.tanh (Real.artanh s + 1) with hs'
+  have hs'1 : s' < 1 := Real.tanh_lt_one _
+  have has' : Real.artanh s' = Real.artanh s + 1 := Real.artanh_tanh _
+  have hss' : s < s' := by
+    have h : Real.tanh (Real.artanh s) = s := Real.tanh_artanh hsm
+    refine h.symm.trans_lt ?_
+    rw [hs', ← Real.artanh_lt_artanh_iff ⟨Real.neg_one_lt_tanh _, Real.tanh_lt_one _⟩
+      ⟨Real.neg_one_lt_tanh _, Real.tanh_lt_one _⟩, Real.artanh_tanh, Real.artanh_tanh]
+    exact lt_add_one _
+  refine ⟨s', hss', hs'1, fun a b ha hb hb1 ↦ ?_⟩
+  have h1 := dD_triangle (a := 0) (by simp) (ha.trans_lt hs1) hb1
+  rw [dD_zero_left, dD_zero_left] at h1
+  have h2 : Real.artanh ‖a‖ ≤ Real.artanh s :=
+    Real.artanh_le_artanh (by linarith [norm_nonneg a]) hs1 ha
+  have h3 : Real.artanh s' ≤ Real.artanh ‖b‖ :=
+    Real.artanh_le_artanh (by linarith) hb1 hb
+  linarith
+
+omit hS hH [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X] [T2Space X]
+  [PreconnectedSpace X] [MeasurableSpace X] [BorelSpace X] in
+/-- Finitely many points of the disc are at a positive distance from each other. -/
+private theorem exists_le_dd_of_finite {T : Set ℂ} (hTf : T.Finite) (hT1 : ∀ a ∈ T, ‖a‖ < 1) :
+    ∃ δ > (0 : ℝ), ∀ a ∈ T, ∀ b ∈ T, a ≠ b → δ ≤ dd a b := by
+  have hne : (insert 1 ((fun x : ℂ × ℂ ↦ dd x.1 x.2) '' (T.offDiag))).Finite :=
+    (hTf.offDiag.image _).insert _
+  obtain ⟨δ, hδ, hmin⟩ := exists_min_image _ id hne (insert_nonempty _ _)
+  refine ⟨δ, ?_, fun a ha b hb h ↦
+    hmin _ (mem_insert_of_mem _ ⟨(a, b), ⟨ha, hb, h⟩, rfl⟩)⟩
+  rcases mem_insert_iff.1 hδ with rfl | ⟨⟨a, b⟩, ⟨ha, hb, h⟩, rfl⟩
+  · exact one_pos
+  refine (dD_nonneg a b).lt_of_ne fun h0 ↦ h ?_
+  have h' : TauCeti.hyperbolicDist a b = 0 := by
+    have : 2 * TauCeti.hyperbolicDist a b = 0 := h0.symm
+    linarith
+  exact (TauCeti.hyperbolicDist_eq_zero_iff_of_mem_ball (mem_ball_zero_iff.2 (hT1 a ha))
+    (mem_ball_zero_iff.2 (hT1 b hb))).1 h'
+
+omit [PreconnectedSpace X] [MeasurableSpace X] [BorelSpace X] [IsManifold 𝓘(ℂ) 1 X] [T2Space X]
+  hS hH in
+/-- In one collar the images of a set whose points are apart, and finite in the compact sets, are
+separated for the distance of the disc. -/
+private theorem exists_le_dd_pts {Λ : Set X} {s₀ s sN ρ : ℝ} (i : Fin S.numEnds)
+    (h₀ : S.inner i < s₀) (hs₀s : s₀ < s) (hsNs : sN < s) (hs1 : s < 1) (hρ0 : 0 < ρ)
+    (h4 : ∀ i, ∀ p ∈ S.funnel i sN, ∀ q ∈ S.funnel i sN,
+      (dS S p q ≤ 1 ∨ dd (S.collar i p) (S.collar i q) ≤ 1) →
+        dd (S.collar i p) (S.collar i q) ≤ (1 + 1) * dS S p q ∧
+        dS S p q ≤ (1 + 1) * dd (S.collar i p) (S.collar i q))
+    (hsep : ∀ l ∈ Λ, ∀ l' ∈ Λ, l ≠ l' → ρ ≤ dS S l l')
+    (hfinK : ∀ K ⊆ S.carrier, IsCompact K → (Λ ∩ K).Finite) :
+    ∃ δ > (0 : ℝ), ∀ a ∈ S.pts i s₀ Λ, ∀ b ∈ S.pts i s₀ Λ, a ≠ b → δ ≤ dd a b := by
+  have hs0 : 0 < s := (S.inner_mem i).1.trans (h₀.trans hs₀s)
+  obtain ⟨s', hss', hs'1, hfar⟩ := exists_radius_one_le_dd hs0 hs1
+  set T := S.collar i '' (Λ ∩ collarBand S i s₀ s')
+  have hTf : T.Finite :=
+    (hfinK _ (collarBand_subset_carrier S i s₀ hs'1)
+      (isCompact_collarBand S i h₀ hs'1.le)).image _
+  have hT1 : ∀ a ∈ T, ‖a‖ < 1 := by
+    rintro _ ⟨l, hl, rfl⟩
+    exact hl.2.2.2.trans_lt hs'1
+  obtain ⟨δ, hδ0, hδ⟩ := exists_le_dd_of_finite hTf hT1
+  refine ⟨min (min 1 (ρ / 2)) δ, lt_min (lt_min one_pos (by positivity)) hδ0, ?_⟩
+  rintro _ ⟨l, ⟨hl, hlf⟩, rfl⟩ _ ⟨l', ⟨hl', hlf'⟩, rfl⟩ hne
+  have hll : l ≠ l' := fun h ↦ hne (by rw [h])
+  have hmemT : ∀ x ∈ Λ, x ∈ S.funnel i s₀ → ‖S.collar i x‖ ≤ s' → S.collar i x ∈ T :=
+    fun x hx hxf h ↦ ⟨x, ⟨hx, hxf.1, hxf.2.1.le, h⟩, rfl⟩
+  by_cases hboth : s < ‖S.collar i l‖ ∧ s < ‖S.collar i l'‖
+  · refine (min_le_left _ _).trans ?_
+    by_cases h1 : dd (S.collar i l) (S.collar i l') ≤ 1
+    · have h := (h4 i l ⟨hlf.1, hsNs.trans hboth.1, hlf.2.2⟩ l'
+        ⟨hlf'.1, hsNs.trans hboth.2, hlf'.2.2⟩ (Or.inr h1)).2
+      have h' := hsep l hl l' hl' hll
+      exact (min_le_right _ _).trans (by linarith)
+    · exact (min_le_left _ _).trans (not_le.1 h1).le
+  · rw [not_and_or, not_lt, not_lt] at hboth
+    rcases hboth with h | h
+    · by_cases h' : s' ≤ ‖S.collar i l'‖
+      · exact (min_le_left _ _).trans <| (min_le_left _ _).trans (hfar _ _ h h' hlf'.2.2)
+      exact (min_le_right _ _).trans <| hδ _ (hmemT l hl hlf (h.trans hss'.le)) _
+        (hmemT l' hl' hlf' (not_le.1 h').le) hne
+    · by_cases h' : s' ≤ ‖S.collar i l‖
+      · rw [dd_symm]
+        exact (min_le_left _ _).trans <| (min_le_left _ _).trans (hfar _ _ h h' hlf.2.2)
+      exact (min_le_right _ _).trans <| hδ _ (hmemT l hl hlf (not_le.1 h').le) _
+        (hmemT l' hl' hlf' (h.trans hss'.le)) hne
+
+omit [PreconnectedSpace X] in
 /-- A uniformly separated set has a bounded number of points in the discs of a fixed
 radius, and its images in the collars are separated for the distance of the disc. -/
 theorem exists_card_le_and_separated {Λ : Set X} (hΛ : Λ ⊆ S.carrier)
@@ -244,150 +424,15 @@ theorem exists_card_le_and_separated {Λ : Set X} (hΛ : Λ ⊆ S.carrier)
     ∀ s₀ < (1 : ℝ), (∀ i, S.inner i < s₀) → ∃ δ > (0 : ℝ), ∀ i, ∀ a ∈ S.pts i s₀ Λ,
     ∀ b ∈ S.pts i s₀ Λ,
       a ≠ b → δ ≤ dd a b := by
-  obtain ⟨ε, hε, hdisj⟩ := hs
-  set ρ := min ε 1
-  have hρ0 : 0 < ρ := lt_min hε one_pos
-  have hfin := (dS_finite_continuous_triangle S hH).1
-  obtain ⟨A, hA⟩ := S.exists_isHypArea hS
-  have hsmall : ∀ l, hypDisc S.carrier l ρ ⊆ hypDisc S.carrier l ε := fun l w hw ↦
-    ⟨hw.1, hw.2.trans_le (ENNReal.ofReal_le_ofReal (min_le_left _ _))⟩
-  -- the number of points in a disc of radius `a`
-  have hcount : ∀ a : ℝ, ∃ N : ℕ, ∀ z ∈ S.carrier, (Λ ∩ hypDisc S.carrier z a).encard ≤ N := by
-    intro a
-    set a' := max a 0 + 1 with ha'
-    have ha'0 : 0 < a' := by positivity
-    obtain ⟨B₁, hB₁, h₁⟩ := exists_area_hypDisc_bounds S hS hH hA hρ0
-    obtain ⟨B₂, -, h₂⟩ := exists_area_hypDisc_bounds S hS hH hA ha'0
-    refine ⟨⌈B₁ * B₂⌉₊, fun z hz ↦ ?_⟩
-    have key : ∀ F : Finset X, (F : Set X) ⊆ Λ ∩ hypDisc S.carrier z a →
-        F.card ≤ ⌈B₁ * B₂⌉₊ := by
-      intro F hF
-      have hsub : ∀ l ∈ F, hypDisc S.carrier l ρ ⊆ hypDisc S.carrier z a' := by
-        intro l hl w hw
-        obtain ⟨-, -, hzl⟩ := hF hl
-        refine ⟨hw.1, (hypEDist_triangle z l w).trans_lt ?_⟩
-        rw [ha', ENNReal.ofReal_add (le_max_right _ _) zero_le_one]
-        exact ENNReal.add_lt_add
-          (hzl.trans_le (ENNReal.ofReal_le_ofReal (le_max_left _ _)))
-          (hw.2.trans_le (ENNReal.ofReal_le_ofReal (min_le_right _ _)))
-      have hd : (F : Set X).PairwiseDisjoint fun l ↦ hypDisc S.carrier l ρ := fun l hl l' hl' h ↦
-        (hdisj (hF hl).1 (hF hl').1 h).mono (hsmall l) (hsmall l')
-      have hsum : ∑ l ∈ F, A (hypDisc S.carrier l ρ) ≤ B₂ := by
-        rw [← measure_biUnion_finset hd fun l _ ↦
-          (isOpen_hypDisc S.isOpen_carrier hH l ρ).measurableSet]
-        exact (measure_mono (iUnion₂_subset hsub)).trans (h₂ z hz).2
-      have hlow : (F.card : ℝ≥0∞) * (B₁ : ℝ≥0∞)⁻¹ ≤ B₂ := by
-        rw [← nsmul_eq_mul, ← Finset.sum_const]
-        refine (Finset.sum_le_sum fun l hl ↦ ?_).trans hsum
-        exact (h₁ l (hΛ (hF hl).1)).1
-      have hB0 : (B₁ : ℝ≥0∞) ≠ 0 := by
-        exact_mod_cast (zero_lt_one.trans_le hB₁).ne'
-      have h : (F.card : ℝ≥0∞) ≤ B₁ * B₂ := by
-        have := mul_le_mul_left hlow (B₁ : ℝ≥0∞)
-        rwa [mul_assoc, ENNReal.inv_mul_cancel hB0 ENNReal.coe_ne_top, mul_one, mul_comm] at this
-      have h' : (F.card : ℝ≥0) ≤ B₁ * B₂ := by exact_mod_cast h
-      exact_mod_cast h'.trans (Nat.le_ceil _)
-    by_contra h
-    obtain ⟨t, ht, htc⟩ := exists_subset_encard_eq (Order.add_one_le_of_lt (not_le.1 h))
-    have htf : t.Finite := finite_of_encard_eq_coe (k := ⌈B₁ * B₂⌉₊ + 1) (by simpa using htc)
-    have h1 := key htf.toFinset (by simpa using ht)
-    rw [htf.encard_eq_coe_toFinset_card] at htc
-    have h2 : htf.toFinset.card = ⌈B₁ * B₂⌉₊ + 1 := by exact_mod_cast htc
-    lia
+  have hcount := exists_encard_le_of_separated S hS hH hΛ hs
   refine ⟨hcount, fun s₀ hs₀ h₀ ↦ ?_⟩
-  -- the points are apart from each other
-  have hsep : ∀ l ∈ Λ, ∀ l' ∈ Λ, l ≠ l' → ρ ≤ dS S l l' := by
-    intro l hl l' hl' h
-    refine le_of_not_gt fun hlt ↦ ?_
-    have h1 : l' ∈ hypDisc S.carrier l ρ := by
-      refine ⟨hΛ hl', ?_⟩
-      rw [← ENNReal.ofReal_toReal (hfin l (hΛ hl) l' (hΛ hl'))]
-      exact (ENNReal.ofReal_lt_ofReal_iff hρ0).2 hlt
-    have h2 : l' ∈ hypDisc S.carrier l' ρ :=
-      ⟨hΛ hl', by rw [hypEDist_self]; exact ENNReal.ofReal_pos.2 hρ0⟩
-    exact disjoint_left.1 (hdisj hl hl' h) (hsmall _ h1) (hsmall _ h2)
-  -- there are finitely many of them in a compact set
-  have hfinK : ∀ K ⊆ S.carrier, IsCompact K → (Λ ∩ K).Finite := by
-    intro K hKS hK
-    obtain ⟨N, hN⟩ := hcount 1
-    obtain ⟨T, hTK, hT, hcov⟩ := hK.elim_finite_subcover_image (b := K)
-      (c := fun z ↦ hypDisc S.carrier z 1) (fun z _ ↦ isOpen_hypDisc S.isOpen_carrier hH z 1)
-      fun z hz ↦ mem_iUnion₂.2 ⟨z, hz, hKS hz, by rw [hypEDist_self]; simp⟩
-    refine (hT.biUnion fun z hz ↦ finite_of_encard_le_coe (hN z (hKS (hTK hz)))).subset ?_
-    intro l hl
-    obtain ⟨z, hz, h⟩ := mem_iUnion₂.1 (hcov hl.2)
-    exact mem_iUnion₂.2 ⟨z, hz, hl.1, h⟩
+  obtain ⟨ρ, hρ0, hsep⟩ := exists_le_dS_of_separated S hH hΛ hs
+  obtain ⟨N, hN⟩ := hcount 1
   obtain ⟨sN, hsN, h4⟩ := exists_dS_dd_comparison_small S hH one_pos
   obtain ⟨s, hs, hs1⟩ := exists_between (max_lt hsN hs₀)
   obtain ⟨hsNs, hs₀s⟩ := max_lt_iff.1 hs
-  have hi : ∀ i, ∃ δ > (0 : ℝ), ∀ a ∈ S.pts i s₀ Λ, ∀ b ∈ S.pts i s₀ Λ, a ≠ b → δ ≤ dd a b := by
-    intro i
-    have hs0 : 0 < s := (S.inner_mem i).1.trans ((h₀ i).trans hs₀s)
-    have hsm : s ∈ Ioo (-1 : ℝ) 1 := ⟨by linarith, hs1⟩
-    -- a circle at distance at least `1` from the circle of radius `s`
-    set s' := Real.tanh (Real.artanh s + 1) with hs'
-    have hs'1 : s' < 1 := Real.tanh_lt_one _
-    have has' : Real.artanh s' = Real.artanh s + 1 := Real.artanh_tanh _
-    have hss' : s < s' := by
-      have h : Real.tanh (Real.artanh s) = s := Real.tanh_artanh hsm
-      refine h.symm.trans_lt ?_
-      rw [hs', ← Real.artanh_lt_artanh_iff ⟨Real.neg_one_lt_tanh _, Real.tanh_lt_one _⟩
-        ⟨Real.neg_one_lt_tanh _, Real.tanh_lt_one _⟩, Real.artanh_tanh, Real.artanh_tanh]
-      exact lt_add_one _
-    have hfar : ∀ a b : ℂ, ‖a‖ ≤ s → s' ≤ ‖b‖ → ‖b‖ < 1 → 1 ≤ dd a b := by
-      intro a b ha hb hb1
-      have h1 := dD_triangle (a := 0) (by simp) (ha.trans_lt hs1) hb1
-      rw [dD_zero_left, dD_zero_left] at h1
-      have h2 : Real.artanh ‖a‖ ≤ Real.artanh s :=
-        Real.artanh_le_artanh (by linarith [norm_nonneg a]) hs1 ha
-      have h3 : Real.artanh s' ≤ Real.artanh ‖b‖ :=
-        Real.artanh_le_artanh (by linarith) hb1 hb
-      linarith
-    set T := S.collar i '' (Λ ∩ collarBand S i s₀ s')
-    have hTf : T.Finite :=
-      (hfinK _ (collarBand_subset_carrier S i s₀ hs'1)
-        (isCompact_collarBand S i (h₀ i) hs'1.le)).image _
-    have hT1 : ∀ a ∈ T, ‖a‖ < 1 := by
-      rintro _ ⟨l, hl, rfl⟩
-      exact hl.2.2.2.trans_lt hs'1
-    obtain ⟨δ, hδ0, hδ⟩ : ∃ δ > (0 : ℝ), ∀ a ∈ T, ∀ b ∈ T, a ≠ b → δ ≤ dd a b := by
-      have hne : (insert 1 ((fun x : ℂ × ℂ ↦ dd x.1 x.2) '' (T.offDiag))).Finite :=
-        (hTf.offDiag.image _).insert _
-      obtain ⟨δ, hδ, hmin⟩ := exists_min_image _ id hne (insert_nonempty _ _)
-      refine ⟨δ, ?_, fun a ha b hb h ↦
-        hmin _ (mem_insert_of_mem _ ⟨(a, b), ⟨ha, hb, h⟩, rfl⟩)⟩
-      rcases mem_insert_iff.1 hδ with rfl | ⟨⟨a, b⟩, ⟨ha, hb, h⟩, rfl⟩
-      · exact one_pos
-      refine (dD_nonneg a b).lt_of_ne fun h0 ↦ h ?_
-      have h' : TauCeti.hyperbolicDist a b = 0 := by
-        have : 2 * TauCeti.hyperbolicDist a b = 0 := h0.symm
-        linarith
-      exact (TauCeti.hyperbolicDist_eq_zero_iff_of_mem_ball (mem_ball_zero_iff.2 (hT1 a ha))
-        (mem_ball_zero_iff.2 (hT1 b hb))).1 h'
-    refine ⟨min (min 1 (ρ / 2)) δ, lt_min (lt_min one_pos (by positivity)) hδ0, ?_⟩
-    rintro _ ⟨l, ⟨hl, hlf⟩, rfl⟩ _ ⟨l', ⟨hl', hlf'⟩, rfl⟩ hne
-    have hll : l ≠ l' := fun h ↦ hne (by rw [h])
-    have hmemT : ∀ x ∈ Λ, x ∈ S.funnel i s₀ → ‖S.collar i x‖ ≤ s' → S.collar i x ∈ T :=
-      fun x hx hxf h ↦ ⟨x, ⟨hx, hxf.1, hxf.2.1.le, h⟩, rfl⟩
-    by_cases hboth : s < ‖S.collar i l‖ ∧ s < ‖S.collar i l'‖
-    · refine (min_le_left _ _).trans ?_
-      by_cases h1 : dd (S.collar i l) (S.collar i l') ≤ 1
-      · have h := (h4 i l ⟨hlf.1, hsNs.trans hboth.1, hlf.2.2⟩ l'
-          ⟨hlf'.1, hsNs.trans hboth.2, hlf'.2.2⟩ (Or.inr h1)).2
-        have h' := hsep l hl l' hl' hll
-        exact (min_le_right _ _).trans (by linarith)
-      · exact (min_le_left _ _).trans (not_le.1 h1).le
-    · rw [not_and_or, not_lt, not_lt] at hboth
-      rcases hboth with h | h
-      · by_cases h' : s' ≤ ‖S.collar i l'‖
-        · exact (min_le_left _ _).trans <| (min_le_left _ _).trans (hfar _ _ h h' hlf'.2.2)
-        exact (min_le_right _ _).trans <| hδ _ (hmemT l hl hlf (h.trans hss'.le)) _
-          (hmemT l' hl' hlf' (not_le.1 h').le) hne
-      · by_cases h' : s' ≤ ‖S.collar i l‖
-        · rw [dd_symm]
-          exact (min_le_left _ _).trans <| (min_le_left _ _).trans (hfar _ _ h h' hlf.2.2)
-        exact (min_le_right _ _).trans <| hδ _ (hmemT l hl hlf (not_le.1 h').le) _
-          (hmemT l' hl' hlf' (h.trans hss'.le)) hne
+  have hi := fun i ↦ exists_le_dd_pts S i (h₀ i) hs₀s hsNs hs1 hρ0 h4 hsep
+    fun K hKS hK ↦ finite_inter_of_encard_le S hH hN hKS hK
   choose δ hδ0 hδ using hi
   have hne : (Finset.univ : Finset (Fin S.numEnds)).Nonempty :=
     ⟨⟨0, S.numEnds_pos⟩, Finset.mem_univ _⟩
