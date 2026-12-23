@@ -106,6 +106,95 @@ theorem green_sub_points_le {C : ℝ≥0} {μ : Measure ℂ} (hμ : μ ≤ C •
     field_simp
   linarith
 
+/-- The product of a smooth function supported in `‖z‖ < t` and a function holomorphic there
+is smooth on the whole plane. -/
+private theorem contDiff_mul_of_tsupport_subset {v f : ℂ → ℂ} {t : ℝ}
+    (hv : ContDiff ℝ (⊤ : ℕ∞) v) (hvt : tsupport v ⊆ ball 0 t)
+    (hf : DifferentiableOn ℂ f (ball 0 t)) : ContDiff ℝ (⊤ : ℕ∞) fun z ↦ v z * f z := by
+  refine contDiff_iff_contDiffAt.2 fun z ↦ ?_
+  by_cases hz : z ∈ tsupport fun z ↦ v z * f z
+  swap
+  · exact contDiffAt_const.congr_of_eventuallyEq (notMem_tsupport_iff_eventuallyEq.1 hz)
+  have hzt := hvt (tsupport_mul_subset_left hz)
+  exact hv.contDiffAt.mul (((hf.contDiffOn isOpen_ball
+    (n := ((⊤ : ℕ∞) : WithTop ℕ∞))).contDiffAt (isOpen_ball.mem_nhds hzt)).restrict_scalars ℝ)
+
+/-- For `χ` supported in `‖z‖ < t` and `f` holomorphic there, `∂̄(χ f) = (∂̄χ) f`. -/
+private theorem dbar_mul_of_tsupport_subset {χ f : ℂ → ℂ} {t : ℝ} (hχ : Differentiable ℝ χ)
+    (hχt : tsupport χ ⊆ ball 0 t) (hf : DifferentiableOn ℂ f (ball 0 t)) (z : ℂ) :
+    AnalysisToolkit.dbar (fun w ↦ χ w * f w) z = AnalysisToolkit.dbar χ z * f z := by
+  by_cases hzt : z ∈ ball (0 : ℂ) t
+  · have h1 : DifferentiableAt ℂ f z := hf.differentiableAt (isOpen_ball.mem_nhds hzt)
+    rw [AnalysisToolkit.dbar_mul (hχ z) (h1.restrictScalars ℝ),
+      (AnalysisToolkit.differentiableAt_iff_dbar_eq_zero (h1.restrictScalars ℝ)).1 h1,
+      mul_zero, add_zero]
+  · have h1 : z ∉ tsupport χ := fun h ↦ hzt (hχt h)
+    rw [AnalysisToolkit.dbar_eq_zero_of_notMem_tsupport fun h ↦ h1 (tsupport_mul_subset_left h),
+      AnalysisToolkit.dbar_eq_zero_of_notMem_tsupport h1, zero_mul]
+
+/-- The `∂̄` correction of a cut-off: if `|f| e^{-φ} ≤ S` on `‖z‖ < t` and `χ` is a cut-off
+supported there with `(1 - ‖z‖²) |∂̄χ| ≤ C_X / L`, then there is `u` with `χ f - u` holomorphic
+in the disc and `|u| e^{-φ} ≤ C₁ S C_X / L`. -/
+private theorem exists_dbar_cutoff {φ : ℂ → ℝ} {C₁ C_X L t S : ℝ} (hC_X : 0 ≤ C_X) (hL0 : 0 < L)
+    (hdbar : ∀ g : ℂ → ℂ, ContDiffOn ℝ (⊤ : ℕ∞) g 𝔻 → ∀ B : ℝ, 0 ≤ B →
+      (∀ z ∈ 𝔻, ‖g z‖ * (1 - ‖z‖ ^ 2) ≤ B * Real.exp (φ z)) →
+      ∃ u : ℂ → ℂ, ContDiffOn ℝ (⊤ : ℕ∞) u 𝔻 ∧ (∀ z ∈ 𝔻, AnalysisToolkit.dbar u z = g z) ∧
+        ∀ z ∈ 𝔻, ‖u z‖ ≤ C₁ * B * Real.exp (φ z))
+    {f : ℂ → ℂ} (hfd : DifferentiableOn ℂ f (ball 0 t)) (hS0 : 0 ≤ S)
+    (hSle : ∀ z ∈ ball (0 : ℂ) t, ‖wt φ f z‖ ≤ S) {χ : ℂ → ℝ} (hχs : ContDiff ℝ (⊤ : ℕ∞) χ)
+    (hsupp : tsupport χ ⊆ ball (0 : ℂ) t)
+    (hχd : ∀ z ∈ 𝔻, (1 - ‖z‖ ^ 2) * ‖AnalysisToolkit.dbar (fun z ↦ (χ z : ℂ)) z‖ ≤ C_X / L) :
+    ∃ u : ℂ → ℂ, DifferentiableOn ℂ (fun z ↦ (χ z : ℂ) * f z - u z) 𝔻 ∧
+      ∀ z ∈ 𝔻, ‖wt φ u z‖ ≤ C₁ * (S * C_X / L) := by
+  set χc : ℂ → ℂ := fun z ↦ (χ z : ℂ) with hχc
+  have hχcs : ContDiff ℝ (⊤ : ℕ∞) χc := ofRealCLM.contDiff.comp hχs
+  have hχct : tsupport χc ⊆ ball (0 : ℂ) t :=
+    (tsupport_comp_subset Complex.ofReal_zero χ).trans hsupp
+  have hdbars : ContDiff ℝ (⊤ : ℕ∞) (AnalysisToolkit.dbar χc) :=
+    AnalysisToolkit.contDiff_dbar hχcs (by exact_mod_cast le_top)
+  set F : ℂ → ℂ := fun z ↦ χc z * f z with hF
+  set g : ℂ → ℂ := fun z ↦ AnalysisToolkit.dbar χc z * f z with hg
+  have hFs : ContDiff ℝ (⊤ : ℕ∞) F := contDiff_mul_of_tsupport_subset hχcs hχct hfd
+  have hgs : ContDiff ℝ (⊤ : ℕ∞) g := contDiff_mul_of_tsupport_subset hdbars
+    ((AnalysisToolkit.tsupport_dbar_subset χc).trans hχct) hfd
+  have hB : 0 ≤ S * C_X / L := div_nonneg (mul_nonneg hS0 hC_X) hL0.le
+  have hgb : ∀ z ∈ 𝔻, ‖g z‖ * (1 - ‖z‖ ^ 2) ≤ S * C_X / L * Real.exp (φ z) := by
+    intro z hz
+    by_cases hzt : z ∈ ball (0 : ℂ) t
+    swap
+    · have : g z = 0 := by
+        rw [hg]
+        change AnalysisToolkit.dbar χc z * f z = 0
+        rw [AnalysisToolkit.dbar_eq_zero_of_notMem_tsupport fun h1 ↦ hzt (hχct h1), zero_mul]
+      rw [this, norm_zero, zero_mul]
+      exact mul_nonneg hB (Real.exp_pos _).le
+    have h1 := hSle z hzt
+    rw [norm_wt, Real.exp_neg, ← div_eq_mul_inv, div_le_iff₀ (Real.exp_pos _)] at h1
+    have h2 := hχd z hz
+    calc ‖g z‖ * (1 - ‖z‖ ^ 2)
+        = ((1 - ‖z‖ ^ 2) * ‖AnalysisToolkit.dbar χc z‖) * ‖f z‖ := by
+          rw [hg, norm_mul]
+          ring
+      _ ≤ C_X / L * (S * Real.exp (φ z)) :=
+          mul_le_mul h2 h1 (norm_nonneg _) (div_nonneg hC_X hL0.le)
+      _ = S * C_X / L * Real.exp (φ z) := by ring
+  obtain ⟨u, hus, hdu, hub⟩ := hdbar g hgs.contDiffOn (S * C_X / L) hB hgb
+  refine ⟨u, fun z hz ↦ ?_, fun z hz ↦ ?_⟩
+  · have h1 : DifferentiableAt ℝ F z := (hFs.differentiable (by simp)) z
+    have h2 : DifferentiableAt ℝ u z :=
+      (hus.contDiffAt (isOpen_ball.mem_nhds hz)).differentiableAt (by simp)
+    refine DifferentiableAt.differentiableWithinAt ?_
+    refine (AnalysisToolkit.differentiableAt_iff_dbar_eq_zero (h1.sub h2)).2 ?_
+    have h3 : AnalysisToolkit.dbar (fun z ↦ F z - u z) z + AnalysisToolkit.dbar u z =
+        AnalysisToolkit.dbar F z := by
+      rw [← AnalysisToolkit.dbar_add (g := u)
+        (show DifferentiableAt ℝ (fun z ↦ F z - u z) z from h1.sub h2) h2]
+      simp only [sub_add_cancel]
+    rw [hdu z hz, hF, dbar_mul_of_tsupport_subset (hχcs.differentiable (by simp)) hχct hfd] at h3
+    exact add_eq_right.1 h3
+  · rw [norm_wt, Real.exp_neg, ← div_eq_mul_inv, div_le_iff₀ (Real.exp_pos _)]
+    exact hub z hz
+
 /-- A function holomorphic on `‖z‖ < t`, vanishing on the sampling set and almost maximal (in the
 weighted sense) at the centre of a large cut-off contradicts the sampling inequality. Here `C₁` is
 the constant of the `∂̄` estimate and `C_X / L` bounds the derivative of the cut-off `χ`. -/
@@ -124,107 +213,23 @@ theorem false_of_peak {c C K : ℝ≥0} {φ : ℂ → ℝ} {μ : Measure ℂ} (h
     (hχd : ∀ z ∈ 𝔻, (1 - ‖z‖ ^ 2) * ‖AnalysisToolkit.dbar (fun z ↦ (χ z : ℂ)) z‖ ≤ C_X / L) :
     False := by
   have hφ := h.weight.continuousOn
-  set χc : ℂ → ℂ := fun z ↦ (χ z : ℂ) with hχc
-  have hχcs : ContDiff ℝ (⊤ : ℕ∞) χc := ofRealCLM.contDiff.comp hχs
-  have hzero : ∀ z, z ∉ tsupport χ → χc =ᶠ[𝓝 z] fun _ ↦ (0 : ℂ) := fun z hz ↦ by
-    filter_upwards [notMem_tsupport_iff_eventuallyEq.1 hz] with w hw
-    simp only [hχc, hw, Pi.zero_apply, Complex.ofReal_zero]
-  have hdbar0 : ∀ z, z ∉ tsupport χ → AnalysisToolkit.dbar χc z = 0 := fun z hz ↦ by
-    simp [AnalysisToolkit.dbar, (hzero z hz).fderiv_eq]
-  have hdbars : ContDiff ℝ (⊤ : ℕ∞) (AnalysisToolkit.dbar χc) := by
-    have h1 : ContDiff ℝ (⊤ : ℕ∞) (fderiv ℝ χc) := hχcs.fderiv_right (by exact_mod_cast le_top)
-    exact contDiff_const.mul ((h1.clm_apply contDiff_const).add
-      (contDiff_const.mul (h1.clm_apply contDiff_const)))
-  have hfs : ∀ z ∈ ball (0 : ℂ) t, ContDiffAt ℝ (⊤ : ℕ∞) f z := fun z hz ↦
-    ((hfd.contDiffOn isOpen_ball (n := ((⊤ : ℕ∞) : WithTop ℕ∞))).contDiffAt
-      (isOpen_ball.mem_nhds hz)).restrict_scalars ℝ
-  have hmul : ∀ v : ℂ → ℂ, ContDiff ℝ (⊤ : ℕ∞) v → (∀ z, z ∉ tsupport χ → v =ᶠ[𝓝 z] 0) →
-      ContDiffOn ℝ (⊤ : ℕ∞) (fun z ↦ v z * f z) 𝔻 := by
-    intro v hv hv0 z _
-    refine ContDiffAt.contDiffWithinAt ?_
-    by_cases hz : z ∈ ball (0 : ℂ) t
-    · exact hv.contDiffAt.mul (hfs z hz)
-    · have h1 : (fun z ↦ v z * f z) =ᶠ[𝓝 z] fun _ ↦ (0 : ℂ) := by
-        filter_upwards [hv0 z fun h1 ↦ hz (hsupp h1)] with w hw
-        rw [hw, Pi.zero_apply, zero_mul]
-      exact contDiffAt_const.congr_of_eventuallyEq h1
-  set F : ℂ → ℂ := fun z ↦ χc z * f z with hF
-  set g : ℂ → ℂ := fun z ↦ AnalysisToolkit.dbar χc z * f z with hg
-  have hFs : ContDiffOn ℝ (⊤ : ℕ∞) F 𝔻 := hmul χc hχcs hzero
-  have hgs : ContDiffOn ℝ (⊤ : ℕ∞) g 𝔻 := by
-    refine hmul _ hdbars fun z hz ↦ ?_
-    filter_upwards [(isClosed_tsupport χ).isOpen_compl.mem_nhds hz] with w hw
-    exact hdbar0 w hw
-  have hgb : ∀ z ∈ 𝔻, ‖g z‖ * (1 - ‖z‖ ^ 2) ≤ S * C_X / L * Real.exp (φ z) := by
-    intro z hz
-    by_cases hzt : z ∈ ball (0 : ℂ) t
-    swap
-    · have : g z = 0 := by
-        rw [hg]
-        change AnalysisToolkit.dbar χc z * f z = 0
-        rw [hdbar0 z fun h1 ↦ hzt (hsupp h1), zero_mul]
-      rw [this, norm_zero, zero_mul]
-      exact mul_nonneg (div_nonneg (mul_nonneg hS0.le hC_X) (by linarith))
-        (Real.exp_pos _).le
-    have h1 := hSle z hzt
-    rw [norm_wt, Real.exp_neg, ← div_eq_mul_inv, div_le_iff₀ (Real.exp_pos _)] at h1
-    have h2 := hχd z hz
-    calc ‖g z‖ * (1 - ‖z‖ ^ 2)
-        = ((1 - ‖z‖ ^ 2) * ‖AnalysisToolkit.dbar χc z‖) * ‖f z‖ := by
-          rw [hg, norm_mul]
-          ring
-      _ ≤ C_X / L * (S * Real.exp (φ z)) :=
-          mul_le_mul h2 h1 (norm_nonneg _) (div_nonneg hC_X (by linarith))
-      _ = S * C_X / L * Real.exp (φ z) := by ring
-  obtain ⟨u, hus, hdu, hub⟩ := hdbar g hgs (S * C_X / L)
-    (div_nonneg (mul_nonneg hS0.le hC_X) (by linarith)) hgb
+  obtain ⟨u, hGd, hub⟩ := exists_dbar_cutoff hC_X hL0 hdbar hfd hS0.le hSle hχs hsupp hχd
   have hsmall : C₁ * (S * C_X / L) ≤ S / (8 * (K + 1)) := by
     have hK1 : (0 : ℝ) < 8 * (K + 1) := by positivity
-    have hL0 : 0 < L := by linarith
     rw [← mul_div_assoc, div_le_div_iff₀ hL0 hK1]
     have := mul_le_mul_of_nonneg_left hL hS0.le
     linarith
-  have hu : ∀ z ∈ 𝔻, ‖wt φ u z‖ ≤ S / (8 * (K + 1)) := fun z hz ↦ by
-    rw [norm_wt, Real.exp_neg, ← div_eq_mul_inv, div_le_iff₀ (Real.exp_pos _)]
-    exact (hub z hz).trans (mul_le_mul_of_nonneg_right hsmall (Real.exp_pos _).le)
+  have hu : ∀ z ∈ 𝔻, ‖wt φ u z‖ ≤ S / (8 * (K + 1)) := fun z hz ↦ (hub z hz).trans hsmall
   -- the holomorphic function contradicting the sampling inequality
+  set F : ℂ → ℂ := fun z ↦ (χ z : ℂ) * f z with hF
   set G : ℂ → ℂ := fun z ↦ F z - u z with hG
-  have hGd : DifferentiableOn ℂ G 𝔻 := by
-    intro z hz
-    refine DifferentiableAt.differentiableWithinAt ?_
-    have h1 : DifferentiableAt ℝ F z :=
-      (hFs.contDiffAt (isOpen_ball.mem_nhds hz)).differentiableAt (by simp)
-    have h2 : DifferentiableAt ℝ u z :=
-      (hus.contDiffAt (isOpen_ball.mem_nhds hz)).differentiableAt (by simp)
-    refine (AnalysisToolkit.differentiableAt_iff_dbar_eq_zero (h1.sub h2)).2 ?_
-    have h3 : AnalysisToolkit.dbar G z + AnalysisToolkit.dbar u z = AnalysisToolkit.dbar F z := by
-      rw [← AnalysisToolkit.dbar_add (g := u) (show DifferentiableAt ℝ G z from h1.sub h2) h2]
-      simp only [hG, sub_add_cancel]
-    have h4 : AnalysisToolkit.dbar F z = g z := by
-      by_cases hzt : z ∈ ball (0 : ℂ) t
-      · have h5 : DifferentiableAt ℂ f z := hfd.differentiableAt (isOpen_ball.mem_nhds hzt)
-        have h6 : DifferentiableAt ℝ χc z := (hχcs.differentiable (by simp)) z
-        rw [hF, AnalysisToolkit.dbar_mul h6 (h5.restrictScalars ℝ),
-          (AnalysisToolkit.differentiableAt_iff_dbar_eq_zero (h5.restrictScalars ℝ)).1 h5,
-          mul_zero, add_zero]
-      · have h5 : z ∉ tsupport χ := fun h1 ↦ hzt (hsupp h1)
-        have h6 : F =ᶠ[𝓝 z] fun _ ↦ (0 : ℂ) := by
-          filter_upwards [hzero z h5] with w hw
-          simp only [hF, hw, zero_mul]
-        have h7 : AnalysisToolkit.dbar F z = 0 := by
-          simp [AnalysisToolkit.dbar, h6.fderiv_eq]
-        rw [h7, hg]
-        change 0 = AnalysisToolkit.dbar χc z * f z
-        rw [hdbar0 z h5, zero_mul]
-    rw [hdu z hz, h4] at h3
-    exact add_eq_right.1 h3
   have hwG : ∀ z, wt φ G z = wt φ F z - wt φ u z := fun z ↦ by
     simp only [wt, hG, sub_mul]
   have hFb : ∀ z ∈ 𝔻, ‖wt φ F z‖ ≤ S := by
     intro z _
     have e : ‖wt φ F z‖ = χ z * ‖wt φ f z‖ := by
       rw [norm_wt, norm_wt, hF]
-      simp only [hχc, norm_mul, Complex.norm_real, Real.norm_of_nonneg (hχI z).1, mul_assoc]
+      simp only [norm_mul, Complex.norm_real, Real.norm_of_nonneg (hχI z).1, mul_assoc]
     rw [e]
     by_cases hzt : z ∈ ball (0 : ℂ) t
     · exact (mul_le_of_le_one_left (norm_nonneg _) (hχI z).2).trans (hSle z hzt)
@@ -240,7 +245,7 @@ theorem false_of_peak {c C K : ℝ≥0} {φ : ℂ → ℝ} {μ : Measure ℂ} (h
     have h1 : F l = 0 := by
       by_cases hlt : l ∈ ball (0 : ℂ) t
       · simp only [hF, hfΛ l hl hlt, mul_zero]
-      · simp only [hF, hχc, image_eq_zero_of_notMem_tsupport fun h1 ↦ hlt (hsupp h1),
+      · simp only [hF, image_eq_zero_of_notMem_tsupport fun h1 ↦ hlt (hsupp h1),
           Complex.ofReal_zero, zero_mul]
     have h2 : wt φ F l = 0 := by simp only [wt, h1, zero_mul]
     rw [hwG, h2, zero_sub, norm_neg]
@@ -257,7 +262,7 @@ theorem false_of_peak {c C K : ℝ≥0} {φ : ℂ → ℝ} {μ : Measure ℂ} (h
     have h1 := norm_wt_le_toReal (ne_top_of_le_ne_top ENNReal.ofReal_ne_top hGnorm) hz₀𝔻
     exact h1.trans (ENNReal.toReal_le_of_le_ofReal (by positivity) hGnorm)
   have hFz₀ : wt φ F z₀ = wt φ f z₀ := by
-    simp only [wt, hF, hχc, hχ1, Complex.ofReal_one, one_mul]
+    simp only [wt, hF, hχ1, Complex.ofReal_one, one_mul]
   have h1 := norm_sub_norm_le (wt φ F z₀) (wt φ u z₀)
   rw [← hwG, hFz₀] at h1
   have h2 := hu z₀ hz₀𝔻
