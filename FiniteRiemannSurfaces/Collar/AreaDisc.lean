@@ -171,6 +171,24 @@ private theorem FiniteSurface.areaBounds_end (hA : IsHypArea S.carrier A) (i : F
   · exact (key x hx a ⟨ha, le_max_left _ _⟩).1.trans (ENNReal.ofReal_le_ofReal (le_max_right _ _))
   · exact (key x hx a ⟨ha, le_max_left _ _⟩).2
 
+omit [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X] [T2Space X] hc hH S [MeasurableSpace X]
+  [BorelSpace X] in
+/-- The image of a closed disc under the inverse of a chart is compact. -/
+private theorem isCompact_image_symm_closedBall {e : OpenPartialHomeomorph X ℂ} {a : ℂ} {r : ℝ}
+    (h : closedBall a r ⊆ e.target) : IsCompact (e.symm '' closedBall a r) :=
+  (ProperSpace.isCompact_closedBall _ _).image_of_continuousOn (e.continuousOn_symm.mono h)
+
+omit [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X] [T2Space X] hc hH S [MeasurableSpace X]
+  [BorelSpace X] in
+/-- The image of a closed disc under the inverse of a chart is a neighbourhood of the point
+at the centre. -/
+private theorem image_closedBall_mem_nhds {e : OpenPartialHomeomorph X ℂ} {p : X}
+    (hpe : p ∈ e.source) {r : ℝ} (hr : 0 < r) : e.symm '' closedBall (e p) r ∈ 𝓝 p := by
+  have h : e.source ∩ e ⁻¹' ball (e p) r ∈ 𝓝 p :=
+    inter_mem (e.open_source.mem_nhds hpe)
+      ((e.continuousAt hpe).preimage_mem_nhds (ball_mem_nhds _ hr))
+  exact mem_of_superset h fun x hx ↦ ⟨e x, ball_subset_closedBall hx.2, e.left_inv hx.1⟩
+
 /-- Compact subsets of the surface have finite area. -/
 private theorem FiniteSurface.hypArea_lt_top (hA : IsHypArea S.carrier A) {K : Set X}
     (hK : IsCompact K) (hKS : K ⊆ S.carrier) : A K < ∞ := by
@@ -185,21 +203,45 @@ private theorem FiniteSurface.hypArea_lt_top (hA : IsHypArea S.carrier A) {K : S
   obtain ⟨r, hr, hball⟩ := nhds_basis_closedBall.mem_iff.1 hW
   set W := closedBall (e p) r
   have hWt : W ⊆ e.target := hball.trans inter_subset_left
-  have hN : IsCompact (e.symm '' W) :=
-    (ProperSpace.isCompact_closedBall _ _).image_of_continuousOn (e.continuousOn_symm.mono hWt)
+  have hN : IsCompact (e.symm '' W) := isCompact_image_symm_closedBall hWt
   obtain ⟨m, -, M, -, hb⟩ := exists_hypDensity_bounds S.isOpen_carrier hH hec hN
     (image_subset_iff.2 fun z hz ↦ ⟨(hball hz).2, e.map_target (hWt hz)⟩)
   refine ⟨e.symm '' W, mem_nhdsWithin_of_mem_nhds ?_, ?_⟩
-  · have h : e.source ∩ e ⁻¹' ball (e p) r ∈ 𝓝 p :=
-      inter_mem (e.open_source.mem_nhds hpe)
-        ((e.continuousAt hpe).preimage_mem_nhds (ball_mem_nhds _ hr))
-    exact mem_of_superset h fun x hx ↦ ⟨e x, ball_subset_closedBall hx.2, e.left_inv hx.1⟩
+  · exact image_closedBall_mem_nhds hpe hr
   · rw [S.hypArea_image_symm hc hA hec measurableSet_closedBall hWt fun z hz ↦ (hball hz).2]
     refine (setLIntegral_mono measurable_const fun z hz ↦
       pow_le_pow_left₀ zero_le (hb _ (mem_image_of_mem _ hz)).2 2).trans_lt ?_
     rw [setLIntegral_const]
     exact ENNReal.mul_lt_top (ENNReal.pow_lt_top ENNReal.ofReal_lt_top)
       measure_closedBall_lt_top
+
+omit [T2Space X] hH in
+/-- The area of the image of a closed disc is bounded by the bound of the density. -/
+private theorem FiniteSurface.hypArea_image_closedBall_le (hA : IsHypArea S.carrier A)
+    {e : OpenPartialHomeomorph X ℂ} (he : e ∈ charts X) {a : ℂ} {ρ M : ℝ}
+    (ht : closedBall a ρ ⊆ e.target ∩ e.symm ⁻¹' S.carrier) (hM : 0 ≤ M) (hρ : 0 ≤ ρ)
+    (hb : ∀ z ∈ closedBall a ρ, hypDensity S.carrier e (e.symm z) ≤ ENNReal.ofReal M) :
+    A (e.symm '' closedBall a ρ) ≤ ENNReal.ofReal (M ^ 2 * (ρ ^ 2 * Real.pi)) := by
+  rw [S.hypArea_image_symm hc hA he measurableSet_closedBall
+    (ht.trans inter_subset_left) fun z hz ↦ (ht hz).2]
+  refine (setLIntegral_mono measurable_const fun z hz ↦
+    pow_le_pow_left₀ zero_le (hb z hz) 2).trans ?_
+  rw [setLIntegral_const, Complex.volume_closedBall, ← ENNReal.ofReal_pow hM,
+    ← ENNReal.ofReal_pow hρ, ← ENNReal.ofReal_coe_nnreal, NNReal.coe_real_pi,
+    ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
+
+omit [T2Space X] hH in
+/-- The area of the image of a disc is bounded below by the lower bound of the density. -/
+private theorem FiniteSurface.le_hypArea_image_ball (hA : IsHypArea S.carrier A)
+    {e : OpenPartialHomeomorph X ℂ} (he : e ∈ charts X) {a : ℂ} {ρ : ℝ} {m : ℝ≥0∞}
+    (ht : ball a ρ ⊆ e.target ∩ e.symm ⁻¹' S.carrier)
+    (hb : ∀ z ∈ ball a ρ, m ≤ hypDensity S.carrier e (e.symm z)) :
+    m ^ 2 * volume (ball (0 : ℂ) ρ) ≤ A (e.symm '' ball a ρ) := by
+  rw [S.hypArea_image_symm hc hA he measurableSet_ball
+    (ht.trans inter_subset_left) fun z hz ↦ (ht hz).2]
+  refine le_trans ?_ (setLIntegral_mono' measurableSet_ball fun z hz ↦
+    pow_le_pow_left₀ zero_le (hb z hz) 2)
+  rw [setLIntegral_const, Complex.volume_ball, Complex.volume_ball]
 
 /-- Uniform area bounds near a point of the surface. -/
 private theorem FiniteSurface.areaBounds_local (hA : IsHypArea S.carrier A) {a : ℝ} (ha : 0 < a)
@@ -219,11 +261,9 @@ private theorem FiniteSurface.areaBounds_local (hA : IsHypArea S.carrier A) {a :
     closedBall_subset_closedBall (by linarith)
   set N := e.symm '' closedBall (e p) (2 * r)
   set L := e.symm '' closedBall (e p) r
-  have hcpt : ∀ u, closedBall (e p) u ⊆ e.target → IsCompact (e.symm '' closedBall (e p) u) :=
-    fun u hu ↦ (ProperSpace.isCompact_closedBall _ _).image_of_continuousOn
-      (e.continuousOn_symm.mono hu)
-  have hNc : IsCompact N := hcpt _ (h2r.trans inter_subset_left)
-  have hLc : IsCompact L := hcpt _ (hrr.trans (h2r.trans inter_subset_left))
+  have hNc : IsCompact N := isCompact_image_symm_closedBall (h2r.trans inter_subset_left)
+  have hLc : IsCompact L :=
+    isCompact_image_symm_closedBall (hrr.trans (h2r.trans inter_subset_left))
   have hNS : N ⊆ S.carrier ∩ e.source :=
     image_subset_iff.2 fun z hz ↦ ⟨(h2r hz).2, e.map_target (h2r hz).1⟩
   have hLS : L ⊆ S.carrier ∩ e.source := (image_mono hrr).trans hNS
@@ -241,20 +281,21 @@ private theorem FiniteSurface.areaBounds_local (hA : IsHypArea S.carrier A) {a :
   have hσδ : σ ≤ δ / 2 := (min_le_right _ _).trans (min_le_left _ _)
   have hσa : A' * σ < a := by
     have h1 : σ ≤ a / (2 * A') := (min_le_right _ _).trans (min_le_right _ _)
-    rw [le_div_iff₀ (by positivity)] at h1
-    linarith
+    linarith [(le_div_iff₀ (by positivity)).1 h1]
   set C := max (max (M ^ 2 * Real.pi / a' ^ 2) ((A K).toReal / δ₀ ^ 2)) (A K).toReal
+  have hAK : A K = ENNReal.ofReal (A K).toReal := (ENNReal.ofReal_toReal hKtop).symm
+  have hbig : ∀ u, δ₀ < u → A K ≤ ENNReal.ofReal (C * u ^ 2) := fun u hu ↦ by
+    refine hAK.le.trans (ENNReal.ofReal_le_ofReal ?_)
+    rw [← div_mul_cancel₀ (A K).toReal (pow_ne_zero 2 hδ₀0.ne')]
+    exact mul_le_mul ((le_max_right _ _).trans (le_max_left _ _))
+      (pow_le_pow_left₀ hδ₀0.le hu.le 2) (sq_nonneg _)
+      (le_max_of_le_right ENNReal.toReal_nonneg)
   have hmem : ∀ x ∈ L, x ∈ e.source ∧ dist (e x) (e p) ≤ r := fun x hx ↦ by
     refine ⟨(hLS hx).2, ?_⟩
     obtain ⟨z, hz, rfl⟩ := hx
-    rw [e.right_inv (h2r (hrr hz)).1]
-    exact hz
-  have hLnhds : L ∈ 𝓝 p := by
-    have h : e.source ∩ e ⁻¹' ball (e p) r ∈ 𝓝 p :=
-      inter_mem (e.open_source.mem_nhds hpe)
-        ((e.continuousAt hpe).preimage_mem_nhds (ball_mem_nhds _ hr0))
-    exact mem_of_superset h fun x hx ↦ ⟨e x, ball_subset_closedBall hx.2, e.left_inv hx.1⟩
-  refine ⟨L, hLnhds, C, (ENNReal.ofReal m ^ 2 * volume (ball (0 : ℂ) σ)).toReal, ?_,
+    rwa [e.right_inv (h2r (hrr hz)).1]
+  refine ⟨L, image_closedBall_mem_nhds hpe hr0, C,
+    (ENNReal.ofReal m ^ 2 * volume (ball (0 : ℂ) σ)).toReal, ?_,
     fun x hx ↦ ?_⟩
   · refine ENNReal.toReal_pos (mul_ne_zero (pow_ne_zero 2 (ENNReal.ofReal_pos.2 hm).ne')
       (measure_ball_pos volume _ hσ0).ne') ?_
@@ -262,12 +303,9 @@ private theorem FiniteSurface.areaBounds_local (hA : IsHypArea S.carrier A) {a :
   have hxp := hmem x hx
   have hK1 : ∀ u ≤ max a 1, hypDisc S.carrier x u ⊆ K := fun u hu y hy ↦
     hKd x hx ⟨hy.1, hy.2.trans_le (ENNReal.ofReal_le_ofReal hu)⟩
-  have hAK : A K = ENNReal.ofReal (A K).toReal := (ENNReal.ofReal_toReal hKtop).symm
   refine ⟨fun u hu ↦ ?_, ?_, ?_⟩
   · rcases le_or_gt u δ₀ with huδ | huδ
-    · have hur : u / a' ≤ r := by
-        rw [div_le_iff₀ ha', mul_comm]
-        exact huδ.trans (min_le_right _ _)
+    · have hur : u / a' ≤ r := (div_le_iff₀' ha').2 (huδ.trans (min_le_right _ _))
       have hsub : closedBall (e x) (u / a') ⊆ closedBall (e p) (2 * r) := fun z hz ↦ by
         rw [mem_closedBall] at hz ⊢
         linarith [dist_triangle z (e x) (e p), hxp.2]
@@ -280,27 +318,13 @@ private theorem FiniteSurface.areaBounds_local (hA : IsHypArea S.carrier A) {a :
         rw [mem_closedBall, dist_comm, dist_eq_norm, le_div_iff₀ ha', mul_comm]
         exact h1.le
       refine (measure_mono hD).trans ?_
-      rw [S.hypArea_image_symm hc hA hec measurableSet_closedBall
-        (hsub.trans (h2r.trans inter_subset_left)) fun z hz ↦ (h2r (hsub hz)).2]
-      refine (setLIntegral_mono measurable_const fun z hz ↦
-        pow_le_pow_left₀ zero_le (hb _ (mem_image_of_mem _ (hsub hz))).2 2).trans ?_
-      have hua : 0 ≤ u / a' := div_nonneg hu.1.le ha'.le
-      rw [setLIntegral_const, Complex.volume_closedBall, ← ENNReal.ofReal_pow hM.le,
-        ← ENNReal.ofReal_pow hua, ← ENNReal.ofReal_coe_nnreal, NNReal.coe_real_pi,
-        ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
-      refine ENNReal.ofReal_le_ofReal ?_
+      refine (S.hypArea_image_closedBall_le hc hA hec (hsub.trans h2r) hM.le
+        (div_nonneg hu.1.le ha'.le)
+        fun z hz ↦ (hb _ (mem_image_of_mem _ (hsub hz))).2).trans (ENNReal.ofReal_le_ofReal ?_)
       calc M ^ 2 * ((u / a') ^ 2 * Real.pi) = M ^ 2 * Real.pi / a' ^ 2 * u ^ 2 := by ring
         _ ≤ C * u ^ 2 := mul_le_mul_of_nonneg_right
           ((le_max_left _ _).trans (le_max_left _ _)) (sq_nonneg u)
-    · refine (measure_mono (hK1 u (hu.2.trans (le_max_right _ _)))).trans ?_
-      rw [hAK]
-      refine ENNReal.ofReal_le_ofReal ?_
-      have h1 : (A K).toReal = (A K).toReal / δ₀ ^ 2 * δ₀ ^ 2 :=
-        (div_mul_cancel₀ _ (pow_ne_zero 2 hδ₀0.ne')).symm
-      rw [h1]
-      exact mul_le_mul ((le_max_right _ _).trans (le_max_left _ _))
-        (pow_le_pow_left₀ hδ₀0.le huδ.le 2) (sq_nonneg _)
-        (le_max_of_le_right ENNReal.toReal_nonneg)
+    · exact (measure_mono (hK1 u (hu.2.trans (le_max_right _ _)))).trans (hbig u huδ)
   · refine (measure_mono (hK1 a (le_max_left _ _))).trans ?_
     rw [hAK]
     exact ENNReal.ofReal_le_ofReal (le_max_right _ _)
@@ -318,11 +342,8 @@ private theorem FiniteSurface.areaBounds_local (hA : IsHypArea S.carrier A) {a :
       refine ⟨h.1, h.2.trans_lt ((ENNReal.ofReal_lt_ofReal_iff ha).2 ?_)⟩
       exact (mul_le_mul_of_nonneg_left hzn.le hA'.le).trans_lt hσa
     refine ENNReal.ofReal_toReal_le.trans (le_trans ?_ (measure_mono hD))
-    rw [S.hypArea_image_symm hc hA hec measurableSet_ball
-      (hsub.trans (h2r.trans inter_subset_left)) fun z hz ↦ (h2r (hsub hz)).2]
-    refine le_trans ?_ (setLIntegral_mono' measurableSet_ball fun z hz ↦
-      pow_le_pow_left₀ zero_le (hb _ (mem_image_of_mem _ (hsub hz))).1 2)
-    rw [setLIntegral_const, Complex.volume_ball, Complex.volume_ball]
+    exact S.le_hypArea_image_ball hc hA hec (hsub.trans h2r)
+      fun z hz ↦ (hb _ (mem_image_of_mem _ (hsub hz))).1
 
 /-- **Areas of hyperbolic discs**: quadratic upper bound for small radii, and uniform bounds
 from above and below for a fixed radius. -/

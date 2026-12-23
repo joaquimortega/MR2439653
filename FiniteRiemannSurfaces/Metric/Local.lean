@@ -209,6 +209,131 @@ theorem exists_mapsTo_of_isDisc [T2Space X]
     exact (hmin hzS).not_gt (hnear w hw)
   exact fun w hw ↦ (hBO (hTB (mem_image_of_mem f hw))).1
 
+omit [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X] in
+/-- For `0 ≤ t ≤ 1/4` one has `artanh t ≤ 2t`. -/
+private theorem artanh_le_two_mul {t : ℝ} (h0 : 0 ≤ t) (h : t ≤ 1 / 4) :
+    Real.artanh t ≤ 2 * t := by
+  refine (Real.artanh_le_self_div_one_sub_sq h0 (h.trans_lt (by norm_num))).trans ?_
+  have h4 : t ^ 2 ≤ (1 / 4) ^ 2 := pow_le_pow_left₀ h0 h 2
+  rw [div_le_iff₀ (by linarith)]
+  nlinarith
+
+omit [IsManifold 𝓘(ℂ) 1 X] in
+/-- A disc which is affine of ratio `s` in a chart bounds the density at its centre by `2 / s`. -/
+private theorem hypDensity_le_two_div {e : OpenPartialHomeomorph X ℂ} {x : X}
+    (hx : x ∈ e.source) {s : ℝ} (hs : 0 < s) (hd : IsDisc V fun w ↦ e.symm (e x + s * w)) :
+    hypDensity V e x ≤ ENNReal.ofReal (2 / s) := by
+  have hf0 : e.symm (e x + s * 0) = x := by simp [e.left_inv hx]
+  have hderiv : deriv (e ∘ fun w ↦ e.symm (e x + s * w)) 0 = s := by
+    have heq : (e ∘ fun w ↦ e.symm (e x + s * w)) =ᶠ[𝓝 0] fun w ↦ e x + s * w := by
+      have hc : ContinuousAt (fun w : ℂ ↦ e x + s * w) 0 := by fun_prop
+      have : ∀ᶠ w in 𝓝 (0 : ℂ), e x + s * w ∈ e.target := by
+        refine hc.eventually_mem (e.open_target.mem_nhds ?_)
+        simpa using e.map_source hx
+      filter_upwards [this] with w hw
+      exact e.right_inv hw
+    rw [heq.deriv_eq, deriv_const_add, deriv_const_mul_id']
+  refine iInf_le_of_le _ <| iInf₂_le_of_le hd hf0 ?_
+  rw [hderiv, Complex.norm_real, Real.norm_of_nonneg hs.le,
+    ← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_div_of_pos hs]
+
+omit [IsManifold 𝓘(ℂ) 1 X] in
+/-- Schwarz lemma setting: a disc which maps the disc of radius `σ` into the preimage of a disc
+of radius `ρ` of a chart, read in that chart. -/
+private theorem differentiableOn_and_mapsTo_chart {e : OpenPartialHomeomorph X ℂ}
+    (he : e ∈ charts X) {a : ℂ} {ρ σ : ℝ} (hσ0 : 0 < σ) (hσ1 : σ < 1) {f : ℂ → X}
+    (hf : IsDisc V f) (hfN : MapsTo f (ball 0 σ) (e.source ∩ e ⁻¹' ball a ρ)) :
+    DifferentiableOn ℂ (e ∘ f) (ball 0 σ) ∧
+      MapsTo (e ∘ f) (ball 0 σ) (closedBall ((e ∘ f) 0) (2 * ρ)) := by
+  have hsub : ball (0 : ℂ) σ ⊆ ball 0 1 := ball_subset_ball hσ1.le
+  refine ⟨fun w hw ↦
+    (hf.differentiableAt_chart he (hsub hw) (hfN hw).1).differentiableWithinAt, fun w hw ↦ ?_⟩
+  have h1 : dist (e (f w)) a < ρ := (hfN hw).2
+  have h2 : dist (e (f 0)) a < ρ := (hfN (mem_ball_self hσ0)).2
+  rw [mem_closedBall]
+  exact (dist_triangle_right _ _ a).trans (by simp only [Function.comp_apply]; linarith)
+
+omit [IsManifold 𝓘(ℂ) 1 X] in
+/-- A point at small distance from a point near the centre `p` of a chart disc is in the chart
+disc, and its coordinate is close: this is the Schwarz lemma along a chain of discs. -/
+private theorem chart_norm_sub_le_of_hypEDist_lt {e : OpenPartialHomeomorph X ℂ}
+    (he : e ∈ charts X) {ρ σ r : ℝ} (hρ0 : 0 < ρ) (hσ0 : 0 < σ) (hσ1 : σ < 1) (hr0 : 0 < r)
+    (hrρ : r ≤ ρ / 8) {U₀ : Set X}
+    (hmaps : ∀ f, IsDisc V f → f 0 ∈ U₀ → MapsTo f (ball 0 σ) (e.source ∩ e ⁻¹' ball (e p) ρ))
+    (hrU : ∀ x ∈ e.source, e x ∈ ball (e p) r → x ∈ U₀)
+    (hsmall : ∀ ζ ∈ ball (e p) ρ, ζ ∈ e.target ∧ e.symm ζ ∈ V) {x y : X} (hx : x ∈ e.source)
+    (hxr : dist (e x) (e p) < r / 2) {c : ℝ} (hc : hypEDist V x y < ENNReal.ofReal c)
+    (hcσ : c ≤ σ) (hcr' : c ≤ σ * r / (2 * ρ)) :
+    (y ∈ V ∧ y ∈ e.source) ∧ σ / ρ * ‖e x - e y‖ ≤ c := by
+  have ha0 : 0 < σ / ρ := div_pos hσ0 hρ0
+  have hschwarz := fun f (hf : IsDisc V f) (hf0 : f 0 ∈ U₀) ↦
+    differentiableOn_and_mapsTo_chart he hσ0 hσ1 hf (hmaps f hf hf0)
+  obtain ⟨n, z, f, t, h0, hn, hch, hsum⟩ := exists_chain hc
+  have hart : ∀ i < n, 0 ≤ 2 * Real.artanh (t i) := fun i hi ↦
+    mul_nonneg zero_le_two (Real.artanh_nonneg (hch i hi).2.1.1)
+  have hcr : ρ / σ * c ≤ r / 2 := by
+    have h1 := hcr'
+    rw [le_div_iff₀ (by positivity)] at h1
+    rw [div_mul_eq_mul_div, div_le_iff₀ hσ0]
+    linarith
+  have hind : ∀ i ≤ n, z i ∈ e.source ∧
+      ‖e (z i) - e x‖ ≤ ρ / σ * ∑ j ∈ Finset.range i, 2 * Real.artanh (t j) := by
+    intro i
+    induction i with
+    | zero => simp [h0, hx]
+    | succ i ih =>
+      intro hi
+      have hin : i < n := hi
+      obtain ⟨hzs, hzd⟩ := ih hin.le
+      obtain ⟨hf, ht, hf0, hft⟩ := hch i hin
+      have hpart : ∀ k ≤ n, ∑ j ∈ Finset.range k, 2 * Real.artanh (t j) < c := fun k hk ↦
+        (Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono hk)
+          fun j hj _ ↦ hart j (Finset.mem_range.1 hj)).trans_lt hsum
+      have hzr : ‖e (z i) - e x‖ ≤ r / 2 :=
+        hzd.trans ((mul_le_mul_of_nonneg_left (hpart i hin.le).le
+          (div_pos hρ0 hσ0).le).trans hcr)
+      have hzU : f i 0 ∈ U₀ := by
+        refine hf0 ▸ hrU _ hzs (mem_ball.2 ?_)
+        rw [← dist_eq_norm] at hzr
+        linarith [dist_triangle (e (z i)) (e x) (e p)]
+      have htσ : t i < σ := by
+        have h1 : 2 * Real.artanh (t i) < c :=
+          (Finset.single_le_sum (f := fun j ↦ 2 * Real.artanh (t j))
+            (fun j hj ↦ hart j (Finset.mem_range.1 hj))
+            (Finset.mem_range.2 hin)).trans_lt hsum
+        have h2 := Real.self_le_artanh ht.1 ht.2
+        linarith [hart i hin]
+      have htB : (t i : ℂ) ∈ ball (0 : ℂ) σ := by
+        rwa [mem_ball_zero_iff, Complex.norm_real, Real.norm_of_nonneg ht.1]
+      obtain ⟨h1, h2⟩ := hschwarz (f i) hf hzU
+      have h3 := Complex.dist_le_div_mul_dist_of_mapsTo_ball h1 h2 htB
+      have h4 := (hmaps (f i) hf hzU htB).1
+      rw [hft] at h4
+      refine ⟨h4, ?_⟩
+      simp only [Function.comp_apply, hf0, hft, dist_zero_right, Complex.norm_real,
+        Real.norm_of_nonneg ht.1] at h3
+      rw [dist_eq_norm] at h3
+      have h5 : 2 * ρ / σ * t i ≤ ρ / σ * (2 * Real.artanh (t i)) := by
+        have h6 := mul_le_mul_of_nonneg_left (Real.self_le_artanh ht.1 ht.2)
+          (show 0 ≤ 2 * ρ / σ by positivity)
+        exact h6.trans_eq (by ring)
+      rw [Finset.sum_range_succ, mul_add]
+      exact (norm_sub_le_norm_sub_add_norm_sub _ (e (z i)) _).trans (by linarith)
+  obtain ⟨hys, hyd⟩ := hind n le_rfl
+  rw [hn] at hys hyd
+  have hyc : ‖e y - e x‖ ≤ ρ / σ * c :=
+    hyd.trans (mul_le_mul_of_nonneg_left hsum.le (div_pos hρ0 hσ0).le)
+  refine ⟨⟨?_, hys⟩, ?_⟩
+  · have h1 : dist (e y) (e x) ≤ r / 2 := by rw [dist_eq_norm]; exact hyc.trans hcr
+    have h2 : e y ∈ ball (e p) ρ := by
+      rw [mem_ball]
+      linarith [dist_triangle (e y) (e x) (e p)]
+    have h3 := (hsmall _ h2).2
+    rwa [e.left_inv hys] at h3
+  · rw [norm_sub_rev]
+    calc σ / ρ * ‖e y - e x‖ ≤ σ / ρ * (ρ / σ * c) := mul_le_mul_of_nonneg_left hyc ha0.le
+      _ = c := by field_simp
+
 omit [IsManifold 𝓘(ℂ) 1 X] in
 /-- Local comparison with a chart, locally uniform. -/
 theorem exists_local_comparison [T2Space X] (hV : IsOpen V) (hH : HasFunction (closure V))
@@ -219,11 +344,8 @@ theorem exists_local_comparison [T2Space X] (hV : IsOpen V) (hH : HasFunction (c
       ∀ x ∈ U, ∀ y, hypEDist V x y < ENNReal.ofReal δ →
         y ∈ V ∩ e.source ∧ ENNReal.ofReal (a * ‖e x - e y‖) ≤ hypEDist V x y := by
   obtain ⟨ρ, hρ0, hρ⟩ := exists_ball_chart e hpe (hV.mem_nhds hp)
-  set N := e.source ∩ e ⁻¹' ball (e p) ρ
-  have hNp : N ∈ 𝓝 p :=
-    (e.isOpen_inter_preimage isOpen_ball).mem_nhds ⟨hpe, mem_ball_self hρ0⟩
-  obtain ⟨U₀, hU₀, σ, ⟨hσ0, hσ1⟩, hmaps⟩ :=
-    exists_mapsTo_of_isDisc hH (subset_closure hp) hNp
+  obtain ⟨U₀, hU₀, σ, ⟨hσ0, hσ1⟩, hmaps⟩ := exists_mapsTo_of_isDisc hH (subset_closure hp)
+    ((e.isOpen_inter_preimage isOpen_ball).mem_nhds ⟨hpe, mem_ball_self hρ0⟩)
   obtain ⟨ρ', hρ'0, hρ'⟩ := exists_ball_chart e hpe hU₀
   set r := min ρ' (ρ / 8)
   have hr0 : 0 < r := lt_min hρ'0 (by positivity)
@@ -249,19 +371,9 @@ theorem exists_local_comparison [T2Space X] (hV : IsOpen V) (hH : HasFunction (c
     linarith [hUρ x hx, dist_triangle ζ (e x) (e p)]
   have hρc : ((ρ / 2 : ℝ) : ℂ) ≠ 0 := by exact_mod_cast (half_pos hρ0).ne'
   have h00 : (0 : ℂ) ∈ ball (0 : ℂ) 1 := mem_ball_self one_pos
-  have hsub : ball (0 : ℂ) σ ⊆ ball 0 1 := ball_subset_ball hσ1.le
   -- Schwarz lemma for a disc starting in `U₀`
-  have hschwarz : ∀ f, IsDisc V f → f 0 ∈ U₀ →
-      DifferentiableOn ℂ (e ∘ f) (ball 0 σ) ∧
-      MapsTo (e ∘ f) (ball 0 σ) (closedBall ((e ∘ f) 0) (2 * ρ)) := by
-    intro f hf hf0
-    have hfN := hmaps f hf hf0
-    refine ⟨fun w hw ↦
-      (hf.differentiableAt_chart he (hsub hw) (hfN hw).1).differentiableWithinAt, fun w hw ↦ ?_⟩
-    have h1 : dist (e (f w)) (e p) < ρ := (hfN hw).2
-    have h2 : dist (e (f 0)) (e p) < ρ := (hfN (mem_ball_self hσ0)).2
-    rw [mem_closedBall]
-    exact (dist_triangle_right _ _ (e p)).trans (by simp only [Function.comp_apply]; linarith)
+  have hschwarz := fun f (hf : IsDisc V f) (hf0 : f 0 ∈ U₀) ↦
+    differentiableOn_and_mapsTo_chart he hσ0 hσ1 hf (hmaps f hf hf0)
   have ha0 : 0 < σ / ρ := div_pos hσ0 hρ0
   refine ⟨U, hUp, fun x hx ↦ ⟨hUV x hx, hx.1⟩, σ / ρ, ha0, 8 / ρ, by positivity,
     min σ (σ * r / (2 * ρ)), lt_min hσ0 (by positivity), fun x hx ↦ ⟨?_, ?_⟩,
@@ -279,21 +391,8 @@ theorem exists_local_comparison [T2Space X] (hV : IsOpen V) (hH : HasFunction (c
     rw [h4]
     exact ENNReal.div_le_div_left (ENNReal.ofReal_le_ofReal h3) 2
   · -- upper bound of the density
-    have hf0 : e.symm (e x + (ρ / 2 : ℝ) * 0) = x := by simp [e.left_inv hx.1]
-    have hderiv : deriv (e ∘ fun w ↦ e.symm (e x + (ρ / 2 : ℝ) * w)) 0 = (ρ / 2 : ℝ) := by
-      have heq : (e ∘ fun w ↦ e.symm (e x + (ρ / 2 : ℝ) * w))
-          =ᶠ[𝓝 0] fun w ↦ e x + (ρ / 2 : ℝ) * w := by
-        have hc : ContinuousAt (fun w : ℂ ↦ e x + (ρ / 2 : ℝ) * w) 0 := by fun_prop
-        have : ∀ᶠ w in 𝓝 (0 : ℂ), e x + (ρ / 2 : ℝ) * w ∈ e.target := by
-          refine hc.eventually_mem (e.open_target.mem_nhds ?_)
-          simpa using e.map_source hx.1
-        filter_upwards [this] with w hw
-        exact e.right_inv hw
-      rw [heq.deriv_eq, deriv_const_add, deriv_const_mul_id']
-    refine iInf_le_of_le _ <| iInf₂_le_of_le (hdisc x hx) hf0 ?_
-    rw [hderiv, Complex.norm_real, Real.norm_of_nonneg (half_pos hρ0).le,
-      ← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_div_of_pos (half_pos hρ0)]
-    refine ENNReal.ofReal_le_ofReal ?_
+    refine (hypDensity_le_two_div hx.1 (half_pos hρ0) (hdisc x hx)).trans
+      (ENNReal.ofReal_le_ofReal ?_)
     rw [div_div_eq_mul_div]
     gcongr
     norm_num
@@ -320,84 +419,14 @@ theorem exists_local_comparison [T2Space X] (hV : IsOpen V) (hH : HasFunction (c
     simp only [mul_zero, add_zero, e.left_inv hx.1, h2] at h1
     refine h1.trans (ENNReal.ofReal_le_ofReal ?_)
     rw [hyperbolicDist_comm, hyperbolicDist_zero_right]
-    have h3 : Real.artanh ‖b‖ ≤ 2 * ‖b‖ := by
-      refine (Real.artanh_le_self_div_one_sub_sq (norm_nonneg _)
-        (hb4.trans_lt (by norm_num))).trans ?_
-      have h4 : ‖b‖ ^ 2 ≤ (1 / 4) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hb4 2
-      rw [div_le_iff₀ (by linarith)]
-      nlinarith [norm_nonneg b]
+    have h3 := artanh_le_two_mul (norm_nonneg b) hb4
     have h5 : 8 / ρ * s = 4 * ‖b‖ := by rw [hbn]; ring
     linarith
   · -- lower bound of the distance
     have key : ∀ c : ℝ, hypEDist V x y < ENNReal.ofReal c → c ≤ min σ (σ * r / (2 * ρ)) →
-        (y ∈ V ∧ y ∈ e.source) ∧ σ / ρ * ‖e x - e y‖ ≤ c := by
-      intro c hc hcδ
-      obtain ⟨n, z, f, t, h0, hn, hch, hsum⟩ := exists_chain hc
-      have hart : ∀ i < n, 0 ≤ 2 * Real.artanh (t i) := fun i hi ↦
-        mul_nonneg zero_le_two (Real.artanh_nonneg (hch i hi).2.1.1)
-      have hxr : dist (e x) (e p) < r / 2 := hx.2
-      have hcr : ρ / σ * c ≤ r / 2 := by
-        have h1 := hcδ.trans (min_le_right _ _)
-        rw [le_div_iff₀ (by positivity)] at h1
-        rw [div_mul_eq_mul_div, div_le_iff₀ hσ0]
-        linarith
-      have hind : ∀ i ≤ n, z i ∈ e.source ∧
-          ‖e (z i) - e x‖ ≤ ρ / σ * ∑ j ∈ Finset.range i, 2 * Real.artanh (t j) := by
-        intro i
-        induction i with
-        | zero => simp [h0, hx.1]
-        | succ i ih =>
-          intro hi
-          have hin : i < n := hi
-          obtain ⟨hzs, hzd⟩ := ih hin.le
-          obtain ⟨hf, ht, hf0, hft⟩ := hch i hin
-          have hpart : ∀ k ≤ n, ∑ j ∈ Finset.range k, 2 * Real.artanh (t j) < c := fun k hk ↦
-            (Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono hk)
-              fun j hj _ ↦ hart j (Finset.mem_range.1 hj)).trans_lt hsum
-          have hzr : ‖e (z i) - e x‖ ≤ r / 2 :=
-            hzd.trans ((mul_le_mul_of_nonneg_left (hpart i hin.le).le
-              (div_pos hρ0 hσ0).le).trans hcr)
-          have hzU : f i 0 ∈ U₀ := by
-            refine hf0 ▸ hrU _ hzs (mem_ball.2 ?_)
-            rw [← dist_eq_norm] at hzr
-            linarith [dist_triangle (e (z i)) (e x) (e p)]
-          have htσ : t i < σ := by
-            have h1 : 2 * Real.artanh (t i) < c :=
-              (Finset.single_le_sum (f := fun j ↦ 2 * Real.artanh (t j))
-                (fun j hj ↦ hart j (Finset.mem_range.1 hj))
-                (Finset.mem_range.2 hin)).trans_lt hsum
-            have h2 := Real.self_le_artanh ht.1 ht.2
-            linarith [hcδ.trans (min_le_left _ _), hart i hin]
-          have htB : (t i : ℂ) ∈ ball (0 : ℂ) σ := by
-            rwa [mem_ball_zero_iff, Complex.norm_real, Real.norm_of_nonneg ht.1]
-          obtain ⟨h1, h2⟩ := hschwarz (f i) hf hzU
-          have h3 := Complex.dist_le_div_mul_dist_of_mapsTo_ball h1 h2 htB
-          have h4 := (hmaps (f i) hf hzU htB).1
-          rw [hft] at h4
-          refine ⟨h4, ?_⟩
-          simp only [Function.comp_apply, hf0, hft, dist_zero_right, Complex.norm_real,
-            Real.norm_of_nonneg ht.1] at h3
-          rw [dist_eq_norm] at h3
-          have h5 : 2 * ρ / σ * t i ≤ ρ / σ * (2 * Real.artanh (t i)) := by
-            have h6 := mul_le_mul_of_nonneg_left (Real.self_le_artanh ht.1 ht.2)
-              (show 0 ≤ 2 * ρ / σ by positivity)
-            exact h6.trans_eq (by ring)
-          rw [Finset.sum_range_succ, mul_add]
-          exact (norm_sub_le_norm_sub_add_norm_sub _ (e (z i)) _).trans (by linarith)
-      obtain ⟨hys, hyd⟩ := hind n le_rfl
-      rw [hn] at hys hyd
-      have hyc : ‖e y - e x‖ ≤ ρ / σ * c :=
-        hyd.trans (mul_le_mul_of_nonneg_left hsum.le (div_pos hρ0 hσ0).le)
-      refine ⟨⟨?_, hys⟩, ?_⟩
-      · have h1 : dist (e y) (e x) ≤ r / 2 := by rw [dist_eq_norm]; exact hyc.trans hcr
-        have h2 : e y ∈ ball (e p) ρ := by
-          rw [mem_ball]
-          linarith [dist_triangle (e y) (e x) (e p)]
-        have h3 := (hsmall _ h2).2
-        rwa [e.left_inv hys] at h3
-      · rw [norm_sub_rev]
-        calc σ / ρ * ‖e y - e x‖ ≤ σ / ρ * (ρ / σ * c) := mul_le_mul_of_nonneg_left hyc ha0.le
-          _ = c := by field_simp
+        (y ∈ V ∧ y ∈ e.source) ∧ σ / ρ * ‖e x - e y‖ ≤ c := fun c hc hcδ ↦
+      chart_norm_sub_le_of_hypEDist_lt he hρ0 hσ0 hσ1 hr0 hrρ hmaps hrU hsmall hx.1 hx.2 hc
+        (hcδ.trans (min_le_left _ _)) (hcδ.trans (min_le_right _ _))
     have htop : hypEDist V x y ≠ ∞ := (hy.trans ENNReal.ofReal_lt_top).ne
     have hδ : (hypEDist V x y).toReal < min σ (σ * r / (2 * ρ)) :=
       ENNReal.toReal_lt_of_lt_ofReal hy

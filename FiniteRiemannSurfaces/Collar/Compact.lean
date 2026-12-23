@@ -173,14 +173,12 @@ theorem FiniteSurface.hypEDist_funnel (i : Fin S.numEnds) {t : ℝ} (ht : t ∈ 
   have hβ0 : 0 ≤ β := hyperbolicDist_nonneg _ _
   have : 0 < c⁻¹ := inv_pos.2 hc0
   -- the lower bound is trivial for large distances
-  have htriv : 1 ≤ hypEDist S.carrier x y →
-      ENNReal.ofReal (min 1 (c * β)) ≤ hypEDist S.carrier x y := fun h ↦
-    (ENNReal.ofReal_le_one.2 (min_le_left _ _)).trans h
+  have htriv : ENNReal.ofReal (min 1 (c * β)) ≤ 1 := ENNReal.ofReal_le_one.2 (min_le_left _ _)
   rcases lt_or_ge t₁ ‖S.collar i x‖ with hxt | hxt
   · have h := h₁ x ⟨hx.1, hxt, hx.2.2⟩
     constructor
     · rcases le_or_gt 1 (hypEDist S.carrier x y) with hd | hd
-      · exact htriv hd
+      · exact htriv.trans hd
       have h2 := (h.1 y (hd.trans_le (by simp))).2
       rw [one_add_one_eq_two, ENNReal.ofReal_mul two_pos.le] at h2
       have h3 := (ENNReal.mul_le_mul_iff_right (ENNReal.ofReal_pos.2 two_pos).ne'
@@ -202,7 +200,7 @@ theorem FiniteSurface.hypEDist_funnel (i : Fin S.numEnds) {t : ℝ} (ht : t ∈ 
     have hxr : ‖S.collar i x‖ ≤ r := hxt.trans (le_max_right _ _)
     constructor
     · rcases le_or_gt 1 (hypEDist S.carrier x y) with hd | hd
-      · exact htriv hd
+      · exact htriv.trans hd
       have hyK : y ∈ K :=
         hKd x hxL ⟨FiniteSurface.funnel_subset_carrier t hy, by rwa [ENNReal.ofReal_one]⟩
       have hyr : ‖S.collar i y‖ ≤ r := (hb y hyK hy.1).trans (le_max_left _ _)
