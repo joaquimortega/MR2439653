@@ -30,15 +30,6 @@ variable {X : Type} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(�
 
 variable (S : FiniteSurface X)
 
-/-- `f` belongs to `A^p_φ(S)`: holomorphic on `S` with `∫_S |f|^p e^{-φ} dA` finite. -/
-def MemAp (S : Set X) (A : Measure X) (φ : X → ℝ) (p : ℝ) (f : X → ℂ) : Prop :=
-  MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) f S ∧ ∫⁻ z in S, ENNReal.ofReal (‖f z‖ ^ p * Real.exp (-φ z)) ∂A < ∞
-
-/-- `Λ` is interpolating for `A^p_φ(S)`. -/
-def IsInterpolatingLp (S : Set X) (A : Measure X) (φ : X → ℝ) (p : ℝ) (Λ : Set X) : Prop :=
-  ∀ v : X → ℂ, ∑' l : Λ, ENNReal.ofReal (‖v l‖ ^ p * Real.exp (-φ l)) < ∞ →
-    ∃ f, MemAp S A φ p f ∧ ∀ l ∈ Λ, f l = v l
-
 omit [ChartedSpace ℂ X] [CompactSpace X] [ConnectedSpace X] [IsManifold 𝓘(ℂ) 1 X]
   [T2Space X] in
 /-- The push-forward by a chart respects the order of measures. -/
