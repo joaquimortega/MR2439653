@@ -23,6 +23,62 @@ variable {X : Type} [TopologicalSpace X] [ChartedSpace ℂ X] [MeasurableSpace X
 
 variable [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [BorelSpace X] {S : FiniteSurface X}
 
+omit [MeasurableSpace X] [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [BorelSpace X] in
+/-- The parts `a i < |ψ_i|` of the collars are pairwise disjoint. -/
+private theorem eq_of_mem_collarEnd {a : Fin S.numEnds → ℝ} {i j : Fin S.numEnds} {x : X}
+    (hi : x ∈ (S.collar i).source ∩ S.collar i ⁻¹' {ζ | a i < ‖ζ‖})
+    (hj : x ∈ (S.collar j).source ∩ S.collar j ⁻¹' {ζ | a j < ‖ζ‖}) : i = j := by
+  by_contra h
+  exact (S.disjoint_collar h).ne_of_mem hi.1 hj.1 rfl
+
+omit [MeasurableSpace X] [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [BorelSpace X] in
+/-- A function differentiable at the collar coordinate of `x` is differentiable at `x`, read
+through the collar. -/
+private theorem mdifferentiableAt_comp_collar {i : Fin S.numEnds} {φ : ℂ → ℂ} {x : X}
+    (hx : x ∈ (S.collar i).source) (hφ : DifferentiableAt ℂ φ (S.collar i x)) :
+    MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (fun y ↦ φ (S.collar i y)) x :=
+  hφ.mdifferentiableAt.comp x (((contMDiffOn_of_mem_maximalAtlas (S.collar_mem i)).mdifferentiableOn
+    one_ne_zero).mdifferentiableAt ((S.collar i).open_source.mem_nhds hx))
+
+omit [MeasurableSpace X] [IsManifold 𝓘(ℂ) 1 X] [BorelSpace X] in
+/-- The core set of the Cousin problem: the complement of the bands `b i ≤ |ψ_i| ≤ 1`. It covers
+the closure of the surface together with the parts `a i < |ψ_i|` of the collars. -/
+private theorem exists_core_cover (a b : Fin S.numEnds → ℝ)
+    (hab : ∀ i, S.inner i < a i ∧ a i < b i ∧ b i < 1) :
+    ∃ O : Set X, IsOpen O ∧
+      closure S.carrier ⊆
+        O ∪ ⋃ i, (S.collar i).source ∩ S.collar i ⁻¹' {ζ | a i < ‖ζ‖} ∧
+      (∀ x ∈ O, x ∉ frontier S.carrier) ∧
+      (∀ i, ∀ x ∈ (S.collar i).source, b i ≤ ‖S.collar i x‖ → ‖S.collar i x‖ ≤ 1 → x ∉ O) ∧
+      ∀ x, (∀ i, x ∈ (S.collar i).source → ‖S.collar i x‖ < b i) → x ∈ O := by
+  set W : Fin S.numEnds → Set X := fun i ↦ S.band i (b i) 1
+  have hW : ∀ i, IsCompact (W i) := fun i ↦
+    FiniteSurface.isCompact_band ((hab i).1.trans (hab i).2.1) (S.one_lt_inv_inner i)
+  have hfr : ∀ x ∈ frontier S.carrier, ∃ i, x ∈ (S.collar i).source ∧ ‖S.collar i x‖ = 1 := by
+    intro x hx
+    rw [S.frontier_eq, mem_iUnion] at hx
+    exact hx
+  refine ⟨(⋃ i, W i)ᶜ, (isClosed_iUnion_of_finite fun i ↦ (hW i).isClosed).isOpen_compl,
+    fun x hx ↦ ?_, fun x hx h ↦ ?_,
+    fun i x hx h1 h2 hxO ↦ hxO (mem_iUnion.2 ⟨i, hx, h1, h2⟩), fun x h hxW ↦ ?_⟩
+  · rw [closure_eq_self_union_frontier] at hx
+    rcases hx with _ | hx
+    · by_cases h : x ∈ ⋃ i, W i
+      · obtain ⟨i, hi⟩ := mem_iUnion.1 h
+        exact Or.inr (mem_iUnion.2 ⟨i, hi.1, (hab i).2.1.trans_le hi.2.1⟩)
+      · exact Or.inl h
+    · obtain ⟨i, h1, h2⟩ := hfr x hx
+      refine Or.inr (mem_iUnion.2 ⟨i, h1, ?_⟩)
+      change a i < ‖S.collar i x‖
+      rw [h2]
+      exact (hab i).2.1.trans (hab i).2.2
+  · obtain ⟨i, h1, h2⟩ := hfr x h
+    refine hx (mem_iUnion.2 ⟨i, h1, ?_, h2.le⟩)
+    rw [h2]
+    exact (hab i).2.2.le
+  · obtain ⟨i, hi⟩ := mem_iUnion.1 hxW
+    exact (h i hi.1).not_ge hi.2.1
+
 omit [MeasurableSpace X] [BorelSpace X] in
 /-- A Cousin problem on the two-set covers of the collars: functions `h i` given on thin annuli
 and bounded by `1` are differences of bounded holomorphic functions near the end and in the
@@ -45,91 +101,44 @@ private theorem exists_splitting (hd : HasCompactDbar S.carrier)
           ∀ i, ∀ x ∈ (S.collar i).source, a i < ‖S.collar i x‖ → x ∈ O → x ∈ S.carrier →
             ‖S.collar i x‖ < b i ∧ G i x - G₀ x = h i (S.collar i x) := by
   classical
-  have ha1 : ∀ i, a i < 1 := fun i ↦ (hab i).2.1.trans (hab i).2.2
-  have hia : ∀ i, S.inner i < a i := fun i ↦ (hab i).1
-  -- the cover
   set V : Fin S.numEnds → Set X := fun i ↦
     (S.collar i).source ∩ S.collar i ⁻¹' {ζ | a i < ‖ζ‖}
-  set W : Fin S.numEnds → Set X := fun i ↦ (S.collar i).symm '' {ζ | b i ≤ ‖ζ‖ ∧ ‖ζ‖ ≤ 1}
-  have hann : ∀ i, {ζ : ℂ | b i ≤ ‖ζ‖ ∧ ‖ζ‖ ≤ 1} ⊆ (S.collar i).target := fun i ζ hζ ↦ by
-    rw [S.collar_target i]
-    exact ⟨((hia i).trans (hab i).2.1).trans_le hζ.1,
-      hζ.2.trans_lt ((one_lt_inv₀ (S.inner_mem i).1).2 (S.inner_mem i).2)⟩
-  have hWc : ∀ i, IsCompact (W i) := fun i ↦ by
-    refine IsCompact.image_of_continuousOn ?_ ((S.collar i).continuousOn_symm.mono (hann i))
-    refine (isCompact_closedBall (0 : ℂ) 1).of_isClosed_subset ?_ fun z hz ↦ by simpa using hz.2
-    exact (isClosed_le continuous_const continuous_norm).inter
-      (isClosed_le continuous_norm continuous_const)
-  have hW : ∀ i, ∀ x ∈ (S.collar i).source, b i ≤ ‖S.collar i x‖ → ‖S.collar i x‖ ≤ 1 →
-      x ∈ W i := fun i x hx h1 h2 ↦ ⟨S.collar i x, ⟨h1, h2⟩, (S.collar i).left_inv hx⟩
   have hVo : ∀ i, IsOpen (V i) := fun i ↦
     (S.collar i).isOpen_inter_preimage (isOpen_lt continuous_const continuous_norm)
-  set U : Option (Fin S.numEnds) → Set X := fun o ↦ o.elim (⋃ i, W i)ᶜ V
+  obtain ⟨O, hOo, hOcov, hOfr, hOb, hOcore⟩ := exists_core_cover a b hab
+  set U : Option (Fin S.numEnds) → Set X := fun o ↦ o.elim O V
   have hUo : ∀ o, IsOpen (U o) := fun o ↦ by
     cases o with
-    | none => exact (isClosed_iUnion_of_finite fun i ↦ (hWc i).isClosed).isOpen_compl
+    | none => exact hOo
     | some i => exact hVo i
-  have hfr1 : ∀ x ∈ frontier S.carrier, ∃ i, x ∈ (S.collar i).source ∧ ‖S.collar i x‖ = 1 := by
-    intro x hx
-    rw [S.frontier_eq, mem_iUnion] at hx
-    exact hx
-  have hcov : closure S.carrier ⊆ ⋃ o, U o := fun x hx ↦ by
-    rw [closure_eq_self_union_frontier] at hx
-    rcases hx with hx | hx
-    · by_cases h : x ∈ ⋃ i, W i
-      · obtain ⟨i, ζ, hζ, rfl⟩ := mem_iUnion.1 h
-        refine mem_iUnion.2 ⟨some i, (S.collar i).map_target (hann i hζ), ?_⟩
-        change a i < ‖S.collar i ((S.collar i).symm ζ)‖
-        rw [(S.collar i).right_inv (hann i hζ)]
-        exact ((hab i).2.1).trans_le hζ.1
-      · exact mem_iUnion.2 ⟨none, h⟩
-    · obtain ⟨i, h1, h2⟩ := hfr1 x hx
-      exact mem_iUnion.2 ⟨some i, h1, show a i < ‖S.collar i x‖ by rw [h2]; exact ha1 i⟩
-  have hdisj : ∀ i j x, x ∈ V i → x ∈ V j → i = j := fun i j x hi hj ↦ by
-    by_contra h
-    exact (S.disjoint_collar h).ne_of_mem hi.1 hj.1 rfl
+  have hcov : closure S.carrier ⊆ ⋃ o, U o := by
+    rw [iUnion_option]
+    exact hOcov
   have hfr : ∀ o o', o ≠ o' → U o ∩ U o' ∩ frontier S.carrier = ∅ := by
-    have hnone : ∀ x ∈ U none, x ∉ frontier S.carrier := fun x hx h ↦ by
-      obtain ⟨i, h1, h2⟩ := hfr1 x h
-      refine hx (mem_iUnion.2 ⟨i, hW i x h1 ?_ h2.le⟩)
-      rw [h2]
-      exact (hab i).2.2.le
     intro o o' h
     refine eq_empty_of_forall_notMem fun x ⟨⟨h1, h2⟩, h3⟩ ↦ ?_
     cases o with
-    | none => exact hnone x h1 h3
+    | none => exact hOfr x h1 h3
     | some i =>
       cases o' with
-      | none => exact hnone x h2 h3
-      | some j => exact h (congrArg some (hdisj i j x h1 h2))
+      | none => exact hOfr x h2 h3
+      | some j => exact h (congrArg some (eq_of_mem_collarEnd h1 h2))
   obtain ⟨C₀, hC₀⟩ := exists_bounded_cousin S.isOpen_carrier hc hf hd hUo hcov hfr
-  refine ⟨C₀, U none, hUo none, fun x hx ↦ ?_, fun x _ h ↦ ?_, fun h hh ↦ ?_⟩
-  · obtain ⟨o, ho⟩ := mem_iUnion.1 (hcov (subset_closure hx))
-    cases o with
-    | none => exact Or.inl ho
-    | some i => exact Or.inr ⟨i, ho.1, ho.2⟩
-  · intro hW'
-    obtain ⟨i, ζ, hζ, rfl⟩ := mem_iUnion.1 hW'
-    have := h i ((S.collar i).map_target (hann i hζ))
-    rw [(S.collar i).right_inv (hann i hζ)] at this
-    exact lt_irrefl _ (this.trans_le hζ.1)
+  refine ⟨C₀, O, hOo, fun x hx ↦ ?_, fun x _ h ↦ hOcore x h, fun h hh ↦ ?_⟩
+  · rcases hOcov (subset_closure hx) with hx' | hx'
+    · exact Or.inl hx'
+    · obtain ⟨i, hi⟩ := mem_iUnion.1 hx'
+      exact Or.inr ⟨i, hi.1, hi.2⟩
   -- the cocycle
   set w : Option (Fin S.numEnds) → X → ℂ :=
     fun o x ↦ o.elim 0 fun i ↦ h i (S.collar i x)
   have hmem : ∀ i x, x ∈ U (some i) → x ∈ U none → x ∈ S.carrier →
       a i < ‖S.collar i x‖ ∧ ‖S.collar i x‖ < b i := fun i x h1 h2 h3 ↦ by
-    refine ⟨h1.2, lt_of_not_ge fun h ↦ h2 (mem_iUnion.2 ⟨i, hW i x h1.1 h ?_⟩)⟩
+    refine ⟨h1.2, lt_of_not_ge fun h ↦ hOb i x h1.1 h ?_ h2⟩
     exact ((S.mem_carrier_iff i x h1.1).1 h3).le
-  have hchart : ∀ i, ∀ x ∈ (S.collar i).source, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (S.collar i) x :=
-    fun i x hx ↦ ((contMDiffOn_of_mem_maximalAtlas (S.collar_mem i)).mdifferentiableOn
-      one_ne_zero).mdifferentiableAt ((S.collar i).open_source.mem_nhds hx)
-  have hcomp : ∀ i (φ : ℂ → ℂ) (x : X), x ∈ (S.collar i).source →
-      DifferentiableAt ℂ φ (S.collar i x) →
-      MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (fun y ↦ φ (S.collar i y)) x :=
-    fun i φ x hx hφ ↦ hφ.mdifferentiableAt.comp x (hchart i x hx)
   have hwd : ∀ i x, x ∈ (S.collar i).source → a i < ‖S.collar i x‖ → ‖S.collar i x‖ < b i →
       MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (w (some i)) x := fun i x hx h1 h2 ↦
-    hcomp i (h i) x hx (hh i _ h1 h2).1
+    mdifferentiableAt_comp_collar hx (hh i _ h1 h2).1
   have hwd' : ∀ o o', o ≠ o' → ∀ x ∈ U o ∩ U o' ∩ S.carrier,
       MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (w o) x ∧ ‖w o x - w o' x‖ ≤ 1 := by
     have key : ∀ i, ∀ x ∈ U (some i), x ∈ U none → x ∈ S.carrier →
@@ -153,7 +162,7 @@ private theorem exists_splitting (hd : HasCompactDbar S.carrier)
         have e : w (some i) x - w none x = w (some i) x := sub_zero _
         rw [e]
         exact key i x h1 h2 h3
-      | some j => exact absurd (congrArg some (hdisj i j x h1 h2)) h
+      | some j => exact absurd (congrArg some (eq_of_mem_collarEnd h1 h2)) h
   obtain ⟨G, hGd, hGb, hGc⟩ := hC₀ (fun o o' x ↦ w o x - w o' x) (fun o o' ↦ by
       rcases eq_or_ne o o' with rfl | h
       · exact (mdifferentiableOn_const (c := (0 : ℂ))).congr fun x _ ↦ sub_self _
@@ -201,6 +210,68 @@ private theorem exists_zpow_bounds {n : ℕ} (α' : Fin n → ℝ) (hα'0 : ∀ 
     rw [e]
     exact ⟨hinv.trans hn, hrn.trans hD1⟩
 
+omit [MeasurableSpace X] [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [BorelSpace X] in
+/-- Functions `Fe i` on disjoint open sets `V i` and `Fn` on `O`, holomorphic and equal on the
+overlaps, glue to a holomorphic function on `W ⊆ O ∪ ⋃ i, V i`. -/
+private theorem exists_glue_of_eqOn {ι : Type} {V : ι → Set X} {O W : Set X}
+    (hVo : ∀ i, IsOpen (V i)) (hOo : IsOpen O) (hW : IsOpen W)
+    (hcov : ∀ x ∈ W, x ∈ O ∨ ∃ i, x ∈ V i) (hdisj : ∀ i j x, x ∈ V i → x ∈ V j → i = j)
+    {Fe : ι → X → ℂ} {Fn : X → ℂ} (hagree : ∀ i x, x ∈ V i → x ∈ O → x ∈ W → Fe i x = Fn x)
+    (hFe : ∀ i, ∀ x ∈ V i, x ∈ W → MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (Fe i) x)
+    (hFn : ∀ x ∈ O ∩ W, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) Fn x) :
+    ∃ F : X → ℂ, MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) F W ∧ (∀ i, ∀ x ∈ V i, F x = Fe i x) ∧
+      ∀ x ∈ O ∩ W, F x = Fn x := by
+  classical
+  set F : X → ℂ := fun x ↦ if h : ∃ i, x ∈ V i then Fe h.choose x else Fn x with hF
+  have hFV : ∀ i, ∀ x ∈ V i, F x = Fe i x := fun i x hx ↦ by
+    have h : ∃ j, x ∈ V j := ⟨i, hx⟩
+    simp only [hF, dite_eq_left h]
+    rw [hdisj _ _ x h.choose_spec hx]
+  have hFn' : ∀ x ∈ O ∩ W, F x = Fn x := fun x hx ↦ by
+    by_cases h : ∃ i, x ∈ V i
+    · obtain ⟨i, hi⟩ := h
+      rw [hFV i x hi, hagree i x hi hx.1 hx.2]
+    · simp only [hF, dite_eq_right h]
+  refine ⟨F, fun x hx ↦ MDifferentiableAt.mdifferentiableWithinAt ?_, hFV, hFn'⟩
+  by_cases h : ∃ i, x ∈ V i
+  · obtain ⟨i, hi⟩ := h
+    refine (hFe i x hi hx).congr_of_eventuallyEq ?_
+    filter_upwards [(hVo i).mem_nhds hi] with y hy using hFV i y hy
+  · have hn : x ∈ O := (hcov x hx).resolve_right h
+    refine (hFn x ⟨hn, hx⟩).congr_of_eventuallyEq ?_
+    filter_upwards [(hOo.inter hW).mem_nhds ⟨hn, hx⟩] with y hy using hFn' y hy
+
+/-- Finitely many functions holomorphic on annuli are bounded by a common positive constant on
+thinner closed annuli. -/
+private theorem exists_common_bound {n : ℕ} {L : Fin n → ℂ → ℂ} {α β a b : Fin n → ℝ}
+    (hL : ∀ i, DifferentiableOn ℂ (L i) {ζ | α i < ‖ζ‖ ∧ ‖ζ‖ < β i}) (ha : ∀ i, α i < a i)
+    (hb : ∀ i, b i < β i) :
+    ∃ M : ℝ, 0 < M ∧ ∀ i (ζ : ℂ), a i ≤ ‖ζ‖ → ‖ζ‖ ≤ b i → ‖L i ζ‖ ≤ M := by
+  have hLc : ∀ i, ∃ m : ℝ, ∀ ζ : ℂ, a i ≤ ‖ζ‖ → ‖ζ‖ ≤ b i → ‖L i ζ‖ ≤ m := fun i ↦ by
+    have hK : IsCompact {ζ : ℂ | a i ≤ ‖ζ‖ ∧ ‖ζ‖ ≤ b i} := by
+      refine (isCompact_closedBall (0 : ℂ) (b i)).of_isClosed_subset ?_ fun z hz ↦ by
+        simpa using hz.2
+      exact (isClosed_le continuous_const continuous_norm).inter
+        (isClosed_le continuous_norm continuous_const)
+    obtain ⟨m, hm⟩ := hK.exists_bound_of_continuousOn ((hL i).continuousOn.mono
+      (fun z hz ↦ ⟨(ha i).trans_le hz.1, hz.2.trans_lt (hb i)⟩))
+    exact ⟨m, fun ζ h1 h2 ↦ hm ζ ⟨h1, h2⟩⟩
+  choose m hm using hLc
+  refine ⟨1 + ∑ i, |m i|, by positivity, fun i ζ h1 h2 ↦ (hm i ζ h1 h2).trans ?_⟩
+  have := Finset.single_le_sum (f := fun i ↦ |m i|) (fun _ _ ↦ abs_nonneg _) (Finset.mem_univ i)
+  linarith [le_abs_self (m i)]
+
+/-- The modulus of `exp (-M z)` is pinched for `z` bounded. -/
+private theorem norm_exp_neg_mul_mem {M C : ℝ} (hM : 0 < M) {z : ℂ} (hz : ‖z‖ ≤ C) :
+    (Real.exp (M * max C 0))⁻¹ ≤ ‖Complex.exp (-(M * z))‖ ∧
+      ‖Complex.exp (-(M * z))‖ ≤ Real.exp (M * max C 0) := by
+  have h1 : |z.re| ≤ max C 0 := (Complex.abs_re_le_norm _).trans (hz.trans (le_max_left _ _))
+  have h2 := mul_le_mul_of_nonneg_left h1 hM.le
+  rw [← abs_of_pos hM, ← abs_mul, abs_of_pos hM] at h2
+  obtain ⟨h3, h4⟩ := abs_le.1 h2
+  rw [Complex.norm_exp, ← Real.exp_neg, Complex.neg_re, Complex.re_ofReal_mul]
+  exact ⟨Real.exp_le_exp.2 (by linarith), Real.exp_le_exp.2 (by linarith)⟩
+
 omit [MeasurableSpace X] [BorelSpace X] in
 /-- Gluing functions given near the ends into one holomorphic function on the surface, comparable
 to them near the ends and to `1` in the core: a Cousin II problem. -/
@@ -229,23 +300,8 @@ theorem exists_glue (hd : HasCompactDbar S.carrier) (hc : IsCompact (closure S.c
   have hia : ∀ i, S.inner i < a i := fun i ↦ (hα i).1.trans (hab i).1
   obtain ⟨C₀, O, hOo, hOcov, hOcore, hsplit⟩ := exists_splitting hd hc hf a b
     fun i ↦ ⟨hia i, (hab i).2.1.trans (hab i).2.2.1, (hab i).2.2.2.trans (hα i).2.2.2⟩
-  -- the bound of the logarithms
-  have hLc : ∀ i, ∃ m : ℝ, ∀ ζ : ℂ, a i ≤ ‖ζ‖ → ‖ζ‖ ≤ b i → ‖L i ζ‖ ≤ m := fun i ↦ by
-    have hK : IsCompact {ζ : ℂ | a i ≤ ‖ζ‖ ∧ ‖ζ‖ ≤ b i} := by
-      refine (isCompact_closedBall (0 : ℂ) (b i)).of_isClosed_subset ?_ fun z hz ↦ by
-        simpa using hz.2
-      exact (isClosed_le continuous_const continuous_norm).inter
-        (isClosed_le continuous_norm continuous_const)
-    obtain ⟨m, hm⟩ := hK.exists_bound_of_continuousOn ((hL i).continuousOn.mono
-      (fun z hz ↦ ⟨(hab i).1.trans_le hz.1, hz.2.trans_lt (hab i).2.2.2⟩))
-    exact ⟨m, fun ζ h1 h2 ↦ hm ζ ⟨h1, h2⟩⟩
-  choose m hm using hLc
-  set M : ℝ := 1 + ∑ i, |m i|
-  have hM : 0 < M := by positivity
-  have hmM : ∀ i, m i ≤ M := fun i ↦ by
-    have := Finset.single_le_sum (f := fun i ↦ |m i|) (fun _ _ ↦ abs_nonneg _)
-      (Finset.mem_univ i)
-    linarith [le_abs_self (m i)]
+  obtain ⟨M, hM, hLM⟩ := exists_common_bound (a := a) (b := b) hL (fun i ↦ (hab i).1)
+    fun i ↦ (hab i).2.2.2
   have hopenA : ∀ r s : ℝ, IsOpen {ζ : ℂ | r < ‖ζ‖ ∧ ‖ζ‖ < s} := fun r s ↦
     (isOpen_lt continuous_const continuous_norm).inter
       (isOpen_lt continuous_norm continuous_const)
@@ -253,30 +309,14 @@ theorem exists_glue (hd : HasCompactDbar S.carrier) (hc : IsCompact (closure S.c
     refine ⟨((hL i).differentiableAt ((hopenA _ _).mem_nhds
       ⟨(hab i).1.trans h1, h2.trans (hab i).2.2.2⟩)).div_const _, ?_⟩
     rw [norm_div, Complex.norm_real, Real.norm_of_nonneg hM.le]
-    exact (div_le_one hM).2 ((hm i _ h1.le h2.le).trans (hmM i))
+    exact (div_le_one hM).2 (hLM i _ h1.le h2.le)
   set V : Fin S.numEnds → Set X := fun i ↦
     (S.collar i).source ∩ S.collar i ⁻¹' {ζ | a i < ‖ζ‖}
   have hVo : ∀ i, IsOpen (V i) := fun i ↦
     (S.collar i).isOpen_inter_preimage (isOpen_lt continuous_const continuous_norm)
-  have hdisj : ∀ i j x, x ∈ V i → x ∈ V j → i = j := fun i j x hi hj ↦ by
-    by_contra h
-    exact (S.disjoint_collar h).ne_of_mem hi.1 hj.1 rfl
-  have hchart : ∀ i, ∀ x ∈ (S.collar i).source, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (S.collar i) x :=
-    fun i x hx ↦ ((contMDiffOn_of_mem_maximalAtlas (S.collar_mem i)).mdifferentiableOn
-      one_ne_zero).mdifferentiableAt ((S.collar i).open_source.mem_nhds hx)
-  have hcomp : ∀ i (φ : ℂ → ℂ) (x : X), x ∈ (S.collar i).source →
-      DifferentiableAt ℂ φ (S.collar i x) →
-      MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (fun y ↦ φ (S.collar i y)) x :=
-    fun i φ x hx hφ ↦ hφ.mdifferentiableAt.comp x (hchart i x hx)
-  -- the function
   set Fn : X → ℂ := fun x ↦ Complex.exp (-(M * G₀ x))
   set Fe : Fin S.numEnds → X → ℂ := fun i x ↦ S.collar i x ^ (-(k i)) * g i (S.collar i x) *
     Complex.exp (-(M * G i x))
-  set F : X → ℂ := fun x ↦ if h : ∃ i, x ∈ V i then Fe h.choose x else Fn x
-  have hFV : ∀ i, ∀ x ∈ V i, F x = Fe i x := fun i x hx ↦ by
-    have h : ∃ j, x ∈ V j := ⟨i, hx⟩
-    simp only [F, dite_eq_left h]
-    rw [hdisj _ _ x h.choose_spec hx]
   have hagree : ∀ i x, x ∈ V i → x ∈ O → x ∈ S.carrier → Fe i x = Fn x := by
     intro i x h1 h2 h3
     have h4 : a i < ‖S.collar i x‖ := h1.2
@@ -291,51 +331,23 @@ theorem exists_glue (hd : HasCompactDbar S.carrier) (hc : IsCompact (closure S.c
     rw [he, zpow_neg, inv_mul_cancel_left₀ (zpow_ne_zero _ hz), hLG, ← Complex.exp_add]
     congr 1
     ring
-  have hFn' : ∀ x ∈ O ∩ S.carrier, F x = Fn x := fun x hx ↦ by
-    by_cases h : ∃ i, x ∈ V i
-    · obtain ⟨i, hi⟩ := h
-      rw [hFV i x hi, hagree i x hi hx.1 hx.2]
-    · simp only [F, dite_eq_right h]
-  have hFd : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) F S.carrier := by
-    have hOS : IsOpen (O ∩ S.carrier) := hOo.inter S.isOpen_carrier
-    have hexp : Differentiable ℂ fun z : ℂ ↦ Complex.exp (-(M * z)) := by fun_prop
-    intro x hx
-    refine MDifferentiableAt.mdifferentiableWithinAt ?_
-    by_cases h : ∃ i, x ∈ V i
-    · obtain ⟨i, hi⟩ := h
-      have h1 : ‖S.collar i x‖ < 1 := (S.mem_carrier_iff i x hi.1).1 hx
-      have h2 : α i < ‖S.collar i x‖ := (hab i).1.trans hi.2
-      have hz : S.collar i x ≠ 0 := norm_pos_iff.1 ((hα0 i).trans h2)
-      have hd1 : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ)
-          (fun y ↦ S.collar i y ^ (-(k i)) * g i (S.collar i y)) x :=
-        hcomp i (fun ζ ↦ ζ ^ (-(k i)) * g i ζ) x hi.1
-          ((differentiableAt_zpow.2 (Or.inl hz)).mul
-            ((hg i).differentiableAt ((hopenA _ _).mem_nhds ⟨h2, h1⟩)))
-      have hd2 : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (fun y ↦ Complex.exp (-(M * G i y))) x :=
-        (hexp _).mdifferentiableAt.comp x ((hGd i).mdifferentiableAt
-          (((hVo i).inter S.isOpen_carrier).mem_nhds ⟨hi, hx⟩))
-      refine (hd1.mul hd2).congr_of_eventuallyEq ?_
-      filter_upwards [(hVo i).mem_nhds hi] with y hy
-      rw [hFV i y hy]
-      rfl
-    · have hn : x ∈ O := (hOcov x hx).resolve_right h
-      have hd0 : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) Fn x :=
-        (hexp _).mdifferentiableAt.comp x (hG₀d.mdifferentiableAt (hOS.mem_nhds ⟨hn, hx⟩))
-      refine hd0.congr_of_eventuallyEq ?_
-      filter_upwards [hOS.mem_nhds ⟨hn, hx⟩] with y hy
-      exact hFn' y hy
-  -- the bounds
-  set C₁ : ℝ := max C₀ 0
-  set E : ℝ := Real.exp (M * C₁) with hE
+  have hexp : Differentiable ℂ fun z : ℂ ↦ Complex.exp (-(M * z)) := by fun_prop
+  have hFe : ∀ i, ∀ x ∈ V i, x ∈ S.carrier → MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (Fe i) x := by
+    intro i x hi hx
+    have h1 : ‖S.collar i x‖ < 1 := (S.mem_carrier_iff i x hi.1).1 hx
+    have h2 : α i < ‖S.collar i x‖ := (hab i).1.trans hi.2
+    have hz : S.collar i x ≠ 0 := norm_pos_iff.1 ((hα0 i).trans h2)
+    have hd1 := mdifferentiableAt_comp_collar (φ := fun ζ ↦ ζ ^ (-(k i)) * g i ζ) hi.1
+      ((differentiableAt_zpow.2 (Or.inl hz)).mul
+        ((hg i).differentiableAt ((hopenA _ _).mem_nhds ⟨h2, h1⟩)))
+    exact hd1.mul ((hexp _).mdifferentiableAt.comp x ((hGd i).mdifferentiableAt
+      (((hVo i).inter S.isOpen_carrier).mem_nhds ⟨hi, hx⟩)))
+  obtain ⟨F, hFd, hFV, hFn'⟩ := exists_glue_of_eqOn hVo hOo S.isOpen_carrier hOcov
+    (fun i j x hi hj ↦ eq_of_mem_collarEnd hi hj) hagree hFe fun x hx ↦
+    (hexp _).mdifferentiableAt.comp x (hG₀d.mdifferentiableAt
+      ((hOo.inter S.isOpen_carrier).mem_nhds hx))
+  set E : ℝ := Real.exp (M * max C₀ 0)
   have hE1 : 1 ≤ E := Real.one_le_exp (mul_nonneg hM.le (le_max_right _ _))
-  have hexpb : ∀ z : ℂ, ‖z‖ ≤ C₀ →
-      E⁻¹ ≤ ‖Complex.exp (-(M * z))‖ ∧ ‖Complex.exp (-(M * z))‖ ≤ E := fun z hz ↦ by
-    have h1 : |z.re| ≤ C₁ := (Complex.abs_re_le_norm _).trans (hz.trans (le_max_left _ _))
-    have h2 := mul_le_mul_of_nonneg_left h1 hM.le
-    rw [← abs_of_pos hM, ← abs_mul, abs_of_pos hM] at h2
-    obtain ⟨h3, h4⟩ := abs_le.1 h2
-    rw [Complex.norm_exp, hE, ← Real.exp_neg, Complex.neg_re, Complex.re_ofReal_mul]
-    exact ⟨Real.exp_le_exp.2 (by linarith), Real.exp_le_exp.2 (by linarith)⟩
   have hα'0 : ∀ i, 0 < α' i := fun i ↦ (hα0 i).trans (hα i).2.1
   obtain ⟨D, hD1, hDk⟩ := exists_zpow_bounds α' hα'0 k
   have hD0 : 0 < D := one_pos.trans_le hD1
@@ -344,7 +356,7 @@ theorem exists_glue (hd : HasCompactDbar S.carrier) (hc : IsCompact (closure S.c
     fun x hx h ↦ ?_⟩
   · have hxV : x ∈ V i := ⟨hx, (hab i).2.1.trans_le h1⟩
     have hxS : x ∈ S.carrier := (S.mem_carrier_iff i x hx).2 h2
-    obtain ⟨e1, e2⟩ := hexpb _ (hGb i x hx hxV.2 hxS)
+    obtain ⟨e1, e2⟩ := norm_exp_neg_mul_mem hM (hGb i x hx hxV.2 hxS)
     obtain ⟨d1, d2⟩ := hDk i _ h1 h2
     have hr : 0 ≤ ‖S.collar i x‖ ^ (-(k i)) := zpow_nonneg (norm_nonneg _) _
     have hF : ‖F x‖ = ‖S.collar i x‖ ^ (-(k i)) * ‖Complex.exp (-(M * G i x))‖
@@ -358,7 +370,7 @@ theorem exists_glue (hd : HasCompactDbar S.carrier) (hc : IsCompact (closure S.c
     · exact mul_le_mul d1 e1 (inv_nonneg.2 hE0.le) hr
     · exact mul_le_mul d2 e2 (norm_nonneg _) hD0.le
   · have hn : x ∈ O := hOcore x hx fun i hi ↦ (h i hi).trans (hab i).2.2.1
-    obtain ⟨e1, e2⟩ := hexpb _ (hG₀b x ⟨hn, hx⟩)
+    obtain ⟨e1, e2⟩ := norm_exp_neg_mul_mem hM (hG₀b x ⟨hn, hx⟩)
     have hDE : E ≤ D * E := le_mul_of_one_le_left hE0.le hD1
     rw [hFn' x ⟨hn, hx⟩]
     exact ⟨(inv_anti₀ hE0 hDE).trans e1, e2.trans hDE⟩

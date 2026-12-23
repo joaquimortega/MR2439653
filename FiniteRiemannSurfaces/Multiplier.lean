@@ -238,6 +238,153 @@ private theorem isUniformlySeparated_zeros (S : FiniteSurface X)
     _ = ENNReal.ofReal d := by
       rw [← ENNReal.ofReal_add (half_pos hd0).le (half_pos hd0).le, add_halves]
 
+omit [MeasurableSpace X] [IsManifold 𝓘(ℂ) 1 X] [T2Space X]
+  [BorelSpace X] in
+/-- Outside the funnels of radius `ρ i < 1` the surface lies in a compact subset of it. -/
+theorem exists_compact_compl_funnels (hc : IsCompact (closure S.carrier))
+    {ρ : Fin S.numEnds → ℝ} (hρ : ∀ i, ρ i < 1) :
+    ∃ K ⊆ S.carrier, IsCompact K ∧ ∀ x ∈ S.carrier, x ∉ K → ∃ j, x ∈ S.funnel j (ρ j) := by
+  set U : Set X := ⋃ i, (S.collar i).source ∩ S.collar i ⁻¹' {ζ | ρ i < ‖ζ‖}
+  have hU : IsOpen U := isOpen_iUnion fun i ↦
+    (S.collar i).isOpen_inter_preimage (isOpen_lt continuous_const continuous_norm)
+  refine ⟨closure S.carrier \ U, ?_, hc.diff hU, fun x hx hxK ↦ ?_⟩
+  · rintro x ⟨hx, hx'⟩
+    rw [closure_eq_self_union_frontier] at hx
+    rcases hx with hx | hx
+    · exact hx
+    rw [S.frontier_eq, mem_iUnion] at hx
+    obtain ⟨i, h1, h2⟩ := hx
+    refine (hx' (mem_iUnion_of_mem i ⟨h1, ?_⟩)).elim
+    change ρ i < ‖S.collar i x‖
+    rw [h2]
+    exact hρ i
+  · have : x ∈ U := by_contra fun h ↦ hxK ⟨subset_closure hx, h⟩
+    obtain ⟨j, hj, hjρ⟩ := mem_iUnion.1 this
+    exact ⟨j, hj, hjρ, (S.mem_carrier_iff j x hj).1 hx⟩
+
+omit [MeasurableSpace X] [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [BorelSpace X] in
+/-- The upper bound of the glued function: near the ends from that of the multipliers of the
+discs, in the core because the weight is bounded there. -/
+private theorem exists_norm_le_exp {C M₀ : ℝ} (hC0 : 0 < C) {α' C₁ C₂ : Fin S.numEnds → ℝ}
+    (hC₁ : ∀ i, 0 < C₁ i) {f : Fin S.numEnds → ℂ → ℂ} {φ' : Fin S.numEnds → ℂ → ℝ} {F : X → ℂ}
+    (hsplit : ∀ x ∈ S.carrier, (∃ i, x ∈ (S.collar i).source ∧ α' i ≤ ‖S.collar i x‖ ∧
+      ‖S.collar i x‖ < 1) ∨ ∀ i, x ∈ (S.collar i).source → ‖S.collar i x‖ < α' i)
+    (hFe : ∀ i, ∀ x ∈ (S.collar i).source, α' i ≤ ‖S.collar i x‖ → ‖S.collar i x‖ < 1 →
+      ‖F x‖ ≤ C * ‖f i (S.collar i x)‖)
+    (hFc : ∀ x ∈ S.carrier, (∀ i, x ∈ (S.collar i).source → ‖S.collar i x‖ < α' i) → ‖F x‖ ≤ C)
+    (hfu : ∀ i, ∀ ζ ∈ ball (0 : ℂ) 1, ‖f i ζ‖ ≤ C₁ i * Real.exp (φ' i ζ))
+    (hfun : ∀ i x, x ∈ (S.collar i).source → α' i ≤ ‖S.collar i x‖ → ‖S.collar i x‖ < 1 →
+      |φ' i (S.collar i x) - φ x| ≤ C₂ i)
+    (hcore : ∀ x ∈ S.carrier, (∀ i, x ∈ (S.collar i).source → ‖S.collar i x‖ < α' i) →
+      |φ x| ≤ M₀) :
+    ∃ A : ℝ, ∀ x ∈ S.carrier, ‖F x‖ ≤ A * Real.exp (φ x) := by
+  set A : ℝ := C * Real.exp M₀ + ∑ i, C * C₁ i * Real.exp (C₂ i)
+  have h1 : 0 ≤ C * Real.exp M₀ := by positivity
+  have h2 : ∀ i, 0 ≤ C * C₁ i * Real.exp (C₂ i) := fun i ↦
+    mul_nonneg (mul_nonneg hC0.le (hC₁ i).le) (Real.exp_nonneg _)
+  refine ⟨A, fun x hx ↦ ?_⟩
+  rcases hsplit x hx with ⟨i, hi, h3, h4⟩ | h
+  · have hAi : C * C₁ i * Real.exp (C₂ i) ≤ A := by
+      have := Finset.single_le_sum (f := fun i ↦ C * C₁ i * Real.exp (C₂ i))
+        (fun j _ ↦ h2 j) (Finset.mem_univ i)
+      linarith
+    have hφx : φ' i (S.collar i x) ≤ C₂ i + φ x := by
+      linarith [(abs_le.1 (hfun i x hi h3 h4)).2]
+    calc ‖F x‖ ≤ C * ‖f i (S.collar i x)‖ := hFe i x hi h3 h4
+      _ ≤ C * (C₁ i * Real.exp (C₂ i + φ x)) := by
+        refine mul_le_mul_of_nonneg_left ?_ hC0.le
+        exact (hfu i _ (mem_ball_zero_iff.2 h4)).trans
+          (mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 hφx) (hC₁ i).le)
+      _ = C * C₁ i * Real.exp (C₂ i) * Real.exp (φ x) := by rw [Real.exp_add]; ring
+      _ ≤ A * Real.exp (φ x) := mul_le_mul_of_nonneg_right hAi (Real.exp_nonneg _)
+  · have hAc : C * Real.exp M₀ ≤ A :=
+      le_add_of_nonneg_right (Finset.sum_nonneg fun i _ ↦ h2 i)
+    have h1 : 1 ≤ Real.exp M₀ * Real.exp (φ x) := by
+      rw [← Real.exp_add]
+      exact Real.one_le_exp (by linarith [(abs_le.1 (hcore x hx h)).1])
+    calc ‖F x‖ ≤ C := hFc x hx h
+      _ ≤ C * (Real.exp M₀ * Real.exp (φ x)) := le_mul_of_one_le_right hC0.le h1
+      _ = C * Real.exp M₀ * Real.exp (φ x) := by ring
+      _ ≤ A * Real.exp (φ x) := mul_le_mul_of_nonneg_right hAc (Real.exp_nonneg _)
+
+omit [MeasurableSpace X] [IsManifold 𝓘(ℂ) 1 X] [BorelSpace X] in
+/-- The lower bound of the glued function away from its zeros. -/
+private theorem exists_le_norm_of_far (hc : IsCompact (closure S.carrier))
+    (hf : HasFunction (closure S.carrier)) {C M₀ : ℝ} (hC0 : 0 < C)
+    {α α' β C₂ : Fin S.numEnds → ℝ} (hinα : ∀ i, S.inner i < α i)
+    (hα' : ∀ i, α i < α' i ∧ α' i < β i) (hβ1 : ∀ i, β i < 1)
+    {f : Fin S.numEnds → ℂ → ℂ} {φ' : Fin S.numEnds → ℂ → ℝ} {F : X → ℂ}
+    {c₁ : Fin S.numEnds → ℝ → ℝ} (hc₁ : ∀ i, ∀ ε > 0, 0 < c₁ i ε)
+    (hsplit : ∀ x ∈ S.carrier, (∃ i, x ∈ (S.collar i).source ∧ α' i ≤ ‖S.collar i x‖ ∧
+      ‖S.collar i x‖ < 1) ∨ ∀ i, x ∈ (S.collar i).source → ‖S.collar i x‖ < α' i)
+    (hFe : ∀ i, ∀ x ∈ (S.collar i).source, α' i ≤ ‖S.collar i x‖ → ‖S.collar i x‖ < 1 →
+      C⁻¹ * ‖f i (S.collar i x)‖ ≤ ‖F x‖ ∧ ‖F x‖ ≤ C * ‖f i (S.collar i x)‖)
+    (hFc : ∀ x ∈ S.carrier, (∀ i, x ∈ (S.collar i).source → ‖S.collar i x‖ < α' i) →
+      C⁻¹ ≤ ‖F x‖)
+    (hzf : ∀ i, ∀ ζ : ℂ, α i < ‖ζ‖ → ‖ζ‖ < β i → f i ζ ≠ 0)
+    (hfl : ∀ i, ∀ ε > 0, ∀ z ∈ ball (0 : ℂ) 1,
+      (∀ w ∈ ball (0 : ℂ) 1, f i w = 0 → ε ≤ TauCeti.hyperbolicDist z w) →
+        c₁ i ε * Real.exp (φ' i z) ≤ ‖f i z‖)
+    (hfun : ∀ i x, x ∈ (S.collar i).source → α' i ≤ ‖S.collar i x‖ → ‖S.collar i x‖ < 1 →
+      |φ' i (S.collar i x) - φ x| ≤ C₂ i)
+    (hcore : ∀ x ∈ S.carrier, (∀ i, x ∈ (S.collar i).source → ‖S.collar i x‖ < α' i) →
+      |φ x| ≤ M₀) {ε : ℝ} (hε : 0 < ε) :
+    ∃ c > 0, ∀ x ∈ S.carrier,
+      (∀ w ∈ S.carrier, F w = 0 → ENNReal.ofReal ε ≤ hypEDist S.carrier x w) →
+        c * Real.exp (φ x) ≤ ‖F x‖ := by
+  have hα0 : ∀ i, 0 < α i := fun i ↦ (S.inner_mem i).1.trans (hinα i)
+  have hαβ : ∀ i, α i < β i := fun i ↦ (hα' i).1.trans (hα' i).2
+  have hα1 : ∀ i, α i ∈ Ioo (S.inner i) 1 := fun i ↦ ⟨hinα i, (hαβ i).trans (hβ1 i)⟩
+  choose c₀ hc₀ hdist using fun i ↦ S.hypEDist_funnel hc hf i (hα1 i)
+  have hart : ∀ i, 0 < Real.artanh (α' i) - Real.artanh (α i) := fun i ↦ by
+    have hα0 := hα0 i
+    refine sub_pos.2 (Real.strictMonoOn_artanh ?_ ?_ (hα' i).1)
+    · exact ⟨by linarith, (hα1 i).2⟩
+    · exact ⟨by linarith [(hα' i).1], (hα' i).2.trans (hβ1 i)⟩
+  set e : Fin S.numEnds → ℝ := fun i ↦
+    min (Real.artanh (α' i) - Real.artanh (α i)) (min (c₀ i) (c₀ i * ε))
+  have he : ∀ i, 0 < e i := fun i ↦
+    lt_min (hart i) (lt_min (hc₀ i) (mul_pos (hc₀ i) hε))
+  obtain ⟨c, hc0, hc'⟩ := exists_pos_le
+    (fun i ↦ C⁻¹ * c₁ i (e i) * Real.exp (-(C₂ i))) fun i ↦
+      mul_pos (mul_pos (inv_pos.2 hC0) (hc₁ i _ (he i))) (Real.exp_pos _)
+  refine ⟨min c (C⁻¹ * Real.exp (-M₀)), lt_min hc0 (by positivity), fun x hx hz ↦ ?_⟩
+  rcases hsplit x hx with ⟨i, hi, h3, h4⟩ | h
+  swap
+  · have h1 : Real.exp (-M₀) * Real.exp (φ x) ≤ 1 := by
+      rw [← Real.exp_add]
+      exact Real.exp_le_one_iff.2 (by linarith [(abs_le.1 (hcore x hx h)).2])
+    calc min c (C⁻¹ * Real.exp (-M₀)) * Real.exp (φ x)
+        ≤ C⁻¹ * Real.exp (-M₀) * Real.exp (φ x) :=
+          mul_le_mul_of_nonneg_right (min_le_right _ _) (Real.exp_nonneg _)
+      _ ≤ C⁻¹ := by
+        rw [mul_assoc]
+        exact mul_le_of_le_one_right (inv_nonneg.2 hC0.le) h1
+      _ ≤ ‖F x‖ := hFc x hx h
+  set ζ := S.collar i x
+  have hζ1 : ζ ∈ ball (0 : ℂ) 1 := mem_ball_zero_iff.2 h4
+  have hfar : ∀ ω ∈ ball (0 : ℂ) 1, f i ω = 0 → e i ≤ TauCeti.hyperbolicDist ζ ω := by
+    intro ω hω hω0
+    refine le_dist_zero S i ((hα0 i)) (hinα i) (hα' i).1 (hαβ i) (hα' i).2
+      (hβ1 i) (hc₀ i)
+      (fun x hx y hy h ↦ (hdist i x hx y hy).2 h) (hzf i) hi h3 h4
+      (fun y hy w hyw hw hw0 ↦ ?_) hz ω hω hω0
+    have hy1 : ‖S.collar i y‖ < 1 := hyw ▸ mem_ball_zero_iff.1 hw
+    have := (hFe i y hy.1 ((hα' i).2.le.trans hy.2) hy1).2
+    rw [hyw, hw0, norm_zero, mul_zero] at this
+    exact norm_le_zero_iff.1 this
+  have hlow' := hfl i (e i) (he i) ζ hζ1 hfar
+  have hφx : φ x - C₂ i ≤ φ' i ζ := by linarith [(abs_le.1 (hfun i x hi h3 h4)).1]
+  calc min c (C⁻¹ * Real.exp (-M₀)) * Real.exp (φ x)
+      ≤ C⁻¹ * c₁ i (e i) * Real.exp (-(C₂ i)) * Real.exp (φ x) :=
+        mul_le_mul_of_nonneg_right ((min_le_left _ _).trans (hc' i)) (Real.exp_nonneg _)
+    _ = C⁻¹ * (c₁ i (e i) * Real.exp (φ x - C₂ i)) := by
+      rw [sub_eq_add_neg, Real.exp_add]; ring
+    _ ≤ C⁻¹ * ‖f i ζ‖ := by
+      refine mul_le_mul_of_nonneg_left (le_trans ?_ hlow') (inv_nonneg.2 hC0.le)
+      exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 hφx) (hc₁ i _ (he i)).le
+    _ ≤ ‖F x‖ := (hFe i x hi h3 h4).1
+
 omit [MeasurableSpace X] [BorelSpace X] in
 /-- M09, G4 in the general form: `φ` is a weight only near the ends. -/
 theorem hasMultipliers_of_ends (hc : IsCompact (closure S.carrier))
@@ -304,111 +451,22 @@ theorem hasMultipliers_of_ends (hc : IsCompact (closure S.carrier))
       rw [h0, norm_zero] at this
       exact absurd this (not_le.2 (inv_pos.2 hC0))
   -- the core is relatively compact
-  set K₀ : Set X := closure S.carrier \
-    ⋃ i, (S.collar i).source ∩ S.collar i ⁻¹' {ζ | α' i < ‖ζ‖}
-  have hK₀ : IsCompact K₀ := hc.diff (isOpen_iUnion fun i ↦
-    (S.collar i).isOpen_inter_preimage (isOpen_lt continuous_const continuous_norm))
-  have hK₀S : K₀ ⊆ S.carrier := by
-    rintro x ⟨hx, hx'⟩
-    rw [closure_eq_self_union_frontier] at hx
-    rcases hx with hx | hx
-    · exact hx
-    rw [S.frontier_eq, mem_iUnion] at hx
-    obtain ⟨i, h1, h2⟩ := hx
-    refine (hx' (mem_iUnion_of_mem i ⟨h1, ?_⟩)).elim
-    change α' i < ‖S.collar i x‖
-    rw [h2]
-    exact (hα' i).2.trans (hβ1 i)
+  obtain ⟨K₀, hK₀S, hK₀, hK₀f⟩ := exists_compact_compl_funnels (S := S) hc
+    fun i ↦ (hα' i).2.trans (hβ1 i)
   obtain ⟨M₀, hM₀⟩ := hK₀.exists_bound_of_continuousOn (hφ.mono hK₀S)
   have hcore : ∀ x ∈ S.carrier, (∀ i, x ∈ (S.collar i).source → ‖S.collar i x‖ < α' i) →
       |φ x| ≤ M₀ := fun x hx h ↦ by
-    refine hM₀ x ⟨subset_closure hx, fun h' ↦ ?_⟩
-    obtain ⟨i, h1, h2⟩ := mem_iUnion.1 h'
-    exact lt_asymm (h i h1) h2
+    refine hM₀ x (by_contra fun h' ↦ ?_)
+    obtain ⟨i, hi⟩ := hK₀f x hx h'
+    exact lt_asymm (h i hi.1) hi.2.1
   have hfun : ∀ i x, x ∈ (S.collar i).source → α' i ≤ ‖S.collar i x‖ → ‖S.collar i x‖ < 1 →
       |φ' i (S.collar i x) - φ x| ≤ C₂ i := fun i x hx h1 h2 ↦
     hC₂ i x ⟨hx, ((hσ2 i).trans_le (hσα i)).trans ((hα' i).1.trans_le h1), h2⟩
   refine ⟨F, hFd, ?_, ?_, ?_, ?_⟩
-  · -- the upper bound
-    set A : ℝ := C * Real.exp M₀ + ∑ i, C * C₁ i * Real.exp (C₂ i)
-    have h1 : 0 ≤ C * Real.exp M₀ := by positivity
-    have h2 : ∀ i, 0 ≤ C * C₁ i * Real.exp (C₂ i) := fun i ↦
-      mul_nonneg (mul_nonneg hC0.le (hC₁ i).le) (Real.exp_nonneg _)
-    refine ⟨A, fun x hx ↦ ?_⟩
-    rcases hsplit x hx with ⟨i, hi, h3, h4⟩ | h
-    · have hAi : C * C₁ i * Real.exp (C₂ i) ≤ A := by
-        have := Finset.single_le_sum (f := fun i ↦ C * C₁ i * Real.exp (C₂ i))
-          (fun j _ ↦ h2 j) (Finset.mem_univ i)
-        linarith
-      have hφx : φ' i (S.collar i x) ≤ C₂ i + φ x := by
-        linarith [(abs_le.1 (hfun i x hi h3 h4)).2]
-      calc ‖F x‖ ≤ C * ‖f i (S.collar i x)‖ := (hFe i x hi h3 h4).2
-        _ ≤ C * (C₁ i * Real.exp (C₂ i + φ x)) := by
-          refine mul_le_mul_of_nonneg_left ?_ hC0.le
-          exact (hfu i _ (mem_ball_zero_iff.2 h4)).trans
-            (mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 hφx) (hC₁ i).le)
-        _ = C * C₁ i * Real.exp (C₂ i) * Real.exp (φ x) := by rw [Real.exp_add]; ring
-        _ ≤ A * Real.exp (φ x) := mul_le_mul_of_nonneg_right hAi (Real.exp_nonneg _)
-    · have hAc : C * Real.exp M₀ ≤ A :=
-        le_add_of_nonneg_right (Finset.sum_nonneg fun i _ ↦ h2 i)
-      have h1 : 1 ≤ Real.exp M₀ * Real.exp (φ x) := by
-        rw [← Real.exp_add]
-        exact Real.one_le_exp (by linarith [(abs_le.1 (hcore x hx h)).1])
-      calc ‖F x‖ ≤ C := (hFc x hx h).2
-        _ ≤ C * (Real.exp M₀ * Real.exp (φ x)) := le_mul_of_one_le_right hC0.le h1
-        _ = C * Real.exp M₀ * Real.exp (φ x) := by ring
-        _ ≤ A * Real.exp (φ x) := mul_le_mul_of_nonneg_right hAc (Real.exp_nonneg _)
-  · -- the lower bound
-    intro ε hε
-    choose c₀ hc₀ hdist using fun i ↦ S.hypEDist_funnel hc hf i (hα1 i)
-    have hart : ∀ i, 0 < Real.artanh (α' i) - Real.artanh (α i) := fun i ↦ by
-      have hα0 : 0 < α i := (hσ0 i).trans_le (hσα i)
-      refine sub_pos.2 (Real.strictMonoOn_artanh ?_ ?_ (hα' i).1)
-      · exact ⟨by linarith, (hα1 i).2⟩
-      · exact ⟨by linarith [(hα' i).1], (hα' i).2.trans (hβ1 i)⟩
-    set e : Fin S.numEnds → ℝ := fun i ↦
-      min (Real.artanh (α' i) - Real.artanh (α i)) (min (c₀ i) (c₀ i * ε))
-    have he : ∀ i, 0 < e i := fun i ↦
-      lt_min (hart i) (lt_min (hc₀ i) (mul_pos (hc₀ i) hε))
-    obtain ⟨c, hc0, hc'⟩ := exists_pos_le
-      (fun i ↦ C⁻¹ * c₁ i (e i) * Real.exp (-(C₂ i))) fun i ↦
-        mul_pos (mul_pos (inv_pos.2 hC0) (hc₁ i _ (he i))) (Real.exp_pos _)
-    refine ⟨min c (C⁻¹ * Real.exp (-M₀)), lt_min hc0 (by positivity), fun x hx hz ↦ ?_⟩
-    rcases hsplit x hx with ⟨i, hi, h3, h4⟩ | h
-    swap
-    · have h1 : Real.exp (-M₀) * Real.exp (φ x) ≤ 1 := by
-        rw [← Real.exp_add]
-        exact Real.exp_le_one_iff.2 (by linarith [(abs_le.1 (hcore x hx h)).2])
-      calc min c (C⁻¹ * Real.exp (-M₀)) * Real.exp (φ x)
-          ≤ C⁻¹ * Real.exp (-M₀) * Real.exp (φ x) :=
-            mul_le_mul_of_nonneg_right (min_le_right _ _) (Real.exp_nonneg _)
-        _ ≤ C⁻¹ := by
-          rw [mul_assoc]
-          exact mul_le_of_le_one_right (inv_nonneg.2 hC0.le) h1
-        _ ≤ ‖F x‖ := (hFc x hx h).1
-    set ζ := S.collar i x
-    have hζ1 : ζ ∈ ball (0 : ℂ) 1 := mem_ball_zero_iff.2 h4
-    have hfar : ∀ ω ∈ ball (0 : ℂ) 1, f i ω = 0 → e i ≤ TauCeti.hyperbolicDist ζ ω := by
-      intro ω hω hω0
-      refine le_dist_zero S i ((hσ0 i).trans_le (hσα i)) (hinα i) (hα' i).1 (hαβ i) (hα' i).2
-        (hβ1 i) (hc₀ i)
-        (fun x hx y hy h ↦ (hdist i x hx y hy).2 h) (hzf i) hi h3 h4
-        (fun y hy w hyw hw hw0 ↦ ?_) hz ω hω hω0
-      have hy1 : ‖S.collar i y‖ < 1 := hyw ▸ mem_ball_zero_iff.1 hw
-      have := (hFe i y hy.1 ((hα' i).2.le.trans hy.2) hy1).2
-      rw [hyw, hw0, norm_zero, mul_zero] at this
-      exact norm_le_zero_iff.1 this
-    have hlow' := hfl i (e i) (he i) ζ hζ1 hfar
-    have hφx : φ x - C₂ i ≤ φ' i ζ := by linarith [(abs_le.1 (hfun i x hi h3 h4)).1]
-    calc min c (C⁻¹ * Real.exp (-M₀)) * Real.exp (φ x)
-        ≤ C⁻¹ * c₁ i (e i) * Real.exp (-(C₂ i)) * Real.exp (φ x) :=
-          mul_le_mul_of_nonneg_right ((min_le_left _ _).trans (hc' i)) (Real.exp_nonneg _)
-      _ = C⁻¹ * (c₁ i (e i) * Real.exp (φ x - C₂ i)) := by
-        rw [sub_eq_add_neg, Real.exp_add]; ring
-      _ ≤ C⁻¹ * ‖f i ζ‖ := by
-        refine mul_le_mul_of_nonneg_left (le_trans ?_ hlow') (inv_nonneg.2 hC0.le)
-        exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 hφx) (hc₁ i _ (he i)).le
-      _ ≤ ‖F x‖ := (hFe i x hi h3 h4).1
+  · exact exists_norm_le_exp hC0 hC₁ hsplit (fun i x hi h1 h2 ↦ (hFe i x hi h1 h2).2)
+      (fun x hx h ↦ (hFc x hx h).2) hfu hfun hcore
+  · exact fun ε hε ↦ exists_le_norm_of_far hc hf hC0 hinα hα' hβ1 hc₁ hsplit hFe
+      (fun x hx h ↦ (hFc x hx h).1) hzf hfl hfun hcore hε
   · -- the zeros are separated
     exact isUniformlySeparated_zeros S hc hf α β δ f F hα1 hαβ hδ hfsep hzero
   · -- no zeros in the compact set

@@ -23,6 +23,98 @@ variable {X : Type} [TopologicalSpace X] [ChartedSpace ℂ X] [MeasurableSpace X
 variable [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [BorelSpace X] {S : FiniteSurface X} {φ : X → ℝ}
   {μ : Measure X} {Λ : Set X}
 
+omit [MeasurableSpace X] [T2Space X] [BorelSpace X] in
+/-- Subtracting from `η` the `∂̄` of the solutions `v i` near the ends: the remainder vanishes
+where one of the solutions is exact, and its length exceeds that of `η` by at most the errors. -/
+private theorem length_sub_sum_dbar {ρ : Fin S.numEnds → ℝ} (hρ : ∀ i, S.inner i < ρ i)
+    {η : Form01 X} {v h : Fin S.numEnds → X → ℂ}
+    (hv0 : ∀ i, ∀ x ∈ S.carrier, x ∉ S.funnel i (S.inner i) → ∀ e ∈ charts X, x ∈ e.source →
+      (Form01.dbar (v i)).coeff e x = 0)
+    (hlen : ∀ i, ∀ x ∈ S.funnel i (S.inner i), (η - Form01.dbar (v i)).length S.carrier x
+      ≤ η.length S.carrier x + ENNReal.ofReal ‖h i x‖)
+    (hzero : ∀ i, ∀ x ∈ S.funnel i (ρ i), (η - Form01.dbar (v i)).coeff (S.collar i) x = 0)
+    {x : X} (hx : x ∈ S.carrier) :
+    (η - ∑ i, Form01.dbar (v i)).length S.carrier x
+        ≤ η.length S.carrier x + ∑ i, ENNReal.ofReal ‖h i x‖ ∧
+      ((∃ j, x ∈ S.funnel j (ρ j)) → (η - ∑ i, Form01.dbar (v i)).length S.carrier x = 0) := by
+  set ηk := η - ∑ i, Form01.dbar (v i)
+  -- near the end `j` only the `j`-th term is present
+  have hone : ∀ j, x ∈ S.funnel j (S.inner j) → ∀ e ∈ charts X, x ∈ e.source →
+      ηk.coeff e x = (η - Form01.dbar (v j)).coeff e x := by
+    intro j hxj e he hxe
+    change η.coeff e x - (∑ i, Form01.dbar (v i)).coeff e x
+      = η.coeff e x - (Form01.dbar (v j)).coeff e x
+    rw [Form01.coeff_sum, Finset.sum_eq_single j _ (by simp)]
+    intro i _ hij
+    refine hv0 i x hx (fun hx' ↦ ?_) e he hxe
+    exact (S.disjoint_collar hij).ne_of_mem hx'.1 hxj.1 rfl
+  have hch := IsManifold.chart_mem_maximalAtlas (I := 𝓘(ℂ)) (n := 1) x
+  have hxc := mem_chart_source ℂ x
+  constructor
+  · by_cases hxf : ∃ j, x ∈ S.funnel j (S.inner j)
+    · obtain ⟨j, hj⟩ := hxf
+      have e : ηk.length S.carrier x = (η - Form01.dbar (v j)).length S.carrier x := by
+        rw [Form01.length, Form01.length, hone j hj _ hch hxc]
+      rw [e]
+      refine (hlen j x hj).trans (add_le_add le_rfl ?_)
+      exact Finset.single_le_sum (f := fun i ↦ ENNReal.ofReal ‖h i x‖)
+        (fun _ _ ↦ zero_le) (Finset.mem_univ j)
+    · have hfar : ηk.coeff (chartAt ℂ x) x = η.coeff (chartAt ℂ x) x := by
+        change η.coeff _ x - (∑ i, Form01.dbar (v i)).coeff _ x = _
+        rw [Form01.coeff_sum, Finset.sum_eq_zero fun i _ ↦
+          hv0 i x hx (not_exists.1 hxf i) _ hch hxc, sub_zero]
+      have e : ηk.length S.carrier x = η.length S.carrier x := by
+        rw [Form01.length, Form01.length, hfar]
+      rw [e]
+      exact le_self_add
+  · rintro ⟨j, hj⟩
+    have hjr := FiniteSurface.funnel_anti (hρ j).le hj
+    rw [Form01.length_eq (S.collar_mem j) hj.1, hone j hjr _ (S.collar_mem j) hj.1, hzero j x hj,
+      norm_zero, ENNReal.ofReal_zero, ENNReal.zero_div]
+
+/-- If the length of `ξ` is at most that of `η` plus errors `h i` of bounded norm, then the norm
+of the length of `ξ` is bounded by that of `η`. -/
+private theorem norm_lengthC_le_of_length_le (hc : IsCompact (closure S.carrier))
+    (hf : HasFunction (closure S.carrier)) {N : (X → ℂ) → ℝ≥0∞}
+    (hN : IsWeightedNorm S.carrier N) {ι : Type} [Fintype ι] {ξ η : Form01 X}
+    (hξ : ξ.IsSmoothOn S.carrier) (hη : η.IsSmoothOn S.carrier) {h : ι → X → ℂ} {b : ι → ℝ≥0}
+    (hhm : ∀ i, MeasOn S.carrier (h i))
+    (hhN : ∀ i, N (h i) ≤ b i * N (η.lengthC S.carrier))
+    (hle : ∀ x ∈ S.carrier, ξ.length S.carrier x
+      ≤ η.length S.carrier x + ∑ i, ENNReal.ofReal ‖h i x‖) :
+    N (ξ.lengthC S.carrier) ≤ (1 + ∑ i, b i : ℝ≥0) * N (η.lengthC S.carrier) := by
+  classical
+  set H : ι → X → ℂ := fun i x ↦ (‖h i x‖ : ℂ) with hH
+  have hHm : ∀ i, MeasOn S.carrier (H i) := fun i ↦ by
+    have e : S.carrier.indicator (H i) = fun x ↦ (‖S.carrier.indicator (h i) x‖ : ℂ) := by
+      funext x
+      by_cases hx : x ∈ S.carrier <;> simp [hx, hH]
+    rw [MeasOn, e]
+    exact Complex.measurable_ofReal.comp (Measurable.norm (hhm i))
+  have hHN : ∀ i, N (H i) ≤ b i * N (η.lengthC S.carrier) := fun i ↦ by
+    refine le_trans (hN.mono _ _ (hHm i) fun x _ ↦ ?_) (hhN i)
+    simp [hH]
+  have h1 : N (ξ.lengthC S.carrier) ≤ N (η.lengthC S.carrier + ∑ i, H i) := by
+    refine hN.mono _ _ (measOn_lengthC hc hξ) fun x hx ↦ ?_
+    have e : (η.lengthC S.carrier + ∑ i, H i) x
+        = (((η.length S.carrier x).toReal + ∑ i, ‖h i x‖ : ℝ) : ℂ) := by
+      rw [Pi.add_apply, Finset.sum_apply, Complex.ofReal_add, Complex.ofReal_sum]
+      rfl
+    have h0 : 0 ≤ (η.length S.carrier x).toReal + ∑ i, ‖h i x‖ :=
+      add_nonneg ENNReal.toReal_nonneg (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _)
+    rw [e, Form01.lengthC, Complex.norm_real, Complex.norm_real,
+      Real.norm_of_nonneg ENNReal.toReal_nonneg, Real.norm_of_nonneg h0]
+    refine ENNReal.toReal_le_of_le_ofReal h0 ((hle x hx).trans_eq ?_)
+    rw [ENNReal.ofReal_add ENNReal.toReal_nonneg
+      (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _), ENNReal.ofReal_toReal (length_ne_top hf η hx),
+      ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ norm_nonneg _]
+  refine h1.trans ((hN.add_le _ _ (measOn_lengthC hc hη)
+    (MeasOn.sum _ fun i _ ↦ hHm i)).trans ?_)
+  rw [ENNReal.coe_add, ENNReal.coe_one, add_mul, one_mul, ENNReal.ofNNReal_finsetSum,
+    Finset.sum_mul]
+  exact add_le_add le_rfl ((hN.sum_le _ fun i _ ↦ hHm i).trans
+    (Finset.sum_le_sum fun i _ ↦ hHN i))
+
 /-- **Theorem 6** for a norm. -/
 theorem theorem6N (hc : IsCompact (closure S.carrier)) (hf : HasFunction (closure S.carrier))
     (hd : HasCompactDbar S.carrier) {N : (X → ℂ) → ℝ≥0∞} {N' : Fin S.numEnds → (ℂ → ℂ) → ℝ≥0∞}
@@ -33,21 +125,7 @@ theorem theorem6N (hc : IsCompact (closure S.carrier)) (hf : HasFunction (closur
   classical
   choose ρ hρr hρ1 a b hend using fun i ↦
     exists_end_solution hc hf hN (hN' i) i (hcmp i) (hdisc i)
-  set K : Set X := closure S.carrier \
-    ⋃ i, (S.collar i).source ∩ S.collar i ⁻¹' {ζ | ρ i < ‖ζ‖}
-  have hK : IsCompact K := hc.diff (isOpen_iUnion fun i ↦
-    (S.collar i).isOpen_inter_preimage (isOpen_lt continuous_const continuous_norm))
-  have hKS : K ⊆ S.carrier := by
-    rintro x ⟨hx, hx'⟩
-    rw [closure_eq_self_union_frontier] at hx
-    rcases hx with hx | hx
-    · exact hx
-    rw [S.frontier_eq, mem_iUnion] at hx
-    obtain ⟨i, h1, h2⟩ := hx
-    refine (hx' (mem_iUnion_of_mem i ⟨h1, ?_⟩)).elim
-    change ρ i < ‖S.collar i x‖
-    rw [h2]
-    exact hρ1 i
+  obtain ⟨K, hKS, hK, hKf⟩ := exists_compact_compl_funnels (S := S) hc hρ1
   obtain ⟨Cc, hcc⟩ := exists_core_solution hf hd hN hcore hm hKS hK
   refine ⟨∑ i, a i + Cc * (1 + ∑ i, b i), fun η hη hfin ↦ ?_⟩
   set B := N (η.lengthC S.carrier)
@@ -55,81 +133,11 @@ theorem theorem6N (hc : IsCompact (closure S.carrier)) (hf : HasFunction (closur
   set ηk := η - ∑ i, Form01.dbar (v i) with hηk
   have hηks : ηk.IsSmoothOn S.carrier := hη.sub (Form01.IsSmoothOn.sum fun i _ ↦
     Form01.isSmoothOn_dbar S.isOpen_carrier (hv i))
-  -- near the end `j` only the `j`-th term is present
-  have hone : ∀ j, ∀ x ∈ S.funnel j (S.inner j), ∀ e ∈ charts X, x ∈ e.source →
-      ηk.coeff e x = (η - Form01.dbar (v j)).coeff e x := by
-    intro j x hx e he hxe
-    change η.coeff e x - (∑ i, Form01.dbar (v i)).coeff e x
-      = η.coeff e x - (Form01.dbar (v j)).coeff e x
-    rw [Form01.coeff_sum, Finset.sum_eq_single j _ (by simp)]
-    intro i _ hij
-    refine hv0 i x ((S.mem_carrier_iff j x hx.1).2 hx.2.2) (fun hx' ↦ ?_) e he hxe
-    exact (S.disjoint_collar hij).ne_of_mem hx'.1 hx.1 rfl
-  have hfar : ∀ x ∈ S.carrier, (∀ j, x ∉ S.funnel j (S.inner j)) →
-      ∀ e ∈ charts X, x ∈ e.source → ηk.coeff e x = η.coeff e x := by
-    intro x hx hxf e he hxe
-    change η.coeff e x - (∑ i, Form01.dbar (v i)).coeff e x = _
-    rw [Form01.coeff_sum, Finset.sum_eq_zero fun i _ ↦ hv0 i x hx (hxf i) e he hxe, sub_zero]
-  have hlenk : ∀ x ∈ S.carrier, ηk.length S.carrier x
-      ≤ η.length S.carrier x + ∑ i, ENNReal.ofReal ‖h i x‖ := by
-    intro x hx
-    have hch := IsManifold.chart_mem_maximalAtlas (I := 𝓘(ℂ)) (n := 1) x
-    have hxc := mem_chart_source ℂ x
-    by_cases hxf : ∃ j, x ∈ S.funnel j (S.inner j)
-    · obtain ⟨j, hj⟩ := hxf
-      have e : ηk.length S.carrier x = (η - Form01.dbar (v j)).length S.carrier x := by
-        rw [Form01.length, Form01.length, hone j x hj _ hch hxc]
-      rw [e]
-      refine (hlen j x hj).trans (add_le_add le_rfl ?_)
-      exact Finset.single_le_sum (f := fun i ↦ ENNReal.ofReal ‖h i x‖)
-        (fun _ _ ↦ zero_le) (Finset.mem_univ j)
-    · have e : ηk.length S.carrier x = η.length S.carrier x := by
-        rw [Form01.length, Form01.length, hfar x hx (not_exists.1 hxf) _ hch hxc]
-      rw [e]
-      exact le_self_add
-  have hk0 : ∀ x ∈ S.carrier, x ∉ K → ηk.length S.carrier x = 0 := by
-    intro x hx hxK
-    have : x ∈ ⋃ i, (S.collar i).source ∩ S.collar i ⁻¹' {ζ | ρ i < ‖ζ‖} :=
-      by_contra fun h' ↦ hxK ⟨subset_closure hx, h'⟩
-    obtain ⟨j, hj, hjρ⟩ := mem_iUnion.1 this
-    have h1 : ‖S.collar j x‖ < 1 := (S.mem_carrier_iff j x hj).1 hx
-    have hxρ : x ∈ S.funnel j (ρ j) := ⟨hj, hjρ, h1⟩
-    have hxr : x ∈ S.funnel j (S.inner j) := ⟨hj, (hρr j).trans hjρ, h1⟩
-    rw [Form01.length_eq (S.collar_mem j) hj, hone j x hxr _ (S.collar_mem j) hj, hzero j x hxρ,
-      norm_zero, ENNReal.ofReal_zero, ENNReal.zero_div]
-  -- the norm of the remainder
-  set H : Fin S.numEnds → X → ℂ := fun i x ↦ (‖h i x‖ : ℂ) with hH
-  have hHm : ∀ i, MeasOn S.carrier (H i) := fun i ↦ by
-    have e : S.carrier.indicator (H i) = fun x ↦ (‖S.carrier.indicator (h i) x‖ : ℂ) := by
-      funext x
-      by_cases hx : x ∈ S.carrier <;> simp [hx, hH]
-    rw [MeasOn, e]
-    exact Complex.measurable_ofReal.comp (Measurable.norm (hhm i))
-  have hHN : ∀ i, N (H i) ≤ b i * B := fun i ↦ by
-    refine le_trans (hN.mono _ _ (hHm i) fun x _ ↦ ?_) (hhN i)
-    simp [hH]
-  have hkN : N (ηk.lengthC S.carrier) ≤ (1 + ∑ i, b i : ℝ≥0) * B := by
-    have hlm := measOn_lengthC hc hη
-    have h1 : N (ηk.lengthC S.carrier) ≤ N (η.lengthC S.carrier + ∑ i, H i) := by
-      refine hN.mono _ _ (measOn_lengthC hc hηks) fun x hx ↦ ?_
-      have hne := length_ne_top hf η hx
-      have e : (η.lengthC S.carrier + ∑ i, H i) x
-          = (((η.length S.carrier x).toReal + ∑ i, ‖h i x‖ : ℝ) : ℂ) := by
-        rw [Pi.add_apply, Finset.sum_apply, Complex.ofReal_add, Complex.ofReal_sum]
-        rfl
-      have h0 : 0 ≤ (η.length S.carrier x).toReal + ∑ i, ‖h i x‖ :=
-        add_nonneg ENNReal.toReal_nonneg (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _)
-      rw [e, Form01.lengthC, Complex.norm_real, Complex.norm_real,
-        Real.norm_of_nonneg ENNReal.toReal_nonneg, Real.norm_of_nonneg h0]
-      refine ENNReal.toReal_le_of_le_ofReal h0 ((hlenk x hx).trans_eq ?_)
-      rw [ENNReal.ofReal_add ENNReal.toReal_nonneg
-        (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _), ENNReal.ofReal_toReal hne,
-        ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ norm_nonneg _]
-    refine h1.trans ((hN.add_le _ _ hlm (MeasOn.sum _ fun i _ ↦ hHm i)).trans ?_)
-    rw [ENNReal.coe_add, ENNReal.coe_one, add_mul, one_mul, ENNReal.ofNNReal_finsetSum,
-      Finset.sum_mul]
-    exact add_le_add le_rfl ((hN.sum_le _ fun i _ ↦ hHm i).trans
-      (Finset.sum_le_sum fun i _ ↦ hHN i))
+  have hrem := fun x (hx : x ∈ S.carrier) ↦ length_sub_sum_dbar hρr hv0 hlen hzero hx
+  have hk0 : ∀ x ∈ S.carrier, x ∉ K → ηk.length S.carrier x = 0 := fun x hx hxK ↦
+    (hrem x hx).2 (hKf x hx hxK)
+  have hkN : N (ηk.lengthC S.carrier) ≤ (1 + ∑ i, b i : ℝ≥0) * B :=
+    norm_lengthC_le_of_length_le hc hf hN hηks hη hhm hhN fun x hx ↦ (hrem x hx).1
   obtain ⟨w, hw, hwsol, hwN⟩ := hcc ηk hηks hk0
     (hkN.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hfin))
   have hsum : IsSmoothOn S.carrier (∑ i, v i) := by

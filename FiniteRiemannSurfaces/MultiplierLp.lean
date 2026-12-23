@@ -72,46 +72,42 @@ private theorem eLpNorm_indicator_one_sub_lt_top {κ : ℝ} (hκ : 0 < κ) {p : 
     ← ENNReal.ofReal_mul (by positivity), ← Real.rpow_mul h0.le, Real.rpow_sub_one h0.ne',
     one_div_mul_eq_div]
 
+/-- A disc weight stays a disc weight after adding a small multiple of `log (1 - |ζ|²)`. -/
+private theorem exists_smaller_discWeight {Φ : ℂ → ℝ} {m : Measure ℂ} (hw : IsDiscWeight Φ m) :
+    ∃ κ > (0 : ℝ), ∃ ν : Measure ℂ,
+      IsDiscWeight (fun ζ ↦ Φ ζ + κ * Real.log (1 - ‖ζ‖ ^ 2)) ν := by
+  obtain ⟨a, b, ha, hl, hu⟩ := hw.bounds
+  have hA : hyperbolicArea.restrict (ball (0 : ℂ) 1) = hyperbolicArea := by
+    rw [hyperbolicArea, restrict_withDensity measurableSet_ball,
+      Measure.restrict_restrict measurableSet_ball, inter_self]
+  obtain ⟨ν, hν, -, hl', hu'⟩ := IsSubharmonicWeight_sub_area (Ω := ball 0 1) (a := a / 2)
+    (b := b) (s := a / 2) isOpen_ball Subset.rfl (half_pos ha) (half_pos ha).le hw.weight
+    (by rwa [add_halves, hA]) hu
+  rw [hA] at hl'
+  refine ⟨a / 2 / 4, by positivity, ν, hν, a / 2, b, half_pos ha, hl', hu'⟩
+
 variable {X : Type} [TopologicalSpace X] [ChartedSpace ℂ X] [MeasurableSpace X]
   [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [BorelSpace X] {S : FiniteSurface X}
 
-/-- M09, G5: a norm on `S` which near each end is comparable to an `L^p` norm of a disc weight,
-`p < ∞`, has holomorphic functions of finite norm without zeros on a given compact set. -/
-theorem hasFiniteMultiplier_of_compareNorm (hc : IsCompact (closure S.carrier))
-    (hf : HasFunction (closure S.carrier)) (hd : HasCompactDbar S.carrier)
-    {N : (X → ℂ) → ℝ≥0∞} (hN : IsWeightedNorm S.carrier N) (Φ : Fin S.numEnds → ℂ → ℝ)
-    (m : Fin S.numEnds → Measure ℂ) (hw : ∀ i, IsDiscWeight (Φ i) (m i)) {p : ℝ≥0∞} (hp : 1 ≤ p)
-    (hp' : p ≠ ⊤) (hcmp : ∀ i, CompareNorm S i N (lpNorm (ball 0 1) (Φ i) Disc.dm1 p)) :
-    HasFiniteMultiplier S.carrier N := by
-  classical
-  intro K hKS hK
-  -- the smaller weights on the discs
-  have hsub : ∀ i, ∃ κ > (0 : ℝ), ∃ ν : Measure ℂ,
-      IsDiscWeight (fun ζ ↦ Φ i ζ + κ * Real.log (1 - ‖ζ‖ ^ 2)) ν := fun i ↦ by
-    obtain ⟨a, b, ha, hl, hu⟩ := (hw i).bounds
-    have hA : hyperbolicArea.restrict (ball (0 : ℂ) 1) = hyperbolicArea := by
-      rw [hyperbolicArea, restrict_withDensity measurableSet_ball,
-        Measure.restrict_restrict measurableSet_ball, inter_self]
-    obtain ⟨ν, hν, -, hl', hu'⟩ := IsSubharmonicWeight_sub_area (Ω := ball 0 1) (a := a / 2)
-      (b := b) (s := a / 2) isOpen_ball Subset.rfl (half_pos ha) (half_pos ha).le (hw i).weight
-      (by rwa [add_halves, hA]) hu
-    rw [hA] at hl'
-    refine ⟨a / 2 / 4, by positivity, ν, hν, a / 2, b, half_pos ha, hl', hu'⟩
-  choose κ hκ ν hν using hsub
-  -- glue them
+omit [MeasurableSpace X] [IsManifold 𝓘(ℂ) 1 X] [BorelSpace X] in
+/-- Weights given on the discs of the ends are glued, by cut-offs, to a continuous weight on the
+surface which agrees with them near the ends. -/
+private theorem exists_glued_weight {Ψ : Fin S.numEnds → ℂ → ℝ}
+    (hΨ : ∀ i, ContinuousOn (Ψ i) (ball 0 1)) :
+    ∃ (φ' : X → ℝ) (r : Fin S.numEnds → ℝ), ContinuousOn φ' S.carrier ∧
+      (∀ i, r i ∈ Ioo (S.inner i) 1) ∧ ∀ i, ∀ x ∈ S.funnel i (r i), φ' x = Ψ i (S.collar i x) := by
   have hin := S.inner_mem
-  set t : Fin S.numEnds → ℝ := fun i ↦ (1 + S.inner i) / 2 
+  set t : Fin S.numEnds → ℝ := fun i ↦ (1 + S.inner i) / 2
   have ht : ∀ i, t i ∈ Ioo (S.inner i) 1 := fun i ↦ by
     simp only [t]
     constructor <;> linarith [(hin i).2]
-  set s : Fin S.numEnds → ℝ := fun i ↦ 2 * TauCeti.hyperbolicDist 0 (t i : ℂ) + 1 
+  set s : Fin S.numEnds → ℝ := fun i ↦ 2 * TauCeti.hyperbolicDist 0 (t i : ℂ) + 1
   have hs : ∀ i, 2 * TauCeti.hyperbolicDist 0 (t i : ℂ) < s i := fun i ↦ lt_add_one _
-  set Ψ : Fin S.numEnds → ℂ → ℝ := fun i ζ ↦ Φ i ζ + κ i * Real.log (1 - ‖ζ‖ ^ 2)
   set φ' : X → ℝ := fun x ↦ ∑ i, S.cutOff i (s i) 1 x * Ψ i (S.collar i x) with hφ'
   have hφc : ContinuousOn φ' S.carrier := by
     refine continuousOn_finsetSum _ fun i _ ↦ ?_
     refine S.continuousOn_cutOff_mul (ht i) (hs i) zero_le_one ?_
-    refine (hν i).weight.continuousOn.comp ((S.collar i).continuousOn.mono fun x hx ↦ hx.1)
+    refine (hΨ i).comp ((S.collar i).continuousOn.mono fun x hx ↦ hx.1)
       fun x hx ↦ mem_ball_zero_iff.2 hx.2.2
   -- the radii where the glued weight is the weight of the disc
   set r : Fin S.numEnds → ℝ := fun i ↦ max (t i) (Real.tanh ((s i + 1) / 2))
@@ -136,106 +132,105 @@ theorem hasFiniteMultiplier_of_compareNorm (hc : IsCompact (closure S.carrier))
     rw [FiniteSurface.cutOff_of_notMem, zero_mul]
     intro hxj
     exact (S.disjoint_collar hj).ne_of_mem hxj.1 hx.1 rfl
-  obtain ⟨f, hfd, ⟨C, hfC⟩, -, -, hfK⟩ := hasMultipliers_of_ends hc hf hd hφc
-    (fun i ↦ ⟨Ψ i, ν i, r i, 0, hν i, hr1 i, fun x hx ↦ by
-      rw [hφeq i x hx, sub_self, abs_zero]⟩) K hKS hK
-  refine ⟨f, hfd, ?_, hfK⟩
-  -- the norm is finite
-  have hfm : MeasOn S.carrier f := measOn_of_continuousOn S.isOpen_carrier hfd.continuousOn
-  have hfo : ∀ i, IsOpen (S.funnel i (r i)) := fun i ↦
-    (S.collar i).isOpen_inter_preimage ((isOpen_lt continuous_const continuous_norm).inter
-      (isOpen_lt continuous_norm continuous_const))
-  have hfS : ∀ i, S.funnel i (r i) ⊆ S.carrier := fun i x hx ↦
-    (S.mem_carrier_iff i x hx.1).2 hx.2.2
+  exact ⟨φ', r, hφc, hrt, hφeq⟩
+
+omit [IsManifold 𝓘(ℂ) 1 X] [T2Space X] in
+/-- A holomorphic function bounded near the end `i` by `e^Φ (1 - |ψ_i|²)^κ`, restricted to the
+funnel, has finite norm, if `p < ∞`. -/
+private theorem norm_funnel_lt_top {N : (X → ℂ) → ℝ≥0∞} {i : Fin S.numEnds} {Φ : ℂ → ℝ}
+    (hΦc : ContinuousOn Φ (ball 0 1)) {p : ℝ≥0∞} (hp : 1 ≤ p) (hp' : p ≠ ⊤)
+    (hcmp : CompareNorm S i N (lpNorm (ball 0 1) Φ Disc.dm1 p)) {r : ℝ}
+    (hr : r ∈ Ioo (S.inner i) 1) {κ C : ℝ} (hκ : 0 < κ) {f : X → ℂ}
+    (hfd : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) f S.carrier)
+    (hfC : ∀ x ∈ S.funnel i r, ‖f x‖
+      ≤ C * Real.exp (Φ (S.collar i x) + κ * Real.log (1 - ‖S.collar i x‖ ^ 2))) :
+    N ((S.funnel i r).indicator f) < ⊤ := by
+  have hfS : S.funnel i r ⊆ S.carrier := S.funnel_subset_carrier r
+  set g : X → ℂ := (S.funnel i r).indicator f
+  have hgm : MeasOn S.carrier g :=
+    measOn_indicator (FiniteSurface.isOpen_funnel r) hfS (hfd.continuousOn.mono hfS)
+  obtain ⟨k, hk⟩ := hcmp r hr
+  refine ((hk g hgm fun x _ hx ↦ indicator_of_notMem hx _).2).trans_lt
+    (ENNReal.mul_lt_top ENNReal.coe_lt_top ?_)
+  set A := {ζ : ℂ | r < ‖ζ‖ ∧ ‖ζ‖ < 1}
+  set h := (ball (0 : ℂ) 1).indicator fun z ↦ (1 - ‖z‖ ^ 2) ^ κ with hh
+  have hAo : IsOpen A := (isOpen_lt continuous_const continuous_norm).inter
+    (isOpen_lt continuous_norm continuous_const)
+  have hAt : A ⊆ (S.collar i).target := fun ζ hζ ↦ by
+    rw [S.collar_target i]
+    exact ⟨hr.1.trans hζ.1,
+      hζ.2.trans ((one_lt_inv₀ (S.inner_mem i).1).2 (S.inner_mem i).2)⟩
+  have hAf : ∀ ζ ∈ A, (S.collar i).symm ζ ∈ S.funnel i r ∧
+      S.collar i ((S.collar i).symm ζ) = ζ := fun ζ hζ ↦ by
+    have h := (S.collar i).right_inv (hAt hζ)
+    exact ⟨⟨(S.collar i).map_target (hAt hζ), by rw [h]; exact hζ⟩, h⟩
+  have hgA : Measurable (A.indicator (g ∘ (S.collar i).symm)) :=
+    measurable_indicator_comp_symm _ hAo hAt (fun ζ hζ ↦ hfS (hAf ζ hζ).1) (hgm)
+  have hwm : Measurable ((ball (0 : ℂ) 1).indicator fun z ↦ (Real.exp (-Φ z) : ℂ)) := by
+    have := measOn_of_continuousOn (V := ball (0 : ℂ) 1) isOpen_ball
+      (f := fun z ↦ (Real.exp (-Φ z) : ℂ)) (Complex.continuous_ofReal.comp_continuousOn
+        (Real.continuous_exp.comp_continuousOn hΦc.neg))
+    exact this
+  have hmeas : AEStronglyMeasurable ((ball (0 : ℂ) 1).indicator fun z ↦
+      A.indicator (g ∘ (S.collar i).symm) z * (Real.exp (-Φ z) : ℂ)) Disc.dm1 := by
+    have e : ((ball (0 : ℂ) 1).indicator fun z ↦
+        A.indicator (g ∘ (S.collar i).symm) z * (Real.exp (-Φ z) : ℂ))
+        = fun z ↦ A.indicator (g ∘ (S.collar i).symm) z
+          * (ball (0 : ℂ) 1).indicator (fun z ↦ (Real.exp (-Φ z) : ℂ)) z := by
+      funext z
+      by_cases hz : z ∈ ball (0 : ℂ) 1 <;> simp [hz, -mem_ball, -Complex.ofReal_exp]
+    rw [e]
+    exact (hgA.mul hwm).aestronglyMeasurable
+  have hC0 : (0 : ℝ) ≤ max C 0 := le_max_right _ _
+  have hbound : ∀ z, ‖(ball (0 : ℂ) 1).indicator (fun z ↦
+      A.indicator (g ∘ (S.collar i).symm) z * (Real.exp (-Φ z) : ℂ)) z‖
+        ≤ max C 0 * ‖h z‖ := by
+    intro z
+    by_cases hz : z ∈ ball (0 : ℂ) 1
+    swap
+    · rw [indicator_of_notMem hz, norm_zero]
+      exact mul_nonneg hC0 (norm_nonneg _)
+    rw [indicator_of_mem hz, hh, indicator_of_mem hz]
+    by_cases hzA : z ∈ A
+    swap
+    · rw [indicator_of_notMem hzA, zero_mul, norm_zero]
+      exact mul_nonneg hC0 (norm_nonneg _)
+    obtain ⟨hx, hψx⟩ := hAf z hzA
+    have h0 : 0 < 1 - ‖z‖ ^ 2 := by
+      have : ‖z‖ < 1 := hzA.2
+      nlinarith [norm_nonneg z]
+    have h1 := hfC _ hx
+    rw [hψx] at h1
+    have h2 : Real.exp (Φ z + κ * Real.log (1 - ‖z‖ ^ 2)) = Real.exp (Φ z) * (1 - ‖z‖ ^ 2) ^ κ := by
+      rw [Real.rpow_def_of_pos h0, ← Real.exp_add, mul_comm (Real.log _)]
+    rw [indicator_of_mem hzA, Function.comp_apply,
+      show g ((S.collar i).symm z) = f ((S.collar i).symm z) from indicator_of_mem hx _,
+      norm_mul,
+      Complex.norm_real, Real.norm_of_nonneg (Real.exp_nonneg _),
+      Real.norm_of_nonneg (Real.rpow_nonneg h0.le _), Real.exp_neg, ← div_eq_mul_inv,
+      div_le_iff₀ (Real.exp_pos _)]
+    refine h1.trans ?_
+    rw [h2, mul_assoc, mul_comm (Real.exp (Φ z))]
+    exact mul_le_mul_of_nonneg_right (le_max_left _ _) (by positivity)
+  refine (eLpNorm_le_mul_eLpNorm_of_ae_le_mul hmeas (.of_forall hbound) p).trans_lt
+    (ENNReal.mul_lt_top ENNReal.ofReal_lt_top ?_)
+  exact eLpNorm_indicator_one_sub_lt_top (hκ) hp hp'
+
+omit [IsManifold 𝓘(ℂ) 1 X] in
+/-- A continuous function on the surface whose restrictions to funnels of the ends have finite
+norm has finite norm. -/
+private theorem norm_lt_top_of_funnels (hc : IsCompact (closure S.carrier))
+    {N : (X → ℂ) → ℝ≥0∞} (hN : IsWeightedNorm S.carrier N) {f : X → ℂ}
+    (hfc : ContinuousOn f S.carrier) {r : Fin S.numEnds → ℝ} (hr1 : ∀ i, r i < 1)
+    (hfr : ∀ i, N ((S.funnel i (r i)).indicator f) < ⊤) : N f < ⊤ := by
+  have hfm : MeasOn S.carrier f := measOn_of_continuousOn S.isOpen_carrier hfc
   set g : Fin S.numEnds → X → ℂ := fun i ↦ (S.funnel i (r i)).indicator f
   have hgm : ∀ i, MeasOn S.carrier (g i) := fun i ↦
-    measOn_indicator (hfo i) (hfS i) (hfd.continuousOn.mono (hfS i))
-  have hgN : ∀ i, N (g i) < ⊤ := by
-    intro i
-    obtain ⟨k, hk⟩ := hcmp i (r i) (hrt i)
-    refine ((hk (g i) (hgm i) fun x _ hx ↦ indicator_of_notMem hx _).2).trans_lt
-      (ENNReal.mul_lt_top ENNReal.coe_lt_top ?_)
-    set A := {ζ : ℂ | r i < ‖ζ‖ ∧ ‖ζ‖ < 1}
-    set h := (ball (0 : ℂ) 1).indicator fun z ↦ (1 - ‖z‖ ^ 2) ^ κ i with hh
-    have hAo : IsOpen A := (isOpen_lt continuous_const continuous_norm).inter
-      (isOpen_lt continuous_norm continuous_const)
-    have hAt : A ⊆ (S.collar i).target := fun ζ hζ ↦ by
-      rw [S.collar_target i]
-      exact ⟨(hrt i).1.trans hζ.1,
-        hζ.2.trans ((one_lt_inv₀ (hin i).1).2 (hin i).2)⟩
-    have hAf : ∀ ζ ∈ A, (S.collar i).symm ζ ∈ S.funnel i (r i) ∧
-        S.collar i ((S.collar i).symm ζ) = ζ := fun ζ hζ ↦ by
-      have h := (S.collar i).right_inv (hAt hζ)
-      exact ⟨⟨(S.collar i).map_target (hAt hζ), by rw [h]; exact hζ⟩, h⟩
-    have hgA : Measurable (A.indicator (g i ∘ (S.collar i).symm)) :=
-      measurable_indicator_comp_symm _ hAo hAt (fun ζ hζ ↦ hfS i (hAf ζ hζ).1) (hgm i)
-    have hΦc : ContinuousOn (Φ i) (ball 0 1) := (hw i).weight.continuousOn
-    have hwm : Measurable ((ball (0 : ℂ) 1).indicator fun z ↦ (Real.exp (-Φ i z) : ℂ)) := by
-      have := measOn_of_continuousOn (V := ball (0 : ℂ) 1) isOpen_ball
-        (f := fun z ↦ (Real.exp (-Φ i z) : ℂ)) (Complex.continuous_ofReal.comp_continuousOn
-          (Real.continuous_exp.comp_continuousOn hΦc.neg))
-      exact this
-    have hmeas : AEStronglyMeasurable ((ball (0 : ℂ) 1).indicator fun z ↦
-        A.indicator (g i ∘ (S.collar i).symm) z * (Real.exp (-Φ i z) : ℂ)) Disc.dm1 := by
-      have e : ((ball (0 : ℂ) 1).indicator fun z ↦
-          A.indicator (g i ∘ (S.collar i).symm) z * (Real.exp (-Φ i z) : ℂ))
-          = fun z ↦ A.indicator (g i ∘ (S.collar i).symm) z
-            * (ball (0 : ℂ) 1).indicator (fun z ↦ (Real.exp (-Φ i z) : ℂ)) z := by
-        funext z
-        by_cases hz : z ∈ ball (0 : ℂ) 1 <;> simp [hz, -mem_ball, -Complex.ofReal_exp]
-      rw [e]
-      exact (hgA.mul hwm).aestronglyMeasurable
-    have hC0 : (0 : ℝ) ≤ max C 0 := le_max_right _ _
-    have hbound : ∀ z, ‖(ball (0 : ℂ) 1).indicator (fun z ↦
-        A.indicator (g i ∘ (S.collar i).symm) z * (Real.exp (-Φ i z) : ℂ)) z‖
-          ≤ max C 0 * ‖h z‖ := by
-      intro z
-      by_cases hz : z ∈ ball (0 : ℂ) 1
-      swap
-      · rw [indicator_of_notMem hz, norm_zero]
-        exact mul_nonneg hC0 (norm_nonneg _)
-      rw [indicator_of_mem hz, hh, indicator_of_mem hz]
-      by_cases hzA : z ∈ A
-      swap
-      · rw [indicator_of_notMem hzA, zero_mul, norm_zero]
-        exact mul_nonneg hC0 (norm_nonneg _)
-      obtain ⟨hx, hψx⟩ := hAf z hzA
-      have h0 : 0 < 1 - ‖z‖ ^ 2 := by
-        have : ‖z‖ < 1 := hzA.2
-        nlinarith [norm_nonneg z]
-      have h1 := hfC _ (hfS i hx)
-      rw [hφeq i _ hx, hψx] at h1
-      have h2 : Real.exp (Ψ i z) = Real.exp (Φ i z) * (1 - ‖z‖ ^ 2) ^ κ i := by
-        rw [Real.rpow_def_of_pos h0, ← Real.exp_add, mul_comm (Real.log _)]
-      rw [indicator_of_mem hzA, Function.comp_apply,
-        show g i ((S.collar i).symm z) = f ((S.collar i).symm z) from indicator_of_mem hx _,
-        norm_mul,
-        Complex.norm_real, Real.norm_of_nonneg (Real.exp_nonneg _),
-        Real.norm_of_nonneg (Real.rpow_nonneg h0.le _), Real.exp_neg, ← div_eq_mul_inv,
-        div_le_iff₀ (Real.exp_pos _)]
-      refine h1.trans ?_
-      rw [h2, mul_assoc, mul_comm (Real.exp (Φ i z))]
-      exact mul_le_mul_of_nonneg_right (le_max_left _ _) (by positivity)
-    refine (eLpNorm_le_mul_eLpNorm_of_ae_le_mul hmeas (.of_forall hbound) p).trans_lt
-      (ENNReal.mul_lt_top ENNReal.ofReal_lt_top ?_)
-    exact eLpNorm_indicator_one_sub_lt_top (hκ i) hp hp'
+    measOn_indicator (FiniteSurface.isOpen_funnel _) (S.funnel_subset_carrier _)
+      (hfc.mono (S.funnel_subset_carrier _))
   -- the part in the core
-  set K₀ : Set X := closure S.carrier \
-    ⋃ i, (S.collar i).source ∩ S.collar i ⁻¹' {ζ | r i < ‖ζ‖}
-  have hK₀ : IsCompact K₀ := hc.diff (isOpen_iUnion fun i ↦
-    (S.collar i).isOpen_inter_preimage (isOpen_lt continuous_const continuous_norm))
-  have hK₀S : K₀ ⊆ S.carrier := by
-    rintro x ⟨hx, hx'⟩
-    rw [closure_eq_self_union_frontier] at hx
-    rcases hx with hx | hx
-    · exact hx
-    rw [S.frontier_eq, mem_iUnion] at hx
-    obtain ⟨i, h1, h2⟩ := hx
-    refine (hx' (mem_iUnion_of_mem i ⟨h1, ?_⟩)).elim
-    change r i < ‖S.collar i x‖
-    rw [h2]
-    exact hr1 i
-  obtain ⟨M, hM⟩ := hK₀.exists_bound_of_continuousOn (hfd.continuousOn.mono hK₀S)
+  obtain ⟨K₀, hK₀S, hK₀, hK₀f⟩ := exists_compact_compl_funnels (S := S) hc hr1
+  obtain ⟨M, hM⟩ := hK₀.exists_bound_of_continuousOn (hfc.mono hK₀S)
   set g₀ : X → ℂ := f - ∑ i, g i with hg₀
   have hg₀m : MeasOn S.carrier g₀ := by
     have h := Measurable.sub hfm (MeasOn.sum (V := S.carrier) Finset.univ fun i _ ↦ hgm i)
@@ -260,10 +255,7 @@ theorem hasFiniteMultiplier_of_compareNorm (hc : IsCompact (closure S.carrier))
             (S.disjoint_collar hj).ne_of_mem hxj.1 hi.1 rfl) _
         rw [e, norm_zero]
         exact mul_nonneg (le_max_right _ _) (norm_nonneg _)
-      have hxK : x ∈ K₀ := by
-        refine ⟨subset_closure hx, fun h' ↦ h ?_⟩
-        obtain ⟨i, h1, h2⟩ := mem_iUnion.1 h'
-        exact ⟨i, h1, h2, (S.mem_carrier_iff i x h1).1 hx⟩
+      have hxK : x ∈ K₀ := by_contra fun h' ↦ h (hK₀f x hx h')
       have e : g₀ x = f x := by
         rw [hg₀, Pi.sub_apply, Finset.sum_apply, Finset.sum_eq_zero, sub_zero]
         exact fun i _ ↦ indicator_of_notMem (not_exists.1 h i) _
@@ -276,6 +268,31 @@ theorem hasFiniteMultiplier_of_compareNorm (hc : IsCompact (closure S.carrier))
   rw [e]
   refine (hN.add_le _ _ hg₀m (MeasOn.sum _ fun i _ ↦ hgm i)).trans_lt
     (ENNReal.add_lt_top.2 ⟨hg₀N, ?_⟩)
-  exact (hN.sum_le _ fun i _ ↦ hgm i).trans_lt (ENNReal.sum_lt_top.2 fun i _ ↦ hgN i)
+  exact (hN.sum_le _ fun i _ ↦ hgm i).trans_lt (ENNReal.sum_lt_top.2 fun i _ ↦ hfr i)
+
+/-- M09, G5: a norm on `S` which near each end is comparable to an `L^p` norm of a disc weight,
+`p < ∞`, has holomorphic functions of finite norm without zeros on a given compact set. -/
+theorem hasFiniteMultiplier_of_compareNorm (hc : IsCompact (closure S.carrier))
+    (hf : HasFunction (closure S.carrier)) (hd : HasCompactDbar S.carrier)
+    {N : (X → ℂ) → ℝ≥0∞} (hN : IsWeightedNorm S.carrier N) (Φ : Fin S.numEnds → ℂ → ℝ)
+    (m : Fin S.numEnds → Measure ℂ) (hw : ∀ i, IsDiscWeight (Φ i) (m i)) {p : ℝ≥0∞} (hp : 1 ≤ p)
+    (hp' : p ≠ ⊤) (hcmp : ∀ i, CompareNorm S i N (lpNorm (ball 0 1) (Φ i) Disc.dm1 p)) :
+    HasFiniteMultiplier S.carrier N := by
+  classical
+  intro K hKS hK
+  -- the smaller weights on the discs
+  choose κ hκ ν hν using fun i ↦ exists_smaller_discWeight (hw i)
+  set Ψ : Fin S.numEnds → ℂ → ℝ := fun i ζ ↦ Φ i ζ + κ i * Real.log (1 - ‖ζ‖ ^ 2)
+  obtain ⟨φ', r, hφc, hrt, hφeq⟩ := exists_glued_weight (S := S) (Ψ := Ψ)
+    fun i ↦ (hν i).weight.continuousOn
+  obtain ⟨f, hfd, ⟨C, hfC⟩, -, -, hfK⟩ := hasMultipliers_of_ends hc hf hd hφc
+    (fun i ↦ ⟨Ψ i, ν i, r i, 0, hν i, (hrt i).2, fun x hx ↦ by
+      rw [hφeq i x hx, sub_self, abs_zero]⟩) K hKS hK
+  refine ⟨f, hfd, norm_lt_top_of_funnels hc hN hfd.continuousOn (fun i ↦ (hrt i).2) fun i ↦ ?_,
+    hfK⟩
+  refine norm_funnel_lt_top ((hw i).weight.continuousOn) hp hp' (hcmp i) (hrt i)
+    (hκ i) hfd (C := C) fun x hx ↦ ?_
+  have h := hfC x (S.funnel_subset_carrier _ hx)
+  rwa [hφeq i x hx] at h
 
 end FRS
