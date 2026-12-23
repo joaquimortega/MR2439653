@@ -87,19 +87,6 @@ private theorem IsWeightedNorm.restrict {V W : Set X} {N : (X → ℂ) → ℝ�
     refine ⟨C, fun f hf x hx ↦ ?_⟩
     simpa only [hi U hUV] using hC f hf x hx
 
-omit [T2Space X] in
-/-- The length of a smooth form is measurable. -/
-theorem measOn_lengthC_of_isOpen
-    {V : Set X} (hV : IsOpen V) (hc : IsCompact (closure V)) {η : Form01 X}
-    (hη : η.IsSmoothOn V) : MeasOn V (η.lengthC V) := by
-  have e : V.indicator (η.lengthC V)
-      = fun x ↦ (((V.indicator (η.length V) x).toReal : ℝ) : ℂ) := by
-    funext x
-    by_cases hx : x ∈ V <;> simp [hx, Form01.lengthC]
-  unfold MeasOn
-  rw [e]
-  exact Complex.measurable_ofReal.comp (hη.measurable_length hV hc).ennreal_toReal
-
 omit [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [BorelSpace X] in
 /-- A pointwise bound of the length of a form by functions gives a bound of its norm. -/
 private theorem IsWeightedNorm.lengthC_le {ι : Type} [Fintype ι] {V : Set X}

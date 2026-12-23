@@ -312,13 +312,6 @@ private theorem exists_pos_le_one_mul_le {p θ : ℝ≥0} (hp : p ≠ 0) (hθ : 
   refine (mul_le_mul_right h1 _).trans_eq ?_
   rw [mul_left_comm, inv_mul_cancel₀ hp, mul_one]
 
-/-- A multiple of a measure increases with the factor. -/
-private theorem nnreal_smul_measure_mono {α : Type*} [MeasurableSpace α] {a b : ℝ≥0}
-    (hab : a ≤ b) (μ : Measure α) : a • μ ≤ b • μ :=
-  Measure.le_iff'.2 fun B ↦ by
-    change (_ : ℝ≥0∞) * μ B ≤ _ * μ B
-    exact mul_le_mul_left (ENNReal.coe_le_coe.2 hab) _
-
 /-- Step 5 of Theorem 16: near the end, the measure of the disc weight and `ν / p` are close, so
 that they satisfy the local condition for the same sets. -/
 private theorem eventuallyLCp_iff_push {A ν : Measure X} (hA : IsHypArea S.carrier A) {ε : ℝ≥0}
@@ -398,13 +391,15 @@ private theorem eventuallyLCp_iff_push {A ν : Measure X} (hA : IsHypArea S.carr
         rw [show ε • A = (ε : ℝ≥0∞) • A from rfl, Measure.restrict_smul] at h4
         exact h4 _
       rw [mul_smul]
-      exact (nnreal_smul_measure_le ε ((nnreal_smul_measure_mono h2 _).trans hlo)).trans h3
+      exact (nnreal_smul_measure_le ε
+        ((IsOrderedSMul.smul_le_smul_right _ _ h2 _).trans hlo)).trans h3
     have hmlow : c • areaDisc.restrict Ω ≤ m.restrict Ω := by
       have h := Measure.restrict_mono (subset_refl Ω)
-        ((nnreal_smul_measure_mono (min_le_left _ _) _).trans hDW.lower : c • areaDisc ≤ m)
+        ((IsOrderedSMul.smul_le_smul_right _ _ (min_le_left _ _) _).trans hDW.lower :
+          c • areaDisc ≤ m)
       rwa [show c • areaDisc = (c : ℝ≥0∞) • areaDisc from rfl, Measure.restrict_smul] at h
     refine ⟨s, hs1, ?_, hmlow.trans Measure.restrict_le_self, ?_, ?_⟩
-    · refine ((nnreal_smul_measure_mono (min_le_right _ _) _).trans ?_).trans
+    · refine ((IsOrderedSMul.smul_le_smul_right _ _ (min_le_right _ _) _).trans ?_).trans
         (hres ▸ Measure.restrict_le_self)
       rw [mul_smul]
       exact nnreal_smul_measure_le _ hlowN

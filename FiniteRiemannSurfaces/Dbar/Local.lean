@@ -78,26 +78,37 @@ theorem length_ne_top (hf : HasFunction (closure S.carrier)) (η : Form01 X) {x 
     (IsManifold.chart_mem_maximalAtlas x) (mem_chart_source ℂ x)).1
 
 omit [MeasurableSpace X] [BorelSpace X] in
-/-- A form of length zero at a point of `S` vanishes there in every chart. -/
-private theorem coeff_eq_zero_of_length (hf : HasFunction (closure S.carrier)) {η : Form01 X}
-    {x : X} (hx : x ∈ S.carrier) (h : η.length S.carrier x = 0) {e : OpenPartialHomeomorph X ℂ}
-    (he : e ∈ charts X) (hxe : x ∈ e.source) : η.coeff e x = 0 := by
+/-- Where the length of a form vanishes, so do its coefficients. -/
+theorem Form01.coeff_eq_zero_of_length_eq_zero {V : Set X} (hV : IsOpen V)
+    (hf : HasFunction (closure V))
+    {η : Form01 X} {e : OpenPartialHomeomorph X ℂ} (he : e ∈ charts X) {x : X} (hxV : x ∈ V)
+    (hxe : x ∈ e.source) (h : η.length V x = 0) : η.coeff e x = 0 := by
+  obtain ⟨d, -, D, -, hdens⟩ := exists_hypDensity_bounds hV hf he (isCompact_singleton (x := x))
+    (singleton_subset_iff.2 ⟨hxV, hxe⟩)
+  have ht : hypDensity V e x ≠ ⊤ := ne_top_of_le_ne_top ENNReal.ofReal_ne_top (hdens x rfl).2
   rw [Form01.length_eq he hxe, ENNReal.div_eq_zero_iff] at h
   rcases h with h | h
-  · exact norm_le_zero_iff.1 (ENNReal.ofReal_eq_zero.1 h)
-  · exact absurd h (hypDensity_bounds_at hf hx he hxe).2
+  · rwa [ENNReal.ofReal_eq_zero, norm_le_zero_iff] at h
+  · exact (ht h).elim
+
+omit [T2Space X] in
+/-- The length of a smooth form is measurable. -/
+theorem measOn_lengthC_of_isOpen
+    {V : Set X} (hV : IsOpen V) (hc : IsCompact (closure V)) {η : Form01 X}
+    (hη : η.IsSmoothOn V) : MeasOn V (η.lengthC V) := by
+  have e : V.indicator (η.lengthC V)
+      = fun x ↦ (((V.indicator (η.length V) x).toReal : ℝ) : ℂ) := by
+    funext x
+    by_cases hx : x ∈ V <;> simp [hx, Form01.lengthC]
+  unfold MeasOn
+  rw [e]
+  exact Complex.measurable_ofReal.comp (hη.measurable_length hV hc).ennreal_toReal
 
 omit [T2Space X] in
 /-- The length of a smooth form is measurable on `S`. -/
 theorem measOn_lengthC (hc : IsCompact (closure S.carrier)) {η : Form01 X}
-    (hη : η.IsSmoothOn S.carrier) : MeasOn S.carrier (η.lengthC S.carrier) := by
-  have h := (hη.measurable_length S.isOpen_carrier hc).ennreal_toReal
-  have e : S.carrier.indicator (η.lengthC S.carrier)
-      = fun x ↦ ((S.carrier.indicator (η.length S.carrier) x).toReal : ℂ) := by
-    funext x
-    by_cases hx : x ∈ S.carrier <;> simp [hx, Form01.lengthC]
-  rw [MeasOn, e]
-  exact Complex.measurable_ofReal.comp h
+    (hη : η.IsSmoothOn S.carrier) : MeasOn S.carrier (η.lengthC S.carrier) :=
+  measOn_lengthC_of_isOpen S.isOpen_carrier hc hη
 
 omit [MeasurableSpace X] [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [BorelSpace X] in
 /-- An annulus beyond the inner radius, read back in the surface by the collar chart. -/
@@ -547,7 +558,8 @@ theorem exists_core_solution (hf : HasFunction (closure S.carrier))
   have hbt : (Cr : ℝ≥0∞) * B ≠ ⊤ := ENNReal.mul_ne_top ENNReal.coe_ne_top hfin.ne
   have hbe : ENNReal.ofReal b = Cr * B := ENNReal.ofReal_toReal hbt
   have h00 : ∀ e ∈ charts X, ∀ x ∈ e.source ∩ S.carrier, x ∉ K' → η'.coeff e x = 0 :=
-    fun e he x hx hxK ↦ coeff_eq_zero_of_length hf hx.2 (h0' x hx.2 hxK) he hx.1
+    fun e he x hx hxK ↦ Form01.coeff_eq_zero_of_length_eq_zero
+      S.isOpen_carrier hf he hx.2 hx.1 (h0' x hx.2 hxK)
   set η'' := η'.mulFun fun x ↦ (f x)⁻¹ with hη''
   have hsm : η''.IsSmoothOn S.carrier := by
     refine Form01.isSmoothOn_mulFun_of_locally S.isOpen_carrier fun x hx ↦ ?_

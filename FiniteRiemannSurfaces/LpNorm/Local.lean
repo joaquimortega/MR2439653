@@ -376,20 +376,6 @@ theorem exists_chart_solution {V : Set X} (hV : IsOpen V) (hf : HasFunction (clo
   push_cast
   ring
 
-omit [MeasurableSpace X] [BorelSpace X] in
-/-- Where the length of a form vanishes, so do its coefficients. -/
-theorem Form01.coeff_eq_zero_of_length_eq_zero {V : Set X} (hV : IsOpen V)
-    (hf : HasFunction (closure V))
-    {η : Form01 X} {e : OpenPartialHomeomorph X ℂ} (he : e ∈ charts X) {x : X} (hxV : x ∈ V)
-    (hxe : x ∈ e.source) (h : η.length V x = 0) : η.coeff e x = 0 := by
-  obtain ⟨d, -, D, -, hdens⟩ := exists_hypDensity_bounds hV hf he (isCompact_singleton (x := x))
-    (singleton_subset_iff.2 ⟨hxV, hxe⟩)
-  have ht : hypDensity V e x ≠ ⊤ := ne_top_of_le_ne_top ENNReal.ofReal_ne_top (hdens x rfl).2
-  rw [Form01.length_eq he hxe, ENNReal.div_eq_zero_iff] at h
-  rcases h with h | h
-  · rwa [ENNReal.ofReal_eq_zero, norm_le_zero_iff] at h
-  · exact (ht h).elim
-
 /-! ### Gluing the local solutions -/
 
 omit [MeasurableSpace X] [BorelSpace X] [IsManifold 𝓘(ℂ) 1 X] [T2Space X] in
