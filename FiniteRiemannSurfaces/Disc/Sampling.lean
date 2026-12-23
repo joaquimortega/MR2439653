@@ -68,12 +68,12 @@ theorem exists_sep_isSampW (C : ℝ≥0) {K : ℝ≥0} (hK : 1 ≤ K) : ∃ δ >
     rw [dd_symm]
     exact (he x hx).2
 
-/-- E3: cut-off functions on large hyperbolic discs, with small `∂̄` derivative in the invariant
-sense. -/
-theorem cutoffDisc : ∃ C_X > (0 : ℝ), ∀ a ∈ 𝔻, ∀ L ≥ (1 : ℝ), ∃ χ : ℂ → ℝ, ContDiff ℝ (⊤ : ℕ∞) χ ∧
-    (∀ z, χ z ∈ Icc (0 : ℝ) 1) ∧ tsupport χ ⊆ 𝔻 ∩ {z | dd z a ≤ L + 2} ∧ χ a = 1 ∧
-    ∀ z ∈ 𝔻, (1 - ‖z‖ ^ 2) * ‖AnalysisToolkit.dbar (fun z ↦ (χ z : ℂ)) z‖ ≤ C_X / L := by
-  set θ : ℝ → ℝ := fun x ↦ Real.smoothTransition ((1 - x) * (4 / 3)) with hθ
+/-- A smooth profile with values in `[0, 1]`, equal to one at zero and vanishing from one on,
+whose derivative is bounded on the positive half line. -/
+private theorem exists_cutoff_profile : ∃ θ : ℝ → ℝ, ContDiff ℝ (⊤ : ℕ∞) θ ∧
+    (∀ x, θ x ∈ Icc (0 : ℝ) 1) ∧ θ 0 = 1 ∧ (∀ x, 1 ≤ x → θ x = 0) ∧
+    ∃ M, ∀ x, 0 ≤ x → ‖deriv θ x‖ ≤ M := by
+  set θ : ℝ → ℝ := fun x ↦ Real.smoothTransition ((1 - x) * (4 / 3))
   have hθs : ContDiff ℝ (⊤ : ℕ∞) θ :=
     Real.smoothTransition.contDiff.comp ((contDiff_const.sub contDiff_id).mul contDiff_const)
   have hθ0 : ∀ x, 1 ≤ x → θ x = 0 := fun x hx ↦
@@ -81,14 +81,89 @@ theorem cutoffDisc : ∃ C_X > (0 : ℝ), ∀ a ∈ 𝔻, ∀ L ≥ (1 : ℝ), �
   obtain ⟨M, hM⟩ : ∃ M, ∀ x ∈ Icc (0 : ℝ) 1, ‖deriv θ x‖ ≤ M :=
     isCompact_Icc.exists_bound_of_continuousOn
       (hθs.continuous_deriv (by simp)).continuousOn
-  have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0 (left_mem_Icc.2 zero_le_one))
-  have hMall : ∀ x, 0 < x → ‖deriv θ x‖ ≤ M := fun x hx ↦ by
-    rcases le_or_gt x 1 with h1 | h1
-    · exact hM x ⟨hx.le, h1⟩
-    have h2 : θ =ᶠ[𝓝 x] fun _ ↦ (0 : ℝ) := by
-      filter_upwards [Ioi_mem_nhds h1] with y hy using hθ0 y (le_of_lt hy)
-    rw [h2.deriv_eq, deriv_const, norm_zero]
-    exact hM0
+  refine ⟨θ, hθs, fun x ↦ ⟨Real.smoothTransition.nonneg _, Real.smoothTransition.le_one _⟩,
+    Real.smoothTransition.one_of_one_le (by norm_num), hθ0, M, fun x hx ↦ ?_⟩
+  rcases le_or_gt x 1 with h1 | h1
+  · exact hM x ⟨hx, h1⟩
+  have h2 : θ =ᶠ[𝓝 x] fun _ ↦ (0 : ℝ) := by
+    filter_upwards [Ioi_mem_nhds h1] with y hy using hθ0 y (le_of_lt hy)
+  rw [h2.deriv_eq, deriv_const, norm_zero]
+  exact (norm_nonneg _).trans (hM 0 (left_mem_Icc.2 zero_le_one))
+
+/-- If `-log (1 - t²) < L` then the radius `t` is at most `tanh ((L + 2) / 2)`. -/
+private theorem le_tanh_of_neg_log_lt {t L : ℝ} (ht0 : 0 ≤ t) (ht1 : t < 1)
+    (h : -Real.log (1 - t ^ 2) < L) : t ≤ Real.tanh ((L + 2) / 2) := by
+  have h2 : Real.artanh t < (L + 2) / 2 := by
+    rw [Real.artanh_eq_half_log ⟨by linarith, ht1.le⟩]
+    have h3 : Real.log ((1 + t) / (1 - t)) ≤ Real.log 4 + -Real.log (1 - t ^ 2) := by
+      have h4 : 0 < 1 - t ^ 2 := by nlinarith
+      have h5 : 0 < 1 - t := by linarith
+      rw [← sub_eq_add_neg, ← Real.log_div (by norm_num) h4.ne']
+      refine Real.log_le_log (div_pos (by linarith) h5) ?_
+      rw [div_le_div_iff₀ h5 h4]
+      have h6 : (1 + t) ^ 2 ≤ 4 := by nlinarith
+      nlinarith [mul_le_mul_of_nonneg_right h6 h5.le]
+    have h7 : Real.log 4 ≤ 2 := by
+      have h8 : (4 : ℝ) = 2 ^ 2 := by norm_num
+      rw [h8, Real.log_pow]
+      have := Real.log_two_lt_d9
+      push_cast
+      linarith
+    linarith
+  refine (Real.artanh_le_artanh_iff (x := t) (y := Real.tanh ((L + 2) / 2))
+    ⟨by linarith, ht1⟩ ⟨Real.neg_one_lt_tanh _, Real.tanh_lt_one _⟩).1 ?_
+  rw [Real.artanh_tanh]
+  exact h2.le
+
+/-- The invariant `∂̄` derivative of the cut-off `θ (-log (1 - ‖ψ_a z‖²) / L)` is `O(1 / L)`,
+where `ψ_a` is the involution of the disc exchanging `0` and `a`. -/
+private theorem dbar_cutoff_le {a z : ℂ} (ha : a ∈ 𝔻) (hz : z ∈ 𝔻) {θ : ℝ → ℝ}
+    (hθd : Differentiable ℝ θ) {M L : ℝ} (hL0 : 0 < L) (hM : ∀ x, 0 ≤ x → ‖deriv θ x‖ ≤ M) :
+    (1 - ‖z‖ ^ 2) * ‖AnalysisToolkit.dbar
+      (fun z ↦ (θ (-Real.log (1 - ‖discInvolution a z‖ ^ 2) / L) : ℂ)) z‖ ≤ (2 * M + 1) / L := by
+  have ha1 := mem_ball_zero_iff.1 ha
+  set ψ := discInvolution a with hψ
+  have hψm : MapsTo ψ 𝔻 𝔻 := discInvolution_maps ha
+  have hz2 := one_sub_sq_pos hz
+  have hw2 : 0 < 1 - ‖ψ z‖ ^ 2 := one_sub_sq_pos (hψm hz)
+  have hw1 : ‖ψ z‖ ≤ 1 := (mem_ball_zero_iff.1 (hψm hz)).le
+  set x := -Real.log (1 - ‖ψ z‖ ^ 2) / L
+  have hx0 : 0 ≤ x := by
+    refine div_nonneg (neg_nonneg.2 (Real.log_nonpos hw2.le ?_)) hL0.le
+    linarith [sq_nonneg ‖ψ z‖]
+  have hψd : DifferentiableAt ℂ ψ z :=
+    (AnalysisToolkit.differentiableOn_discInvolution ha1).differentiableAt
+      (isOpen_ball.mem_nhds hz)
+  have h1 := norm_dbar_comp_normSq_le (Θ := fun x ↦ θ (-Real.log (1 - x) / L))
+    (d := deriv θ x * (((1 - ‖ψ z‖ ^ 2)⁻¹) / L)) hψd (by
+      have h2 : HasDerivAt (fun x : ℝ ↦ -Real.log (1 - x)) ((1 - ‖ψ z‖ ^ 2)⁻¹)
+          (‖ψ z‖ ^ 2) := by
+        have h3 := (((hasDerivAt_id (‖ψ z‖ ^ 2)).const_sub 1).log hw2.ne').neg
+        refine h3.congr_deriv ?_
+        rw [id_eq, neg_div, neg_neg, one_div]
+      exact (hθd _).hasDerivAt.comp _ (h2.div_const L))
+  have h5 := AnalysisToolkit.norm_deriv_discInvolution ha1 (mem_ball_zero_iff.1 hz)
+  rw [← hψ] at h5
+  refine (mul_le_mul_of_nonneg_left h1 hz2.le).trans ?_
+  rw [h5, norm_mul, Real.norm_of_nonneg (div_nonneg (inv_nonneg.2 hw2.le) hL0.le)]
+  calc (1 - ‖z‖ ^ 2) * (‖deriv θ x‖ * ((1 - ‖ψ z‖ ^ 2)⁻¹ / L) *
+        (2 * ‖ψ z‖ * ((1 - ‖ψ z‖ ^ 2) / (1 - ‖z‖ ^ 2))))
+      = 2 * ‖ψ z‖ * ‖deriv θ x‖ / L := by
+        have := hz2.ne'
+        have := hw2.ne'
+        field_simp
+    _ ≤ (2 * M + 1) / L := by
+        refine div_le_div_of_nonneg_right ?_ hL0.le
+        have := mul_le_mul hw1 (hM x hx0) (norm_nonneg _) zero_le_one
+        nlinarith
+
+/-- E3: cut-off functions on large hyperbolic discs, with small `∂̄` derivative in the invariant
+sense. -/
+theorem cutoffDisc : ∃ C_X > (0 : ℝ), ∀ a ∈ 𝔻, ∀ L ≥ (1 : ℝ), ∃ χ : ℂ → ℝ, ContDiff ℝ (⊤ : ℕ∞) χ ∧
+    (∀ z, χ z ∈ Icc (0 : ℝ) 1) ∧ tsupport χ ⊆ 𝔻 ∩ {z | dd z a ≤ L + 2} ∧ χ a = 1 ∧
+    ∀ z ∈ 𝔻, (1 - ‖z‖ ^ 2) * ‖AnalysisToolkit.dbar (fun z ↦ (χ z : ℂ)) z‖ ≤ C_X / L := by
+  obtain ⟨θ, hθs, hθI, hθ1, hθ0, M, hM⟩ := exists_cutoff_profile
+  have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0 le_rfl)
   refine ⟨2 * M + 1, by positivity, fun a ha L hL ↦ ?_⟩
   have ha1 := mem_ball_zero_iff.1 ha
   have hL0 : 0 < L := lt_of_lt_of_le one_pos hL
@@ -112,36 +187,8 @@ theorem cutoffDisc : ∃ C_X > (0 : ℝ), ∀ a ∈ 𝔻, ∀ L ≥ (1 : ℝ), �
     have h1 : ℓ z < L := by
       by_contra hlt
       exact hz (hθ0 _ ((one_le_div hL0).2 (not_lt.1 hlt)))
-    refine ⟨ψ z, ?_, discInvolution_twice ha hz𝔻⟩
-    rw [mem_closedBall_zero_iff]
-    set t := ‖ψ z‖ with ht
-    have ht0 : 0 ≤ t := norm_nonneg _
-    have ht1 : t < 1 := mem_ball_zero_iff.1 (hψm hz𝔻)
-    have h2 : Real.artanh t < (L + 2) / 2 := by
-      rw [Real.artanh_eq_half_log ⟨by linarith, ht1.le⟩]
-      have h3 : Real.log ((1 + t) / (1 - t)) ≤ Real.log 4 + ℓ z := by
-        have h4 := hψ1 z hz𝔻
-        rw [← ht] at h4
-        have h5 : 0 < 1 - t := by linarith
-        rw [hℓ]
-        simp only [← ht]
-        rw [← sub_eq_add_neg, ← Real.log_div (by norm_num) h4.ne']
-        refine Real.log_le_log (div_pos (by linarith) h5) ?_
-        rw [div_le_div_iff₀ h5 h4]
-        have h6 : (1 + t) ^ 2 ≤ 4 := by nlinarith
-        nlinarith [mul_le_mul_of_nonneg_right h6 h5.le]
-      have h7 : Real.log 4 ≤ 2 := by
-        have h8 : (4 : ℝ) = 2 ^ 2 := by norm_num
-        rw [h8, Real.log_pow]
-        have := Real.log_two_lt_d9
-        push_cast
-        linarith
-      linarith
-    have h9 := Real.artanh_le_artanh_iff (x := t) (y := r) ⟨by linarith, ht1⟩
-      ⟨Real.neg_one_lt_tanh _, hr1⟩
-    refine h9.1 ?_
-    rw [hr, Real.artanh_tanh]
-    exact h2.le
+    exact ⟨ψ z, mem_closedBall_zero_iff.2 (le_tanh_of_neg_log_lt (norm_nonneg _)
+      (mem_ball_zero_iff.1 (hψm hz𝔻)) h1), discInvolution_twice ha hz𝔻⟩
   have htsupp : tsupport χ ⊆ S := closure_minimal hsupp hSc.isClosed
   -- smoothness
   have hsm : ∀ z ∈ 𝔻, ContDiffAt ℝ (⊤ : ℕ∞) (fun z ↦ θ (ℓ z / L)) z := by
@@ -161,8 +208,8 @@ theorem cutoffDisc : ∃ C_X > (0 : ℝ), ∀ a ∈ 𝔻, ∀ L ≥ (1 : ℝ), �
     · have h1 : χ =ᶠ[𝓝 z] fun _ ↦ (0 : ℝ) :=
         notMem_tsupport_iff_eventuallyEq.1 fun h ↦ hz (hS𝔻 (htsupp h))
       exact contDiffAt_const.congr_of_eventuallyEq h1
-  · refine ⟨indicator_nonneg (fun _ _ ↦ Real.smoothTransition.nonneg _) z, ?_⟩
-    exact indicator_apply_le' (fun _ ↦ Real.smoothTransition.le_one _) fun _ ↦ zero_le_one
+  · refine ⟨indicator_nonneg (fun _ _ ↦ (hθI _).1) z, ?_⟩
+    exact indicator_apply_le' (fun _ ↦ (hθI _).2) fun _ ↦ zero_le_one
   · refine htsupp.trans fun z hz ↦ ⟨hS𝔻 hz, ?_⟩
     obtain ⟨w, hw, rfl⟩ := hz
     have hw𝔻 := hr𝔻 hw
@@ -178,50 +225,15 @@ theorem cutoffDisc : ∃ C_X > (0 : ℝ), ∀ a ∈ 𝔻, ∀ L ≥ (1 : ℝ), �
   · have h0 : ψ a = 0 := AnalysisToolkit.discInvolution_self a
     rw [hχ, indicator_of_mem ha]
     simp only [hℓ, h0, norm_zero]
-    norm_num [hθ, Real.smoothTransition.one_of_one_le]
-  · have hψd : DifferentiableAt ℂ ψ z :=
-      (AnalysisToolkit.differentiableOn_discInvolution ha1).differentiableAt
-        (isOpen_ball.mem_nhds hz)
-    have e : (fun z ↦ (χ z : ℂ)) =ᶠ[𝓝 z] fun z ↦ ((θ (ℓ z / L)) : ℂ) := by
+    simpa using hθ1
+  · have e : (fun z ↦ (χ z : ℂ)) =ᶠ[𝓝 z] fun z ↦ ((θ (ℓ z / L)) : ℂ) := by
       filter_upwards [heq z hz] with w hw
       rw [hw]
-    have h1 := norm_dbar_comp_normSq_le (Θ := fun x ↦ θ (-Real.log (1 - x) / L))
-      (d := deriv θ (ℓ z / L) * (((1 - ‖ψ z‖ ^ 2)⁻¹) / L)) hψd (by
-        have h2 : HasDerivAt (fun x : ℝ ↦ -Real.log (1 - x)) ((1 - ‖ψ z‖ ^ 2)⁻¹)
-            (‖ψ z‖ ^ 2) := by
-          have h3 := (((hasDerivAt_id (‖ψ z‖ ^ 2)).const_sub 1).log (hψ1 z hz).ne').neg
-          refine h3.congr_deriv ?_
-          rw [id_eq, neg_div, neg_neg, one_div]
-        exact ((hθs.differentiable (by simp)) _).hasDerivAt.comp _ (h2.div_const L))
     have h4 : AnalysisToolkit.dbar (fun z ↦ (χ z : ℂ)) z =
         AnalysisToolkit.dbar (fun z ↦ ((θ (ℓ z / L)) : ℂ)) z := by
       simp only [AnalysisToolkit.dbar, e.fderiv_eq]
     rw [h4]
-    have h5 := AnalysisToolkit.norm_deriv_discInvolution ha1 (mem_ball_zero_iff.1 hz)
-    rw [← hψ] at h5
-    have hz2 := one_sub_sq_pos hz
-    have hw2 := hψ1 z hz
-    have hw1 : ‖ψ z‖ ≤ 1 := (mem_ball_zero_iff.1 (hψm hz)).le
-    have hℓ0 : 0 ≤ ℓ z := by
-      refine neg_nonneg.2 (Real.log_nonpos hw2.le ?_)
-      linarith [sq_nonneg ‖ψ z‖]
-    have hd : ‖deriv θ (ℓ z / L)‖ ≤ M := by
-      rcases hℓ0.lt_or_eq with h6 | h6
-      · exact hMall _ (div_pos h6 hL0)
-      · rw [← h6, zero_div]
-        exact hM 0 (left_mem_Icc.2 zero_le_one)
-    refine (mul_le_mul_of_nonneg_left h1 hz2.le).trans ?_
-    rw [h5, norm_mul, Real.norm_of_nonneg (div_nonneg (inv_nonneg.2 hw2.le) hL0.le)]
-    calc (1 - ‖z‖ ^ 2) * (‖deriv θ (ℓ z / L)‖ * ((1 - ‖ψ z‖ ^ 2)⁻¹ / L) *
-          (2 * ‖ψ z‖ * ((1 - ‖ψ z‖ ^ 2) / (1 - ‖z‖ ^ 2))))
-        = 2 * ‖ψ z‖ * ‖deriv θ (ℓ z / L)‖ / L := by
-          have := hz2.ne'
-          have := hw2.ne'
-          field_simp
-      _ ≤ (2 * M + 1) / L := by
-          refine div_le_div_of_nonneg_right ?_ hL0.le
-          have := mul_le_mul hw1 hd (norm_nonneg _) zero_le_one
-          nlinarith
+    exact dbar_cutoff_le ha hz (hθs.differentiable (by simp)) hL0 hM
 
 /-- The sufficient condition for sampling: if for one large radius the points of a separated
 set carry more than the mass of `μ` around every point, the set is sampling. -/
@@ -418,6 +430,51 @@ theorem exists_discMass_le_discSum (c C : ℝ≥0) (hc : 0 < c) (K : ℝ≥0) :
     rw [e, ((discInvolution_injOn hz).mono (inter_subset_left.trans hΛ.1)).ncard_image]
   rwa [discMass_map R μ hz, discSum_image hΛ.1 hz, hn] at h1
 
+/-- A point of the disc can be moved by at most `η` so that its hyperbolic distance to `z`
+grows by exactly `η`, when this distance is larger than `1 / 2`; otherwise it is not moved. -/
+private theorem exists_dd_push {z l : ℂ} (hz : z ∈ 𝔻) (hl𝔻 : l ∈ 𝔻) {η : ℝ} (hη0 : 0 ≤ η) :
+    ∃ w ∈ 𝔻, dd w l ≤ η ∧ (1 / 2 < dd z l → dd z w = dd z l + η) ∧ (¬1 / 2 < dd z l → w = l) := by
+  by_cases hd2 : 1 / 2 < dd z l
+  swap
+  · exact ⟨l, hl𝔻, by rw [dd_self]; exact hη0, fun h ↦ absurd h hd2, fun _ ↦ rfl⟩
+  set ψ := discInvolution z with hψ
+  set d := dd z l with hd
+  have hψm := discInvolution_maps hz
+  have hψl : ‖ψ l‖ = Real.tanh (d / 2) := by
+    rw [hψ, norm_discInvolution_eq_tanh hl𝔻 hz, hd, dd_symm]
+  have htpos : ∀ x : ℝ, 0 < x → 0 < Real.tanh x := fun x hx ↦ by
+    have := (tR_mem_Ioo (R := 2 * x) (by linarith)).1
+    rwa [tR, mul_div_cancel_left₀ x two_ne_zero] at this
+  have ha : 0 < Real.tanh ((d + η) / 2) := htpos _ (by linarith)
+  have hb : 0 < Real.tanh (d / 2) := htpos _ (by linarith)
+  set u : ℂ := ψ l / (Real.tanh (d / 2) : ℂ) with hu
+  have hu1 : ‖u‖ = 1 := by
+    rw [hu, norm_div, Complex.norm_real, Real.norm_of_nonneg hb.le, hψl, div_self hb.ne']
+  have hψlu : ψ l = (Real.tanh (d / 2) : ℂ) * u := by
+    rw [hu, mul_div_cancel₀]
+    exact_mod_cast hb.ne'
+  set v : ℂ := (Real.tanh ((d + η) / 2) : ℂ) * u with hv
+  have hvn : ‖v‖ = Real.tanh ((d + η) / 2) := by
+    rw [hv, norm_mul, Complex.norm_real, Real.norm_of_nonneg ha.le, hu1, mul_one]
+  have hv𝔻 : v ∈ 𝔻 := mem_ball_zero_iff.2 (hvn ▸ Real.tanh_lt_one _)
+  have hle : Real.tanh (d / 2) ≤ Real.tanh ((d + η) / 2) :=
+    Real.tanh_strictMono.monotone (by linarith)
+  refine ⟨ψ v, hψm hv𝔻, ?_, fun _ ↦ ?_, fun h ↦ absurd hd2 h⟩
+  · have h1 : dd (ψ v) l = dd (ψ l) v := by
+      have h2 := dd_map hz (hψm hl𝔻) hv𝔻
+      have h3 := discInvolution_twice hz hl𝔻
+      rw [← hψ] at h2 h3
+      rw [h3] at h2
+      rw [dd_symm, h2]
+    rw [h1, dd, hψlu, hv, AnalysisToolkit.hyperbolicDist_radial hb.le hle
+      (Real.tanh_lt_one _) hu1,
+      Real.artanh_tanh, Real.artanh_tanh]
+    linarith
+  · have h1 : dd z (ψ v) = dd 0 v := by
+      rw [← dd_zero_map hz (hψm hv𝔻), discInvolution_twice hz hv𝔻]
+    rw [h1, dd_zero_left, hvn, Real.artanh_tanh]
+    ring
+
 /-- The necessary condition for sampling: a sampling set contains a uniformly separated set
 whose points carry at least the mass of `μ` around every point, with a gain and up to a
 constant. -/
@@ -439,65 +496,17 @@ theorem exists_sep_discMass_le (c C : ℝ≥0) (hc : 0 < c) (K : ℝ≥0) (hK : 
   refine ⟨Λ, hΛE, hΛsep, fun z hz R hR ↦ ?_⟩
   have hR0 : 0 < R := by linarith
   -- the points moved away from `z`
-  set ψ := discInvolution z with hψ
-  set e : ℂ → ℂ := fun l ↦ if 1 / 2 < dd z l then
-    ψ ((Real.tanh ((dd z l + η) / 2) / Real.tanh (dd z l / 2) : ℝ) * ψ l) else l with he
+  have hpush : ∀ l, ∃ w, l ∈ 𝔻 → w ∈ 𝔻 ∧ dd w l ≤ η ∧
+      (1 / 2 < dd z l → dd z w = dd z l + η) ∧ (¬1 / 2 < dd z l → w = l) := fun l ↦ by
+    by_cases hl : l ∈ 𝔻
+    · obtain ⟨w, hw⟩ := exists_dd_push hz hl hη0.le
+      exact ⟨w, fun _ ↦ hw⟩
+    · exact ⟨l, fun h ↦ absurd h hl⟩
+  choose e he using hpush
   have hmove : ∀ l ∈ Λ, e l ∈ 𝔻 ∧ dd (e l) l ≤ η ∧
-      (1 / 2 < dd z l → dd z (e l) = dd z l + η) := by
-    intro l hl
-    have hl𝔻 := hΛsep.1 hl
-    by_cases hd2 : 1 / 2 < dd z l
-    swap
-    · have e1 : e l = l := ite_eq_right hd2
-      rw [e1, dd_self]
-      exact ⟨hl𝔻, hη0.le, fun h ↦ absurd h hd2⟩
-    set d := dd z l with hd
-    have hψm := discInvolution_maps hz
-    have hψl : ‖ψ l‖ = Real.tanh (d / 2) := by
-      rw [hψ, norm_discInvolution_eq_tanh hl𝔻 hz, hd, dd_symm]
-    have htpos : ∀ x : ℝ, 0 < x → 0 < Real.tanh x := fun x hx ↦ by
-      have := (tR_mem_Ioo (R := 2 * x) (by linarith)).1
-      rwa [tR, mul_div_cancel_left₀ x two_ne_zero] at this
-    have ha : 0 < Real.tanh ((d + η) / 2) := htpos _ (by linarith)
-    have hb : 0 < Real.tanh (d / 2) := htpos _ (by linarith)
-    set u : ℂ := ψ l / (Real.tanh (d / 2) : ℂ) with hu
-    have hu1 : ‖u‖ = 1 := by
-      rw [hu, norm_div, Complex.norm_real, Real.norm_of_nonneg hb.le, hψl, div_self hb.ne']
-    have hψlu : ψ l = (Real.tanh (d / 2) : ℂ) * u := by
-      rw [hu, mul_div_cancel₀]
-      exact_mod_cast hb.ne'
-    have hew : ((Real.tanh ((d + η) / 2) / Real.tanh (d / 2) : ℝ) : ℂ) * ψ l =
-        (Real.tanh ((d + η) / 2) : ℂ) * u := by
-      rw [hu]
-      push_cast
-      ring
-    set v : ℂ := (Real.tanh ((d + η) / 2) : ℂ) * u with hv
-    have hvn : ‖v‖ = Real.tanh ((d + η) / 2) := by
-      rw [hv, norm_mul, Complex.norm_real, Real.norm_of_nonneg ha.le, hu1, mul_one]
-    have hv𝔻 : v ∈ 𝔻 := mem_ball_zero_iff.2 (hvn ▸ Real.tanh_lt_one _)
-    have hev : e l = ψ v := by
-      simp only [he, ← hd, ite_eq_left hd2, hew]
-    have hle : Real.tanh (d / 2) ≤ Real.tanh ((d + η) / 2) := by
-      by_contra hlt
-      rw [not_le] at hlt
-      have := Real.artanh_le_artanh (Real.neg_one_lt_tanh _) (Real.tanh_lt_one _) hlt.le
-      rw [Real.artanh_tanh, Real.artanh_tanh] at this
-      linarith
-    refine ⟨hev ▸ hψm hv𝔻, ?_, fun _ ↦ ?_⟩
-    · have h1 : dd (e l) l = dd (ψ l) v := by
-        have h2 := dd_map hz (hψm hl𝔻) hv𝔻
-        have h3 := discInvolution_twice hz hl𝔻
-        rw [← hψ] at h2 h3
-        rw [h3] at h2
-        rw [hev, dd_symm, h2]
-      rw [h1, dd, hψlu, hv, AnalysisToolkit.hyperbolicDist_radial hb.le hle
-        (Real.tanh_lt_one _) hu1,
-        Real.artanh_tanh, Real.artanh_tanh]
-      linarith
-    · have h1 : dd z (e l) = dd 0 v := by
-        rw [hev, ← dd_zero_map hz (hψm hv𝔻), discInvolution_twice hz hv𝔻]
-      rw [h1, dd_zero_left, hvn, Real.artanh_tanh]
-      ring
+      (1 / 2 < dd z l → dd z (e l) = dd z l + η) := fun l hl ↦
+    have h := he l (hΛsep.1 hl)
+    ⟨h.1, h.2.1, h.2.2.1⟩
   have hinj : InjOn e Λ := by
     intro a ha b hb hab
     by_contra hne
@@ -541,7 +550,7 @@ theorem exists_sep_discMass_le (c C : ℝ≥0) (hc : 0 < c) (K : ℝ≥0) (hK : 
       have hfix : ¬ 1 / 2 < dd z l := fun h1 ↦ by
         rw [(hmove l hl).2.2 h1] at hd
         linarith
-      have e1 : e l = l := ite_eq_right hfix
+      have e1 : e l = l := (he l (hΛsep.1 hl)).2.2.2 hfix
       rw [e1] at hd ⊢
       exact ⟨hl, show dd z l < 1 by linarith⟩
     exact_mod_cast ncard_le_ncard hsub hfin
@@ -556,7 +565,7 @@ theorem exists_sep_discMass_le (c C : ℝ≥0) (hc : 0 < c) (K : ℝ≥0) (hK : 
     · have h1 := (hmove l l.property).2.2 hd2
       rw [kap, kap, ite_eq_left hd2, ite_eq_left (show 1 / 2 < dd z (e l) by linarith), h1]
       exact gR_add_le hR0 hd2 hη0 hη1
-    · have e1 : e l = l := ite_eq_right hd2
+    · have e1 : e l = l := (he l (hΛsep.1 l.property)).2.2.2 hd2
       rw [e1, kap, ite_eq_right hd2, mul_zero]
   refine h6.trans (add_le_add hsum (ENNReal.ofReal_le_ofReal ?_))
   exact add_le_add (le_max_left _ _) (mul_le_mul_of_nonneg_left hn zero_le_two)

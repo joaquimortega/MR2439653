@@ -145,6 +145,35 @@ theorem countable_of_sep {δ : ℝ} (hδ : 0 < δ) {Λ : Set ℂ} (hΛ : Sep δ 
   refine (hΛ.locFin hδ).2 _ (closedBall_subset_ball ?_) (isCompact_closedBall _ _)
   exact sub_lt_self _ (by positivity)
 
+/-- The sum over `Λ` of the radial potentials reduces to any finite set containing the points
+within distance `R + 1`. -/
+private theorem finsum_radialPotential_eq_sum {Λ : Set ℂ} (hΛ : Λ ⊆ 𝔻) {p : ℝ → ℝ} {R : ℝ}
+    (hR : 0 ≤ R + 1) (hp : IsRadialProfile p (Real.tanh ((R + 1) / 2) ^ 2)) {z : ℂ} (hz : z ∈ 𝔻)
+    {L : Finset ℂ} (hLΛ : ↑L ⊆ Λ) (hL : ∀ l ∈ Λ, l ∉ L → R + 1 ≤ dd z l) :
+    ∑ᶠ l ∈ Λ, radialPotential p (Real.tanh ((R + 1) / 2) ^ 2) (discInvolution l z) =
+      ∑ l ∈ L, radialPotential p (Real.tanh ((R + 1) / 2) ^ 2) (discInvolution l z) := by
+  refine finsum_mem_eq_sum_of_subset _ (fun l hl ↦ ?_) hLΛ
+  by_contra hlL
+  refine hl.2 (hp.radialPotential_eq_zero ?_)
+  rw [norm_discInvolution_eq_tanh hz (hΛ hl.1)]
+  exact tanh_sq_le_tanh_sq (by linarith) (by linarith [hL l hl.1 hlL])
+
+/-- A finite sum of radial potentials is continuous on a part of the disc which avoids their
+singularities. -/
+private theorem continuousOn_sum_radialPotential {p : ℝ → ℝ} {b : ℝ} (hp : IsRadialProfile p b)
+    {U : Set ℂ} (hU : U ⊆ 𝔻) (M : Finset ℂ) (hM : ∀ l ∈ M, l ∈ 𝔻 ∧ l ∉ U) :
+    ContinuousOn (fun z ↦ ∑ l ∈ M, radialPotential p b (discInvolution l z)) U := by
+  refine continuousOn_finsetSum _ fun l hl z hz ↦ ContinuousAt.continuousWithinAt ?_
+  have hl1 := mem_ball_zero_iff.1 (hM l hl).1
+  have hzD := hU hz
+  have h0 : discInvolution l z ≠ 0 := fun h ↦ (hM l hl).2 <| by
+    have := discInvolution_discInvolution hl1 (mem_ball_zero_iff.1 hzD).le
+    rw [h, discInvolution_zero_right] at this
+    exact this ▸ hz
+  exact (hp.contDiffOn_radialPotential.continuousOn.continuousAt
+    (isOpen_ne.mem_nhds h0)).comp (f := discInvolution l)
+    ((differentiableOn_discInvolution hl1).continuousOn.continuousAt (isOpen_ball.mem_nhds hzD))
+
 /-- The weight `τ` of C6: the extension of `φ + V - log ‖F‖ - 2 π ∑ G(φ_λ)`. -/
 private theorem exists_tau {δ R : ℝ} (hδ : 0 < δ) (hR : 0 < R) {Λ : Set ℂ} (hΛ : Sep δ Λ)
     {p : ℝ → ℝ} (hp : IsRadialProfile p (Real.tanh ((R + 1) / 2) ^ 2)) {F : ℂ → ℂ}
@@ -152,7 +181,7 @@ private theorem exists_tau {δ R : ℝ} (hδ : 0 < δ) (hR : 0 < R) {Λ : Set �
     (hF1 : ∀ z ∈ Λ, deriv F z ≠ 0) {ψ : ℂ → ℝ} (hψ : ContinuousOn ψ 𝔻) :
     ∃ τ : ℂ → ℝ, ContinuousOn τ 𝔻 ∧ ∀ z ∈ 𝔻, z ∉ Λ → τ z = ψ z - Real.log ‖F z‖ -
       2 * π * ∑ᶠ l ∈ Λ, radialPotential p (Real.tanh ((R + 1) / 2) ^ 2) (discInvolution l z) := by
-  set b := Real.tanh ((R + 1) / 2) ^ 2 with hb
+  set b := Real.tanh ((R + 1) / 2) ^ 2
   refine exists_continuousOn_extension (Λ := Λ) fun z₀ hz₀ ↦ ?_
   obtain ⟨r, hr, hrD, hsub⟩ := exists_ball_inter_subset hδ hΛ hz₀
   have hz₀1 := mem_ball_zero_iff.1 hz₀
@@ -162,40 +191,13 @@ private theorem exists_tau {δ R : ℝ} (hδ : 0 < δ) (hR : 0 < R) {Λ : Set �
   have hS : ∀ z ∈ ball z₀ r, ∑ᶠ l ∈ Λ, radialPotential p b (discInvolution l z) =
       ∑ l ∈ L, radialPotential p b (discInvolution l z) := by
     intro z hz
-    refine finsum_mem_eq_sum_of_subset _ (fun l hl ↦ ?_) hLΛ
-    by_contra hlL
-    have hzt : z ∈ closedBall (0 : ℂ) t :=
-      ball_subset_closedBall (htD (ball_subset_closedBall hz))
-    have h1 := hL z hzt l hl.1 hlL
-    refine hl.2 (hp.radialPotential_eq_zero ?_)
-    have hzD := hrD' hz
-    rw [norm_discInvolution_eq_tanh hzD (hΛ.1 hl.1), hb]
-    have h2 : 0 ≤ Real.tanh ((R + 1) / 2) := by
-      rw [Real.tanh_eq_sinh_div_cosh]
-      exact div_nonneg (Real.sinh_nonneg_iff.2 (by linarith)) (Real.cosh_pos _).le
-    have h3 : Real.tanh ((R + 1) / 2) ≤ Real.tanh (dd z l / 2) := by
-      rw [← Real.artanh_le_artanh_iff ⟨Real.neg_one_lt_tanh _, Real.tanh_lt_one _⟩
-        ⟨Real.neg_one_lt_tanh _, Real.tanh_lt_one _⟩, Real.artanh_tanh, Real.artanh_tanh]
-      linarith
-    gcongr
-  have hG : ∀ l ∈ Λ, ∀ z ∈ ball z₀ r, z ≠ l →
-      ContinuousAt (fun z ↦ radialPotential p b (discInvolution l z)) z := by
-    intro l hl z hz hne
-    have hl1 := mem_ball_zero_iff.1 (hΛ.1 hl)
-    have hzD := hrD' hz
-    have h0 : discInvolution l z ≠ 0 := fun h ↦ hne <| by
-      have := discInvolution_discInvolution hl1 (mem_ball_zero_iff.1 hzD).le
-      rwa [h, discInvolution_zero_right, eq_comm] at this
-    exact (hp.contDiffOn_radialPotential.continuousOn.continuousAt
-      (isOpen_ne.mem_nhds h0)).comp (f := discInvolution l)
-      ((differentiableOn_discInvolution hl1).continuousOn.continuousAt (isOpen_ball.mem_nhds hzD))
+    refine finsum_radialPotential_eq_sum hΛ.1 (by linarith) hp (hrD' hz) hLΛ fun l hl hlL ↦ ?_
+    exact hL z (ball_subset_closedBall (htD (ball_subset_closedBall hz))) l hl hlL
   have hsum : ∀ M : Finset ℂ, ↑M ⊆ Λ → z₀ ∉ M →
       ContinuousOn (fun z ↦ ∑ l ∈ M, radialPotential p b (discInvolution l z)) (ball z₀ r) := by
-    intro M hM hz₀M
-    refine continuousOn_finsetSum _ fun l hl z hz ↦ (hG l (hM hl) z hz ?_).continuousWithinAt
-    rintro rfl
-    have := hsub ⟨hM hl, hz⟩
-    exact hz₀M (mem_singleton_iff.1 this ▸ hl)
+    refine fun M hM hz₀M ↦ continuousOn_sum_radialPotential hp hrD' M fun l hl ↦
+      ⟨hΛ.1 (hM hl), fun hlU ↦ hz₀M ?_⟩
+    exact mem_singleton_iff.1 (hsub ⟨hM hl, hlU⟩) ▸ hl
   have hFc : ContinuousOn F (ball z₀ r) := hF.continuousOn.mono hrD'
   by_cases h : z₀ ∈ Λ
   swap
@@ -240,10 +242,7 @@ private theorem exists_tau {δ R : ℝ} (hδ : 0 < δ) (hR : 0 < R) {Λ : Set �
     have hz₀L : z₀ ∈ L := by
       by_contra hc
       have h1 := hL z₀ (ball_subset_closedBall (htD (mem_closedBall_self hr.le))) z₀ h hc
-      have h2 : dd z₀ z₀ = 0 := by
-        rw [dd, TauCeti.hyperbolicDist_def, TauCeti.pseudoHyperbolicExpr_def]
-        simp
-      linarith
+      linarith [dd_self z₀]
     have hG0 : 2 * π * radialPotential p b (discInvolution z₀ z) =
         -Real.log ‖discInvolution z₀ z‖ -
           regularizedNegLog p b (‖discInvolution z₀ z‖ ^ 2) / 2 := by
@@ -312,12 +311,8 @@ private theorem integral_tau_mul_laplacian {δ R : ℝ} (hδ : 0 < δ) (hR : 0 <
     have hzK : z ∈ tsupport χ := hΔK (subset_tsupport _ h0)
     have hzD := hs hzK
     have hS : ∑ᶠ l ∈ Λ, radialPotential (prof q) b (discInvolution l z) =
-        ∑ l ∈ L, radialPotential (prof q) b (discInvolution l z) := by
-      refine finsum_mem_eq_sum_of_subset _ (fun l hl ↦ ?_) hLΛ
-      by_contra hlL
-      refine hl.2 (hp.radialPotential_eq_zero ?_)
-      rw [norm_discInvolution_eq_tanh hzD (hΛ.1 hl.1)]
-      exact tanh_sq_le_tanh_sq (by linarith) (by linarith [hL z (hKc z hzK) l hl.1 hlL])
+        ∑ l ∈ L, radialPotential (prof q) b (discInvolution l z) :=
+      finsum_radialPotential_eq_sum hΛ.1 (by linarith) hp hzD hLΛ (hL z (hKc z hzK))
     rw [hτ z hzD hz, hS, ← Finset.sum_mul]
     ring
   have h12 : Integrable fun z ↦ φ z * Δ χ z + Vq q b μ z * Δ χ z := h1.add h2
@@ -338,10 +333,7 @@ private theorem integral_tau_mul_laplacian {δ R : ℝ} (hδ : 0 < δ) (hR : 0 <
     refine finsum_mem_eq_sum_of_subset _ (fun l hl ↦ ?_) hLΛ
     by_contra hlL
     have h0 := hL l (hKc l (subset_tsupport _ hl.2)) l hl.1 hlL
-    have : dd l l = 0 := by
-      rw [dd, TauCeti.hyperbolicDist_def, TauCeti.pseudoHyperbolicExpr_def]
-      simp
-    linarith
+    linarith [dd_self l]
   have hC4 : ∀ l ∈ L, ∫ z, radialPotential (prof q) b (discInvolution l z) * Δ χ z =
       (∫ z, χ z * qk q z l / a ∂areaDisc) - χ l := fun l hl ↦
     integral_potential_mul_laplacian hp (hΛ.1 (hLΛ hl)) hχ hc hs
@@ -449,9 +441,7 @@ private theorem norm_bounds {δ R : ℝ} (hδ : 0 < δ) (hR0 : 0 < R) {Λ : Set 
     rw [h0, discInvolution_zero_right] at this
     exact this ▸ hl
   have hH0 : 0 ≤ H := by
-    have h1 : 0 < Real.tanh (δ / 8 / 2) := by
-      rw [Real.tanh_eq_sinh_div_cosh]
-      exact div_pos (Real.sinh_pos_iff.2 (by positivity)) (Real.cosh_pos _)
+    have h1 : 0 < Real.tanh (δ / 8 / 2) := tanh_pos_of_pos (by positivity)
     exact neg_nonneg.2 (Real.log_nonpos h1.le (Real.tanh_lt_one _).le)
   have hN0 : 0 ≤ N := div_nonneg (sq_nonneg _) (sq_nonneg _)
   refine ⟨fun z hz ↦ ?_, fun z hz hfar ↦ ?_⟩
@@ -469,30 +459,20 @@ private theorem norm_bounds {δ R : ℝ} (hδ : 0 < δ) (hR0 : 0 < R) {Λ : Set 
     linarith
   · have hzΛ : z ∉ Λ := fun hzΛ ↦ by
       have h1 := hfar z hzΛ
-      have h2 : dd z z = 0 := by
-        rw [dd, TauCeti.hyperbolicDist_def, TauCeti.pseudoHyperbolicExpr_def]
-        simp
-      linarith
+      linarith [dd_self z]
     obtain ⟨hFz, e⟩ := hlogF z hz hzΛ
     have hA := ncard_le_pack hδ (show 0 < R + 1 by linarith) hΛ hz
     have hS : ∑ᶠ l ∈ Λ, radialPotential (prof q) b (discInvolution l z) =
         ∑ l ∈ hA.1.toFinset, radialPotential (prof q) b (discInvolution l z) := by
-      refine finsum_mem_eq_sum_of_subset _ (fun l hl ↦ ?_) (by simp)
-      rw [hA.1.coe_toFinset]
-      refine ⟨hl.1, ?_⟩
-      change dd z l < R + 1
-      refine lt_of_not_ge fun hfar' ↦ hl.2 (hp.radialPotential_eq_zero ?_)
-      rw [norm_discInvolution_eq_tanh hz (hΛ.1 hl.1)]
-      exact tanh_sq_le_tanh_sq (by linarith) (by linarith)
+      refine finsum_radialPotential_eq_sum hΛ.1 (by linarith) hp hz (by simp) fun l hl hlL ↦ ?_
+      exact not_lt.1 fun h ↦ hlL (hA.1.mem_toFinset.2 ⟨hl, h⟩)
     have hGle : ∀ l ∈ hA.1.toFinset,
         radialPotential (prof q) b (discInvolution l z) ≤ (2 * π)⁻¹ * H := by
       intro l hl
       have hlΛ := (hA.1.mem_toFinset.1 hl).1
       refine (radialPotential_le_gR hp hz (hΛ.1 hlΛ)).trans ?_
       refine mul_le_mul_of_nonneg_left (max_le hH0 ?_) (by positivity)
-      have h1 : 0 < Real.tanh (δ / 8 / 2) := by
-        rw [Real.tanh_eq_sinh_div_cosh]
-        exact div_pos (Real.sinh_pos_iff.2 (by positivity)) (Real.cosh_pos _)
+      have h1 : 0 < Real.tanh (δ / 8 / 2) := tanh_pos_of_pos (by positivity)
       have h2 : Real.tanh (δ / 8 / 2) ≤ Real.tanh (dd z l / 2) := by
         have := tanh_sq_le_tanh_sq (x := δ / 8 / 2) (y := dd z l / 2) (by positivity)
           (by linarith [hfar l hlΛ])
@@ -501,9 +481,7 @@ private theorem norm_bounds {δ R : ℝ} (hδ : 0 < δ) (hR0 : 0 < R) {Λ : Set 
         exact norm_nonneg _
       have h3 := Real.log_le_log h1 h2
       have h4 : Real.log (Real.tanh ((R + 1) / 2)) ≤ 0 := by
-        have h5 : 0 ≤ Real.tanh ((R + 1) / 2) := by
-          rw [Real.tanh_eq_sinh_div_cosh]
-          exact div_nonneg (Real.sinh_nonneg_iff.2 (by linarith)) (Real.cosh_pos _).le
+        have h5 : 0 ≤ Real.tanh ((R + 1) / 2) := (tanh_pos_of_pos (by linarith)).le
         exact Real.log_nonpos h5 (Real.tanh_lt_one _).le
       simp only [hH, hh]
       linarith
@@ -523,51 +501,42 @@ private theorem norm_bounds {δ R : ℝ} (hδ : 0 < δ) (hR0 : 0 < R) {Λ : Set 
     have := (hV z hz).1
     linarith
 
-/-- A holomorphic function with simple zeros exactly on `Λ`, comparable to `e ^ (φ - τ)`
-away from `Λ`, where `τ` is again a weight with comparable Laplacian. -/
-theorem exists_zeros_comparable (c C : ℝ≥0) (hc : 0 < c) {δ : ℝ} (hδ : 0 < δ) {ε : ℝ≥0} (hε : 0 < ε)
-    (hε' : ε < 1) :
-    ∃ R₀ : ℝ, ∀ R ≥ R₀, ∃ C₆ > (0 : ℝ), ∀ φ μ, IsDW c C φ μ → ∀ Λ, Sep δ Λ →
-      (∀ z ∈ 𝔻, discSum R Λ z ≤ ENNReal.ofReal (1 - ε) * discMass R μ z) →
-      ∃ (F : ℂ → ℂ) (τ : ℂ → ℝ) (ω : Measure ℂ), IsDW (ε * c / 2) C τ ω ∧ DifferentiableOn ℂ F 𝔻 ∧
-        (∀ z ∈ 𝔻, F z = 0 ↔ z ∈ Λ) ∧ (∀ z ∈ Λ, deriv F z ≠ 0) ∧
-        (∀ z ∈ 𝔻, ‖F z‖ ≤ C₆ * Real.exp (φ z - τ z)) ∧
-        ∀ z ∈ 𝔻, (∀ l ∈ Λ, δ / 8 ≤ dd z l) → C₆⁻¹ * Real.exp (φ z - τ z) ≤ ‖F z‖ := by
+/-- For a kernel supported within distance `R + 1`, the sum over `Λ` of its values reduces to
+any finite set containing the points within that distance. -/
+private theorem toReal_tsum_qk {q : ℝ → ℝ} {R : ℝ} (hR : 0 ≤ R + 1) (hq0 : ∀ x, 0 ≤ q x)
+    (hqb : ∀ x ≥ Real.tanh ((R + 1) / 2) ^ 2, q x = 0) {Λ : Set ℂ} {L : Finset ℂ} (hLΛ : ↑L ⊆ Λ)
+    {z : ℂ} (hL : ∀ l ∈ Λ, l ∉ L → R + 1 ≤ dd z l) :
+    (∑' l : Λ, ENNReal.ofReal (qk q z l)).toReal = ∑ l ∈ L, qk q z l := by
+  have h1 : ∑' l : Λ, ENNReal.ofReal (qk q z l) = ∑ l ∈ L, ENNReal.ofReal (qk q z l) := by
+    rw [tsum_subtype Λ fun l ↦ ENNReal.ofReal (qk q z l), tsum_eq_sum (s := L)]
+    · exact Finset.sum_congr rfl fun l hl ↦ indicator_of_mem (hLΛ hl) _
+    · intro l hl
+      by_cases hlΛ : l ∈ Λ
+      · rw [indicator_of_mem hlΛ, qk, hqb, ENNReal.ofReal_zero]
+        exact tanh_sq_le_tanh_sq (by linarith) (by linarith [hL l hlΛ hl])
+      · exact indicator_of_notMem hlΛ _
+  rw [h1, ENNReal.toReal_sum fun _ _ ↦ ENNReal.ofReal_ne_top]
+  exact Finset.sum_congr rfl fun l _ ↦ ENNReal.toReal_ofReal (hq0 _)
+
+/-- The Riesz measure of the weight `τ` of C6 has a density with respect to the hyperbolic area
+which lies between `ε c / 2` and `C`, so that `τ` is again a weight with comparable Laplacian. -/
+private theorem exists_isDW_tau {c C ε : ℝ≥0} (hc : 0 < c) {δ R : ℝ} (hδ : 0 < δ) (hR0 : 0 < R)
+    {Λ : Set ℂ} (hΛ : Sep δ Λ) {q : ℝ → ℝ}
+    (hp : IsRadialProfile (prof q) (Real.tanh ((R + 1) / 2) ^ 2)) (hqc : Continuous q)
+    (hq0 : ∀ x, 0 ≤ q x) (hqb : ∀ x ≥ Real.tanh ((R + 1) / 2) ^ 2, q x = 0) {φ : ℂ → ℝ}
+    {μ : Measure ℂ} (h : IsDW c C φ μ) {F : ℂ → ℂ} (hF : DifferentiableOn ℂ F 𝔻)
+    (hord : ∀ z ∈ 𝔻, analyticOrderAt F z = (Λ.indicator (fun _ ↦ 1) z : ℕ)) {τ : ℂ → ℝ}
+    (hτc : ContinuousOn τ 𝔻)
+    (hτ : ∀ z ∈ 𝔻, z ∉ Λ → τ z = φ z + Vq q (Real.tanh ((R + 1) / 2) ^ 2) μ z - Real.log ‖F z‖ -
+      2 * π * ∑ᶠ l ∈ Λ, radialPotential (prof q) (Real.tanh ((R + 1) / 2) ^ 2)
+        (discInvolution l z))
+    (hε : 0 < ε) (hε' : ε < 1)
+    (hker : ∀ z ∈ 𝔻, ∑' l : Λ, ENNReal.ofReal (qk q z l) ≤ ENNReal.ofReal (1 - ε / 2) *
+      ((∫⁻ w in 𝔻, ENNReal.ofReal (qk q z w) ∂μ) / ENNReal.ofReal (2 * π))) :
+    ∃ ω : Measure ℂ, IsDW (ε * c / 2) C τ ω := by
   have hεR : (0 : ℝ) < ε := hε
   have hεR1 : (ε : ℝ) < 1 := by exact_mod_cast hε'
-  obtain ⟨R₀, hR₀, hC2⟩ := exists_density_smooth_kernel c C hc hδ hεR hεR1
-  refine ⟨R₀, fun R hR ↦ ?_⟩
-  have hR2 : 2 ≤ R := hR₀.trans hR
-  have hR0 : 0 < R := by linarith
-  obtain ⟨θ, hθ, hker⟩ := hC2 R hR
-  obtain ⟨q, hq, hq0, hqa, hqb, hq1, hq2⟩ := exists_smooth_kernel hR2 hθ.1 hθ.2
-  set b := Real.tanh ((R + 1) / 2) ^ 2 with hb
-  have hx₀ : (0 : ℝ) < Real.tanh (1 / 8) ^ 2 := by
-    have := tanh_sq_lt_tanh_sq (x := 0) (y := 1 / 8) le_rfl (by norm_num)
-    simpa using this
-  have hbI : b ∈ Ioo (Real.tanh (1 / 8) ^ 2) 1 :=
-    ⟨tanh_sq_lt_tanh_sq (by norm_num) (by linarith), Real.tanh_sq_lt_one _⟩
-  have hne : ∃ x, q x ≠ 0 := by
-    refine ⟨Real.tanh (1 / 2 / 2) ^ 2, (lt_of_lt_of_le ?_ (hq1 (1 / 2) le_rfl).1).ne'⟩
-    have h1 : Real.tanh (1 / 2 / 2) ^ 2 < Real.tanh (R / 2) ^ 2 :=
-      tanh_sq_lt_tanh_sq (by norm_num) (by linarith)
-    have h2 : ∀ x : ℝ, 0 < x → 0 < Real.tanh x := fun x hx ↦ by
-      rw [Real.tanh_eq_sinh_div_cosh]
-      exact div_pos (Real.sinh_pos_iff.2 hx) (Real.cosh_pos _)
-    have h3 := sq_lt_sq.1 h1
-    rw [abs_of_pos (h2 _ (by norm_num)), abs_of_pos (h2 _ (by positivity))] at h3
-    exact lt_max_of_lt_right (sub_pos.2 (Real.log_lt_log (h2 _ (by norm_num)) h3))
-  have hp : IsRadialProfile (prof q) b := isRadialProfile_prof hq hq0 hx₀ hbI hqa hqb hne
-  have hqc := hq.continuous
-  set B := 2 * C * Real.log (Real.cosh ((R + 1) / 2))
-  set H := hh (δ / 8)
-  set N := pack δ (R + 1)
-  refine ⟨Real.exp (B + N * H), Real.exp_pos _, fun φ μ h Λ hΛ hdens ↦ ?_⟩
-  obtain ⟨F, hF, hF0, hF1, hord⟩ := exists_zeros hδ hΛ
-  have hV := averagedPotential_bounds hR0 hp h
-  rw [← hb] at hV
-  obtain ⟨τ, hτc, hτ⟩ := exists_tau hδ hR0 hΛ hp hF hF0 hF1
-    (ψ := fun z ↦ φ z + Vq q b μ z) (h.weight.continuousOn.add hV.1)
+  set b := Real.tanh ((R + 1) / 2) ^ 2
   set a := ∫ y, q (‖y‖ ^ 2) ∂areaDisc with ha
   set ρ : ℂ → ℝ≥0∞ := fun z ↦ ((∫⁻ w in 𝔻, ENNReal.ofReal (qk q z w) ∂μ) -
     ENNReal.ofReal (2 * π) * ∑' l : Λ, ENNReal.ofReal (qk q z l)) / ENNReal.ofReal a
@@ -582,7 +551,7 @@ theorem exists_zeros_comparable (c C : ℝ≥0) (hc : 0 < c) {δ : ℝ} (hδ : 0
       ENNReal.ofReal (ε * c / 2 : ℝ≥0) ≤ ρ z ∧ ρ z ≤ C := by
     intro z hz
     obtain ⟨hS, hI, hlow, hup⟩ := density_bounds hp hq0 h hεR hεR1 hz
-      (hker q hq0 hqb hq1 hq2 φ μ h Λ hΛ hdens z hz)
+      (hker z hz)
     rw [← ha] at hlow hup
     have e : ρ z = ENNReal.ofReal (((∫⁻ w in 𝔻, ENNReal.ofReal (qk q z w) ∂μ).toReal -
         2 * π * (∑' l : Λ, ENNReal.ofReal (qk q z l)).toReal) / a) := by
@@ -630,18 +599,8 @@ theorem exists_zeros_comparable (c C : ℝ≥0) (hc : 0 < c) {δ : ℝ} (hδ : 0
         (∫⁻ w in 𝔻, ENNReal.ofReal (qk q z w) ∂μ).toReal :=
       integral_eq_lintegral_of_nonneg_ae (.of_forall fun _ ↦ hq0 _)
         ((measurable_qk hqc).comp (measurable_prodMk_left (x := z))).aestronglyMeasurable
-    have hS : (∑' l : Λ, ENNReal.ofReal (qk q z l)).toReal = ∑ l ∈ L, qk q z l := by
-      have h1 : ∑' l : Λ, ENNReal.ofReal (qk q z l) = ∑ l ∈ L, ENNReal.ofReal (qk q z l) := by
-        rw [tsum_subtype Λ fun l ↦ ENNReal.ofReal (qk q z l), tsum_eq_sum (s := L)]
-        · exact Finset.sum_congr rfl fun l hl ↦ indicator_of_mem (hLΛ hl) _
-        · intro l hl
-          by_cases hlΛ : l ∈ Λ
-          · rw [indicator_of_mem hlΛ, qk, hqb, ENNReal.ofReal_zero]
-            have := hL z hzK l hlΛ hl
-            exact tanh_sq_le_tanh_sq (by linarith) (by linarith)
-          · exact indicator_of_notMem hlΛ _
-      rw [h1, ENNReal.toReal_sum fun _ _ ↦ ENNReal.ofReal_ne_top]
-      exact Finset.sum_congr rfl fun l _ ↦ ENNReal.toReal_ofReal (hq0 _)
+    have hS : (∑' l : Λ, ENNReal.ofReal (qk q z l)).toReal = ∑ l ∈ L, qk q z l :=
+      toReal_tsum_qk (by linarith) hq0 hqb hLΛ (hL z hzK)
     obtain ⟨e, hlo, -⟩ := hρv z hz
     have h0' : 0 ≤ ((∫⁻ w in 𝔻, ENNReal.ofReal (qk q z w) ∂μ).toReal -
         2 * π * (∑' l : Λ, ENNReal.ofReal (qk q z l)).toReal) / a := by
@@ -651,7 +610,54 @@ theorem exists_zeros_comparable (c C : ℝ≥0) (hc : 0 < c) {δ : ℝ} (hδ : 0
       exact_mod_cast this
     dsimp only
     rw [e, ENNReal.toReal_ofReal h0', hS, hM, smul_eq_mul, mul_comm]
-  refine ⟨F, τ, ω, ⟨hweight, hlow, hup⟩, hF, hF0, hF1, ?_⟩
+  exact ⟨ω, hweight, hlow, hup⟩
+
+/-- A holomorphic function with simple zeros exactly on `Λ`, comparable to `e ^ (φ - τ)`
+away from `Λ`, where `τ` is again a weight with comparable Laplacian. -/
+theorem exists_zeros_comparable (c C : ℝ≥0) (hc : 0 < c) {δ : ℝ} (hδ : 0 < δ) {ε : ℝ≥0} (hε : 0 < ε)
+    (hε' : ε < 1) :
+    ∃ R₀ : ℝ, ∀ R ≥ R₀, ∃ C₆ > (0 : ℝ), ∀ φ μ, IsDW c C φ μ → ∀ Λ, Sep δ Λ →
+      (∀ z ∈ 𝔻, discSum R Λ z ≤ ENNReal.ofReal (1 - ε) * discMass R μ z) →
+      ∃ (F : ℂ → ℂ) (τ : ℂ → ℝ) (ω : Measure ℂ), IsDW (ε * c / 2) C τ ω ∧ DifferentiableOn ℂ F 𝔻 ∧
+        (∀ z ∈ 𝔻, F z = 0 ↔ z ∈ Λ) ∧ (∀ z ∈ Λ, deriv F z ≠ 0) ∧
+        (∀ z ∈ 𝔻, ‖F z‖ ≤ C₆ * Real.exp (φ z - τ z)) ∧
+        ∀ z ∈ 𝔻, (∀ l ∈ Λ, δ / 8 ≤ dd z l) → C₆⁻¹ * Real.exp (φ z - τ z) ≤ ‖F z‖ := by
+  have hεR : (0 : ℝ) < ε := hε
+  have hεR1 : (ε : ℝ) < 1 := by exact_mod_cast hε'
+  obtain ⟨R₀, hR₀, hC2⟩ := exists_density_smooth_kernel c C hc hδ hεR hεR1
+  refine ⟨R₀, fun R hR ↦ ?_⟩
+  have hR2 : 2 ≤ R := hR₀.trans hR
+  have hR0 : 0 < R := by linarith
+  obtain ⟨θ, hθ, hker⟩ := hC2 R hR
+  obtain ⟨q, hq, hq0, hqa, hqb, hq1, hq2⟩ := exists_smooth_kernel hR2 hθ.1 hθ.2
+  set b := Real.tanh ((R + 1) / 2) ^ 2 with hb
+  have hx₀ : (0 : ℝ) < Real.tanh (1 / 8) ^ 2 := by
+    have := tanh_sq_lt_tanh_sq (x := 0) (y := 1 / 8) le_rfl (by norm_num)
+    simpa using this
+  have hbI : b ∈ Ioo (Real.tanh (1 / 8) ^ 2) 1 :=
+    ⟨tanh_sq_lt_tanh_sq (by norm_num) (by linarith), Real.tanh_sq_lt_one _⟩
+  have hne : ∃ x, q x ≠ 0 := by
+    refine ⟨Real.tanh (1 / 2 / 2) ^ 2, (lt_of_lt_of_le ?_ (hq1 (1 / 2) le_rfl).1).ne'⟩
+    have h1 : Real.tanh (1 / 2 / 2) ^ 2 < Real.tanh (R / 2) ^ 2 :=
+      tanh_sq_lt_tanh_sq (by norm_num) (by linarith)
+    have h2 : ∀ x : ℝ, 0 < x → 0 < Real.tanh x := fun _ ↦ tanh_pos_of_pos
+    have h3 := sq_lt_sq.1 h1
+    rw [abs_of_pos (h2 _ (by norm_num)), abs_of_pos (h2 _ (by positivity))] at h3
+    exact lt_max_of_lt_right (sub_pos.2 (Real.log_lt_log (h2 _ (by norm_num)) h3))
+  have hp : IsRadialProfile (prof q) b := isRadialProfile_prof hq hq0 hx₀ hbI hqa hqb hne
+  have hqc := hq.continuous
+  set B := 2 * C * Real.log (Real.cosh ((R + 1) / 2))
+  set H := hh (δ / 8)
+  set N := pack δ (R + 1)
+  refine ⟨Real.exp (B + N * H), Real.exp_pos _, fun φ μ h Λ hΛ hdens ↦ ?_⟩
+  obtain ⟨F, hF, hF0, hF1, hord⟩ := exists_zeros hδ hΛ
+  have hV := averagedPotential_bounds hR0 hp h
+  rw [← hb] at hV
+  obtain ⟨τ, hτc, hτ⟩ := exists_tau hδ hR0 hΛ hp hF hF0 hF1
+    (ψ := fun z ↦ φ z + Vq q b μ z) (h.weight.continuousOn.add hV.1)
+  obtain ⟨ω, hω⟩ := exists_isDW_tau hc hδ hR0 hΛ hp hqc hq0 hqb h hF hord hτc hτ hε hε'
+    (hker q hq0 hqb hq1 hq2 φ μ h Λ hΛ hdens)
+  refine ⟨F, τ, ω, hω, hF, hF0, hF1, ?_⟩
   exact norm_bounds hδ hR0 hΛ hp hF0 (fun z hz ↦ ⟨(hV.2 z hz).1, (hV.2 z hz).2⟩)
     (mul_nonneg (by positivity) (Real.log_nonneg (Real.one_le_cosh _))) hτ
 
