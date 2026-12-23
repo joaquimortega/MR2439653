@@ -308,10 +308,4 @@ theorem tR_lt_tR {a b : ℝ} (ha : 0 < a) (hab : a < b) : tR a < tR b := by
   rw [tR, tR, Real.artanh_tanh, Real.artanh_tanh] at h1
   linarith
 
-/-- The truncated Green function at the origin. -/
-theorem gR_dd_zero_left (R : ℝ) {w : ℂ} (hw : w ∈ 𝔻) :
-    gR R (dd 0 w) = max 0 (Real.log (tR R) - Real.log ‖w‖) := by
-  have h : dd 0 w / 2 = Real.artanh ‖w‖ := by rw [dd_zero_left]; ring
-  rw [gR, h, Real.tanh_artanh ⟨by linarith [norm_nonneg w], mem_ball_zero_iff.1 hw⟩, tR]
-
 end FRS.Disc

@@ -73,7 +73,7 @@ private theorem ofReal_kap_zero_le {R : ℝ} (hR : 1 ≤ R) {w : ℂ} (hw : w �
   by_cases hwt : w ∈ ball (0 : ℂ) t
   swap
   · have h1 : gR R (dd 0 w) = 0 := by
-      rw [gR_dd_zero_left R hw, ← ht]
+      rw [gR_dd_zero_of_norm_lt R (mem_ball_zero_iff.1 hw), ← ht]
       exact max_eq_left (sub_nonpos.2 (Real.log_le_log htI.1
         (not_lt.1 fun h ↦ hwt (mem_ball_zero_iff.2 h))))
     rw [kap, h1, ite_self, ENNReal.ofReal_zero]
@@ -94,7 +94,7 @@ private theorem ofReal_kap_zero_le {R : ℝ} (hR : 1 ≤ R) {w : ℂ} (hw : w �
     rw [hs, tR, Real.artanh_tanh] at h1
     rw [dd_zero_left] at hd
     linarith
-  rw [gR_dd_zero_left R hw, ← ht]
+  rw [gR_dd_zero_of_norm_lt R (mem_ball_zero_iff.1 hw), ← ht]
   refine max_le hp0 (le_of_eq ?_)
   rw [max_eq_right hsw.le, Real.log_div htI.1.ne' (hsI.1.trans hsw).ne']
 
@@ -268,7 +268,8 @@ private theorem ofReal_sum_log_le {Λ : Set ℂ} (hΛ : LocFin Λ) {R : ℝ} (hR
       rw [dd_zero_left]
       refine lt_of_not_ge fun hle ↦ ?_
       exact (not_le.2 hls) (h5.1 (by linarith))
-    rw [kap, ite_eq_left hd, gR_dd_zero_left R (hZ𝔻 l hlZ), ← ht, max_eq_right hls.le,
+    rw [kap, ite_eq_left hd, gR_dd_zero_of_norm_lt R (mem_ball_zero_iff.1 (hZ𝔻 l hlZ)), ← ht,
+      max_eq_right hls.le,
       Real.log_div htI.1.ne' (hsI.1.trans hls).ne']
     exact le_max_right _ _
   rw [← Finset.sum_filter_add_sum_filter_not Z (fun l ↦ ‖l‖ ≤ s), ← hnear, ← hfar, add_comm]

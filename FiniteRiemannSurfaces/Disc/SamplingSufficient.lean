@@ -108,7 +108,7 @@ private theorem gR_eq_log {R : ℝ} (hR0 : 0 < R) {w : ℂ} (hw : w ∈ ball (0 
     gR R (dd 0 w) = Real.log (tR R / ‖w‖) := by
   have hsI := tR_mem_Ioo hR0
   have hw𝔻 : w ∈ 𝔻 := ball_subset_ball hsI.2.le hw
-  rw [gR_dd_zero_left R hw𝔻]
+  rw [gR_dd_zero_of_norm_lt R (mem_ball_zero_iff.1 hw𝔻)]
   rcases eq_or_ne w 0 with rfl | hw0
   · simp only [norm_zero, Real.log_zero, sub_zero, div_zero]
     exact max_eq_left (Real.log_nonpos hsI.1.le hsI.2.le)
@@ -131,7 +131,7 @@ private theorem discSum_zero_le {R : ℝ} (hR0 : 0 < R) {Λ : Set ℂ} (hΛ : Λ
       exact not_lt.1 fun h ↦ hl ⟨l.property, h⟩
     have h2 : gR R (dd 0 (l : ℂ)) = 0 := by
       have hl𝔻 := hΛ l.property
-      rw [gR_dd_zero_left R hl𝔻]
+      rw [gR_dd_zero_of_norm_lt R (mem_ball_zero_iff.1 hl𝔻)]
       refine max_eq_left (sub_nonpos.2 (Real.log_le_log (tR_mem_Ioo hR0).1 ?_))
       refine not_lt.1 fun h ↦ ?_
       exact (not_lt.2 h1) ((mem_ball_tR_iff hl𝔻).1 (mem_ball_zero_iff.2 h))
