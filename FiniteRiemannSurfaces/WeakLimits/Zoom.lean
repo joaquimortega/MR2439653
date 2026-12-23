@@ -446,7 +446,7 @@ theorem exists_chart_measure_le [BorelSpace X] (h : IsGoodPair S φ μ) :
     congr 1
     ring
   rw [Measure.restrict_smul]
-  refine (smul_measure_mono C hA).trans ?_
+  refine (IsOrderedSMul.smul_le_smul_left _ _ hA (C : ℝ≥0∞)).trans ?_
   rw [smul_smul]
   refine smul_measure_le ?_ _
   rw [ENNReal.ofReal_add (by positivity) zero_le_one, ENNReal.ofReal_mul (by norm_num),

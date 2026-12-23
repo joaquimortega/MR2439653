@@ -116,22 +116,6 @@ private theorem lintegral_push (i : Fin S.numEnds) (s : ℝ) (μ : Measure X) {g
   rw [Measure.restrict_eq_self_of_ae_mem hD]
   exact lintegral_map' hg.aemeasurable hm
 
-/-- The kernel `gR` around a point is measurable. -/
-private theorem measurable_gR_dd (R : ℝ) (ζ : ℂ) :
-    Measurable fun w ↦ ENNReal.ofReal (gR R (dd ζ w)) := by
-  have h : Measurable Real.artanh := by
-    unfold Real.artanh
-    fun_prop
-  have h1 : Measurable fun w ↦ dd ζ w := by
-    unfold dd
-    simp only [TauCeti.hyperbolicDist_def, TauCeti.pseudoHyperbolicExpr_def]
-    exact (h.comp (by fun_prop)).const_mul 2
-  have h2 : Measurable fun d ↦ gR R d := by
-    unfold gR
-    simp only [Real.tanh_eq_sinh_div_cosh]
-    fun_prop
-  exact (h2.comp h1).ennreal_ofReal
-
 variable (hS : IsCompact (closure S.carrier)) (hH : HasFunction (closure S.carrier))
 
 omit [MeasurableSpace X] [BorelSpace X] in
@@ -333,7 +317,7 @@ private theorem setLIntegral_green_le_lintegral_gR {μ : Measure X} {s₀ t R' r
   have hVS : hypDisc S.carrier p r ⊆ S.carrier := fun w hw ↦ hw.1
   obtain ⟨hUo, hUS, hU⟩ := green_collar_disc S i hζD hR0 hinner
   rw [hp] at hU
-  rw [lintegral_push S i s₀ μ (measurable_gR_dd R' ζ)]
+  rw [lintegral_push S i s₀ μ (measurable_gR R' ζ).ennreal_ofReal]
   have hVF : hypDisc S.carrier p r ⊆ S.funnel i s₀ := fun w hw ↦
     ⟨(hout w hw).1.1, hs₀t.trans_lt (hout w hw).1.2.1, (hout w hw).1.2.2⟩
   refine (setLIntegral_mono' hVo.measurableSet fun w hw ↦ ?_).trans (lintegral_mono_set hVF)
@@ -419,7 +403,8 @@ private theorem lintegral_gR_le_setLIntegral_green {μ : Measure X} {s₀ R r : 
   have hVS : hypDisc S.carrier p r ⊆ S.carrier := fun w hw ↦ hw.1
   obtain ⟨hUo, hUS, hU⟩ := green_collar_disc S i hζD hR0 hinner
   rw [hp] at hU
-  rw [lintegral_push S i s₀ μ (measurable_gR_dd R ζ), ← lintegral_indicator hVo.measurableSet]
+  rw [lintegral_push S i s₀ μ (measurable_gR R ζ).ennreal_ofReal,
+    ← lintegral_indicator hVo.measurableSet]
   refine (setLIntegral_mono' (FiniteSurface.isOpen_funnel s₀).measurableSet fun w hw ↦ ?_).trans
     (setLIntegral_le_lintegral _ _)
   rcases le_or_gt (gR R (dd ζ (S.collar i w))) 0 with h0 | h0
