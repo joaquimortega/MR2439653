@@ -966,7 +966,8 @@ private theorem restrict_smul_add_areaDisc {m ν' : Measure ℂ} {p : ℝ≥0} (
 constant `1 + η`, `η = ε / (2 + ε)`, then `A + ν` with `ε A ≤ ν ≤ M A` satisfies explicit
 two-sided bounds there. -/
 private theorem map_add_annulus_bounds [BorelSpace X] (S : FiniteSurface X) (i : Fin S.numEnds)
-    (r₀ : ℝ) {A ν : Measure X} {ε M η : ℝ≥0} (h₁ : ε • A ≤ ν) (h₂ : ν ≤ M • A) (hη : η = ε / (2 + ε))
+    (r₀ : ℝ) {A ν : Measure X} {ε M η : ℝ≥0} (h₁ : ε • A ≤ ν) (h₂ : ν ≤ M • A) (hη : η = ε / (2
+    + ε))
     (hlo : (1 + η)⁻¹ • (4 : ℝ≥0) • hyperbolicArea.restrict {ζ : ℂ | r₀ < ‖ζ‖ ∧ ‖ζ‖ < 1}
       ≤ (A.restrict (S.funnel i r₀)).map (S.collar i))
     (hup : (A.restrict (S.funnel i r₀)).map (S.collar i)
@@ -1081,7 +1082,6 @@ theorem exists_disc_weight_Lp [BorelSpace X] [IsManifold 𝓘(ℂ) 1 X] [T2Space
   obtain ⟨ν', hν', hsum, hν'lo, hν'up⟩ :=
     IsSubharmonicWeight_sub_area hΩ hΩD h2ε0 (NNReal.coe_nonneg 4) hwΩ hl9 hu9
   have hp0 : 0 < p := one_pos.trans_le hp
-  have hsc := hν'.smul p⁻¹
   -- the extension
   have hl6 : ENNReal.ofReal ((p⁻¹ * (2 * ε) : ℝ≥0)) • hyperbolicArea.restrict {ζ | r₀ < ‖ζ‖}
       ≤ p⁻¹ • ν' := by
@@ -1099,7 +1099,7 @@ theorem exists_disc_weight_Lp [BorelSpace X] [IsManifold 𝓘(ℂ) 1 X] [T2Space
       positivity
     exact_mod_cast this
   obtain ⟨Φ, m, hdw, hm, hest⟩ :=
-    exists_discWeight_of_annulus hr₀0 h03 h31 ha6 hsc hl6 hu6
+    exists_discWeight_of_annulus hr₀0 h03 h31 ha6 (hν'.smul p⁻¹) hl6 hu6
   have hf₁ : ∀ z : ℂ, ((p⁻¹ : ℝ≥0) : ℝ) * ((φ ∘ e.symm) z
         + ((4 : ℝ≥0) : ℝ) / 4 * Real.log (1 - ‖z‖ ^ 2))
       = (φ (e.symm z) + Real.log (1 - ‖z‖ ^ 2)) / p := fun z ↦ by
