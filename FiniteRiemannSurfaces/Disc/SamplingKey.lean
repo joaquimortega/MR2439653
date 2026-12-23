@@ -146,7 +146,7 @@ private theorem exists_dbar_cutoff {φ : ℂ → ℝ} {C₁ C_X L t S : ℝ} (hC
     (hχd : ∀ z ∈ 𝔻, (1 - ‖z‖ ^ 2) * ‖AnalysisToolkit.dbar (fun z ↦ (χ z : ℂ)) z‖ ≤ C_X / L) :
     ∃ u : ℂ → ℂ, DifferentiableOn ℂ (fun z ↦ (χ z : ℂ) * f z - u z) 𝔻 ∧
       ∀ z ∈ 𝔻, ‖wt φ u z‖ ≤ C₁ * (S * C_X / L) := by
-  set χc : ℂ → ℂ := fun z ↦ (χ z : ℂ) with hχc
+  set χc : ℂ → ℂ := fun z ↦ (χ z : ℂ)
   have hχcs : ContDiff ℝ (⊤ : ℕ∞) χc := ofRealCLM.contDiff.comp hχs
   have hχct : tsupport χc ⊆ ball (0 : ℂ) t :=
     (tsupport_comp_subset Complex.ofReal_zero χ).trans hsupp

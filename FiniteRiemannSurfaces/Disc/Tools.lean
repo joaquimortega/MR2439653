@@ -118,21 +118,47 @@ private theorem isNodes_circleNode {ν : Measure ℂ} {A r : ℝ} {R : ℕ → S
     · simp only [pow_one]
       rw [Disc.sum_circleNode, hβ, mul_inv_cancel_left₀ (by norm_num)]
 
-/-- A node of an injective family of nodes has multiplicity one. -/
-private theorem nodeCount_map_range_eq_one {node : ℕ → ℕ → ℂ} {N : ℕ}
-    (hinj : ∀ i j, ∀ l < N, ∀ k < N, node i l = node j k → i = j ∧ l = k) (i : ℕ) {l : ℕ}
-    (hl : l < N) :
-    OC.nodeCount (fun i ↦ (Multiset.range N).map (node i)) (node i l) = 1 := by
-  have hnd : ((Multiset.range N).map (node i)).Nodup :=
-    (Multiset.nodup_range N).map_on fun x hx y hy e ↦
-      (hinj i i x (Multiset.mem_range.1 hx) y (Multiset.mem_range.1 hy) e).2
-  rw [OC.nodeCount, finsum_eq_single _ i]
-  · exact Multiset.count_eq_one_of_mem hnd
-      (Multiset.mem_map_of_mem _ (Multiset.mem_range.2 hl))
-  · intro j hj
-    refine Multiset.count_eq_zero.2 fun hm ↦ ?_
-    obtain ⟨k, hk, e⟩ := Multiset.mem_map.1 hm
-    exact hj (hinj j i k (Multiset.mem_range.1 hk) l hl e).1
+/-- A holomorphic function whose zeros are the nodes of a uniformly separated family, with the
+multiplicity of the nodes, has simple and uniformly separated zeros. -/
+private theorem simple_separated_zeros {h : ℂ → ℂ} {node : ℕ → ℕ → ℂ} {N : ℕ} {δ : ℝ}
+    (hδ : 0 < δ) (hmem : ∀ i l, node i l ∈ 𝔻)
+    (hsep : ∀ i j, ∀ l < N, ∀ k < N, (i, l) ≠ (j, k) → δ ≤ OC.hypDist (node i l) (node j k))
+    (hzero : ∀ w ∈ 𝔻, h w = 0 → ∃ i, w ∈ (Multiset.range N).map (node i))
+    (hord : ∀ w ∈ 𝔻, analyticOrderAt h w =
+      OC.nodeCount (fun i ↦ (Multiset.range N).map (node i)) w) :
+    (∀ w ∈ ball (0 : ℂ) 1, h w = 0 → analyticOrderAt h w = 1) ∧
+      ∀ w ∈ ball (0 : ℂ) 1, ∀ w' ∈ ball (0 : ℂ) 1, h w = 0 → h w' = 0 → w ≠ w' →
+        δ ≤ TauCeti.hyperbolicDist w w' := by
+  have hinj : ∀ i j, ∀ l < N, ∀ k < N, node i l = node j k → i = j ∧ l = k := by
+    intro i j l hl k hk e
+    by_contra hne
+    have h1 := hsep i j l hl k hk (by rwa [Ne, Prod.mk.injEq])
+    rw [e, (OC.hypDist_eq_zero_iff (hmem j k) (hmem j k)).2 rfl] at h1
+    linarith
+  have hnode : ∀ w ∈ 𝔻, h w = 0 → ∃ i, ∃ l < N, node i l = w := fun w hw h0 ↦ by
+    obtain ⟨i, hi⟩ := hzero w hw h0
+    obtain ⟨l, hl, e⟩ := Multiset.mem_map.1 hi
+    exact ⟨i, l, Multiset.mem_range.1 hl, e⟩
+  refine ⟨fun w hw h0 ↦ ?_, fun w hw w' hw' h0 h0' hne ↦ ?_⟩
+  · obtain ⟨i, l, hl, rfl⟩ := hnode w hw h0
+    have hnd : ((Multiset.range N).map (node i)).Nodup :=
+      (Multiset.nodup_range N).map_on fun x hx y hy e ↦
+        (hinj i i x (Multiset.mem_range.1 hx) y (Multiset.mem_range.1 hy) e).2
+    have hcount : OC.nodeCount (fun i ↦ (Multiset.range N).map (node i)) (node i l) = 1 := by
+      rw [OC.nodeCount, finsum_eq_single _ i]
+      · exact Multiset.count_eq_one_of_mem hnd
+          (Multiset.mem_map_of_mem _ (Multiset.mem_range.2 hl))
+      · intro j hj
+        refine Multiset.count_eq_zero.2 fun hm ↦ ?_
+        obtain ⟨k, hk, e⟩ := Multiset.mem_map.1 hm
+        exact hj (hinj j i k (Multiset.mem_range.1 hk) l hl e).1
+    rw [hord _ hw, hcount, Nat.cast_one]
+  · obtain ⟨i, l, hl, rfl⟩ := hnode w hw h0
+    obtain ⟨j, k, hk, rfl⟩ := hnode w' hw' h0'
+    rw [← hypDist_eq_hyperbolicDist]
+    refine hsep i j l hl k hk fun e ↦ hne ?_
+    obtain ⟨rfl, rfl⟩ := Prod.mk.inj e
+    rfl
 
 /-- **Multiplier with separated zeros** (M07, C6). For a weight on the disc whose Laplacian is
 comparable to the hyperbolic area there is a holomorphic `h` with `|h| ≤ C e^ψ`, comparable to
@@ -163,10 +189,10 @@ theorem exists_multiplier_disc {a b : ℝ} (ha : 0 < a) :
   set K := A * ρu
   set M := 2 * K + 3
   have hM : 0 < M := by positivity
-  set L := M / ρl with hL
+  set L := M / ρl
   obtain ⟨n₀, hcol⟩ := OC.exists_separated_coloring_disc Cd ρu η A L
   set n := n₀ + 1
-  set B := A + 1 / ρl with hBdef
+  set B := A + 1 / ρl
   have hB : 0 ≤ B := by positivity
   obtain ⟨N, C, -, hC1, hmult⟩ :=
     OC.multiplier_of_nodes_disc Cd R₀ η A B (ρl / 2) 12 hη hA hB (by positivity) (by norm_num)
@@ -180,7 +206,7 @@ theorem exists_multiplier_disc {a b : ℝ} (ha : 0 < a) :
     exact mul_le_mul_left (ENNReal.ofReal_le_ofReal (le_max_left _ _)) _
   have hcls : OC.MeasClassDisc μ Cd R₀ := OC.measClassDisc_of_le_hypArea ha hlow hup'
   have hν : OC.MeasClassDisc (OC.lapNorm μ) Cd ρu := hcls.lapNorm
-  set ν := OC.lapNorm μ with hνdef
+  set ν := OC.lapNorm μ
   -- bounds for the mass radius of `ν`
   have hρup : ∀ z ∈ 𝔻, OC.massRadiusDisc ν z ≤ ρu := fun z hz ↦
     OC.massRadiusDisc_le hρu (fun w hw ↦ (hν.mass w hw).le) hz
@@ -192,7 +218,7 @@ theorem exists_multiplier_disc {a b : ℝ} (ha : 0 < a) :
   have hcD : ∀ i, c i ∈ 𝔻 := hc.center_mem'
   have hmass : ∀ i, ν (R i) = 12 := fun i ↦ by rw [hc.measure_eq]; norm_num
   have hcell : ∀ i, ∀ w ∈ R i, OC.hypDist (c i) w ≤ A * OC.massRadiusDisc ν (c i) := hc.subset
-  set β : ℕ → ℂ := fun i ↦ (12 : ℂ)⁻¹ * ∫ ζ in R i, ζ ∂ν with hβ
+  set β : ℕ → ℂ := fun i ↦ (12 : ℂ)⁻¹ * ∫ ζ in R i, ζ ∂ν
   have hbary : ∀ i, β i ∈ 𝔻 ∧ OC.hypDist (c i) (β i) ≤ A * OC.massRadiusDisc ν (c i) :=
     fun i ↦ OC.barycentre_mem (hcD i) (hc.measurableSet i) (hc.subset_univ i) (hcell i)
       (hmass i)
@@ -206,20 +232,11 @@ theorem exists_multiplier_disc {a b : ℝ} (ha : 0 < a) :
     (fun i ↦ (hbary i).1) hK le_rfl hnear
   set δ : ℝ := 1 / (36 * (12 * n + 1))
   have hδ0 : 0 < δ := by positivity
-  set node : ℕ → ℕ → ℂ := fun i l ↦ Disc.circleNode (β i) (τ i) l with hnode
+  set node : ℕ → ℕ → ℂ := fun i l ↦ Disc.circleNode (β i) (τ i) l
   have hτ0 : ∀ i, 0 ≤ τ i := fun i ↦ le_trans (by norm_num) (hτ i).1
   have hmem : ∀ i l, node i l ∈ 𝔻 := fun i l ↦
     (Disc.circleNode_mem (hbary i).1 (hτ0 i) (hτ i).2 l).1
-  have hdist : ∀ i j, ∀ l < 12, ∀ k < 12, node i l = node j k → i = j ∧ l = k := by
-    intro i j l hl k hk e
-    by_contra hne
-    have h := hsep i j l hl k hk (by rwa [Ne, Prod.mk.injEq])
-    change δ ≤ OC.hypDist (node i l) (node j k) at h
-    rw [e, (OC.hypDist_eq_zero_iff (hmem j k) (hmem j k)).2 rfl] at h
-    linarith
-  set Λ : ℕ → Multiset ℂ := fun i ↦ (Multiset.range 12).map (node i) with hΛ
-  have hmemΛ : ∀ i w, w ∈ Λ i ↔ ∃ l < 12, node i l = w := fun i w ↦ by
-    simp only [hΛ, Multiset.mem_map, Multiset.mem_range]
+  set Λ : ℕ → Multiset ℂ := fun i ↦ (Multiset.range 12).map (node i)
   have hnodes : OC.IsNodes 𝔻 OC.hypDist (OC.massRadiusDisc ν) ν 12 B R c (fun _ ↦ 2) Λ :=
     isNodes_circleNode hρl hρlow hcD hmass (fun _ ↦ rfl) (fun i ↦ (hbary i).1)
       (fun i ↦ (hbary i).2) hτ0 fun i ↦ (hτ i).2
@@ -227,13 +244,11 @@ theorem exists_multiplier_disc {a b : ℝ} (ha : 0 < a) :
     hnodes (fun _ ↦ le_rfl) (fun i hi ↦ absurd (hρlow _ (hcD i)) (by
       rw [not_le]
       exact lt_of_le_of_lt hi (by linarith)))
-  have hnodeZ : ∀ w ∈ 𝔻, h w = 0 → ∃ i, ∃ l < 12, node i l = w := fun w hw h0 ↦ by
-    obtain ⟨i, hi⟩ := (hzero w hw).1 h0
-    exact ⟨i, (hmemΛ i w).1 hi⟩
   have hρμ : ∀ z ∈ 𝔻, 0 < OC.massRadiusDisc μ z ∧ OC.massRadiusDisc μ z ≤ R₀ := fun z hz ↦
     ⟨(hcl μ hcls z hz z hz).1, (hcl μ hcls z hz z hz).2.1⟩
-  refine ⟨h, hhol, fun z hz ↦ ?_, fun ε hε z hz hfar ↦ ?_, fun w hw h0 ↦ ?_,
-    fun w hw w' hw' h0 h0' hne ↦ ?_⟩
+  obtain ⟨hsimple, hapart⟩ := simple_separated_zeros hδ0 hmem hsep
+    (fun w hw h0 ↦ (hzero w hw).1 h0) hord
+  refine ⟨h, hhol, fun z hz ↦ ?_, fun ε hε z hz hfar ↦ ?_, hsimple, hapart⟩
   · exact OC.Prop2.upper_of_bounds (hbd z hz).2.1 (hbd z hz).2.2
   · have hD : ENNReal.ofReal (ε / R₀ * OC.massRadiusDisc μ z) ≤
         OC.hypDistSet z {w | w ∈ 𝔻 ∧ h w = 0} := by
@@ -243,14 +258,6 @@ theorem exists_multiplier_disc {a b : ℝ} (ha : 0 < a) :
       exact mul_le_mul_of_nonneg_left (hρμ z hz).2 hε.le
     exact OC.Prop2.lower_of_bounds (hρμ z hz).1 (by positivity) hC0 (norm_nonneg _) hD
       (hbd z hz).1
-  · obtain ⟨i, l, hl, rfl⟩ := hnodeZ w hw h0
-    rw [hord _ hw, hΛ, nodeCount_map_range_eq_one hdist i hl, Nat.cast_one]
-  · obtain ⟨i, l, hl, rfl⟩ := hnodeZ w hw h0
-    obtain ⟨j, k, hk, rfl⟩ := hnodeZ w' hw' h0'
-    rw [← hypDist_eq_hyperbolicDist]
-    refine hsep i j l hl k hk fun e ↦ hne ?_
-    obtain ⟨rfl, rfl⟩ := Prod.mk.inj e
-    rfl
 
 /-- **Finitely many multipliers** (M07, D1): at every point of the disc one of them is
 comparable to `e^ψ`. -/

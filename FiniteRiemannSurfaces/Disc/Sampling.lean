@@ -73,7 +73,7 @@ whose derivative is bounded on the positive half line. -/
 private theorem exists_cutoff_profile : ∃ θ : ℝ → ℝ, ContDiff ℝ (⊤ : ℕ∞) θ ∧
     (∀ x, θ x ∈ Icc (0 : ℝ) 1) ∧ θ 0 = 1 ∧ (∀ x, 1 ≤ x → θ x = 0) ∧
     ∃ M, ∀ x, 0 ≤ x → ‖deriv θ x‖ ≤ M := by
-  set θ : ℝ → ℝ := fun x ↦ Real.smoothTransition ((1 - x) * (4 / 3)) with hθ
+  set θ : ℝ → ℝ := fun x ↦ Real.smoothTransition ((1 - x) * (4 / 3))
   have hθs : ContDiff ℝ (⊤ : ℕ∞) θ :=
     Real.smoothTransition.contDiff.comp ((contDiff_const.sub contDiff_id).mul contDiff_const)
   have hθ0 : ∀ x, 1 ≤ x → θ x = 0 := fun x hx ↦
@@ -127,7 +127,7 @@ private theorem dbar_cutoff_le {a z : ℂ} (ha : a ∈ 𝔻) (hz : z ∈ 𝔻) {
   have hz2 := one_sub_sq_pos hz
   have hw2 : 0 < 1 - ‖ψ z‖ ^ 2 := one_sub_sq_pos (hψm hz)
   have hw1 : ‖ψ z‖ ≤ 1 := (mem_ball_zero_iff.1 (hψm hz)).le
-  set x := -Real.log (1 - ‖ψ z‖ ^ 2) / L with hx
+  set x := -Real.log (1 - ‖ψ z‖ ^ 2) / L
   have hx0 : 0 ≤ x := by
     refine div_nonneg (neg_nonneg.2 (Real.log_nonpos hw2.le ?_)) hL0.le
     linarith [sq_nonneg ‖ψ z‖]

@@ -276,7 +276,7 @@ private theorem eLpNorm_dm1_le_of_near {δ : ℝ} (hδ : 0 < δ) :
       (∀ z ∈ 𝔻, (∀ l ∈ Λ, δ / 4 ≤ dd z l) → h z = 0) → AEStronglyMeasurable h dm1 →
       AEStronglyMeasurable u (cnt1 Λ) → ∀ p : ℝ≥0∞, 1 ≤ p →
       eLpNorm h p dm1 ≤ K * m * eLpNorm u p (cnt1 Λ) := by
-  set t := Real.tanh (δ / 8) with ht
+  set t := Real.tanh (δ / 8)
   have htI : t ∈ Ioo (0 : ℝ) 1 := by
     refine ⟨?_, Real.tanh_lt_one _⟩
     exact tanh_pos_of_pos (by positivity)
@@ -376,9 +376,8 @@ theorem interp_of_discSum_le (c C : ℝ≥0) (hc : 0 < c) (δ ε : ℝ) (hδ : 0
     rw [hε'R]
     linarith [min_le_left ε (1 / 2)]
   obtain ⟨F, τ, ω, hτ, hFd, hF0, -, hFup, hFlow⟩ := hF φ μ h Λ hΛ' hdens'
-  have hΛc := countable_of_sep hδ'0 hΛ'
   obtain ⟨u₀, hu₀s, hfar, hnr, hdbar0, hval⟩ := hsm c φ μ h Λ hΛ' v
-  set h₂ : ℂ → ℂ := fun z ↦ dbar u₀ z * (((1 - ‖z‖ ^ 2) * Real.exp (-φ z) : ℝ) : ℂ) with hh₂
+  set h₂ : ℂ → ℂ := fun z ↦ dbar u₀ z * (((1 - ‖z‖ ^ 2) * Real.exp (-φ z) : ℝ) : ℂ)
   -- the `L^p` norms
   have hac : dm1 ≪ volume.restrict 𝔻 := withDensity_absolutelyContinuous _ _
   have hu₀c : ContinuousOn u₀ 𝔻 := hu₀s.continuousOn

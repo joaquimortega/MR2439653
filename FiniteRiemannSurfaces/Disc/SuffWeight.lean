@@ -181,7 +181,7 @@ private theorem exists_tau {δ R : ℝ} (hδ : 0 < δ) (hR : 0 < R) {Λ : Set �
     (hF1 : ∀ z ∈ Λ, deriv F z ≠ 0) {ψ : ℂ → ℝ} (hψ : ContinuousOn ψ 𝔻) :
     ∃ τ : ℂ → ℝ, ContinuousOn τ 𝔻 ∧ ∀ z ∈ 𝔻, z ∉ Λ → τ z = ψ z - Real.log ‖F z‖ -
       2 * π * ∑ᶠ l ∈ Λ, radialPotential p (Real.tanh ((R + 1) / 2) ^ 2) (discInvolution l z) := by
-  set b := Real.tanh ((R + 1) / 2) ^ 2 with hb
+  set b := Real.tanh ((R + 1) / 2) ^ 2
   refine exists_continuousOn_extension (Λ := Λ) fun z₀ hz₀ ↦ ?_
   obtain ⟨r, hr, hrD, hsub⟩ := exists_ball_inter_subset hδ hΛ hz₀
   have hz₀1 := mem_ball_zero_iff.1 hz₀
@@ -536,7 +536,7 @@ private theorem exists_isDW_tau {c C ε : ℝ≥0} (hc : 0 < c) {δ R : ℝ} (h�
     ∃ ω : Measure ℂ, IsDW (ε * c / 2) C τ ω := by
   have hεR : (0 : ℝ) < ε := hε
   have hεR1 : (ε : ℝ) < 1 := by exact_mod_cast hε'
-  set b := Real.tanh ((R + 1) / 2) ^ 2 with hb
+  set b := Real.tanh ((R + 1) / 2) ^ 2
   set a := ∫ y, q (‖y‖ ^ 2) ∂areaDisc with ha
   set ρ : ℂ → ℝ≥0∞ := fun z ↦ ((∫⁻ w in 𝔻, ENNReal.ofReal (qk q z w) ∂μ) -
     ENNReal.ofReal (2 * π) * ∑' l : Λ, ENNReal.ofReal (qk q z l)) / ENNReal.ofReal a
