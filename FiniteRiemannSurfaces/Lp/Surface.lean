@@ -131,6 +131,84 @@ theorem exists_abs_weight_sub_le {φ : X → ℝ} (hφ : ContinuousOn φ S.carri
     rwa [← abs_of_pos hp, ← abs_mul, abs_of_pos hp, mul_sub, mul_div_cancel₀ _ hp.ne'] at this
   · exact (hM ζ ⟨mem_closedBall_zero_iff.2 h, h1.le⟩).trans (le_max_right _ _)
 
+/-- The `p`-th power of the `L^p` norm of a disc weight, of a function supported in an annulus,
+as an integral for the area measure. -/
+private theorem lpNorm_dm1_rpow {Φ : ℂ → ℝ} (hΦ : ContinuousOn Φ (ball 0 1)) {p : ℝ}
+    (hp : 0 < p) {An : Set ℂ} (hAm : MeasurableSet An) (hAD : An ⊆ ball 0 1) {g : ℂ → ℂ}
+    (hgm : Measurable g) (hg0 : ∀ ζ ∉ An, g ζ = 0) :
+    lpNorm (ball 0 1) Φ dm1 (ENNReal.ofReal p) g ^ p
+      = ∫⁻ ζ in An, ENNReal.ofReal (‖g ζ‖ ^ p * Real.exp (-(p * Φ ζ)))
+          * ENNReal.ofReal ((1 - ‖ζ‖ ^ 2) / 4) ∂areaDisc := by
+  rw [lpNorm_rpow_eq_lintegral measurableSet_ball hp
+    (measurable_indicator_mul_exp isOpen_ball hΦ
+      (show MeasOn (ball 0 1) g from hgm.indicator measurableSet_ball)).aestronglyMeasurable]
+  have e : ∫⁻ ζ in ball 0 1, ENNReal.ofReal (‖g ζ‖ ^ p * Real.exp (-(p * Φ ζ))) ∂dm1
+      = ∫⁻ ζ in An, ENNReal.ofReal (‖g ζ‖ ^ p * Real.exp (-(p * Φ ζ))) ∂dm1 := by
+    refine setLIntegral_eq_of_vanish measurableSet_ball hAm hAD fun ζ _ hζ ↦ ?_
+    rw [hg0 ζ hζ, norm_zero, Real.zero_rpow hp.ne', zero_mul, ENNReal.ofReal_zero]
+  have hΦm : AEMeasurable (fun ζ ↦ ENNReal.ofReal (‖g ζ‖ ^ p * Real.exp (-(p * Φ ζ))))
+      (areaDisc.restrict An) := by
+    have h1 : AEMeasurable Φ (areaDisc.restrict An) :=
+      (hΦ.mono hAD).aemeasurable hAm
+    fun_prop
+  rw [e, dm1_restrict_annulus hAm hAD,
+    lintegral_withDensity_eq_lintegral_mul₀ (by fun_prop) (by
+      refine AEMeasurable.mono_ac hΦm ?_
+      exact Measure.AbsolutelyContinuous.rfl)]
+  refine lintegral_congr fun ζ ↦ ?_
+  rw [Pi.mul_apply, mul_comm]
+
+/-- If `p Φ` is within `C` of `s + log (1 - |ζ|²)`, the integrands of the norms for `Φ` and for
+the weight `s / p` are comparable. -/
+private theorem integrand_compare {ζ : ℂ} (hζ : ‖ζ‖ < 1) {a s C y : ℝ} (hy : 0 ≤ y)
+    (h : |a - (s + Real.log (1 - ‖ζ‖ ^ 2))| ≤ C) :
+    ENNReal.ofReal (y * Real.exp (-a)) * ENNReal.ofReal ((1 - ‖ζ‖ ^ 2) / 4)
+        ≤ ENNReal.ofReal (Real.exp C / 4) * ENNReal.ofReal (y * Real.exp (-s)) ∧
+      ENNReal.ofReal (y * Real.exp (-s)) ≤ ENNReal.ofReal (4 * Real.exp C)
+        * (ENNReal.ofReal (y * Real.exp (-a)) * ENNReal.ofReal ((1 - ‖ζ‖ ^ 2) / 4)) := by
+  have h0 : 0 < 1 - ‖ζ‖ ^ 2 := by nlinarith [norm_nonneg ζ]
+  have hb := abs_le.1 h
+  set δ := a - (s + Real.log (1 - ‖ζ‖ ^ 2)) with hδ
+  have hexp : Real.exp (-a) * ((1 - ‖ζ‖ ^ 2) / 4) = Real.exp (-δ) / 4 * Real.exp (-s) := by
+    have e : Real.exp (-a) * (1 - ‖ζ‖ ^ 2) = Real.exp (-δ) * Real.exp (-s) := by
+      conv_lhs => rw [← Real.exp_log h0]
+      rw [← Real.exp_add, ← Real.exp_add, hδ]
+      congr 1
+      ring
+    linear_combination e / 4
+  have hX : 0 ≤ y * Real.exp (-s) := by positivity
+  have heq : y * Real.exp (-a) * ((1 - ‖ζ‖ ^ 2) / 4)
+      = Real.exp (-δ) / 4 * (y * Real.exp (-s)) := by
+    rw [mul_assoc, hexp]
+    ring
+  rw [← ENNReal.ofReal_mul (by positivity), heq]
+  constructor
+  · rw [← ENNReal.ofReal_mul (by positivity)]
+    refine ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right ?_ hX)
+    have : Real.exp (-δ) ≤ Real.exp C := Real.exp_le_exp.2 (by linarith [hb.1])
+    linarith
+  · rw [← ENNReal.ofReal_mul (by positivity)]
+    refine ENNReal.ofReal_le_ofReal ?_
+    have h1 : 1 ≤ Real.exp C * Real.exp (-δ) := by
+      rw [← Real.exp_add]
+      exact Real.one_le_exp (by linarith [hb.2])
+    calc y * Real.exp (-s) ≤ (Real.exp C * Real.exp (-δ)) * (y * Real.exp (-s)) :=
+          le_mul_of_one_le_left hX h1
+      _ = _ := by ring
+
+/-- The area measure of the disc outside the radius `t` is that of the annulus. -/
+private theorem areaDisc_restrict_norm_gt (t : ℝ) :
+    areaDisc.restrict {ζ | t < ‖ζ‖} = areaDisc.restrict {ζ | t < ‖ζ‖ ∧ ‖ζ‖ < 1} := by
+  have hD : areaDisc.restrict (ball (0 : ℂ) 1) = areaDisc := by
+    change ((4 : ℝ≥0∞) • hyperbolicArea).restrict _ = (4 : ℝ≥0∞) • hyperbolicArea
+    rw [Measure.restrict_smul, hyperbolicArea, restrict_withDensity measurableSet_ball,
+      Measure.restrict_restrict measurableSet_ball, inter_self]
+  conv_lhs => rw [← hD]
+  rw [Measure.restrict_restrict (measurableSet_lt measurable_const measurable_norm)]
+  congr 1
+  ext z
+  simp
+
 /-- M10, D6(d): near an end the `L^p` norm of the surface and that of the disc weight are
 comparable. -/
 theorem compareNorm_lpNorm (hc : IsCompact (closure S.carrier))
@@ -193,28 +271,7 @@ theorem compareNorm_lpNorm (hc : IsCompact (closure S.carrier))
     have e2 : p * (φ x / p) = φ x := mul_div_cancel₀ _ hp.ne'
     simp only [hG, hg, hψ, indicator_of_mem hx', Function.comp_apply, e1, e2]
   -- the norm of the disc
-  have hN' : lpNorm (ball 0 1) Φ dm1 (ENNReal.ofReal p) g ^ p
-      = ∫⁻ ζ in An, ENNReal.ofReal (‖g ζ‖ ^ p * Real.exp (-(p * Φ ζ)))
-          * ENNReal.ofReal ((1 - ‖ζ‖ ^ 2) / 4) ∂areaDisc := by
-    rw [lpNorm_rpow_eq_lintegral measurableSet_ball hp
-      (measurable_indicator_mul_exp isOpen_ball hΦ
-        (show MeasOn (ball 0 1) g from hgm.indicator measurableSet_ball)).aestronglyMeasurable]
-    have e : ∫⁻ ζ in ball 0 1, ENNReal.ofReal (‖g ζ‖ ^ p * Real.exp (-(p * Φ ζ))) ∂dm1
-        = ∫⁻ ζ in An, ENNReal.ofReal (‖g ζ‖ ^ p * Real.exp (-(p * Φ ζ))) ∂dm1 := by
-      refine setLIntegral_eq_of_vanish measurableSet_ball hAm hAD fun ζ _ hζ ↦ ?_
-      have h0 : g ζ = 0 := indicator_of_notMem hζ _
-      rw [h0, norm_zero, Real.zero_rpow hp.ne', zero_mul, ENNReal.ofReal_zero]
-    have hΦm : AEMeasurable (fun ζ ↦ ENNReal.ofReal (‖g ζ‖ ^ p * Real.exp (-(p * Φ ζ))))
-        (areaDisc.restrict An) := by
-      have h1 : AEMeasurable Φ (areaDisc.restrict An) :=
-        (hΦ.mono hAD).aemeasurable hAm
-      fun_prop
-    rw [e, dm1_restrict_annulus hAm hAD,
-      lintegral_withDensity_eq_lintegral_mul₀ (by fun_prop) (by
-        refine AEMeasurable.mono_ac hΦm ?_
-        exact Measure.AbsolutelyContinuous.rfl)]
-    refine lintegral_congr fun ζ ↦ ?_
-    rw [Pi.mul_apply, mul_comm]
+  have hN' := lpNorm_dm1_rpow hΦ hp hAm hAD hgm fun ζ hζ ↦ indicator_of_notMem hζ _
   -- the integrands are comparable
   have hcmp : ∀ ζ ∈ An,
       ENNReal.ofReal (‖g ζ‖ ^ p * Real.exp (-(p * Φ ζ))) * ENNReal.ofReal ((1 - ‖ζ‖ ^ 2) / 4)
@@ -222,48 +279,10 @@ theorem compareNorm_lpNorm (hc : IsCompact (closure S.carrier))
       G ζ ≤ d * (ENNReal.ofReal (‖g ζ‖ ^ p * Real.exp (-(p * Φ ζ)))
         * ENNReal.ofReal ((1 - ‖ζ‖ ^ 2) / 4)) := by
     intro ζ hζ
-    have h0 : 0 < 1 - ‖ζ‖ ^ 2 := by nlinarith [norm_nonneg ζ, hζ.2]
-    have hb := abs_le.1 (hC ζ hζ.1 hζ.2)
     have hψζ : ψ ζ = φ ((S.collar i).symm ζ) := indicator_of_mem hζ _
-    set δ := p * Φ ζ - (φ ((S.collar i).symm ζ) + Real.log (1 - ‖ζ‖ ^ 2)) with hδ
-    have hexp : Real.exp (-(p * Φ ζ)) * ((1 - ‖ζ‖ ^ 2) / 4)
-        = Real.exp (-δ) / 4 * Real.exp (-ψ ζ) := by
-      have e : Real.exp (-(p * Φ ζ)) * (1 - ‖ζ‖ ^ 2) = Real.exp (-δ) * Real.exp (-ψ ζ) := by
-        conv_lhs => rw [← Real.exp_log h0]
-        rw [← Real.exp_add, ← Real.exp_add, hψζ, hδ]
-        congr 1
-        ring
-      linear_combination e / 4
-    have hX : 0 ≤ ‖g ζ‖ ^ p * Real.exp (-ψ ζ) := by positivity
-    have heq : ‖g ζ‖ ^ p * Real.exp (-(p * Φ ζ)) * ((1 - ‖ζ‖ ^ 2) / 4)
-        = Real.exp (-δ) / 4 * (‖g ζ‖ ^ p * Real.exp (-ψ ζ)) := by
-      rw [mul_assoc, hexp]
-      ring
-    rw [← ENNReal.ofReal_mul (by positivity), heq]
-    constructor
-    · rw [← ENNReal.ofReal_mul (by positivity)]
-      refine ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right ?_ hX)
-      have : Real.exp (-δ) ≤ Real.exp C := Real.exp_le_exp.2 (by linarith [hb.1])
-      linarith
-    · rw [← ENNReal.ofReal_mul (by positivity)]
-      refine ENNReal.ofReal_le_ofReal ?_
-      have h1 : 1 ≤ Real.exp C * Real.exp (-δ) := by
-        rw [← Real.exp_add]
-        exact Real.one_le_exp (by linarith [hb.2])
-      calc ‖g ζ‖ ^ p * Real.exp (-ψ ζ)
-          ≤ (Real.exp C * Real.exp (-δ)) * (‖g ζ‖ ^ p * Real.exp (-ψ ζ)) :=
-            le_mul_of_one_le_left hX h1
-        _ = _ := by ring
-  have hres : areaDisc.restrict {ζ | t < ‖ζ‖} = areaDisc.restrict An := by
-    have hD : areaDisc.restrict (ball (0 : ℂ) 1) = areaDisc := by
-      change ((4 : ℝ≥0∞) • hyperbolicArea).restrict _ = (4 : ℝ≥0∞) • hyperbolicArea
-      rw [Measure.restrict_smul, hyperbolicArea, restrict_withDensity measurableSet_ball,
-        Measure.restrict_restrict measurableSet_ball, inter_self]
-    conv_lhs => rw [← hD]
-    rw [Measure.restrict_restrict (measurableSet_lt measurable_const measurable_norm)]
-    congr 1
-    ext z
-    simp [An]
+    exact integrand_compare hζ.2 (by positivity) (hψζ ▸ hC ζ hζ.1 hζ.2)
+  have hres : areaDisc.restrict {ζ | t < ‖ζ‖} = areaDisc.restrict An :=
+    areaDisc_restrict_norm_gt t
   constructor
   · refine le_rpow_inv_mul_of_rpow_le hp ?_
     rw [hN', hN]
