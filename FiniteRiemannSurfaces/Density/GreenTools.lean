@@ -125,13 +125,6 @@ theorem yfun_bounds {a ζ : ℂ} (ha : ‖a‖ < 1) (hζ : ‖ζ‖ < 1) :
   have h6 : Real.log (1 + p) ≤ Real.log 2 := Real.log_le_log h3 (by linarith)
   constructor <;> linarith
 
-/-- The radial function is nonnegative. -/
-theorem yfun_nonneg {a ζ : ℂ} (ha : ‖a‖ < 1) (hζ : ‖ζ‖ < 1) : 0 ≤ yfun a ζ := by
-  rw [yfun_eq_neg_log ha hζ]
-  have h0 : 0 ≤ pseudoHyperbolicExpr ζ a := pseudoHyperbolicExpr_nonneg _ _
-  have h1 : pseudoHyperbolicExpr ζ a < 1 := pseudoHyperbolicExpr_lt_one_of_norm_lt_one hζ ha
-  exact neg_nonneg.2 (Real.log_nonpos (by nlinarith) (by nlinarith))
-
 /-- The radial function is smooth in the disc. -/
 theorem contDiffAt_yfun {a ζ : ℂ} (ha : ‖a‖ < 1) (hζ : ‖ζ‖ < 1) {n : ℕ∞} :
     ContDiffAt ℝ n (yfun a) ζ := by

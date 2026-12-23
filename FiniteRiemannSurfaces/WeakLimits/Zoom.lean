@@ -441,45 +441,6 @@ theorem exists_chart_measure_le [BorelSpace X] (h : IsGoodPair S φ μ) :
     ENNReal.ofReal_coe_nnreal, mul_comm]
   refine le_add_of_le_of_nonneg (by simp) zero_le
 
-omit [T2Space X] in
-/-- **Lower bound of the measures** of a zoom on compact discs. -/
-theorem IsZoom.exists_le_measure [BorelSpace X] (h : IsGoodPair S φ μ)
-    (he : IsZoom S.carrier z r e) :
-    ∃ a > (0 : ℝ), ∀ s < (1 : ℝ), ∀ᶠ n in atTop,
-      (ENNReal.ofReal a • hyperbolicArea).restrict (ball 0 s)
-        ≤ ((μ.restrict (e n).source).map (e n)).restrict (ball 0 s) := by
-  obtain ⟨c, C, hc0, hcC⟩ :=
-    HasBoundedLaplacian.of_mem_maximalAtlas S.isOpen_carrier h.weight h.bounded
-  refine ⟨c, by exact_mod_cast hc0, fun s hs ↦ ?_⟩
-  set s₀ := max s 0
-  have hs₀1 : s₀ < 1 := max_lt hs one_pos
-  filter_upwards [he.eventually_le_hypDensity hs₀1] with n hn
-  have heq : (e n).target ∩ (e n).symm ⁻¹' S.carrier = ball 0 (r n) := by
-    rw [← he.target_eq]
-    exact inter_eq_left.2 fun w hw ↦ he.source_subset n ((e n).map_target hw)
-  have hlo := (hcC (e n) (he.mem_maximalAtlas n)).1
-  rw [heq] at hlo
-  refine le_trans ?_ (Measure.restrict_mono_measure hlo _)
-  have hsubt : ball (0 : ℂ) s ⊆ ball 0 (r n) := fun w hw ↦ by
-    rw [← he.target_eq]
-    exact (hn w (closedBall_subset_closedBall (le_max_left _ _)
-      (ball_subset_closedBall hw))).1
-  have hsub1 : ball (0 : ℂ) s ⊆ ball 0 1 := ball_subset_ball hs.le
-  rw [Measure.restrict_smul, Measure.restrict_smul, ENNReal.ofReal_coe_nnreal]
-  refine smul_measure_mono (c : ℝ≥0∞) ?_
-  rw [hyperbolicArea, restrict_withDensity measurableSet_ball,
-    restrict_withDensity measurableSet_ball, Measure.restrict_restrict_of_subset hsub1,
-    Measure.restrict_restrict_of_subset hsubt]
-  refine withDensity_mono ?_
-  filter_upwards [ae_restrict_mem measurableSet_ball] with w hw
-  have h1 := (hn w (closedBall_subset_closedBall (le_max_left _ _)
-    (ball_subset_closedBall hw))).2
-  rw [one_div] at h1
-  have hw1 : ‖w‖ < 1 := (mem_ball_zero_iff.1 hw).trans hs
-  have h2 : 0 < 1 - ‖w‖ ^ 2 := by nlinarith [norm_nonneg w]
-  rw [ENNReal.ofReal_pow (inv_nonneg.2 h2.le)]
-  exact pow_le_pow_left h1 2
-
 /-! ### C3 (g): points -/
 
 omit [MeasurableSpace X] in
@@ -558,20 +519,5 @@ theorem IsZoom.eventually_pairwise_le_dist (hs : IsUniformlySeparated S.carrier 
   refine (hsep hxΛ hyΛ hxy).le_bot ⟨⟨hyS, hlt'⟩, ⟨hyS, ?_⟩⟩
   rw [hypEDist_self]
   exact ENNReal.ofReal_pos.2 hε
-
-omit [MeasurableSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X] in
-/-- The source of a chart restricted to a smaller disc has compact closure in the surface. -/
-theorem isCompact_closure_zoomRestr_source {V : Set X} {e : OpenPartialHomeomorph X ℂ}
-    (hsub : e.source ⊆ V) {ρ s : ℝ} (htar : e.target = ball 0 ρ) (hsρ : s < ρ) :
-    IsCompact (closure (zoomRestr e s).source) ∧ closure (zoomRestr e s).source ⊆ V := by
-  have hsub' : closedBall (0 : ℂ) s ⊆ e.target := htar ▸ closedBall_subset_ball hsρ
-  have hKc : IsCompact (e.symm '' closedBall 0 s) :=
-    (isCompact_closedBall _ _).image_of_continuousOn (e.continuousOn_symm.mono hsub')
-  have h1 : (zoomRestr e s).source ⊆ e.symm '' closedBall 0 s := fun x hx ↦
-    ⟨e x, ball_subset_closedBall hx.2, e.left_inv hx.1⟩
-  have h2 := closure_minimal h1 hKc.isClosed
-  refine ⟨hKc.of_isClosed_subset isClosed_closure h2, h2.trans ?_⟩
-  rintro _ ⟨w, hw, rfl⟩
-  exact hsub (e.map_target (hsub' hw))
 
 end FRS

@@ -313,33 +313,6 @@ theorem isWeakDbarSol_comp_of_locallyIntegrableOn (φ : OpenPartialHomeomorph �
     linear_combination (g w * α (ψ w) * deriv ψ w) * h1
   rw [e1, e2, key]
 
-/-- The weak equation is invariant under a biholomorphic change of variables, for a
-measurable and locally bounded datum. -/
-theorem isWeakDbarSol_comp (φ : OpenPartialHomeomorph ℂ ℂ) (hφ : DifferentiableOn ℂ φ φ.source)
-    (hψ : DifferentiableOn ℂ φ.symm φ.target) {v g : ℂ → ℂ} (hv : ContinuousOn v φ.target)
-    (hgm : Measurable (φ.target.indicator g))
-    (hgb : ∀ L ⊆ φ.target, IsCompact L → ∃ M : ℝ, ∀ z ∈ L, ‖g z‖ ≤ M)
-    (h : IsWeakDbarSol φ.target v g) :
-    IsWeakDbarSol φ.source (v ∘ φ) (fun z ↦ g (φ z) * conj (deriv φ z)) := by
-  refine isWeakDbarSol_comp_of_locallyIntegrableOn φ hφ hψ hv ?_ h
-  refine locallyIntegrableOn_of_bdd φ.open_source ?_ fun L hL hLc ↦ ?_
-  · have h1 : AEMeasurable (fun z ↦ g (φ z)) (volume.restrict φ.source) := by
-      have h2 := hgm.comp_aemeasurable
-        (φ.continuousOn.aemeasurable (μ := volume) φ.open_source.measurableSet)
-      refine h2.congr ?_
-      filter_upwards [ae_restrict_mem φ.open_source.measurableSet] with z hz
-      exact indicator_of_mem (φ.map_source hz) g
-    exact (h1.mul (Complex.continuous_conj.measurable.comp
-      (measurable_deriv _)).aemeasurable).aestronglyMeasurable
-  · obtain ⟨M, hM⟩ := hgb (φ '' L) (image_subset_iff.2 fun z hz ↦ φ.map_source (hL hz))
-      (hLc.image_of_continuousOn (φ.continuousOn.mono hL))
-    obtain ⟨M', hM'⟩ := hLc.exists_bound_of_continuousOn
-      ((hφ.deriv φ.open_source).continuousOn.mono hL)
-    refine ⟨M * M', fun z hz ↦ ?_⟩
-    rw [norm_mul, RCLike.norm_conj]
-    have hgz := hM _ (mem_image_of_mem φ hz)
-    exact mul_le_mul hgz (hM' z hz) (norm_nonneg _) ((norm_nonneg _).trans hgz)
-
 /-! ### The weak equation on the surface -/
 
 variable {S : Set X} {u v H : X → ℂ} {ω η : Form01 X}
@@ -381,87 +354,5 @@ theorem IsWeakSol.holo_mul (hS : IsOpen S) (hH : MDifferentiableOn 𝓘(ℂ) �
     fun z hz ↦
       (differentiableAt_comp_symm he hS hH hz.1 hz.2).differentiableWithinAt
   exact IsWeakDbarSol.mul_of_differentiableOn (h e he) hΩ hd
-
-/-- Criterion for the weak equation: it is enough to check it in one chart around each point. -/
-theorem isWeakSol_of_cover {ι : Type*} {V : ι → Set X} (hV : ∀ j, IsOpen (V j))
-    {τ : ι → OpenPartialHomeomorph X ℂ} (hτ : ∀ j, τ j ∈ charts X)
-    (hVτ : ∀ j, V j ⊆ (τ j).source) {K : Set X} (hω : ω.IsAdm K)
-    (hu : ContinuousOn u (⋃ j, V j))
-    (h : ∀ j, IsWeakDbarSol ((τ j).target ∩ (τ j).symm ⁻¹' V j) (u ∘ (τ j).symm)
-      (ω.coeff (τ j) ∘ (τ j).symm)) : IsWeakSol (⋃ j, V j) u ω := by
-  intro e he
-  have hΩ : ∀ j, IsOpen (e.target ∩ e.symm ⁻¹' V j) := fun j ↦
-    e.isOpen_inter_preimage_symm (hV j)
-  have hU : e.target ∩ e.symm ⁻¹' (⋃ j, V j) = ⋃ j, e.target ∩ e.symm ⁻¹' V j := by
-    rw [preimage_iUnion, inter_iUnion]
-  have huc : ContinuousOn (u ∘ e.symm) (e.target ∩ e.symm ⁻¹' ⋃ j, V j) :=
-    hu.comp (e.continuousOn_symm.mono inter_subset_left) fun _ hz ↦ hz.2
-  have hg := (hω.locallyIntegrableOn he).mono_set
-    (inter_subset_left (t := e.symm ⁻¹' ⋃ j, V j))
-  rw [hU] at huc hg ⊢
-  refine isWeakDbarSol_iUnion hΩ huc hg fun j ↦ ?_
-  -- the change of variables from the chart `τ j` to the chart `e`
-  set φ := e.symm.trans ((τ j).restrOpen (V j) (hV j)) with hφdef
-  have hsource : φ.source = e.target ∩ e.symm ⁻¹' V j := by
-    ext z
-    simp only [hφdef, OpenPartialHomeomorph.trans_source, OpenPartialHomeomorph.restrOpen_source,
-      OpenPartialHomeomorph.symm_source, mem_inter_iff, mem_preimage]
-    exact ⟨fun h ↦ ⟨h.1, h.2.2⟩, fun h ↦ ⟨h.1, hVτ j h.2, h.2⟩⟩
-  have hsrc : ∀ z ∈ φ.source, z ∈ e.target ∧ e.symm z ∈ (τ j).source ∧ e.symm z ∈ V j :=
-    fun z hz ↦ by
-      rw [hsource] at hz
-      exact ⟨hz.1, hVτ j hz.2, hz.2⟩
-  have htgt : ∀ w ∈ φ.target, w ∈ (τ j).target ∧ (τ j).symm w ∈ V j ∧
-      (τ j).symm w ∈ e.source := fun w hw ↦ by
-    have h1 := φ.map_target hw
-    have h2 := hsrc _ h1
-    have h3 : φ (φ.symm w) = w := φ.right_inv hw
-    have h4 : φ (φ.symm w) = τ j (e.symm (φ.symm w)) := rfl
-    have h5 : (τ j).symm w = e.symm (φ.symm w) := by
-      have := congrArg (τ j).symm (h3.symm.trans h4)
-      rwa [(τ j).left_inv h2.2.1] at this
-    refine ⟨?_, h5 ▸ h2.2.2, h5 ▸ e.map_target h2.1⟩
-    have := (τ j).map_source h2.2.1
-    rwa [← h4, h3] at this
-  have hφd : DifferentiableOn ℂ φ φ.source := fun z hz ↦ by
-    obtain ⟨hz1, hz2, -⟩ := hsrc z hz
-    have := differentiableAt_transition he (hτ j) (e.map_target hz1) hz2
-    rw [e.right_inv hz1] at this
-    exact this.differentiableWithinAt
-  have hψd : DifferentiableOn ℂ φ.symm φ.target := fun w hw ↦ by
-    obtain ⟨hw1, -, hw3⟩ := htgt w hw
-    have := differentiableAt_transition (hτ j) he ((τ j).map_target hw1) hw3
-    rw [(τ j).right_inv hw1] at this
-    exact this.differentiableWithinAt
-  have hsub : φ.target ⊆ (τ j).target ∩ (τ j).symm ⁻¹' V j := fun w hw ↦
-    ⟨(htgt w hw).1, (htgt w hw).2.1⟩
-  have key := isWeakDbarSol_comp φ hφd hψd (v := u ∘ (τ j).symm)
-    (g := ω.coeff (τ j) ∘ (τ j).symm)
-    (hu.comp ((τ j).continuousOn_symm.mono fun w hw ↦ (htgt w hw).1)
-      fun w hw ↦ mem_iUnion.2 ⟨j, (htgt w hw).2.1⟩)
-    (by
-      have : φ.target.indicator (ω.coeff (τ j) ∘ (τ j).symm) =
-          φ.target.indicator ((τ j).target.indicator (ω.coeff (τ j) ∘ (τ j).symm)) := by
-        rw [indicator_indicator, inter_eq_left.2 fun w hw ↦ (htgt w hw).1]
-      rw [this]
-      exact (hω.meas _ (hτ j)).indicator φ.open_target.measurableSet)
-    (fun L hL hLc ↦ by
-      obtain ⟨M, hM⟩ := hω.bdd _ (hτ j) ((τ j).symm '' L)
-        (image_subset_iff.2 fun w hw ↦ (τ j).map_target (htgt w (hL hw)).1)
-        (hLc.image_of_continuousOn
-          ((τ j).continuousOn_symm.mono fun w hw ↦ (htgt w (hL hw)).1))
-      exact ⟨M, fun w hw ↦ hM _ (mem_image_of_mem _ hw)⟩)
-    (IsWeakDbarSol.mono (h j) hsub)
-  rw [← hsource]
-  refine key.congr φ.open_source.measurableSet (fun z hz ↦ ?_) fun z hz ↦ ?_
-  · obtain ⟨-, hz2, -⟩ := hsrc z hz
-    change u ((τ j).symm (τ j (e.symm z))) = u (e.symm z)
-    rw [(τ j).left_inv hz2]
-  · obtain ⟨hz1, hz2, -⟩ := hsrc z hz
-    have := ω.change e he (τ j) (hτ j) (e.symm z) (e.map_target hz1) hz2
-    rw [e.right_inv hz1] at this
-    change ω.coeff (τ j) ((τ j).symm (τ j (e.symm z))) * conj (deriv (τ j ∘ e.symm) z) =
-      ω.coeff e (e.symm z)
-    rw [(τ j).left_inv hz2, this]
 
 end FRS

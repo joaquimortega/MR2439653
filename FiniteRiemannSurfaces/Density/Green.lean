@@ -370,18 +370,6 @@ theorem exists_lintegral_P_bad_le {A : Measure X} (hA : IsHypArea S.carrier A) {
     ← ENNReal.ofReal_add (add_nonneg C₁.coe_nonneg C₂.coe_nonneg) h0]
   exact ENNReal.ofReal_le_ofReal (by linarith)
 
-omit hS [MeasurableSpace X] [BorelSpace X] in
-/-- The sub-mean value over a Euclidean disc centred at `ψᵢ l`, for `P` extended by `0` off `V` -/
-theorem green_le_lintegral_ball {V : Set X} (hV : IsOpen V) (hVS : V ⊆ S.carrier) {z : X}
-    (hz : z ∈ V) (i : Fin S.numEnds) {l : ℂ} (hl : ‖l‖ < 1) {c : ℝ} (hc : 0 < c)
-    (hsub : ball l (c * (1 - ‖l‖ ^ 2)) ⊆ {ζ | S.inner i < ‖ζ‖ ∧ ‖ζ‖ < 1})
-    (hne : ∀ ζ ∈ ball l (c * (1 - ‖l‖ ^ 2)), (S.collar i).symm ζ ≠ z) :
-    ENNReal.ofReal (green V z ((S.collar i).symm l)) ≤ ENNReal.ofReal ((1 + 2 * c) ^ 2 / (4 *
-    Real.pi * c ^ 2)) *
-      ∫⁻ ζ in ball l (c * (1 - ‖l‖ ^ 2)), ENNReal.ofReal (green V z
-      ((S.collar i).symm ζ)) ∂areaDisc := 
-  green_le_setLIntegral_disc S hH hV hVS hz i hl hc hsub hne
-
 /-- The sum of the values of the Green function of `D(z, r)` at the points of a uniformly
 separated set where the averaging fails grows arbitrarily slowly in `r`. -/
 theorem exists_tsum_P_bad_le {Λ : Set X} (hΛ : Λ ⊆ S.carrier)

@@ -70,10 +70,6 @@ private theorem integrable_and_norm_le (h : ν ≤ b • hyperbolicArea) {f : �
 private noncomputable def kernelBound (s : ℝ) (u : ℂ) : ℝ :=
   4 / Real.pi * (1 - s)⁻¹ ^ 2 * (1 + Real.log 2 + |Real.log ‖u‖|)
 
-private theorem measurable_kernelBound (s : ℝ) : Measurable (kernelBound s) := by
-  unfold kernelBound
-  fun_prop
-
 private theorem kernelBound_nonneg (s : ℝ) (u : ℂ) : 0 ≤ kernelBound s u := by
   have := Real.log_pos (one_lt_two (α := ℝ))
   unfold kernelBound

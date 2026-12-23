@@ -300,18 +300,6 @@ theorem exists_push_laplacian_comparison {μ : Measure X} (hb : HasBoundedLaplac
       exact smul_le_smul_of_nonneg_left ((h i).2 s) zero_le
 
 omit [PreconnectedSpace X] in
-/-- Near the boundary the ratio of the areas of the surface and of the disc tends to `1`. -/
-theorem exists_push_area_ratio {A : Measure X} (hA : IsHypArea S.carrier A) {η : ℝ≥0} (hη : 0 < η) :
-    ∃ s < (1 : ℝ), ∀ i,
-    (1 + η)⁻¹ • areaDisc.restrict {ζ | s < ‖ζ‖} ≤ S.push i s A ∧
-      S.push i s A ≤ (1 + η) • areaDisc.restrict {ζ | s < ‖ζ‖} := by
-  choose s hs h using fun i ↦ S.area_collar_ratio hS hH hA i hη
-  have hne : (Finset.univ : Finset (Fin S.numEnds)).Nonempty :=
-    ⟨⟨0, S.numEnds_pos⟩, Finset.mem_univ _⟩
-  have h1 : Finset.univ.sup' hne s < 1 := (Finset.sup'_lt_iff hne).2 fun i _ ↦ (hs i).2
-  exact ⟨_, h1, fun i ↦ h i _ ⟨Finset.le_sup' s (Finset.mem_univ i), h1⟩⟩
-
-omit [PreconnectedSpace X] in
 /-- The areas of the discs of a fixed radius are bounded above and below. -/
 theorem exists_area_hypDisc_bounds {A : Measure X} (hA : IsHypArea S.carrier A) {a : ℝ}
     (ha : 0 < a) :

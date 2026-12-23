@@ -54,17 +54,6 @@ private theorem exists_encard_le_of_pairwise {K : Set ℂ} (hK : IsCompact K) {�
   rw [← h] at h3
   linarith [dist_triangle_right a a' (g a)]
 
-/-- A subset of the disc which is finite in the smaller closed discs meets each compact subset of
-the disc in a finite set. -/
-theorem finite_inter_of_finite_closedBall (hfin : ∀ s < (1 : ℝ), (Q ∩ closedBall 0 s).Finite)
-    {K : Set ℂ} (hK : K ⊆ ball 0 1) (hKc : IsCompact K) : (Q ∩ K).Finite := by
-  obtain ⟨s, hs, hKs⟩ : ∃ s < (1 : ℝ), K ⊆ closedBall 0 s := by
-    rcases K.eq_empty_or_nonempty with rfl | hne
-    · exact ⟨0, one_pos, empty_subset _⟩
-    · obtain ⟨x, hx, hmax⟩ := hKc.exists_isMaxOn hne continuous_norm.continuousOn
-      exact ⟨‖x‖, mem_ball_zero_iff.1 (hK hx), fun y hy ↦ mem_closedBall_zero_iff.2 (hmax hy)⟩
-  exact (hfin s hs).subset (inter_subset_inter_right _ hKs)
-
 /-- A subset of the disc which is finite in the smaller closed discs is countable, hence
 measurable. -/
 private theorem measurableSet_of_finite (hQ : Q ⊆ ball 0 1)

@@ -12,7 +12,6 @@ Labels of the proof documents and names in Lean.
 | N4 | `exists_dS_dd_comparison_small` |
 | N5 | `exists_push_area_comparison` |
 | N5_mu | `exists_push_laplacian_comparison` |
-| N5_ratio | `exists_push_area_ratio` |
 | N6 | `exists_area_hypDisc_bounds` |
 | G1 | `green_nonneg_mono` |
 | G1_bound | `exists_green_le_of_le_dS` |
@@ -27,7 +26,6 @@ Labels of the proof documents and names in Lean.
 | A4 | `exists_hypDisc_dd_comparison` |
 | A5 | `exists_card_le_and_separated` |
 | B3 | `exists_lintegral_P_bad_le` |
-| B4_mean | `green_le_lintegral_ball` |
 | B4 | `exists_tsum_P_bad_le` |
 | C1 | `integral_harmonic_mul_kap` |
 | C2 | `exists_averaging_setting` |
@@ -38,7 +36,6 @@ Labels of the proof documents and names in Lean.
 
 | Label | Lean |
 |---|---|
-| A1 | `hh_le_two_div_sinh` |
 | A1_convex | `convexOn_hh` |
 | A2 | `le_gR_sub` |
 | A3 | `gR_add_le` |

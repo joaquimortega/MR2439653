@@ -189,54 +189,6 @@ theorem IsDiscWeight.isAssociatedWeight_unitDisc {ρ : ℝ} (hρ : ρ ∈ Ioo (0
   rw [hc, Measure.map_id, hf, ← Measure.restrict_restrict
     (isOpen_lt continuous_const continuous_norm).measurableSet, hD]
 
-/-! ### Independence of the choice -/
-
-/-- M08, E8: two weights associated to the same data differ by a bounded function on the disc. -/
-theorem IsAssociatedWeight.exists_abs_sub_le {S : FiniteSurface X} {i : Fin S.numEnds}
-    {φ : X → ℝ} {μ : Measure X} {φ₁ φ₂ : ℂ → ℝ} {μ₁ μ₂ : Measure ℂ}
-    (h₁ : IsAssociatedWeight S i φ μ φ₁ μ₁) (h₂ : IsAssociatedWeight S i φ μ φ₂ μ₂) :
-    ∃ C : ℝ, ∀ ζ ∈ ball (0 : ℂ) 1, |φ₁ ζ - φ₂ ζ| ≤ C := by
-  have hr := S.inner_mem i
-  obtain ⟨t, ht, ht1⟩ := exists_between hr.2
-  obtain ⟨C₁, hC₁⟩ := h₁.abs_sub_le t ⟨ht, ht1⟩
-  obtain ⟨C₂, hC₂⟩ := h₂.abs_sub_le t ⟨ht, ht1⟩
-  have hsub : closedBall (0 : ℂ) t ⊆ ball 0 1 := closedBall_subset_ball ht1
-  obtain ⟨C₃, hC₃⟩ := (isCompact_closedBall (0 : ℂ) t).exists_bound_of_continuousOn
-    ((h₁.weight.continuousOn.sub h₂.weight.continuousOn).mono hsub)
-  refine ⟨max C₃ (C₁ + C₂), fun ζ hζ ↦ ?_⟩
-  rcases le_or_gt ‖ζ‖ t with h | h
-  · exact (hC₃ ζ (mem_closedBall_zero_iff.2 h)).trans (le_max_left _ _)
-  refine le_trans ?_ (le_max_right _ _)
-  have hζ1 := mem_ball_zero_iff.1 hζ
-  have htar : ζ ∈ (S.collar i).target := by
-    rw [S.collar_target]
-    exact ⟨ht.trans h, hζ1.trans ((one_lt_inv₀ hr.1).2 hr.2)⟩
-  have hx : (S.collar i).symm ζ ∈ S.funnel i t := by
-    refine ⟨(S.collar i).map_target htar, ?_⟩
-    rw [(S.collar i).right_inv htar]
-    exact ⟨h, hζ1⟩
-  have e1 := hC₁ _ hx
-  have e2 := hC₂ _ hx
-  rw [(S.collar i).right_inv htar] at e1 e2
-  calc |φ₁ ζ - φ₂ ζ| ≤ |φ₁ ζ - φ ((S.collar i).symm ζ)|
-        + |φ ((S.collar i).symm ζ) - φ₂ ζ| := _root_.abs_sub_le _ _ _
-    _ ≤ C₁ + C₂ := add_le_add e1 (by rwa [abs_sub_comm])
-
-omit [TopologicalSpace X] [ChartedSpace ℂ X] [MeasurableSpace X] in
-/-- A bounded change of the weight changes the weighted supremum norm by a bounded factor. -/
-theorem supNorm_le_of_abs_sub_le {V : Set X} {φ₁ φ₂ : X → ℝ} {C : ℝ}
-    (h : ∀ x ∈ V, |φ₁ x - φ₂ x| ≤ C) (f : X → ℂ) :
-    supNorm V φ₁ f ≤ ENNReal.ofReal (Real.exp C) * supNorm V φ₂ f := by
-  refine iSup₂_le fun z hz ↦ ?_
-  have h1 : ‖f z‖ * Real.exp (-φ₁ z) ≤ Real.exp C * (‖f z‖ * Real.exp (-φ₂ z)) := by
-    rw [mul_left_comm, ← Real.exp_add]
-    refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (norm_nonneg _)
-    linarith [(abs_le.1 (h z hz)).1]
-  refine (ENNReal.ofReal_le_ofReal h1).trans ?_
-  rw [ENNReal.ofReal_mul (Real.exp_nonneg _)]
-  exact mul_le_mul_right (le_iSup₂ (f := fun z (_ : z ∈ V) ↦
-    ENNReal.ofReal (‖f z‖ * Real.exp (-φ₂ z))) z hz) _
-
 /-! ### Comparison of the hyperbolic area with the area -/
 
 /-- Multiplication of measures by constants is monotone in both arguments. -/

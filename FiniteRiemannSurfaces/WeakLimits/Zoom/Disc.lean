@@ -158,6 +158,4 @@ theorem withDensity_mono_set {s t : Set ℂ} (h : s ⊆ t) (f : ℂ → ℝ≥0�
     exact lintegral_mono' (Measure.restrict_mono_measure (Measure.restrict_mono_set volume h) _)
       le_rfl
 
-/-! ### Auxiliary facts on a finite surface -/
-
 end FRS.Zoom

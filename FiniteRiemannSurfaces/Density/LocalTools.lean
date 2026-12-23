@@ -712,11 +712,9 @@ theorem exists_mass_P {μ : Measure X} (hb : HasBoundedLaplacian S.carrier μ) :
       refine ENNReal.ofReal_le_ofReal ?_
       rcases eq_or_ne w z with rfl | hne
       · rw [hP.2.1]
-        exact (green_nonneg_mono S hH S.isOpen_carrier subset_rfl hz).2.2 S.carrier S.isOpen_carrier
-          subset_rfl subset_rfl w |> fun _ ↦ green_self hz |>.ge
+        exact (green_self hz).ge
       · exact (green_nonneg_mono S hH hVo hVS (mem_disc S hz hr)).2.2 S.carrier S.isOpen_carrier hVS
-          subset_rfl
-          w hne
+          subset_rfl w hne
     rw [hres]
     refine ne_top_of_le_ne_top (ENNReal.mul_ne_top ENNReal.coe_ne_top
       (ne_top_of_le_ne_top ENNReal.coe_ne_top h1) : (Cμ : ℝ≥0∞) * _ ≠ ∞)

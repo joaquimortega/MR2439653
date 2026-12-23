@@ -81,15 +81,6 @@ private theorem discMass_le_lintegral_gR (R : ℝ) (μ : Measure ℂ) (z : ℂ) 
   split_ifs
   exacts [le_rfl, le_max_left _ _]
 
-/-- A function which vanishes at the points of `A` outside `B` has a smaller sum. -/
-private theorem tsum_subtype_le_of_support {α : Type*} {A B : Set α} {f : α → ℝ≥0∞}
-    (h : ∀ x ∈ A, f x ≠ 0 → x ∈ B) : ∑' x : A, f x ≤ ∑' x : B, f x := by
-  rw [tsum_subtype A f, tsum_subtype B f]
-  refine tsum_le_tsum fun x ↦ indicator_apply_le' (fun hx ↦ ?_) fun _ ↦ zero_le
-  by_cases h0 : f x = 0
-  · simp [h0]
-  · rw [indicator_of_mem (h x hx h0)]
-
 /-- A sum over `A` of a function bounded by `g` on `B` and by a constant on a finite set `E`. -/
 private theorem tsum_subtype_le_add {α : Type*} {A B E : Set α} {f g : α → ℝ≥0∞} {N : ℕ}
     {M : ℝ≥0∞} (hE : E.encard ≤ N)

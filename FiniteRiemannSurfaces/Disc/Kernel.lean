@@ -62,12 +62,6 @@ private theorem hh_le_inv_sinh {d : ℝ} (hd : 0 < d) : hh d ≤ (Real.sinh d)�
   field_simp
   linear_combination Real.cosh_sq_sub_sinh_sq (d / 2)
 
-/-- The bound `h(d) ≤ 2 / sinh d` for the Green function. -/
-theorem hh_le_two_div_sinh {d : ℝ} (hd : 0 < d) : hh d ≤ 2 / Real.sinh d := by
-  refine (hh_le_inv_sinh hd).trans ?_
-  rw [inv_eq_one_div]
-  exact div_le_div_of_nonneg_right one_le_two (Real.sinh_nonneg_iff.2 hd.le)
-
 /-- The derivative of `h` is `-1 / sinh`. -/
 private theorem hasDerivAt_hh {d : ℝ} (hd : 0 < d) : HasDerivAt hh (-(Real.sinh d)⁻¹) d := by
   have hs : 0 < Real.sinh (d / 2) := Real.sinh_pos_iff.2 (by positivity)
