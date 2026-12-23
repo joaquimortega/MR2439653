@@ -23,29 +23,6 @@ variable {X : Type} [TopologicalSpace X] [ChartedSpace ℂ X] [MeasurableSpace X
 variable [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [BorelSpace X] {S : FiniteSurface X} {φ : X → ℝ}
   {μ : Measure X} {Λ : Set X}
 
-omit [MeasurableSpace X] [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [BorelSpace X] in
-/-- Outside the funnels of radius `ρ i < 1` the surface lies in a compact subset of it. -/
-private theorem exists_compact_compl_funnels (hc : IsCompact (closure S.carrier))
-    {ρ : Fin S.numEnds → ℝ} (hρ : ∀ i, ρ i < 1) :
-    ∃ K ⊆ S.carrier, IsCompact K ∧ ∀ x ∈ S.carrier, x ∉ K → ∃ j, x ∈ S.funnel j (ρ j) := by
-  set U : Set X := ⋃ i, (S.collar i).source ∩ S.collar i ⁻¹' {ζ | ρ i < ‖ζ‖}
-  have hU : IsOpen U := isOpen_iUnion fun i ↦
-    (S.collar i).isOpen_inter_preimage (isOpen_lt continuous_const continuous_norm)
-  refine ⟨closure S.carrier \ U, ?_, hc.diff hU, fun x hx hxK ↦ ?_⟩
-  · rintro x ⟨hx, hx'⟩
-    rw [closure_eq_self_union_frontier] at hx
-    rcases hx with hx | hx
-    · exact hx
-    rw [S.frontier_eq, mem_iUnion] at hx
-    obtain ⟨i, h1, h2⟩ := hx
-    refine (hx' (mem_iUnion_of_mem i ⟨h1, ?_⟩)).elim
-    change ρ i < ‖S.collar i x‖
-    rw [h2]
-    exact hρ i
-  · have : x ∈ U := by_contra fun h ↦ hxK ⟨subset_closure hx, h⟩
-    obtain ⟨j, hj, hjρ⟩ := mem_iUnion.1 this
-    exact ⟨j, hj, hjρ, (S.mem_carrier_iff j x hj).1 hx⟩
-
 omit [MeasurableSpace X] [T2Space X] [BorelSpace X] in
 /-- Subtracting from `η` the `∂̄` of the solutions `v i` near the ends: the remainder vanishes
 where one of the solutions is exact, and its length exceeds that of `η` by at most the errors. -/
