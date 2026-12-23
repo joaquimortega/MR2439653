@@ -42,9 +42,7 @@ private theorem green_hypDisc_disc {z w : ℂ} (hz : z ∈ 𝔻) (hw : w ∈ �
   have hz1 : ‖z‖ < 1 := mem_ball_zero_iff.1 hz
   have hw1 : ‖w‖ < 1 := mem_ball_zero_iff.1 hw
   set T := Real.tanh (r / 2) with hT
-  have hT0 : 0 < T := by
-    rw [hT, Real.tanh_eq_sinh_div_cosh]
-    exact div_pos (Real.sinh_pos_iff.2 (by linarith)) (Real.cosh_pos _)
+  have hT0 : 0 < T := tanh_pos_of_pos (by linarith)
   have hT1 : T < 1 := Real.tanh_lt_one _
   have h0 := TauCeti.pseudoHyperbolicExpr_nonneg w z
   have h1 : TauCeti.pseudoHyperbolicExpr w z < 1 :=
@@ -124,9 +122,7 @@ private theorem densityRatio_disc {μ : Measure ℂ} {Λ : Set ℂ} (hΛ : Λ �
     · rw [ENNReal.ofReal_zero]
   · have hm : MeasurableSet (hypDisc 𝔻 z r) := by
       rw [hypDisc_disc hz hr]
-      exact (isOpen_disc_dd hz r).measurableSet.congr (by
-        ext w
-        simp only [mem_inter_iff, mem_ofPred_eq, show dd w z = dd z w from dd_symm w z])
+      exact measurableSet_ball.inter (measurableSet_lt (measurable_dd z) measurable_const)
     have hsub : hypDisc 𝔻 z r ⊆ 𝔻 := fun w hw ↦ hw.1
     congr 1
     rw [← Measure.restrict_restrict_of_subset hsub, ← lintegral_indicator hm]
