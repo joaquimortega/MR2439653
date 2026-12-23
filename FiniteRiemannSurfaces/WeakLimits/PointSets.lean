@@ -64,11 +64,6 @@ private theorem measurableSet_of_finite (hQ : Q ⊆ ball 0 1)
   obtain ⟨n, hn⟩ := (hr.eventually_const_lt (mem_ball_zero_iff.1 (hQ hx))).exists
   exact mem_iUnion.2 ⟨n, hx, mem_closedBall_zero_iff.2 hn.le⟩
 
-/-- A test function which vanishes on `Q` has integral zero for the counting measure of `Q`. -/
-private theorem integral_count_restrict_eq_zero {χ : ℂ → ℝ} (h : ∀ x ∈ Q, χ x = 0) :
-    ∫ x, χ x ∂Measure.count.restrict Q = 0 :=
-  setIntegral_eq_zero_of_forall_eq_zero h
-
 /-- The integral of a test function which is supported near one point of `Q`. -/
 private theorem integral_count_restrict_eq_apply (hQ : MeasurableSet Q) {χ : ℂ → ℝ} {l : ℂ}
     (hl : l ∈ Q) (h : ∀ x ∈ Q, x ≠ l → χ x = 0) :
@@ -114,7 +109,7 @@ theorem exists_tendsto_of_vagueDisc (hQ : Q ⊆ ball 0 1)
       fun x hxQ hxl ↦ ?_, hχl] at h4
     · filter_upwards [h4.eventually_const_lt (zero_lt_one' ℝ)] with n hn
       by_contra! h
-      refine hn.ne' (integral_count_restrict_eq_zero fun x hx ↦ ?_)
+      refine hn.ne' (setIntegral_eq_zero_of_forall_eq_zero fun x hx ↦ ?_)
       refine image_eq_zero_of_notMem_tsupport fun hx' ↦ ?_
       exact (h x hx).not_ge ((mem_closedBall.1 (hχs hx')).trans hr'r)
     · refine image_eq_zero_of_notMem_tsupport fun hx' ↦ ?_
@@ -159,7 +154,7 @@ theorem mem_of_tendsto_of_vagueDisc (hfin : ∀ s < (1 : ℝ), (Q ∩ closedBall
     rw [mem_closedBall_zero_iff]
     linarith [norm_le_norm_add_norm_sub' y l]
   have h3 := (hlim χ hχ hχc (hχs.trans (hsub.trans (closedBall_subset_ball h2)))).comp hk
-  rw [integral_count_restrict_eq_zero fun y hy ↦ image_eq_zero_of_notMem_tsupport fun h' ↦
+  rw [setIntegral_eq_zero_of_forall_eq_zero fun y hy ↦ image_eq_zero_of_notMem_tsupport fun h' ↦
     hρQ (mem_ball.2 ((mem_closedBall.1 (hχs h')).trans_lt hrρ)) ⟨hy, hsub (hχs h')⟩] at h3
   have h4 : Tendsto (fun j ↦ χ (x j)) atTop (𝓝 1) := hχl ▸ (hχ.tendsto l).comp hxl
   have h5 : ∀ᶠ j in atTop, χ (x j) ≤ ∫ y, χ y ∂Measure.count.restrict (P (k j)) := by
@@ -273,7 +268,7 @@ private theorem exists_ball_restrict_eq_zero_or_dirac {σ : Measure ℂ}
     (hσfin _ hsubD (isCompact_closedBall _ _))
   have hzero : ∀ (χ : ℂ → ℝ), tsupport χ ⊆ ball w R → ∀ (A : Set ℂ),
       (∀ y ∈ A, y ∉ ball w R) → ∫ y, χ y ∂Measure.count.restrict A = 0 := fun χ hχ A hA ↦
-    integral_count_restrict_eq_zero fun y hy ↦
+    setIntegral_eq_zero_of_forall_eq_zero fun y hy ↦
       image_eq_zero_of_notMem_tsupport fun h' ↦ hA y hy (hχ h')
   -- the integrals of the test functions of the small disc
   obtain ⟨c, l, hc, h⟩ : ∃ (c : ℝ) (l : ℂ), (c = 0 ∨ c = 1) ∧

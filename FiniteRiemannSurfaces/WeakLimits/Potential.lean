@@ -37,11 +37,6 @@ private noncomputable def areaWeight (ζ : ℂ) : ℝ := (1 - ‖ζ‖ ^ 2)⁻¹
 /-- The density of the hyperbolic area is nonnegative. -/
 private theorem areaWeight_nonneg (ζ : ℂ) : 0 ≤ areaWeight ζ := sq_nonneg _
 
-/-- `1 - |ζ|²` is positive on the unit disc. -/
-private theorem one_sub_sq_pos {ζ : ℂ} (hζ : ζ ∈ ball (0 : ℂ) 1) : 0 < 1 - ‖ζ‖ ^ 2 := by
-  have := pow_lt_one₀ (norm_nonneg ζ) (mem_ball_zero_iff.1 hζ) two_ne_zero
-  linarith
-
 /-- For a measure of density at most `b`, a lower integral is at most `b` times the one for the
 hyperbolic area. -/
 private theorem lintegral_le_of_le (h : ν ≤ b • hyperbolicArea) (f : ℂ → ℝ≥0∞) :
@@ -115,7 +110,7 @@ private theorem abs_kernel_mul_le {s : ℝ} (hs : s < 1) {z ζ : ℂ} (hz : ‖z
     rw [TauCeti.pseudoHyperbolicExpr_comm, TauCeti.pseudoHyperbolicExpr_eq_norm_div_norm,
       one_div_div, norm_sub_rev z ζ, Real.log_div hD.ne' hn.ne']
     linarith [Real.log_le_log hD hD2, neg_le_abs (Real.log ‖ζ - z‖)]
-  have hw := one_sub_sq_pos hζ
+  have hw := TauCeti.one_sub_sq_norm_pos_of_norm_lt_one (mem_ball_zero_iff.1 hζ)
   have : 0 < 1 - s := by linarith
   have : 0 ≤ 1 + Real.log 2 + |Real.log ‖ζ - z‖| := by
     have := Real.log_pos (one_lt_two (α := ℝ))
@@ -414,7 +409,7 @@ theorem isSubharmonicWeight_discPotential (h : ν ≤ b • hyperbolicArea) :
       refine ENNReal.mul_lt_top ENNReal.coe_lt_top ?_
       refine (setLIntegral_mono (g := fun _ ↦ 1) measurable_const fun ζ hζ ↦ ?_).trans_lt
         (by simp)
-      have := (one_sub_sq_pos hζ).ne'
+      have := (TauCeti.one_sub_sq_norm_pos_of_norm_lt_one (mem_ball_zero_iff.1 hζ)).ne'
       rw [← ENNReal.ofReal_mul (areaWeight_nonneg ζ), areaWeight, ← mul_pow,
         inv_mul_cancel₀ this, one_pow, ENNReal.ofReal_one]
     rw [integral_discPotential_mul_laplacian hfin (hχ.of_le (WithTop.coe_le_coe.2 le_top)) hc hs]
@@ -495,7 +490,7 @@ private theorem exists_continuous_integral_abs_kernel_sub_le {s : ℝ} (hs : s <
       intro ζ hζ
       have hFζ : F ζ = discPotentialKernel z ζ * areaWeight ζ := indicator_of_mem hζ _
       have hχζ : χ ζ * areaWeight ζ = θ ζ * ψ ζ := by
-        have := (one_sub_sq_pos hζ).ne'
+        have := (TauCeti.one_sub_sq_norm_pos_of_norm_lt_one (mem_ball_zero_iff.1 hζ)).ne'
         simp only [hχ, areaWeight]
         field_simp
       rw [hχζ, ← hFζ, ← Real.norm_eq_abs]
@@ -535,7 +530,7 @@ private theorem exists_continuous_integral_abs_kernel_sub_le {s : ℝ} (hs : s <
   have hχi : IntegrableOn (fun ζ ↦ χ ζ * areaWeight ζ) (ball 0 1) := by
     have e : EqOn (fun ζ ↦ θ ζ * ψ ζ) (fun ζ ↦ χ ζ * areaWeight ζ) (ball 0 1) := by
       intro ζ hζ
-      have := (one_sub_sq_pos hζ).ne'
+      have := (TauCeti.one_sub_sq_norm_pos_of_norm_lt_one (mem_ball_zero_iff.1 hζ)).ne'
       simp only [hχ, areaWeight]
       field_simp
     refine IntegrableOn.congr_fun ?_ e measurableSet_ball

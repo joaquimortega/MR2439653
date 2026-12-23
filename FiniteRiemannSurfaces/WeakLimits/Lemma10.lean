@@ -183,21 +183,6 @@ private theorem exists_notMem_of_isCompact (S : FiniteSurface X) {K : Set X} (hK
 variable [MeasurableSpace X] [BorelSpace X] {S : FiniteSurface X} {φ : X → ℝ} {μ : Measure X}
   {Λ : Set X}
 
-omit [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [BorelSpace X] in
-/-- A weight is continuous on the surface. -/
-private theorem continuousOn_of_isWeight (h : IsWeight S.carrier φ μ) :
-    ContinuousOn φ S.carrier := fun x hx ↦ by
-  set e := chartAt ℂ x
-  have hxe : x ∈ e.source := mem_chart_source ℂ x
-  have hxW : e x ∈ e.target ∩ e.symm ⁻¹' S.carrier :=
-    ⟨e.map_source hxe, by rwa [mem_preimage, e.left_inv hxe]⟩
-  have h1 : ContinuousAt (φ ∘ e.symm) (e x) :=
-    (h.2 e (chart_mem_atlas ℂ x)).continuousOn.continuousAt
-      ((e.isOpen_inter_preimage_symm S.isOpen_carrier).mem_nhds hxW)
-  refine ((h1.comp (e.continuousAt hxe)).congr ?_).continuousWithinAt
-  filter_upwards [e.open_source.mem_nhds hxe] with y hy
-  simp only [Function.comp_apply, e.left_inv hy]
-
 omit [T2Space X] [MeasurableSpace X] [BorelSpace X] in
 /-- A holomorphic function of the surface that is not identically zero is not identically zero in
 the collar of any end. -/
@@ -444,7 +429,7 @@ private theorem exists_norm_le_exp_of_glued_surface (h : IsGoodPair S φ μ)
   have hcpt : IsCompact (S.core s) := S.isCompact_core h.isCompact_closure hs1
   have hcS : S.core s ⊆ S.carrier := sdiff_subset
   obtain ⟨m, hm⟩ := hcpt.exists_bound_of_continuousOn
-    ((continuousOn_of_isWeight h.weight).mono hcS)
+    ((h.weight.continuousOn S.isOpen_carrier).mono hcS)
   have hMsum : 0 ≤ ∑ i, M i := Finset.sum_nonneg fun i _ ↦ hM0 i
   refine ⟨C * Real.exp m + ∑ i, M i, fun x hx ↦ ?_⟩
   rw [add_mul]
