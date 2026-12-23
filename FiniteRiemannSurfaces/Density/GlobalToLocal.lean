@@ -6,7 +6,6 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import FiniteRiemannSurfaces.Density.Distance
-public import FiniteRiemannSurfaces.Disc.Kernel
 public import FiniteRiemannSurfaces.Disc.Local
 
 /-!
@@ -226,9 +225,7 @@ private theorem exists_constants {μ : Measure X} (hb : HasBoundedLaplacian S.ca
   refine ⟨N, max M 0, c, C, max s₀ sN, le_max_right _ _, hc, le_max_left _ _, max_lt h₁ hsN, hN,
     fun z hz w hw h ↦ (hM z hz w hw h).trans (le_max_left _ _),
     fun i ↦ ⟨(hμ i).1, (hμ i).2.trans ?_⟩, fun i p hp q hq h ↦ ?_⟩
-  · exact Measure.le_iff'.2 fun s ↦ by
-      simp only [smul_apply]
-      exact smul_le_smul_of_nonneg_left (Measure.restrict_apply_le _ s) zero_le
+  · exact IsOrderedSMul.smul_le_smul_left _ _ Measure.restrict_le_self _
   · have hsub : S.funnel i (max s₀ sN) ⊆ S.funnel i sN := fun x hx ↦
       ⟨hx.1, (le_max_right _ _).trans_lt hx.2.1, hx.2.2⟩
     have h' := h4 i p (hsub hp) q (hsub hq) h
@@ -248,14 +245,8 @@ private theorem exists_discMass_push_eq {μ : Measure ℂ} {c C : ℝ≥0} {s₀
     ne_top_of_le_ne_top ENNReal.ofReal_ne_top (discMass_upper_bounds hμC hR hζ).1
   have hlow : ENNReal.ofReal (c * (R - 2)) ≤ discMass R μ ζ := by
     refine le_discMass hR hζ (le_trans ?_ hμ)
-    refine Measure.le_iff.2 fun A _ ↦ ?_
-    simp only [smul_apply]
-    refine smul_le_smul_of_nonneg_left ?_ zero_le
-    have hD : ∀ᵐ w ∂areaDisc, w ∈ 𝔻 := by
-      unfold areaDisc AnalysisToolkit.hyperbolicArea
-      exact Measure.ae_smul_measure
-        ((withDensity_absolutelyContinuous _ _).ae_le (ae_restrict_mem measurableSet_ball)) _
-    exact Measure.restrict_mono_ae (hD.mono fun w hw (hd : dd ζ w < R) ↦ hdisc w hw hd) A
+    exact IsOrderedSMul.smul_le_smul_left _ _
+      (Measure.restrict_mono_ae (ae_mem_areaDisc.mono fun w hw (hd : dd ζ w < R) ↦ hdisc w hw hd)) _
   refine ⟨(discMass R μ ζ).toReal, ENNReal.toReal_nonneg, (ENNReal.ofReal_toReal hFtop).symm, ?_⟩
   have hc' : (0 : ℝ) < c := hc
   have hcf : c * (R - 2) ≤ (discMass R μ ζ).toReal :=

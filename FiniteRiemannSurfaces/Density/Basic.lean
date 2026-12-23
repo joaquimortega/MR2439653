@@ -8,7 +8,6 @@ module
 public import FiniteRiemannSurfaces.Disc.Basic
 public import FiniteRiemannSurfaces.Green
 public import FiniteRiemannSurfaces.Extension
-public import FiniteRiemannSurfaces.WeightTools
 
 /-!
 # Densities on the surface: local conditions near the ends, and the facts used (blueprint M14)
@@ -81,22 +80,6 @@ private theorem hasFunction_mono {A B : Set X} (h : HasFunction A) (hBA : B ⊆ 
     HasFunction B := by
   obtain ⟨H, W, M, hW, hAW, hd, hM, hc⟩ := h
   exact ⟨H, W, M, hW, hBA.trans hAW, hd, fun x hx ↦ hM x (hBA hx), hc⟩
-
-/-- Scalar multiples of a measure increase with the scalar. -/
-private theorem smul_measure_mono {α : Type*} [MeasurableSpace α] {c c' : ℝ≥0} (h : c ≤ c')
-    (m : Measure α) : c • m ≤ c' • m :=
-  Measure.le_iff'.2 fun s ↦ by
-    simp only [smul_apply]
-    exact smul_le_smul_of_nonneg_right h zero_le
-
-/-- Push-forwards preserve the order of measures. -/
-private theorem map_le_map_of_le {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
-    {f : α → β} {m₁ m₂ : Measure α} (h : m₁ ≤ m₂) (hf : AEMeasurable f m₂) :
-    m₁.map f ≤ m₂.map f :=
-  Measure.le_iff.2 fun s hs ↦ by
-    rw [Measure.map_apply_of_aemeasurable (hf.mono_measure h) hs,
-      Measure.map_apply_of_aemeasurable hf hs]
-    exact h _
 
 section Needs
 include hS hH
@@ -179,8 +162,8 @@ theorem exists_push_area_comparison {A : Measure X} (hA : IsHypArea S.carrier A)
   have hle : B i ≤ max 1 (Finset.univ.sup B) :=
     le_max_of_le_right (Finset.le_sup (Finset.mem_univ i))
   refine ⟨le_trans ?_ (hlo i), (hup i).trans ?_⟩
-  · exact smul_measure_mono (inv_anti₀ (zero_lt_one.trans_le (hB i)) hle) _
-  · exact smul_measure_mono hle _
+  · exact IsOrderedSMul.smul_le_smul_right _ _ (inv_anti₀ (zero_lt_one.trans_le (hB i)) hle) _
+  · exact IsOrderedSMul.smul_le_smul_right _ _ hle _
 
 omit [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [PreconnectedSpace X]
   hH in
@@ -270,11 +253,11 @@ theorem exists_push_laplacian_comparison {μ : Measure X} (hb : HasBoundedLaplac
   have h3 : c • S.push i s₀ A ≤ S.push i s₀ μ := by
     unfold FiniteSurface.push
     rw [← Measure.map_smul _ (haem A)]
-    exact map_le_map_of_le h1 (haem μ)
+    exact Measure.map_mono_of_aemeasurable h1 (haem μ)
   have h4 : S.push i s₀ μ ≤ C • S.push i s₀ A := by
     unfold FiniteSurface.push
     rw [← Measure.map_smul _ (haem A)]
-    exact map_le_map_of_le h2 ((haem A).smul_measure (C : ℝ≥0∞))
+    exact Measure.map_mono_of_aemeasurable h2 ((haem A).smul_measure (C : ℝ≥0∞))
   constructor
   · rw [mul_smul]
     exact (Measure.le_iff'.2 fun s ↦ by

@@ -5,9 +5,6 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import FiniteRiemannSurfaces.Density.Distance
-public import FiniteRiemannSurfaces.Disc.Kernel
-public import FiniteRiemannSurfaces.Density.LowerTools
 public import FiniteRiemannSurfaces.Density.ShellTools
 public import FiniteRiemannSurfaces.Density.BadTools
 

@@ -422,10 +422,10 @@ omit hH [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X] [T2
   [PreconnectedSpace X] [MeasurableSpace X] [BorelSpace X] in
 /-- The elementary inequality which concludes the second case of `mass_lower`. -/
 private theorem le_shallow_value {L c y e r A B P : ℝ} (hB : B < 0) (hc : c ≤ 0) (hL0 : 0 ≤ L)
-    (hL : r / 2 - 2 * Real.log 2 ≤ L) (hy : y ≤ 2 * e + r / 8) (hBP : B / 2 ≤ P) (hP : P ≤ 0)
+    (hL : r / 2 - 2 * Real.log 2 ≤ L) (hy : y ≤ 2 * e + r / 8) (hP : P ≤ 0)
     (hBA : B / 8 ≤ A) (hAP : A ≤ P) :
     r / 4 - 2 * e - 2 * Real.log 2 ≤ (L - y) - (L + c) / (P - B) * (P - A) := by
-  have hl3p : 0 < P - B := by linarith [hBP]
+  have hl3p : 0 < P - B := by linarith
   have h5 : (L + c) / (P - B) ≤ L / (P - B) := div_le_div_of_nonneg_right (by linarith) hl3p.le
   have hα : (L + c) / (P - B) * (P - A) ≤ L / 4 := by
     refine (mul_le_mul_of_nonneg_right h5 (by linarith)).trans ?_
@@ -580,7 +580,7 @@ theorem mass_case_shallow {s₀ s₃ s₄ CA r : ℝ} (h₀ : ∀ i, S.inner i <
   rw [← hadef, hs₄] at h1
   refine le_shallow_value hl (Real.log_nonpos (by nlinarith) (by nlinarith))
     (neg_nonneg.2 (Real.log_nonpos (by nlinarith) (by nlinarith))) hL
-    ((yfun_bounds h0 ha).2.trans hda) hϱl (Real.log_nonpos hϱ0.le hϱ1.le) h1
+    ((yfun_bounds h0 ha).2.trans hda) (Real.log_nonpos hϱ0.le hϱ1.le) h1
     (Real.log_le_log (hs30.trans haW.1) haϱ.le)
 
 omit [MeasurableSpace X] [BorelSpace X] in

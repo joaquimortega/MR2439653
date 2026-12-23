@@ -5,12 +5,9 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import FiniteRiemannSurfaces.Extension
-public import FiniteRiemannSurfaces.Norms
 public import FiniteRiemannSurfaces.Disc.SamplingAux
 public import FiniteRiemannSurfaces.Density.Basic
 public import TauCeti.Analysis.Complex.Conformal.LocalDegree
-public import TauCeti.Geometry.Manifold.Complex.Analytic
 
 /-!
 # The lemmas of Theorem 1 (blueprint M15)

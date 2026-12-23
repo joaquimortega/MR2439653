@@ -31,6 +31,11 @@ variable {X : Type} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(�
 variable (S : FiniteSurface X) (hS : IsCompact (closure S.carrier))
   (hH : HasFunction (closure S.carrier))
 
+/-- The area of the disc is σ-finite. -/
+private instance : SigmaFinite areaDisc := by
+  unfold areaDisc
+  infer_instance
+
 include hS hH
 
 /-! ### Steps common to C3 and C4 -/
@@ -162,12 +167,9 @@ private theorem mul_tsum_collarP_le_of_LCp {μ : Measure X} {Λ : Set X} (hΛc :
           ENNReal.ofReal (2 * Real.pi)) := by
   set p := ENNReal.ofReal (2 * Real.pi) with hp
   set ν := S.push i s₀ μ with hν
-  set Φi := collarP S r z i with hΦi
+  set Φi := collarP S r z i
   have hΦim : Measurable Φi := measurable_collarP S hH hz hr i
   set W := {ζ : ℂ | s' < ‖ζ‖}
-  have : SigmaFinite areaDisc := by
-    unfold areaDisc
-    infer_instance
   have hjoint : Measurable (Function.uncurry fun ζ w ↦ Φi ζ * ek R ζ w) :=
     (hΦim.comp measurable_fst).mul (measurable_ek_uncurry R)
   have hcount : (S.pts i s₀ Λ).Countable := (hΛc.mono inter_subset_left).image _
@@ -226,18 +228,15 @@ private theorem lintegral_average_le {μ A : Measure X} {s₀ s₁ s₂ R s' D r
   set p := ENNReal.ofReal (2 * Real.pi) with hp
   set M := ENNReal.ofReal (Cμ * R)
   set ν := S.push i s₀ μ with hν
-  have : SigmaFinite areaDisc := by
-    unfold areaDisc
-    infer_instance
   have hGim : MeasurableSet (collarPt S i z ⁻¹' goodSet S s₁ D r z) :=
     (measurableSet_goodSet S hH _ _ _ hz).preimage (measurable_collarPt S i z)
   set Gi := collarPt S i z ⁻¹' goodSet S s₁ D r z
-  set Φi := collarP S r z i with hΦi
+  set Φi := collarP S r z i
   have hΦim : Measurable Φi := measurable_collarP S hH hz hr i
   obtain ⟨hNm, hNle⟩ := lintegral_collarP_bad_le S hH (s := s') (s₂ := s₂) (D := D)
     hs₀s' hz hr i hB0 hlow
   set N := {ζ : ℂ | s' < ‖ζ‖ ∧ ‖ζ‖ < 1} ∩ collarPt S i z ⁻¹' bad S s₂ (2 * D) r z
-  set Jb : ℂ → ℝ≥0∞ := fun w ↦ ∫⁻ ζ, N.indicator Φi ζ * ek R ζ w ∂areaDisc with hJb
+  set Jb : ℂ → ℝ≥0∞ := fun w ↦ ∫⁻ ζ, N.indicator Φi ζ * ek R ζ w ∂areaDisc
   have hjoint : Measurable (Function.uncurry fun ζ w ↦ N.indicator Φi ζ * ek R ζ w) :=
     (hNm.comp measurable_fst).mul (measurable_ek_uncurry R)
   have hJbm : Measurable Jb := hjoint.lintegral_prod_left'
@@ -257,7 +256,6 @@ private theorem lintegral_average_le {μ A : Measure X} {s₀ s₁ s₂ R s' D r
       have hek' : Measurable fun w ↦ ek R ζ w :=
         (measurable_ek_uncurry R).comp (measurable_const.prodMk measurable_id)
       have hF := (discMass_upper_bounds hνle hR hζ).1
-      have hp0 : p ≠ 0 := (ENNReal.ofReal_pos.2 Real.two_pi_pos).ne'
       rw [lintegral_const_mul _ hek', mul_comm, hν, lintegral_ek_push, ← hp, ← hν, mul_comm M]
       exact mul_le_mul_left (mul_le_mul_right hF _) _
     rw [h9]
@@ -296,10 +294,7 @@ private theorem tsum_collarP_le_of_LCp {μ A : Measure X} {Λ : Set X} (hΛc : �
   have hpt : p ≠ ∞ := ENNReal.ofReal_ne_top
   set M := ENNReal.ofReal (Cμ * R)
   set E := ∫⁻ x in bad S s₂ (2 * D) r z, ENNReal.ofReal (P S r z x) ∂A
-  set x := ∫⁻ x in S.funnel i s₀, ENNReal.ofReal (P S r z x) ∂μ with hx
-  have : SigmaFinite areaDisc := by
-    unfold areaDisc
-    infer_instance
+  set x := ∫⁻ x in S.funnel i s₀, ENNReal.ofReal (P S r z x) ∂μ
   have : SigmaFinite (S.push i s₀ μ) := Measure.sigmaFinite_of_le _ hνle
   -- the local condition, and the averages against the measure
   have h1 := mul_tsum_collarP_le_of_LCp S hH hΛc h₀ hs₀₁ hR hz hr i hnear hlc
@@ -372,9 +367,7 @@ theorem exists_tsum_P_le_of_LCp {μ : Measure X} (hb : HasBoundedLaplacian S.car
   have hend : ∀ i, ∑' w : S.pts i s₀ Λ, (collarPt S i z ⁻¹' G).indicator (collarP S r z i) w ≤
       ENNReal.ofReal (1 - ε) * ((∫⁻ x in S.funnel i s₀, Φ x ∂μ) / p) + a⁻¹ * (M * B) * E :=
     fun i ↦ tsum_collarP_le_of_LCp S hH hΛc h₀ hs₀₁ hs₀s' hR hε hz hr i hB0 (hB i).1
-      ((hμ i).2.trans (Measure.le_iff'.2 fun t ↦ by
-        simp only [smul_apply]
-        exact smul_le_smul_of_nonneg_left (Measure.restrict_apply_le _ _) zero_le))
+      ((hμ i).2.trans (IsOrderedSMul.smul_le_smul_left _ _ Measure.restrict_le_self _))
       (hnear i) (fun w h1 h2 ζ h3 h4 h5 h6 h7 ↦ hbad i w h1 h2 ζ h3 h4 h5 z hz r h6 h7)
       (fun ζ h1 h2 ↦ h i ζ (hss'.trans_lt h1) h2)
   -- the splitting of the sum
@@ -427,12 +420,9 @@ private theorem mul_lintegral_average_le_of_LCm {μ : Measure X} {Λ : Set X} {s
   have hpt : p ≠ ∞ := ENNReal.ofReal_ne_top
   set q := ENNReal.ofReal (1 + ε)
   set ν := S.push i s₀ μ with hν
-  set Φi := collarP S r z i with hΦi
+  set Φi := collarP S r z i
   have hΦim : Measurable Φi := measurable_collarP S hH hz hr i
   set W := {ζ : ℂ | s' < ‖ζ‖}
-  have : SigmaFinite areaDisc := by
-    unfold areaDisc
-    infer_instance
   have hjoint : Measurable (Function.uncurry fun ζ w ↦ Φi ζ * ek R ζ w) :=
     (hΦim.comp measurable_fst).mul (measurable_ek_uncurry R)
   have h8 : Measurable fun ζ ↦ ∫⁻ w, Φi ζ * ek R ζ w ∂ν := hjoint.lintegral_prod_right'
@@ -470,14 +460,14 @@ private theorem setLIntegral_mul_discSum_le {A : Measure X} {Λ : Set X} (hΛc :
         (Mn : ℝ≥0∞) * (B * ∫⁻ x in bad S s₂ (2 * D) r z, ENNReal.ofReal (P S r z x) ∂A) := by
   set a := ENNReal.ofReal (∫ v, kap R 0 v ∂areaDisc)
   set Gi := collarPt S i z ⁻¹' goodSet S s₁ D r z
-  set Φi := collarP S r z i with hΦi
+  set Φi := collarP S r z i
   have hΦim : Measurable Φi := measurable_collarP S hH hz hr i
   obtain ⟨hNm, hNle⟩ := lintegral_collarP_bad_le S hH (s := s') (s₂ := s₂) (D := D)
     hs₀s' hz hr i hB0 hlow
   set N := {ζ : ℂ | s' < ‖ζ‖ ∧ ‖ζ‖ < 1} ∩ collarPt S i z ⁻¹' bad S s₂ (2 * D) r z
   have hcount : (S.pts i s₀ Λ).Countable := (hΛc.mono inter_subset_left).image _
   have : Countable (S.pts i s₀ Λ) := hcount.to_subtype
-  set Jb : ℂ → ℝ≥0∞ := fun w ↦ ∫⁻ ζ, N.indicator Φi ζ * ek R ζ w ∂areaDisc with hJb
+  set Jb : ℂ → ℝ≥0∞ := fun w ↦ ∫⁻ ζ, N.indicator Φi ζ * ek R ζ w ∂areaDisc
   have h12 : ∀ w : S.pts i s₀ Λ, ∫⁻ ζ in {ζ | s' < ‖ζ‖}, Φi ζ * ek R ζ w ∂areaDisc ≤
       a * Gi.indicator Φi w + Jb w := by
     rintro ⟨w, x, hx, hxw⟩
@@ -535,9 +525,6 @@ private theorem setLIntegral_P_le_of_LCm {μ A : Measure X} {Λ : Set X} (hΛc :
   have hGm := measurableSet_goodSet S hH s₁ D r hz
   set Gi := collarPt S i z ⁻¹' goodSet S s₁ D r z with hGi
   set Φi := collarP S r z i with hΦi
-  have : SigmaFinite areaDisc := by
-    unfold areaDisc
-    infer_instance
   have : SigmaFinite (S.push i s₀ μ) := Measure.sigmaFinite_of_le _ hνle
   set x := ∫⁻ w, Gi.indicator Φi w ∂S.push i s₀ μ
   set T := ∑' l : L, (S.funnel i s₀).indicator (fun x ↦ ENNReal.ofReal (P S r z x)) l
@@ -624,9 +611,7 @@ theorem exists_lintegral_P_le_of_LCm {μ : Measure X} (hb : HasBoundedLaplacian 
     intro i
     obtain ⟨_, C, -, hμ'⟩ := exists_push_laplacian_comparison S hS hH hb h₀ h₁
     exact setLIntegral_P_le_of_LCm S hH hΛc h₀ hs₀₁ hs₀s' hR hD hz hr i hB0 (hB i).1
-      ((hμ' i).2.trans (Measure.le_iff'.2 fun t ↦ by
-        simp only [smul_apply]
-        exact smul_le_smul_of_nonneg_left (Measure.restrict_apply_le _ _) zero_le))
+      ((hμ' i).2.trans (IsOrderedSMul.smul_le_smul_left _ _ Measure.restrict_le_self _))
       (hnear i) (fun w h2 h3 ζ h4 h5 h6 h7 h8 ↦ hbad i w h2 h3 ζ h4 h5 h6 z hz r h7 h8)
       (hMn i) (fun ζ h2 h3 ↦ h i ζ (hss'.trans_lt h2) h3)
   -- the splitting of the integral
