@@ -216,6 +216,131 @@ private theorem eq_of_correction {F u₀ g w f : ℂ → ℂ} (hF : Differentiab
     rw [← h1, h2]
   simp [heq hl, hFl]
 
+/-- The smooth solution of an interpolation problem, with bounds in the weighted norms: near
+each point `l` both `u₀ e^{-φ}` and `(1 - ‖z‖²) ∂̄u₀ e^{-φ}` are bounded by the weighted value
+at `l`. -/
+private theorem exists_smooth_interp_weighted (C : ℝ≥0) {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ ≤ 1) :
+    ∃ K : ℝ≥0, ∀ c φ μ, IsDW c C φ μ → ∀ Λ, Sep δ Λ → ∀ v : ℂ → ℂ,
+      ∃ u₀ : ℂ → ℂ, ContDiffOn ℝ 1 u₀ 𝔻 ∧
+        (∀ z ∈ 𝔻, (∀ l ∈ Λ, δ / 4 ≤ dd z l) → u₀ z = 0 ∧ dbar u₀ z = 0) ∧
+        (∀ z ∈ 𝔻, ∀ l ∈ Λ, dd z l < δ / 4 → ‖wt φ u₀ z‖ₑ ≤ K * ‖wt φ v l‖ₑ ∧
+          ‖dbar u₀ z * (((1 - ‖z‖ ^ 2) * Real.exp (-φ z) : ℝ) : ℂ)‖ₑ ≤ K * ‖wt φ v l‖ₑ) ∧
+        (∀ z ∈ 𝔻, ∀ l ∈ Λ, dd z l < δ / 8 → dbar u₀ z = 0) ∧ ∀ l ∈ Λ, u₀ l = v l := by
+  obtain ⟨A, hA⟩ := exists_local_phase C 1
+  obtain ⟨MX, hsm⟩ := exists_smooth_interp hδ hδ1
+  set E := Real.exp (2 * A) with hE
+  have h1MX : (0 : ℝ) ≤ max 1 MX := zero_le_one.trans (le_max_left _ _)
+  refine ⟨(E * max 1 MX).toNNReal, fun c φ μ h Λ hΛ v ↦ ?_⟩
+  -- the local phases
+  have hH : ∀ l : Λ, ∃ H : ℂ → ℂ, DifferentiableOn ℂ H (𝔻 ∩ {z | dd z l < 1}) ∧
+      ∀ z ∈ 𝔻, dd z l < 1 → |(H z).re - φ z| ≤ A := fun l ↦ hA c φ μ h l (hΛ.1 l.property)
+  choose H hHd hHA using hH
+  obtain ⟨u₀, hu₀s, hfar, hnr, hdbar0, hval⟩ := hsm Λ hΛ H hHd v
+  refine ⟨u₀, hu₀s, hfar, fun z hz l hl hzl ↦ ?_, fun z hz l hl ↦ hdbar0 z hz ⟨l, hl⟩, hval⟩
+  have hexp : ‖v l * cexp (H ⟨l, hl⟩ z - H ⟨l, hl⟩ l)‖ * Real.exp (-φ z) ≤ E * ‖wt φ v l‖ := by
+    have h1 := (abs_le.1 (hHA ⟨l, hl⟩ z hz (by linarith))).2
+    have h2 := (abs_le.1 (hHA ⟨l, hl⟩ l (hΛ.1 hl) (by rw [dd_self]; exact one_pos))).1
+    change (H ⟨l, hl⟩ z).re - φ z ≤ A at h1
+    change -A ≤ (H ⟨l, hl⟩ l).re - φ l at h2
+    rw [norm_mul, Complex.norm_exp, Complex.sub_re, norm_wt, hE, mul_assoc,
+      mul_left_comm (Real.exp (2 * A))]
+    refine mul_le_mul_of_nonneg_left ?_ (norm_nonneg _)
+    rw [← Real.exp_add, ← Real.exp_add]
+    exact Real.exp_le_exp.2 (by linarith)
+  have hEK : ∀ y : ℝ, y ≤ max 1 MX → ∀ x : ℝ, 0 ≤ x → x ≤ E * ‖wt φ v l‖ →
+      y * x ≤ ((E * max 1 MX).toNNReal : ℝ) * ‖wt φ v l‖ := by
+    intro y hyM x hx hxb
+    rw [Real.coe_toNNReal _ (mul_nonneg (Real.exp_pos _).le h1MX)]
+    refine (mul_le_mul hyM hxb hx h1MX).trans_eq ?_
+    ring
+  have hx0 : 0 ≤ ‖v l * cexp (H ⟨l, hl⟩ z - H ⟨l, hl⟩ l)‖ * Real.exp (-φ z) :=
+    mul_nonneg (norm_nonneg _) (Real.exp_pos _).le
+  refine ⟨enorm_le_of_norm_le ?_, enorm_le_of_norm_le ?_⟩
+  · rw [norm_wt]
+    have h1 := mul_le_mul_of_nonneg_right (hnr z hz ⟨l, hl⟩ hzl).1 (Real.exp_pos (-φ z)).le
+    exact h1.trans ((one_mul _).symm.le.trans (hEK 1 (le_max_left _ _) _ hx0 hexp))
+  · have hz1 := mem_ball_zero_iff.1 hz
+    have h0 : 0 ≤ 1 - ‖z‖ ^ 2 := by nlinarith [norm_nonneg z]
+    have h1 := mul_le_mul_of_nonneg_right (hnr z hz ⟨l, hl⟩ hzl).2 (Real.exp_pos (-φ z)).le
+    rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (mul_nonneg h0 (Real.exp_pos _).le)]
+    refine le_trans (le_of_eq (by ring)) (h1.trans ?_)
+    rw [mul_assoc]
+    exact hEK _ (le_max_right _ _) _ hx0 hexp
+
+/-- A function vanishing away from the discs of radius `δ / 4` about the points of a separated
+set, and dominated on each of them by the value of `u` at the centre, has `L^p` norm controlled
+by the norm of `u` on the set. -/
+private theorem eLpNorm_dm1_le_of_near {δ : ℝ} (hδ : 0 < δ) :
+    ∃ m : ℝ≥0, ∀ Λ, Sep δ Λ → ∀ h u : ℂ → ℂ, ∀ K : ℝ≥0,
+      (∀ z ∈ 𝔻, ∀ l ∈ Λ, dd z l < δ / 4 → ‖h z‖ₑ ≤ K * ‖u l‖ₑ) →
+      (∀ z ∈ 𝔻, (∀ l ∈ Λ, δ / 4 ≤ dd z l) → h z = 0) → AEStronglyMeasurable h dm1 →
+      AEStronglyMeasurable u (cnt1 Λ) → ∀ p : ℝ≥0∞, 1 ≤ p →
+      eLpNorm h p dm1 ≤ K * m * eLpNorm u p (cnt1 Λ) := by
+  set t := Real.tanh (δ / 8) with ht
+  have htI : t ∈ Ioo (0 : ℝ) 1 := by
+    refine ⟨?_, Real.tanh_lt_one _⟩
+    exact tanh_pos_of_pos (by positivity)
+  set M := (1 + t) / (1 - t) * (π * t ^ 2 / (1 - t ^ 2))
+  refine ⟨(max 1 M).toNNReal, fun Λ hΛ h u K hb h0 hh hu p hp ↦ ?_⟩
+  have hDdd : ∀ l ∈ Λ, ∀ z ∈ 𝔻, TauCeti.pseudoHyperbolicExpr l z < t ↔ dd z l < δ / 4 :=
+    fun l hl z hz ↦ pseudo_lt_tanh_iff (hΛ.1 hl) hz δ
+  refine eLpNorm_dm1_le_cnt1 (countable_of_sep hδ hΛ) hΛ.1
+    (D := fun l ↦ {z ∈ 𝔻 | TauCeti.pseudoHyperbolicExpr l z < t})
+    (fun l ↦ measurableSet_disc l t) (M := M) (fun l hl ↦ dm1_pseudoDisc_le (hΛ.1 hl) htI)
+    (fun l hl z hz ↦ hb z hz.1 l hl ((hDdd l hl z hz.1).1 hz.2))
+    (fun z hz h' ↦ h0 z hz fun l hl ↦ ?_) hh hu hp
+  exact not_lt.1 fun hlt ↦ h' l hl ⟨hz, (hDdd l hl z hz).2 hlt⟩
+
+/-- If `∂̄u₀` vanishes except in the annuli about the points of `Λ`, where `|F|` is bounded from
+below, then `g = ∂̄u₀ / F` solves `F g = ∂̄u₀` and its weighted size is controlled by the one of
+`∂̄u₀`. -/
+private theorem dbar_div_bounds {δ C₆ : ℝ} (hC₆ : 0 < C₆) {Λ : Set ℂ} (hΛ : Sep δ Λ)
+    {φ τ : ℂ → ℝ} {F u₀ : ℂ → ℂ}
+    (hfar : ∀ z ∈ 𝔻, (∀ l ∈ Λ, δ / 4 ≤ dd z l) → dbar u₀ z = 0)
+    (hnear : ∀ z ∈ 𝔻, ∀ l ∈ Λ, dd z l < δ / 8 → dbar u₀ z = 0)
+    (hFlow : ∀ z ∈ 𝔻, (∀ l ∈ Λ, δ / 8 ≤ dd z l) → C₆⁻¹ * Real.exp (φ z - τ z) ≤ ‖F z‖)
+    {z : ℂ} (hz : z ∈ 𝔻) :
+    F z * (dbar u₀ z / F z) = dbar u₀ z ∧
+      ‖dbar u₀ z / F z * (((1 - ‖z‖ ^ 2) * Real.exp (-τ z) : ℝ) : ℂ)‖ ≤
+        C₆ * ‖dbar u₀ z * (((1 - ‖z‖ ^ 2) * Real.exp (-φ z) : ℝ) : ℂ)‖ := by
+  by_cases hd : dbar u₀ z = 0
+  · simp [hd]
+  obtain ⟨l, hl, hzl⟩ : ∃ l ∈ Λ, dd z l < δ / 4 := by
+    by_contra hc'
+    exact hd (hfar z hz fun l hl ↦ not_lt.1 fun h' ↦ hc' ⟨l, hl, h'⟩)
+  have h8 : δ / 8 ≤ dd z l := not_lt.1 fun h' ↦ hd (hnear z hz l hl h')
+  have hfar' : ∀ l' ∈ Λ, δ / 8 ≤ dd z l' := by
+    intro l' hl'
+    rcases eq_or_ne l' l with rfl | hne
+    · exact h8
+    have h2 := hΛ.2 l hl l' hl' hne.symm
+    have h3 := dd_le_add (hΛ.1 hl) (hΛ.1 hl') hz
+    linarith [dd_nonneg z l]
+  have hlow := hFlow z hz hfar'
+  have hpos : 0 < C₆⁻¹ * Real.exp (φ z - τ z) := mul_pos (inv_pos.2 hC₆) (Real.exp_pos _)
+  have hFz : F z ≠ 0 := norm_pos_iff.1 (hpos.trans_le hlow)
+  refine ⟨mul_div_cancel₀ _ hFz, ?_⟩
+  have hz1 := mem_ball_zero_iff.1 hz
+  have h1 : 0 ≤ 1 - ‖z‖ ^ 2 := by nlinarith [norm_nonneg z]
+  have h9 : Real.exp (-τ z) / ‖F z‖ ≤ C₆ * Real.exp (-φ z) := by
+    rw [div_le_iff₀ (norm_pos_iff.2 hFz)]
+    refine le_trans (le_of_eq ?_) (mul_le_mul_of_nonneg_left hlow
+      (mul_nonneg hC₆.le (Real.exp_pos _).le))
+    rw [mul_mul_mul_comm, mul_inv_cancel₀ hC₆.ne', one_mul, ← Real.exp_add]
+    ring_nf
+  rw [norm_mul, norm_mul, norm_div, Complex.norm_real, Complex.norm_real,
+    Real.norm_of_nonneg (mul_nonneg h1 (Real.exp_pos _).le),
+    Real.norm_of_nonneg (mul_nonneg h1 (Real.exp_pos _).le)]
+  have h10 := mul_le_mul_of_nonneg_left h9 (mul_nonneg h1 (norm_nonneg (dbar u₀ z)))
+  refine le_trans (le_of_eq ?_) (h10.trans_eq ?_) <;> ring
+
+/-- A function continuous on the disc, multiplied by a continuous real weight, is measurable
+for `dm1`. -/
+private theorem aestronglyMeasurable_dm1_mul {f : ℂ → ℂ} (hf : ContinuousOn f 𝔻) {r : ℂ → ℝ}
+    (hr : ContinuousOn r 𝔻) : AEStronglyMeasurable (fun z ↦ f z * (r z : ℂ)) dm1 :=
+  ((hf.mul (continuous_ofReal.comp_continuousOn hr)).aestronglyMeasurable
+    measurableSet_ball).mono_ac (withDensity_absolutelyContinuous _ _)
+
 /-- C8: the density condition for the truncated Green function implies interpolation, with a
 constant which does not depend on the weight, on the sequence or on `p`. -/
 theorem interp_of_discSum_le (c C : ℝ≥0) (hc : 0 < c) (δ ε : ℝ) (hδ : 0 < δ)
@@ -233,25 +358,15 @@ theorem interp_of_discSum_le (c C : ℝ≥0) (hc : 0 < c) (δ ε : ℝ) (hδ : 0
   obtain ⟨R₀, hC6⟩ := exists_zeros_comparable c C hc hδ'0 hε'0 hε'1
   refine ⟨R₀, fun R hR ↦ ?_⟩
   obtain ⟨C₆, hC₆, hF⟩ := hC6 R hR
-  obtain ⟨A, hA⟩ := exists_local_phase C 1
   obtain ⟨B, hB⟩ := dbarEstimate (ε' * c / 2) C (div_pos (mul_pos hε'0 hc) two_pos)
-  obtain ⟨MX, hsm⟩ := exists_smooth_interp hδ'0 (min_le_right δ 1)
-  set t := Real.tanh (δ' / 8) with ht
-  have htI : t ∈ Ioo (0 : ℝ) 1 := by
-    refine ⟨?_, Real.tanh_lt_one _⟩
-    rw [ht, Real.tanh_eq_sinh_div_cosh]
-    exact div_pos (Real.sinh_pos_iff.2 (by positivity)) (Real.cosh_pos _)
-  set M := (1 + t) / (1 - t) * (π * t ^ 2 / (1 - t ^ 2))
-  set E := Real.exp (2 * A) with hE
-  set K₁ : ℝ≥0 := (E * max 1 MX).toNNReal with hK₁
+  obtain ⟨K₁, hsm⟩ := exists_smooth_interp_weighted C hδ'0 (min_le_right δ 1)
+  obtain ⟨m, hm⟩ := eLpNorm_dm1_le_of_near hδ'0
   set c₆ : ℝ≥0 := C₆.toNNReal with hc₆
-  set m : ℝ≥0∞ := ENNReal.ofReal (max 1 M) 
   set K : ℝ≥0∞ := K₁ * m + c₆ * (B * (c₆ * (K₁ * m))) with hK
-  have hKtop : K ≠ ∞ := by
-    refine ENNReal.add_ne_top.2 ⟨ENNReal.mul_ne_top ENNReal.coe_ne_top ENNReal.ofReal_ne_top, ?_⟩
-    exact ENNReal.mul_ne_top ENNReal.coe_ne_top (ENNReal.mul_ne_top ENNReal.coe_ne_top
-      (ENNReal.mul_ne_top ENNReal.coe_ne_top
-        (ENNReal.mul_ne_top ENNReal.coe_ne_top ENNReal.ofReal_ne_top)))
+  have hKtop : K ≠ ∞ := ENNReal.add_ne_top.2 ⟨ENNReal.mul_ne_top ENNReal.coe_ne_top
+    ENNReal.coe_ne_top, ENNReal.mul_ne_top ENNReal.coe_ne_top (ENNReal.mul_ne_top
+      ENNReal.coe_ne_top (ENNReal.mul_ne_top ENNReal.coe_ne_top
+        (ENNReal.mul_ne_top ENNReal.coe_ne_top ENNReal.coe_ne_top)))⟩
   refine ⟨K.toNNReal, fun φ μ h Λ hΛ hdens p hp v hv ↦ ?_⟩
   rw [ENNReal.coe_toNNReal hKtop]
   have hΛ' : Sep δ' Λ := ⟨hΛ.1, fun a ha b hb hab ↦ (min_le_left _ _).trans (hΛ.2 a ha b hb hab)⟩
@@ -262,131 +377,38 @@ theorem interp_of_discSum_le (c C : ℝ≥0) (hc : 0 < c) (δ ε : ℝ) (hδ : 0
     linarith [min_le_left ε (1 / 2)]
   obtain ⟨F, τ, ω, hτ, hFd, hF0, -, hFup, hFlow⟩ := hF φ μ h Λ hΛ' hdens'
   have hΛc := countable_of_sep hδ'0 hΛ'
-  have : Countable Λ := hΛc.to_subtype
-  -- the local phases
-  have hH : ∀ l : Λ, ∃ H : ℂ → ℂ, DifferentiableOn ℂ H (𝔻 ∩ {z | dd z l < 1}) ∧
-      ∀ z ∈ 𝔻, dd z l < 1 → |(H z).re - φ z| ≤ A := fun l ↦ hA c φ μ h l (hΛ.1 l.property)
-  choose H hHd hHA using hH
-  obtain ⟨u₀, hu₀s, hfar, hnr, hdbar0, hval⟩ := hsm Λ hΛ' H hHd v
-  -- the discs
-  set D : ℂ → Set ℂ := fun l ↦ {z ∈ 𝔻 | TauCeti.pseudoHyperbolicExpr l z < t} with hD
-  have hDm : ∀ l, MeasurableSet (D l) := fun l ↦ measurableSet_disc l t
-  have hDdd : ∀ l ∈ Λ, ∀ z ∈ 𝔻, TauCeti.pseudoHyperbolicExpr l z < t ↔ dd z l < δ' / 4 :=
-    fun l hl z hz ↦ pseudo_lt_tanh_iff (hΛ.1 hl) hz δ'
-  have hfar0 : ∀ z ∈ 𝔻, (∀ l ∈ Λ, z ∉ D l) → ∀ l ∈ Λ, δ' / 4 ≤ dd z l := fun z hz h l hl ↦
-    not_lt.1 fun h' ↦ h l hl ⟨hz, (hDdd l hl z hz).2 h'⟩
-  -- pointwise bounds
-  have hdd1 : δ' ≤ 1 := min_le_right _ _
-  have hexp : ∀ l : Λ, ∀ z ∈ 𝔻, dd z l < δ' / 4 →
-      ‖v l * cexp (H l z - H l l)‖ * Real.exp (-φ z) ≤ E * ‖wt φ v l‖ := by
-    intro l z hz hl
-    have h1 := (abs_le.1 (hHA l z hz (by linarith))).2
-    have h2 := (abs_le.1 (hHA l l (hΛ.1 l.property) (by rw [dd_self]; exact one_pos))).1
-    rw [norm_mul, Complex.norm_exp, Complex.sub_re, norm_wt, hE, mul_assoc,
-      mul_left_comm (Real.exp (2 * A))]
-    refine mul_le_mul_of_nonneg_left ?_ (norm_nonneg _)
-    rw [← Real.exp_add, ← Real.exp_add]
-    exact Real.exp_le_exp.2 (by linarith)
-  have hEK : ∀ y : ℝ, y ≤ max 1 MX → ∀ x b : ℝ, 0 ≤ x → x ≤ E * b →
-      y * x ≤ (K₁ : ℝ) * b := by
-    intro y hyM x b hx hxb
-    rw [hK₁, Real.coe_toNNReal _ (mul_nonneg (Real.exp_pos _).le (le_trans zero_le_one
-      (le_max_left _ _)))]
-    refine (mul_le_mul hyM hxb hx (le_trans zero_le_one (le_max_left _ _))).trans_eq ?_
-    ring
-  have hb1 : ∀ l ∈ Λ, ∀ z ∈ D l, ‖wt φ u₀ z‖ₑ ≤ K₁ * ‖wt φ v l‖ₑ := by
-    intro l hl z hz
-    have hzl := (hDdd l hl z hz.1).1 hz.2
-    refine enorm_le_of_norm_le ?_
-    rw [norm_wt]
-    have h1 := mul_le_mul_of_nonneg_right (hnr z hz.1 ⟨l, hl⟩ hzl).1 (Real.exp_pos (-φ z)).le
-    simpa using hEK 1 (le_max_left _ _) _ _
-      (mul_nonneg (norm_nonneg _) (Real.exp_pos _).le)
-      (h1.trans (hexp ⟨l, hl⟩ z hz.1 hzl)) |>.trans_eq' (one_mul _).symm
+  obtain ⟨u₀, hu₀s, hfar, hnr, hdbar0, hval⟩ := hsm c φ μ h Λ hΛ' v
   set h₂ : ℂ → ℂ := fun z ↦ dbar u₀ z * (((1 - ‖z‖ ^ 2) * Real.exp (-φ z) : ℝ) : ℂ) with hh₂
-  have hh₂n : ∀ z ∈ 𝔻, ‖h₂ z‖ = (1 - ‖z‖ ^ 2) * ‖dbar u₀ z‖ * Real.exp (-φ z) := by
-    intro z hz
-    have hz1 := mem_ball_zero_iff.1 hz
-    have h1 : 0 ≤ 1 - ‖z‖ ^ 2 := by nlinarith [norm_nonneg z]
-    rw [hh₂, norm_mul, Complex.norm_real,
-      Real.norm_of_nonneg (mul_nonneg h1 (Real.exp_pos _).le)]
-    ring
-  have hb2 : ∀ l ∈ Λ, ∀ z ∈ D l, ‖h₂ z‖ₑ ≤ K₁ * ‖wt φ v l‖ₑ := by
-    intro l hl z hz
-    have hzl := (hDdd l hl z hz.1).1 hz.2
-    refine enorm_le_of_norm_le ?_
-    have h1 := mul_le_mul_of_nonneg_right (hnr z hz.1 ⟨l, hl⟩ hzl).2 (Real.exp_pos (-φ z)).le
-    rw [hh₂n z hz.1]
-    refine h1.trans ?_
-    rw [mul_assoc]
-    exact hEK _ (le_max_right _ _) _ _
-      (mul_nonneg (norm_nonneg _) (Real.exp_pos _).le) (hexp ⟨l, hl⟩ z hz.1 hzl)
   -- the `L^p` norms
   have hac : dm1 ≪ volume.restrict 𝔻 := withDensity_absolutelyContinuous _ _
   have hu₀c : ContinuousOn u₀ 𝔻 := hu₀s.continuousOn
   have hdc : ContinuousOn (dbar u₀) 𝔻 := continuousOn_dbar isOpen_ball hu₀s
-  have hexpc : ∀ ψ : ℂ → ℝ, ContinuousOn ψ 𝔻 →
-      ContinuousOn (fun z ↦ (Real.exp (-ψ z) : ℂ)) 𝔻 := fun ψ hψ ↦
-    continuous_ofReal.comp_continuousOn hψ.neg.rexp
+  have hr : ∀ ψ : ℂ → ℝ, ContinuousOn ψ 𝔻 →
+      ContinuousOn (fun z : ℂ ↦ (1 - ‖z‖ ^ 2) * Real.exp (-ψ z)) 𝔻 := fun ψ hψ ↦
+    (by fun_prop : Continuous fun z : ℂ ↦ 1 - ‖z‖ ^ 2).continuousOn.mul hψ.neg.rexp
   have hm1 : AEStronglyMeasurable (wt φ u₀) dm1 :=
-    ((hu₀c.mul (hexpc φ h.weight.continuousOn)).aestronglyMeasurable
-      measurableSet_ball).mono_ac hac
-  have hh₂c : ContinuousOn h₂ 𝔻 := by
-    refine hdc.mul (continuous_ofReal.comp_continuousOn ?_)
-    exact (by fun_prop : Continuous fun z : ℂ ↦ 1 - ‖z‖ ^ 2).continuousOn.mul
-      h.weight.continuousOn.neg.rexp
+    aestronglyMeasurable_dm1_mul hu₀c h.weight.continuousOn.neg.rexp
   have hm2 : AEStronglyMeasurable h₂ dm1 :=
-    (hh₂c.aestronglyMeasurable measurableSet_ball).mono_ac hac
+    aestronglyMeasurable_dm1_mul hdc (hr φ h.weight.continuousOn)
   have hvm : AEStronglyMeasurable (wt φ v) (cnt1 Λ) := by
     by_contra hc'
-    rw [eLpNorm_of_not_aestronglyMeasurable hc'] at hv
-    exact lt_irrefl _ hv
+    exact hv.ne (eLpNorm_of_not_aestronglyMeasurable hc')
   set N := eLpNorm (wt φ v) p (cnt1 Λ)
   have hn1 : eLpNorm (wt φ u₀) p dm1 ≤ K₁ * m * N := by
-    refine eLpNorm_dm1_le_cnt1 hΛc hΛ.1 hDm (M := M)
-      (fun l hl ↦ dm1_pseudoDisc_le (hΛ.1 hl) htI) hb1 (fun z hz h' ↦ ?_) hm1 hvm hp
-    rw [wt, (hfar z hz (hfar0 z hz h')).1, zero_mul]
+    refine hm Λ hΛ' _ _ K₁ (fun z hz l hl hzl ↦ (hnr z hz l hl hzl).1) (fun z hz h' ↦ ?_)
+      hm1 hvm p hp
+    rw [wt, (hfar z hz h').1, zero_mul]
   have hn2 : eLpNorm h₂ p dm1 ≤ K₁ * m * N := by
-    refine eLpNorm_dm1_le_cnt1 hΛc hΛ.1 hDm (M := M)
-      (fun l hl ↦ dm1_pseudoDisc_le (hΛ.1 hl) htI) hb2 (fun z hz h' ↦ ?_) hm2 hvm hp
-    simp only [hh₂, (hfar z hz (hfar0 z hz h')).2, zero_mul]
+    refine hm Λ hΛ' _ _ K₁ (fun z hz l hl hzl ↦ (hnr z hz l hl hzl).2) (fun z hz h' ↦ ?_)
+      hm2 hvm p hp
+    simp only [(hfar z hz h').2, zero_mul]
   have hNtop : K₁ * m * N < ∞ :=
-    ENNReal.mul_lt_top (ENNReal.mul_lt_top ENNReal.coe_lt_top ENNReal.ofReal_lt_top) hv
+    ENNReal.mul_lt_top (ENNReal.mul_lt_top ENNReal.coe_lt_top ENNReal.coe_lt_top) hv
   -- the correction
   set g : ℂ → ℂ := fun z ↦ dbar u₀ z / F z with hg
   have hFg : ∀ z ∈ 𝔻, F z * g z = dbar u₀ z ∧
-      ‖g z * (((1 - ‖z‖ ^ 2) * Real.exp (-τ z) : ℝ) : ℂ)‖ ≤ C₆ * ‖h₂ z‖ := by
-    intro z hz
-    by_cases hd : dbar u₀ z = 0
-    · simp only [hg, hd, zero_div, mul_zero, zero_mul, norm_zero, true_and]
-      positivity
-    obtain ⟨l, hl, hzl⟩ : ∃ l ∈ Λ, dd z l < δ' / 4 := by
-      by_contra hc'
-      exact hd (hfar z hz fun l hl ↦ not_lt.1 fun h' ↦ hc' ⟨l, hl, h'⟩).2
-    have h8 : δ' / 8 ≤ dd z l := not_lt.1 fun h' ↦ hd (hdbar0 z hz ⟨l, hl⟩ h')
-    have hfar' : ∀ l' ∈ Λ, δ' / 8 ≤ dd z l' := by
-      intro l' hl'
-      rcases eq_or_ne l' l with rfl | hne
-      · exact h8
-      have h2 := hΛ'.2 l hl l' hl' hne.symm
-      have h3 := dd_le_add (hΛ.1 hl) (hΛ.1 hl') hz
-      linarith
-    have hlow := hFlow z hz hfar'
-    have hpos : 0 < C₆⁻¹ * Real.exp (φ z - τ z) := mul_pos (inv_pos.2 hC₆) (Real.exp_pos _)
-    have hFz : F z ≠ 0 := norm_pos_iff.1 (hpos.trans_le hlow)
-    refine ⟨mul_div_cancel₀ _ hFz, ?_⟩
-    have hz1 := mem_ball_zero_iff.1 hz
-    have h1 : 0 ≤ 1 - ‖z‖ ^ 2 := by nlinarith [norm_nonneg z]
-    have h9 : Real.exp (-τ z) / ‖F z‖ ≤ C₆ * Real.exp (-φ z) := by
-      rw [div_le_iff₀ (norm_pos_iff.2 hFz)]
-      refine le_trans (le_of_eq ?_) (mul_le_mul_of_nonneg_left hlow
-        (mul_nonneg hC₆.le (Real.exp_pos _).le))
-      rw [mul_mul_mul_comm, mul_inv_cancel₀ hC₆.ne', one_mul, ← Real.exp_add]
-      ring_nf
-    rw [hh₂n z hz, hg, norm_mul, norm_div, Complex.norm_real,
-      Real.norm_of_nonneg (mul_nonneg h1 (Real.exp_pos _).le)]
-    have h10 := mul_le_mul_of_nonneg_left h9 (mul_nonneg h1 (norm_nonneg (dbar u₀ z)))
-    refine le_trans (le_of_eq ?_) (h10.trans_eq ?_) <;> ring
+      ‖g z * (((1 - ‖z‖ ^ 2) * Real.exp (-τ z) : ℝ) : ℂ)‖ ≤ C₆ * ‖h₂ z‖ := fun z hz ↦
+    dbar_div_bounds hC₆ hΛ' (fun z hz h' ↦ (hfar z hz h').2) hdbar0 hFlow hz
   have hgm : AEStronglyMeasurable g (volume.restrict 𝔻) :=
     ((hdc.aestronglyMeasurable measurableSet_ball).aemeasurable.div
       (hFd.continuousOn.aestronglyMeasurable measurableSet_ball).aemeasurable).aestronglyMeasurable
@@ -395,10 +417,8 @@ theorem interp_of_discSum_le (c C : ℝ≥0) (hc : 0 < c) (δ ε : ℝ) (hδ : 0
       c₆ * (K₁ * m * N) := by
     refine le_trans ?_ (mul_le_mul_right hn2 _)
     refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' p ?_ (haeD.mono fun z hz ↦ ?_)
-    · refine (hgm.mul ?_).mono_ac hac
-      refine (continuous_ofReal.comp_continuousOn ?_).aestronglyMeasurable measurableSet_ball
-      exact (by fun_prop : Continuous fun z : ℂ ↦ 1 - ‖z‖ ^ 2).continuousOn.mul
-        hτ.weight.continuousOn.neg.rexp
+    · exact (hgm.mul ((continuous_ofReal.comp_continuousOn
+        (hr τ hτ.weight.continuousOn)).aestronglyMeasurable measurableSet_ball)).mono_ac hac
     · rw [← ofReal_norm, ← ofReal_norm, hc₆, ← ENNReal.ofReal.eq_1,
         ← ENNReal.ofReal_mul hC₆.le]
       exact ENNReal.ofReal_le_ofReal (hFg z hz).2
@@ -419,7 +439,7 @@ theorem interp_of_discSum_le (c C : ℝ≥0) (hc : 0 < c) (δ ε : ℝ) (hδ : 0
   rw [← hval l hl]
   refine eq_of_correction hFd hu₀c hfd hfe hwsol hUo inter_subset_left (fun z hz ↦ ?_)
     ⟨hΛ.1 hl, ?_⟩ ((hF0 l (hΛ.1 hl)).2 hl)
-  · simp [hg, hdbar0 z hz.1 ⟨l, hl⟩ hz.2]
+  · simp [hg, hdbar0 z hz.1 l hl hz.2]
   · change dd l l < δ' / 8
     rw [dd_self]
     positivity
