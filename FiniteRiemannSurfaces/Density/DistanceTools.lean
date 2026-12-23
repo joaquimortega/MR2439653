@@ -370,6 +370,81 @@ theorem dS_le_funnel (hH : HasFunction (closure S.carrier)) (i : Fin S.numEnds)
     exact mul_le_mul_of_nonneg_left (by linarith) hη
   linarith
 
+/-- If all the sums of `d` over the partitions of `[0, 1]` are at most `M`, then so is the sum of
+the sums over `m` equal pieces of `[0, a]` and of `[b, 1]`. -/
+private theorem sum_two_pieces_le {d : ℝ → ℝ → ℝ} (hd : ∀ s t, 0 ≤ d s t) {M : ℝ}
+    (h6 : ∀ (n : ℕ) (τ : ℕ → ℝ), Monotone τ → τ 0 = 0 → τ n = 1 →
+      ∑ k ∈ Finset.range n, d (τ k) (τ (k + 1)) ≤ M)
+    {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) (hb : b ≤ 1) {m : ℕ} (hm0 : 0 < m) :
+    (∑ k ∈ Finset.range m, d (a * (k / m)) (a * ((k + 1 : ℕ) / m))) +
+      ∑ k ∈ Finset.range m, d (b + (1 - b) * (k / m)) (b + (1 - b) * ((k + 1 : ℕ) / m)) ≤ M := by
+  have hm' : (m : ℝ) ≠ 0 := by positivity
+  -- the partition made of the two pieces and the jump from `a` to `b`
+  set τ : ℕ → ℝ := fun k ↦ if k ≤ m then a * (k / m)
+    else if k ≤ m + 1 + m then b + (1 - b) * ((k - (m + 1) : ℕ) / m) else 1 with hτ
+  have hτ1 : ∀ k ≤ m, τ k = a * (k / m) := fun k hk ↦ ite_eq_left hk
+  have hτ2 : ∀ k ≤ m, τ (m + 1 + k) = b + (1 - b) * (k / m) := fun k hk ↦ by
+    simp only [hτ]
+    rw [ite_eq_right (by lia), ite_eq_left (by lia), Nat.add_sub_cancel_left]
+  have hmono : Monotone τ := by
+    refine monotone_nat_of_le_succ fun k ↦ ?_
+    rcases lt_trichotomy k m with hk | hk | hk
+    · rw [hτ1 k hk.le, hτ1 (k + 1) hk]
+      have := ha
+      gcongr
+      exact k.le_succ
+    · have h0 := hτ2 0 m.zero_le
+      rw [add_zero, Nat.cast_zero, zero_div, mul_zero, add_zero] at h0
+      rw [hτ1 k hk.le, hk, h0, div_self hm', mul_one]
+      exact hab
+    · obtain ⟨j, rfl⟩ : ∃ j, k = m + 1 + j := ⟨k - (m + 1), by lia⟩
+      rcases lt_trichotomy j m with hj | hj | hj
+      · rw [hτ2 j hj.le, show m + 1 + j + 1 = m + 1 + (j + 1) by ring, hτ2 (j + 1) hj]
+        have := sub_nonneg.2 hb
+        gcongr
+        exact j.le_succ
+      · rw [hτ2 j hj.le, hj, div_self hm', mul_one, add_sub_cancel]
+        simp only [hτ]
+        rw [ite_eq_right (by lia), ite_eq_right (by lia)]
+      · simp only [hτ]
+        rw [ite_eq_right (by lia), ite_eq_right (by lia), ite_eq_right (by lia),
+          ite_eq_right (by lia)]
+  have hτend : τ (m + 1 + m) = 1 := by
+    rw [hτ2 m le_rfl, div_self hm', mul_one, add_sub_cancel]
+  have hsum := h6 (m + 1 + m) τ hmono (by simp [hτ1 0 m.zero_le]) hτend
+  rw [Finset.sum_range_add, Finset.sum_range_succ] at hsum
+  have e1 : ∑ k ∈ Finset.range m, d (τ k) (τ (k + 1))
+      = ∑ k ∈ Finset.range m, d (a * (k / m)) (a * ((k + 1 : ℕ) / m)) :=
+    Finset.sum_congr rfl fun k hk ↦ by
+      rw [Finset.mem_range] at hk
+      rw [hτ1 k hk.le, hτ1 (k + 1) hk]
+  have e2 : ∑ k ∈ Finset.range m, d (τ (m + 1 + k)) (τ (m + 1 + k + 1))
+      = ∑ k ∈ Finset.range m,
+          d (b + (1 - b) * (k / m)) (b + (1 - b) * ((k + 1 : ℕ) / m)) :=
+    Finset.sum_congr rfl fun k hk ↦ by
+      rw [Finset.mem_range] at hk
+      rw [add_assoc (m + 1) k, hτ2 k hk.le, hτ2 (k + 1) hk]
+  rw [e1, e2] at hsum
+  linarith [hd (τ m) (τ (m + 1))]
+
+omit [PreconnectedSpace X] [MeasurableSpace X] [BorelSpace X] in
+/-- Along a path in the surface the points with close times are at distance at most `1`. -/
+private theorem exists_dS_le_one_of_path (hH : HasFunction (closure S.carrier)) {γ : ℝ → X}
+    (h1 : ContinuousOn γ (Icc 0 1)) (h2 : MapsTo γ (Icc 0 1) S.carrier) :
+    ∃ δ > (0 : ℝ), ∀ t ∈ Icc (0 : ℝ) 1, ∀ t' ∈ Icc (0 : ℝ) 1, |t - t'| < δ →
+      dS S (γ t) (γ t') ≤ 1 := by
+  have hc : ContinuousOn (fun x : ℝ × ℝ ↦ dS S (γ x.1) (γ x.2)) (Icc 0 1 ×ˢ Icc 0 1) :=
+    (dS_finite_continuous_triangle S hH).2.1.comp (h1.prodMap h1) (h2.prodMap h2)
+  obtain ⟨δ, hδ0, hδ⟩ := Metric.uniformContinuousOn_iff.1
+    ((isCompact_Icc.prod isCompact_Icc).uniformContinuousOn_of_continuous hc) 1 one_pos
+  have hmet := dS_metric S hH
+  refine ⟨δ, hδ0, fun t ht t' ht' h ↦ ?_⟩
+  have h' := hδ (t, t') ⟨ht, ht'⟩ (t, t) ⟨ht, ht⟩ (by
+    rw [Prod.dist_eq]
+    simpa [Real.dist_eq, abs_sub_comm t', hδ0] using h)
+  simp only [hmet.1, Real.dist_eq, sub_zero] at h'
+  exact (le_abs_self _).trans h'.le
+
 omit [PreconnectedSpace X] [MeasurableSpace X] [BorelSpace X] in
 /-- Lower bound of the distance between two points of a funnel close to the boundary: the distance
 of the disc is bounded by that of the surface. -/
@@ -384,18 +459,8 @@ theorem dd_le_funnel (hH : HasFunction (closure S.carrier)) (i : Fin S.numEnds)
   have hpS : p ∈ S.carrier := (S.mem_carrier_iff i _ hp).2 hp2
   have hqS : q ∈ S.carrier := (S.mem_carrier_iff i _ hq).2 hq2
   obtain ⟨γ, h1, h2, h3, h5, h6⟩ := exists_path_sum_dS_le S hH hpS hqS one_pos
-  have hc : ContinuousOn (fun x : ℝ × ℝ ↦ dS S (γ x.1) (γ x.2)) (Icc 0 1 ×ˢ Icc 0 1) :=
-    (dS_finite_continuous_triangle S hH).2.1.comp (h1.prodMap h1) (h2.prodMap h2)
-  obtain ⟨δ, hδ0, hδ⟩ := Metric.uniformContinuousOn_iff.1
-    ((isCompact_Icc.prod isCompact_Icc).uniformContinuousOn_of_continuous hc) 1 one_pos
   have hmet := dS_metric S hH
-  have hunif : ∀ t ∈ Icc (0 : ℝ) 1, ∀ t' ∈ Icc (0 : ℝ) 1, |t - t'| < δ →
-      dS S (γ t) (γ t') ≤ 1 := fun t ht t' ht' h ↦ by
-    have h' := hδ (t, t') ⟨ht, ht'⟩ (t, t) ⟨ht, ht⟩ (by
-      rw [Prod.dist_eq]
-      simpa [Real.dist_eq, abs_sub_comm t', hδ0] using h)
-    simp only [hmet.1, Real.dist_eq, sub_zero] at h'
-    exact (le_abs_self _).trans h'.le
+  obtain ⟨δ, hδ0, hunif⟩ := exists_dS_le_one_of_path S hH h1 h2
   obtain ⟨n, hn⟩ := exists_nat_one_div_lt hδ0
   have hn' : 1 / ((n + 1 : ℕ) : ℝ) < δ := by exact_mod_cast hn
   set m := n + 1
@@ -445,53 +510,8 @@ theorem dd_le_funnel (hH : HasFunction (closure S.carrier)) (i : Fin S.numEnds)
   simp only [sub_zero, zero_add] at h01
   rw [h3] at h01
   rw [h5] at h02
-  -- the partition made of the two pieces and the jump from `a` to `b`
-  set τ : ℕ → ℝ := fun k ↦ if k ≤ m then a * (k / m)
-    else if k ≤ m + 1 + m then b + (1 - b) * ((k - (m + 1) : ℕ) / m) else 1 with hτ
-  have hτ1 : ∀ k ≤ m, τ k = a * (k / m) := fun k hk ↦ ite_eq_left hk
-  have hτ2 : ∀ k ≤ m, τ (m + 1 + k) = b + (1 - b) * (k / m) := fun k hk ↦ by
-    simp only [hτ]
-    rw [ite_eq_right (by lia), ite_eq_left (by lia), Nat.add_sub_cancel_left]
-  have hmono : Monotone τ := by
-    refine monotone_nat_of_le_succ fun k ↦ ?_
-    rcases lt_trichotomy k m with hk | hk | hk
-    · rw [hτ1 k hk.le, hτ1 (k + 1) hk]
-      have := haI.1
-      gcongr
-      exact k.le_succ
-    · have h0 := hτ2 0 m.zero_le
-      rw [add_zero, Nat.cast_zero, zero_div, mul_zero, add_zero] at h0
-      rw [hτ1 k hk.le, hk, h0, div_self hm', mul_one]
-      exact hab
-    · obtain ⟨j, rfl⟩ : ∃ j, k = m + 1 + j := ⟨k - (m + 1), by lia⟩
-      rcases lt_trichotomy j m with hj | hj | hj
-      · rw [hτ2 j hj.le, show m + 1 + j + 1 = m + 1 + (j + 1) by ring, hτ2 (j + 1) hj]
-        have := sub_nonneg.2 hbI'.2
-        gcongr
-        exact j.le_succ
-      · rw [hτ2 j hj.le, hj, div_self hm', mul_one, add_sub_cancel]
-        simp only [hτ]
-        rw [ite_eq_right (by lia), ite_eq_right (by lia)]
-      · simp only [hτ]
-        rw [ite_eq_right (by lia), ite_eq_right (by lia), ite_eq_right (by lia),
-          ite_eq_right (by lia)]
-  have hτend : τ (m + 1 + m) = 1 := by
-    rw [hτ2 m le_rfl, div_self hm', mul_one, add_sub_cancel]
-  have hsum := h6 (m + 1 + m) τ hmono (by simp [hτ1 0 m.zero_le]) hτend
-  rw [Finset.sum_range_add, Finset.sum_range_succ] at hsum
-  have e1 : ∑ k ∈ Finset.range m, dS S (γ (τ k)) (γ (τ (k + 1)))
-      = ∑ k ∈ Finset.range m, dS S (γ (a * (k / m))) (γ (a * ((k + 1 : ℕ) / m))) :=
-    Finset.sum_congr rfl fun k hk ↦ by
-      rw [Finset.mem_range] at hk
-      rw [hτ1 k hk.le, hτ1 (k + 1) hk]
-  have e2 : ∑ k ∈ Finset.range m, dS S (γ (τ (m + 1 + k))) (γ (τ (m + 1 + k + 1)))
-      = ∑ k ∈ Finset.range m,
-          dS S (γ (b + (1 - b) * (k / m))) (γ (b + (1 - b) * ((k + 1 : ℕ) / m))) :=
-    Finset.sum_congr rfl fun k hk ↦ by
-      rw [Finset.mem_range] at hk
-      rw [add_assoc (m + 1) k, hτ2 k hk.le, hτ2 (k + 1) hk]
-  rw [e1, e2] at hsum
-  have hjump := hmet.2.2.1 (γ (τ m)) (γ (τ (m + 1)))
+  have hsum := sum_two_pieces_le (d := fun s t ↦ dS S (γ s) (γ t)) (fun _ _ ↦ hmet.2.2.1 _ _)
+    h6 haI.1 hab hbI'.2 hm0
   have hD : dd (S.collar i (γ a)) (S.collar i (γ b)) ≤ 4 * Real.artanh s :=
     dD_le_of_norm_le hs1 (haeq.trans_le hs₁'.le) (hbeq.trans_le hs₁'.le)
   have hna := (hfa a ⟨haI.1, le_rfl⟩).2.2

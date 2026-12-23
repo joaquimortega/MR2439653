@@ -8,7 +8,6 @@ module
 public import FiniteRiemannSurfaces.Disc.Basic
 public import FiniteRiemannSurfaces.Green
 public import FiniteRiemannSurfaces.Extension
-public import FiniteRiemannSurfaces.WeightTools
 
 /-!
 # Densities on the surface: local conditions near the ends, and the facts used (blueprint M14)
@@ -38,11 +37,13 @@ noncomputable def _root_.FRS.FiniteSurface.pts (S : FiniteSurface X) (i : Fin S.
 noncomputable def _root_.FRS.FiniteSurface.push (S : FiniteSurface X) (i : Fin S.numEnds) (s : ℝ)
     (μ : Measure X) : Measure ℂ := (μ.restrict (S.funnel i s)).map (S.collar i)
 
-/-- Local conditions near the end. -/
+/-- The local condition near the end for the upper density: for `s < |ζ| < 1` the counting sum of
+the kernel of radius `R` over `Λ` is at most `1 - ε` times its mass for `μ`. -/
 def LCp (R ε s : ℝ) (Λ : Set ℂ) (μ : Measure ℂ) : Prop := ∀ ζ : ℂ, s < ‖ζ‖ → ‖ζ‖ < 1 →
   discSum R Λ ζ ≤ ENNReal.ofReal (1 - ε) * discMass R μ ζ
 
-/-- The local condition near the end for the lower density. -/
+/-- The local condition near the end for the lower density: for `s < |ζ| < 1` the counting sum of
+the kernel of radius `R` over `Λ` is at least `1 + ε` times its mass for `μ`. -/
 def LCm (R ε s : ℝ) (Λ : Set ℂ) (μ : Measure ℂ) : Prop := ∀ ζ : ℂ, s < ‖ζ‖ → ‖ζ‖ < 1 →
   ENNReal.ofReal (1 + ε) * discMass R μ ζ ≤ discSum R Λ ζ
 
@@ -52,7 +53,8 @@ noncomputable def P (S : FiniteSurface X) (r : ℝ) (z w : X) : ℝ := green (hy
 /-- The hyperbolic distance of the surface, as a real number. -/
 noncomputable def dS (S : FiniteSurface X) (p q : X) : ℝ := (hypEDist S.carrier p q).toReal
 
-/-- the part of the disc where the averaging fails -/
+/-- The part of the disc `D(z, r)` where the averaging fails: in the core of `S`, within distance
+`a` of `z`, or within distance `a` of the boundary of the disc. -/
 def bad (S : FiniteSurface X) (s a r : ℝ) (z : X) : Set X :=
   {w ∈ S.carrier | w ∈ S.core s ∨ dS S z w < a ∨ (r - a ≤ dS S z w ∧ dS S z w < r)}
 
@@ -81,22 +83,6 @@ private theorem hasFunction_mono {A B : Set X} (h : HasFunction A) (hBA : B ⊆ 
     HasFunction B := by
   obtain ⟨H, W, M, hW, hAW, hd, hM, hc⟩ := h
   exact ⟨H, W, M, hW, hBA.trans hAW, hd, fun x hx ↦ hM x (hBA hx), hc⟩
-
-/-- Scalar multiples of a measure increase with the scalar. -/
-private theorem smul_measure_mono {α : Type*} [MeasurableSpace α] {c c' : ℝ≥0} (h : c ≤ c')
-    (m : Measure α) : c • m ≤ c' • m :=
-  Measure.le_iff'.2 fun s ↦ by
-    simp only [smul_apply]
-    exact smul_le_smul_of_nonneg_right h zero_le
-
-/-- Push-forwards preserve the order of measures. -/
-private theorem map_le_map_of_le {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
-    {f : α → β} {m₁ m₂ : Measure α} (h : m₁ ≤ m₂) (hf : AEMeasurable f m₂) :
-    m₁.map f ≤ m₂.map f :=
-  Measure.le_iff.2 fun s hs ↦ by
-    rw [Measure.map_apply_of_aemeasurable (hf.mono_measure h) hs,
-      Measure.map_apply_of_aemeasurable hf hs]
-    exact h _
 
 section Needs
 include hS hH
@@ -179,8 +165,8 @@ theorem exists_push_area_comparison {A : Measure X} (hA : IsHypArea S.carrier A)
   have hle : B i ≤ max 1 (Finset.univ.sup B) :=
     le_max_of_le_right (Finset.le_sup (Finset.mem_univ i))
   refine ⟨le_trans ?_ (hlo i), (hup i).trans ?_⟩
-  · exact smul_measure_mono (inv_anti₀ (zero_lt_one.trans_le (hB i)) hle) _
-  · exact smul_measure_mono hle _
+  · exact IsOrderedSMul.smul_le_smul_right _ _ (inv_anti₀ (zero_lt_one.trans_le (hB i)) hle) _
+  · exact IsOrderedSMul.smul_le_smul_right _ _ hle _
 
 omit [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [PreconnectedSpace X]
   hH in
@@ -270,11 +256,11 @@ theorem exists_push_laplacian_comparison {μ : Measure X} (hb : HasBoundedLaplac
   have h3 : c • S.push i s₀ A ≤ S.push i s₀ μ := by
     unfold FiniteSurface.push
     rw [← Measure.map_smul _ (haem A)]
-    exact map_le_map_of_le h1 (haem μ)
+    exact Measure.map_mono_of_aemeasurable h1 (haem μ)
   have h4 : S.push i s₀ μ ≤ C • S.push i s₀ A := by
     unfold FiniteSurface.push
     rw [← Measure.map_smul _ (haem A)]
-    exact map_le_map_of_le h2 ((haem A).smul_measure (C : ℝ≥0∞))
+    exact Measure.map_mono_of_aemeasurable h2 ((haem A).smul_measure (C : ℝ≥0∞))
   constructor
   · rw [mul_smul]
     exact (Measure.le_iff'.2 fun s ↦ by
