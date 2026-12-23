@@ -451,6 +451,18 @@ private theorem lintegral_gR_le_setLIntegral_green {μ : Measure X} {s₀ R r : 
   refine ENNReal.ofReal_le_ofReal ?_
   exact (green_nonneg_mono S hH hUo hUS ⟨ζ, ⟨hζD, by rwa [dd_self]⟩, hp⟩).2.2 _ hVo hUV hVS w hwp
 
+omit hS hH [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X] [T2Space X]
+  [PreconnectedSpace X] [MeasurableSpace X] [BorelSpace X] in
+/-- Dividing a radius `R` twice by `1 + 1 / (4 R)` shrinks it by at most `1`. -/
+private theorem sub_one_le_div_div {R η : ℝ} (hη : 0 < η) (hηR : η * R = 1 / 4)
+    (hη1 : η ≤ 1 / 4) : R - 1 ≤ R / (1 + η) / (1 + η) := by
+  have h1η : 0 < 1 + η := by linarith
+  rw [div_div, le_div_iff₀ (mul_pos h1η h1η)]
+  have : (R - 1) * ((1 + η) * (1 + η)) =
+      R + 2 * (η * R) + η * (η * R) - (1 + 2 * η + η * η) := by ring
+  rw [this, hηR]
+  nlinarith
+
 /-- **D1.** If the upper density is less than one, the local condition `LCp` holds near every end
 for all large radii. -/
 theorem LCp_of_upperDensity_lt_one {μ : Measure X} (hb : HasBoundedLaplacian S.carrier μ)
@@ -473,7 +485,6 @@ theorem LCp_of_upperDensity_lt_one {μ : Measure X} (hb : HasBoundedLaplacian S.
   obtain ⟨r₁, hr₁⟩ := eventually_atTop.1 (eventually_lt_of_limsup_lt hqd)
   obtain ⟨N, M, c, C, t, hM, hc, hs₀t, ht1, hN, hgreen, hμ, h4⟩ :=
     exists_constants S hS hH hb hΛ hsep h₀ h₁
-  have hc' : (0 : ℝ) < c := hc
   have := Real.pi_pos
   set K : ℝ := N * M + C / Real.pi + 2 * C
   have hK0 : 0 ≤ K := by positivity
@@ -567,7 +578,6 @@ theorem LCm_of_one_lt_lowerDensity {μ : Measure X} (hb : HasBoundedLaplacian S.
   obtain ⟨r₁, hr₁⟩ := eventually_atTop.1 (eventually_lt_of_lt_liminf hqd)
   obtain ⟨N, M, c, C, t, hM, hc, hs₀t, ht1, hN, hgreen, hμ, h4⟩ :=
     exists_constants S hS hH hb hΛ hsep h₀ h₁
-  have hc' : (0 : ℝ) < c := hc
   set K : ℝ := N * M + 4 * C
   have hK0 : 0 ≤ K := by positivity
   refine ⟨ε, hε0, max (max (2 * r₁) 2) (K / (ε * c) + 2), fun R hR ↦ ?_⟩
@@ -585,20 +595,10 @@ theorem LCm_of_one_lt_lowerDensity {μ : Measure X} (hb : HasBoundedLaplacian S.
   set r := R / (1 + η)
   have hrR : r * (1 + η) = R := div_mul_cancel₀ R h1η.ne'
   have hRr2 : R / 2 ≤ r := div_le_div_of_nonneg_left hR0.le h1η (by linarith)
-  set R'' := r / (1 + η) with hR''def
-  have hR''R : R'' * (1 + η) * (1 + η) = R := by
-    rw [hR''def, div_mul_cancel₀ r h1η.ne', hrR]
+  set R'' := r / (1 + η)
   have hR''r : R'' ≤ r := div_le_self (div_nonneg hR0.le h1η.le) (by linarith)
   have hrR' : r ≤ R := div_le_self hR0.le (by linarith)
-  have hR''1 : R - 1 ≤ R'' := by
-    have h2 : (R - 1) * ((1 + η) * (1 + η)) ≤ R := by
-      have : (R - 1) * ((1 + η) * (1 + η)) =
-          R + 2 * (η * R) + η * (η * R) - (1 + 2 * η + η * η) := by ring
-      rw [this, hηR]
-      nlinarith
-    rw [← hR''R, mul_assoc] at h2
-    rw [← hR''R, mul_assoc]
-    exact le_of_mul_le_mul_right h2 (mul_pos h1η h1η)
+  have hR''1 : R - 1 ≤ R'' := sub_one_le_div_div hη0 hηR (by linarith)
   have hR''0 : 0 < R'' := by linarith
   obtain ⟨s, hs1, hs⟩ := exists_near S hH (t := t) (fun i ↦ (h₀ i).trans_le hs₀t) ht1
     (r := r) (η := η) (T := R) (by linarith) hη0 (by rw [mul_comm, hrR])
@@ -615,7 +615,6 @@ theorem LCm_of_one_lt_lowerDensity {μ : Measure X} (hb : HasBoundedLaplacian S.
     (fun q hq ↦ ⟨(hout q hq).1, hrr ▸ (hout q hq).2⟩) (hN p hpS) (hgreen p hpS) (h4 i)
   have hmass := lintegral_gR_le_setLIntegral_green S hH (μ := μ) (s₀ := s₀) hζD hR''0
     (hinner R'' (hR''r.trans hrR')) hpt.1 hψp (hin R'' le_rfl)
-  have hup := (discMass_upper_bounds (hμ i).2 hR1 hζD)
   have hG : discMass R (S.push i s₀ μ) ζ ≤
       (∫⁻ w in hypDisc S.carrier p r, ENNReal.ofReal (green (hypDisc S.carrier p r) p w) ∂μ) /
         ENNReal.ofReal (2 * Real.pi) + ENNReal.ofReal (2 * C) := by
