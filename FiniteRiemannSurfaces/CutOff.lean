@@ -136,7 +136,7 @@ private theorem contDiffAt_profile (s T : ℝ) {ζ : ℂ} (h0 : ζ ≠ 0) (h1 : 
     (((contDiffAt_const.mul (ha.comp ζ hn)).sub contDiffAt_const).div_const T))
 
 /-- The derivative of `Real.smoothTransition` is bounded. -/
-private theorem exists_abs_deriv_smoothTransition_le :
+theorem exists_abs_deriv_smoothTransition_le :
     ∃ L : ℝ, 0 ≤ L ∧ ∀ x, |deriv Real.smoothTransition x| ≤ L := by
   have hc : Continuous (deriv Real.smoothTransition) :=
     (Real.smoothTransition.contDiff (n := 1)).continuous_deriv le_rfl

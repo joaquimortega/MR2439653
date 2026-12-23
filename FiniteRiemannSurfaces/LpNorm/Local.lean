@@ -429,13 +429,6 @@ private theorem differentiableAt_cutoff_comp_symm {χ : X → ℝ}
   rw [preimage_univ, inter_univ] at h
   exact (h.contDiffAt (f.open_target.mem_nhds (f.map_source hxf))).differentiableAt (by simp)
 
-/-- `∂̄` commutes with finite sums of differentiable functions. -/
-private theorem dbar_finsetSum {ι : Type} [Fintype ι] {a : ι → ℂ → ℂ} {z : ℂ}
-    (ha : ∀ j, DifferentiableAt ℝ (a j) z) :
-    dbar (fun z ↦ ∑ j, a j z) z = ∑ j, dbar (a j) z := by
-  simp only [dbar, fderiv_fun_sum fun j _ ↦ ha j, _root_.sum_apply,
-    Finset.mul_sum, ← Finset.sum_add_distrib]
-
 omit [MeasurableSpace X] [BorelSpace X] [T2Space X] in
 /-- The formula for the correction of `η` by the glued solution, in a chart. -/
 private theorem coeff_sub_dbar_sum {V : Set X} (hV : IsOpen V) {ι : Type} [Fintype ι]
@@ -471,7 +464,7 @@ private theorem coeff_sub_dbar_sum {V : Set X} (hV : IsOpen V) {ι : Type} [Fint
       rw [dbar_congr e1, dbar_const, hD, hz.self_of_nhds, Complex.ofReal_zero, zero_mul,
         mul_zero, add_zero]
   have h1 : dbar ((fun y ↦ ∑ i, g i y) ∘ f.symm) (f x) = ∑ j, dbar (g j ∘ f.symm) (f x) :=
-    dbar_finsetSum hgdiff
+    (FRS.dbar_finsetSum Finset.univ _ fun j _ ↦ hgdiff j).2
   change η.coeff f x - dbar ((fun y ↦ ∑ i, g i y) ∘ f.symm) (f x) = _
   rw [h1, Finset.sum_congr rfl fun j _ ↦ hterm j, Finset.sum_add_distrib, ← Finset.sum_mul]
   ring
@@ -490,7 +483,8 @@ private theorem sum_dbar_cutoff_eq_zero {ι : Type} [Fintype ι] {χ : ι → X 
       exact hOo.mem_nhds hxO
     filter_upwards [hc'.eventually h'] with z hz
     simp only [Function.comp_apply, ← Complex.ofReal_sum, hO1 _ hz, Complex.ofReal_one]
-  rw [← dbar_finsetSum fun j ↦ differentiableAt_cutoff_comp_symm (hχs j) hfc hxf,
+  rw [← (FRS.dbar_finsetSum Finset.univ _ fun j _ ↦
+    differentiableAt_cutoff_comp_symm (hχs j) hfc hxf).2,
     dbar_congr e, dbar_const]
 
 /-- The correction of `η` by the glued solution is a combination of the derivatives of the

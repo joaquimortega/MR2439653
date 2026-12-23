@@ -5,7 +5,7 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import FiniteRiemannSurfaces.Dbar
+public import FiniteRiemannSurfaces.CutOff
 public import FiniteRiemannSurfaces.WeakLimits.Theorem13.Zooms
 
 /-!
@@ -120,25 +120,6 @@ theorem isUniquenessSet_of_isSampling {V : Set X} (hs : IsSampling V φ Λ) :
   have h3 := norm_le_of_supNorm_le le_rfl h2 hx
   rwa [zero_mul, norm_le_zero_iff] at h3
 
-/-- The derivative of `Real.smoothTransition` is bounded. -/
-private theorem exists_norm_deriv_smoothTransition_le :
-    ∃ K : ℝ, ∀ x, ‖deriv Real.smoothTransition x‖ ≤ K := by
-  have hΘs : ContDiff ℝ (⊤ : ℕ∞) Real.smoothTransition := Real.smoothTransition.contDiff
-  refine (hΘs.continuous_deriv (by exact_mod_cast le_top)).bounded_above_of_compact_support
-    (HasCompactSupport.of_support_subset_isCompact (isCompact_Icc (a := (0 : ℝ)) (b := 1))
-      fun x hx ↦ ?_)
-  by_contra h'
-  refine hx ?_
-  rcases not_and_or.1 h' with h' | h'
-  · have : Real.smoothTransition =ᶠ[𝓝 x] fun _ ↦ (0 : ℝ) := by
-      filter_upwards [Iio_mem_nhds (not_le.1 h')] with y hy
-      exact Real.smoothTransition.zero_of_nonpos (le_of_lt hy)
-    rw [this.deriv_eq, deriv_const]
-  · have : Real.smoothTransition =ᶠ[𝓝 x] fun _ ↦ (1 : ℝ) := by
-      filter_upwards [Ioi_mem_nhds (not_le.1 h')] with y hy
-      exact Real.smoothTransition.one_of_one_le (le_of_lt hy)
-    rw [this.deriv_eq, deriv_const]
-
 /-- `∂̄` is at most the norm of the real derivative. -/
 private theorem norm_dbar_le_norm_fderiv (χ : ℂ → ℂ) (w : ℂ) :
     ‖AnalysisToolkit.dbar χ w‖ ≤ ‖fderiv ℝ χ w‖ := by
@@ -162,8 +143,8 @@ theorem exists_disc_cutOff :
         ‖AnalysisToolkit.dbar χ w‖ ≤ c / T / (1 - ‖w‖ ^ 2) := by
   set Θ := Real.smoothTransition with hΘ
   have hΘs : ContDiff ℝ (⊤ : ℕ∞) Θ := Real.smoothTransition.contDiff
-  obtain ⟨K, hK⟩ := exists_norm_deriv_smoothTransition_le
-  have hK0 : 0 ≤ K := (norm_nonneg _).trans (hK 0)
+  obtain ⟨K, hK0, hK⟩ := exists_abs_deriv_smoothTransition_le
+  simp only [← Real.norm_eq_abs] at hK
   refine ⟨2 * K + 1, by positivity, fun a T ha0 ha1 hT ↦ ?_⟩
   have hpos : ∀ w ∈ ball (0 : ℂ) 1, 0 < 1 - ‖w‖ ^ 2 := fun w hw ↦
     TauCeti.one_sub_sq_norm_pos_of_norm_lt_one (mem_ball_zero_iff.1 hw)

@@ -30,7 +30,7 @@ section Lemma3
 variable [IsManifold 𝓘(ℂ) 1 X] [T2Space X]
 
 /-- `∂̄` of a finite sum of real differentiable functions. -/
-private theorem dbar_finsetSum {ι : Type} (s : Finset ι) (F : ι → ℂ → ℂ) {z : ℂ}
+public theorem dbar_finsetSum {ι : Type} (s : Finset ι) (F : ι → ℂ → ℂ) {z : ℂ}
     (h : ∀ i ∈ s, DifferentiableAt ℝ (F i) z) :
     DifferentiableAt ℝ (fun w ↦ ∑ i ∈ s, F i w) z ∧
       AnalysisToolkit.dbar (fun w ↦ ∑ i ∈ s, F i w) z = ∑ i ∈ s, AnalysisToolkit.dbar (F i) z := by
