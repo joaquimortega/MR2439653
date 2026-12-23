@@ -191,13 +191,6 @@ theorem IsDiscWeight.isAssociatedWeight_unitDisc {ρ : ℝ} (hρ : ρ ∈ Ioo (0
 
 /-! ### Comparison of the hyperbolic area with the area -/
 
-/-- Multiplication of measures by constants is monotone in both arguments. -/
-private theorem smul_measure_mono {α : Type*} [MeasurableSpace α] {c₁ c₂ : ℝ≥0∞}
-    {m₁ m₂ : Measure α} (hc : c₁ ≤ c₂) (hm : m₁ ≤ m₂) : c₁ • m₁ ≤ c₂ • m₂ :=
-  Measure.le_iff'.2 fun s ↦ by
-    rw [smul_apply, smul_apply]
-    exact mul_le_mul' hc (hm s)
-
 /-- The hyperbolic area dominates the area in the disc. -/
 private theorem volume_restrict_le_hyperbolicArea {s : Set ℂ} (hs : s ⊆ ball 0 1)
     (hm : MeasurableSet s) : volume.restrict s ≤ hyperbolicArea.restrict s := by
@@ -277,10 +270,10 @@ private theorem locallyLipschitzOn_annulus {r₀ b : ℝ} {f : ℂ → ℝ} {ν 
     fun w hw ↦ ⟨(hn w hw).1, (hn w hw).2.trans_lt hρ⟩, ?_⟩
   refine (Measure.restrict_mono subset_rfl hu).trans ?_
   rw [Measure.restrict_smul]
-  refine (smul_measure_mono le_rfl (hyperbolicArea_restrict_le hρ (fun w hw ↦ (hn w hw).2)
+  refine (IsOrderedSMul.smul_le_smul le_rfl (hyperbolicArea_restrict_le hρ (fun w hw ↦ (hn w hw).2)
     measurableSet_ball)).trans ?_
   rw [smul_smul]
-  exact smul_measure_mono le_rfl Measure.restrict_le_self
+  exact IsOrderedSMul.smul_le_smul le_rfl Measure.restrict_le_self
 
 /-- A smooth function on the plane whose Laplacian is a nonnegative radial kernel, bounded below
 on `{|ζ| < r₂}` and zero off `{|ζ| < r₃}`. -/
@@ -355,10 +348,10 @@ private theorem lower_bound_extension {r₀ r₂ a : ℝ} (h02 : r₀ < r₂) (h
       exact ENNReal.one_le_ofReal.2 (hg1 z (mem_ball_zero_iff.1 hz))
     calc ENNReal.ofReal a' • hyperbolicArea.restrict s
         ≤ ENNReal.ofReal a' • (ENNReal.ofReal ((1 - r₂ ^ 2)⁻¹ ^ 2) • volume.restrict s) :=
-          smul_measure_mono le_rfl e1
+          IsOrderedSMul.smul_le_smul le_rfl e1
       _ ≤ (1 : ℝ≥0∞) • volume.restrict s := by
           rw [smul_smul]
-          exact smul_measure_mono e2 le_rfl
+          exact IsOrderedSMul.smul_le_smul e2 le_rfl
       _ ≤ ν₂.restrict s := by rwa [one_smul]
       _ ≤ (ν₁ + ν₂).restrict s :=
           Measure.restrict_mono subset_rfl (Measure.le_add_left le_rfl)
@@ -376,7 +369,7 @@ private theorem lower_bound_extension {r₀ r₂ a : ℝ} (h02 : r₀ < r₂) (h
     have e2 := Measure.restrict_mono (subset_refl sᶜ) hl
     rw [Measure.restrict_smul, Measure.restrict_restrict_of_subset hsub] at e2
     rw [Measure.restrict_smul]
-    refine (smul_measure_mono (ENNReal.ofReal_le_ofReal (min_le_left _ _)) le_rfl).trans
+    refine (IsOrderedSMul.smul_le_smul (ENNReal.ofReal_le_ofReal (min_le_left _ _)) le_rfl).trans
       (e2.trans ?_)
     rw [← e1]
     exact Measure.restrict_mono subset_rfl (Measure.le_add_right le_rfl)
@@ -604,12 +597,12 @@ theorem exists_discWeight_of_annulus {r₀ r₃ a b : ℝ} (h₀ : 0 < r₀) (h�
     rw [ENNReal.ofReal_add (le_max_right _ _) hG0, add_smul]
     refine add_le_add ?_ ?_
     · exact (hν₁le.trans hu).trans
-        (smul_measure_mono (ENNReal.ofReal_le_ofReal (le_max_left _ _)) le_rfl)
+        (IsOrderedSMul.smul_le_smul (ENNReal.ofReal_le_ofReal (le_max_left _ _)) le_rfl)
     · have h1 : ν₂ ≤ ENNReal.ofReal G • volume.restrict D := by
         rw [← withDensity_const]
         exact withDensity_mono (.of_forall fun z ↦
           ENNReal.ofReal_le_ofReal ((le_abs_self _).trans (hgG z)))
-      refine h1.trans (smul_measure_mono le_rfl ?_)
+      refine h1.trans (IsOrderedSMul.smul_le_smul le_rfl ?_)
       exact (volume_restrict_le_hyperbolicArea subset_rfl measurableSet_ball).trans
         Measure.restrict_le_self
   obtain ⟨a', ha'0, hlower⟩ : ∃ a' : ℝ, 0 < a' ∧
@@ -808,7 +801,7 @@ private theorem annulus_subset_collar (S : FiniteSurface X) (i : Fin S.numEnds) 
 omit [MeasurableSpace X] in
 /-- In the annulus of a collar the measure of density `ρ²`, where `ρ` is the hyperbolic density
 of the surface, is comparable to the hyperbolic area of the disc. -/
-private theorem exists_hypDensity_annulus_bounds [IsManifold 𝓘(ℂ) 1 X] [T2Space X]
+private theorem exists_hypDensity_annulus_bounds [T2Space X]
     (S : FiniteSurface X) (hf : HasFunction (closure S.carrier)) (i : Fin S.numEnds) {r₀ : ℝ}
     (hr₀ : r₀ ∈ Ioo (S.inner i) 1) :
     ∃ k : ℝ, 1 ≤ k ∧
@@ -910,7 +903,7 @@ theorem exists_isAssociatedWeight [BorelSpace X] [IsManifold 𝓘(ℂ) 1 X] [T2S
     change ((c : ℝ≥0∞) • (volume.restrict (e.target ∩ e.symm ⁻¹' S.carrier)).withDensity
       d).restrict Ω ≤ ν at h1
     rw [Measure.restrict_smul, hAe] at h1
-    exact (smul_measure_mono le_rfl hAlo).trans h1
+    exact (IsOrderedSMul.smul_le_smul le_rfl hAlo).trans h1
   have hupp : ν ≤ ENNReal.ofReal b • hyperbolicArea := by
     have h1 := Measure.restrict_mono (subset_refl Ω) hup
     rw [← hν] at h1
@@ -919,7 +912,8 @@ theorem exists_isAssociatedWeight [BorelSpace X] [IsManifold 𝓘(ℂ) 1 X] [T2S
     rw [Measure.restrict_smul, hAe] at h1
     refine h1.trans ?_
     rw [hbdef, ENNReal.ofReal_mul C.coe_nonneg, ENNReal.ofReal_coe_nnreal, mul_smul]
-    exact smul_measure_mono le_rfl (hAup.trans (smul_measure_mono le_rfl Measure.restrict_le_self))
+    exact IsOrderedSMul.smul_le_smul le_rfl
+      (hAup.trans (IsOrderedSMul.smul_le_smul le_rfl Measure.restrict_le_self))
   obtain ⟨φ', μ', hdw, hμ', hest⟩ :=
     exists_discWeight_of_annulus hr₀ h03 h31 ha0 hwΩ hlow hupp
   refine ⟨φ', μ', hdw, fun t ht ↦ ?_, r₃, ⟨h0.trans h03, h31⟩, ?_⟩
@@ -1006,7 +1000,7 @@ private theorem map_add_annulus_bounds [BorelSpace X] (S : FiniteSurface X) (i :
     rw [hsmul] at h2
     refine le_trans ?_ h2
     have h3 : (1 + ε : ℝ≥0) • ((1 + η)⁻¹ • (4 : ℝ≥0) • hA') ≤ (1 + ε : ℝ≥0) • _ :=
-      smul_measure_mono (c₁ := ((1 + ε : ℝ≥0) : ℝ≥0∞)) le_rfl hlo
+      IsOrderedSMul.smul_le_smul (a := ((1 + ε : ℝ≥0) : ℝ≥0∞)) le_rfl hlo
     refine le_trans (le_of_eq ?_) h3
     rw [smul_smul, smul_smul]
     congr 1
@@ -1023,7 +1017,7 @@ private theorem map_add_annulus_bounds [BorelSpace X] (S : FiniteSurface X) (i :
     have h2 := hmono _ _ h1
     rw [hsmul] at h2
     refine h2.trans ((show (1 + M : ℝ≥0) • _ ≤ (1 + M : ℝ≥0) • ((1 + η) • (4 : ℝ≥0) • hA') from
-      smul_measure_mono (c₁ := ((1 + M : ℝ≥0) : ℝ≥0∞)) le_rfl hup).trans_eq ?_)
+      IsOrderedSMul.smul_le_smul (a := ((1 + M : ℝ≥0) : ℝ≥0∞)) le_rfl hup).trans_eq ?_)
     rw [smul_smul, smul_smul]
 
 /-- M08, E10: the disc weights of Section 4, for the exponent `p`. -/
@@ -1077,7 +1071,7 @@ theorem exists_disc_weight_Lp [BorelSpace X] [IsManifold 𝓘(ℂ) 1 X] [T2Space
     exact hnlo
   have hu9 : n ≤ ENNReal.ofReal b • hyperbolicArea := by
     rw [hb, hofReal]
-    exact hnup.trans (smul_measure_mono le_rfl Measure.restrict_le_self)
+    exact hnup.trans (IsOrderedSMul.smul_le_smul le_rfl Measure.restrict_le_self)
   have h2ε0 : (0 : ℝ) < (2 * ε : ℝ≥0) := NNReal.coe_pos.2 (by positivity)
   obtain ⟨ν', hν', hsum, hν'lo, hν'up⟩ :=
     IsSubharmonicWeight_sub_area hΩ hΩD h2ε0 (NNReal.coe_nonneg 4) hwΩ hl9 hu9
@@ -1087,12 +1081,12 @@ theorem exists_disc_weight_Lp [BorelSpace X] [IsManifold 𝓘(ℂ) 1 X] [T2Space
       ≤ p⁻¹ • ν' := by
     rw [hofReal, hyperbolicArea_restrict_annulus, mul_smul]
     rw [hofReal] at hν'lo
-    exact smul_measure_mono (c₁ := ((p⁻¹ : ℝ≥0) : ℝ≥0∞)) le_rfl hν'lo
+    exact IsOrderedSMul.smul_le_smul (a := ((p⁻¹ : ℝ≥0) : ℝ≥0∞)) le_rfl hν'lo
   have hu6 : p⁻¹ • ν' ≤ ENNReal.ofReal ((p⁻¹ * ((1 + M) * (1 + η) * 4) : ℝ≥0))
       • hyperbolicArea := by
     rw [hofReal, mul_smul]
     rw [hb, hofReal] at hν'up
-    exact smul_measure_mono (c₁ := ((p⁻¹ : ℝ≥0) : ℝ≥0∞)) le_rfl hν'up
+    exact IsOrderedSMul.smul_le_smul (a := ((p⁻¹ : ℝ≥0) : ℝ≥0∞)) le_rfl hν'up
   have ha6 : (0 : ℝ) < (p⁻¹ * (2 * ε) : ℝ≥0) := by
     have : 0 < p⁻¹ * (2 * ε) := by
       have := inv_pos.2 hp0
