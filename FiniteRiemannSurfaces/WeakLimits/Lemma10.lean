@@ -198,6 +198,82 @@ private theorem continuousOn_of_isWeight (h : IsWeight S.carrier φ μ) :
   filter_upwards [e.open_source.mem_nhds hxe] with y hy
   simp only [Function.comp_apply, e.left_inv hy]
 
+omit [T2Space X] [MeasurableSpace X] [BorelSpace X] in
+/-- A holomorphic function of the surface that is not identically zero is not identically zero in
+the collar of any end. -/
+private theorem exists_collar_ne_zero (i : Fin S.numEnds) {f : X → ℂ}
+    (hfm : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) f S.carrier) {x₀ : X} (hx₀ : x₀ ∈ S.carrier)
+    (hfx₀ : f x₀ ≠ 0) :
+    ∃ ζ ∈ {ζ : ℂ | S.inner i < ‖ζ‖ ∧ ‖ζ‖ < 1}, f ((S.collar i).symm ζ) ≠ 0 := by
+  set ψ := S.collar i
+  have hin := S.inner_mem i
+  have hAo : IsOpen {ζ : ℂ | S.inner i < ‖ζ‖ ∧ ‖ζ‖ < 1} :=
+    (isOpen_lt continuous_const continuous_norm).inter
+      (isOpen_lt continuous_norm continuous_const)
+  by_contra! hc
+  obtain ⟨m, hm1, hm2⟩ := exists_between hin.2
+  have hmA : (m : ℂ) ∈ {ζ : ℂ | S.inner i < ‖ζ‖ ∧ ‖ζ‖ < 1} := by
+    rw [mem_ofPred_eq, Complex.norm_real, Real.norm_of_nonneg (hin.1.trans hm1).le]
+    exact ⟨hm1, hm2⟩
+  have hmt : (m : ℂ) ∈ ψ.target := FiniteSurface.mem_collar_target hmA.1 hmA.2
+  set y := ψ.symm m
+  have hys : y ∈ ψ.source := ψ.map_target hmt
+  have hψy : ψ y = m := ψ.right_inv hmt
+  have h0 : f =ᶠ[𝓝 y] 0 := by
+    have hN : ψ.source ∩ ψ ⁻¹' {ζ : ℂ | S.inner i < ‖ζ‖ ∧ ‖ζ‖ < 1} ∈ 𝓝 y :=
+      (ψ.isOpen_inter_preimage hAo).mem_nhds ⟨hys, by rwa [mem_preimage, hψy]⟩
+    filter_upwards [hN] with w hw
+    have := hc _ hw.2
+    rwa [ψ.left_inv hw.1] at this
+  exact hfx₀ (eqOn_zero_of_eventuallyEq S hfm
+    (FiniteSurface.symm_mem_carrier hmA.1 hmA.2) h0 hx₀)
+
+omit [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [BorelSpace X] in
+/-- A function of the unit disc which is bounded inside and controlled by a function of `A_φ(S)`
+near the circle is bounded by a multiple of the exponential of the associated weight. -/
+private theorem exists_norm_le_exp_of_glued (i : Fin S.numEnds) {t : ℝ}
+    (ht : t ∈ Ioo (S.inner i) 1) {φ' : ℂ → ℝ} {μ' : Measure ℂ}
+    (h' : IsAssociatedWeight S i φ μ φ' μ') {f : X → ℂ} (hfm : supNorm S.carrier φ f < ∞)
+    {G : ℂ → ℂ} {α' C : ℝ} (htα' : t < α') (hα'1 : α' < 1) (hC0 : 0 < C)
+    (hGend : ∀ ζ : ℂ, α' ≤ ‖ζ‖ → ‖ζ‖ < 1 → ‖G ζ‖ ≤ C * ‖f ((S.collar i).symm ζ)‖)
+    (hGcore : ∀ ζ : ℂ, ‖ζ‖ < α' → ‖G ζ‖ ≤ C) :
+    ∃ M : ℝ, ∀ z ∈ ball (0 : ℂ) 1, ‖G z‖ ≤ M * Real.exp (φ' z) := by
+  set ψ := S.collar i with hψ
+  set K := (supNorm S.carrier φ f).toReal
+  have hK : 0 ≤ K := ENNReal.toReal_nonneg
+  have hfK : ∀ x ∈ S.carrier, ‖f x‖ ≤ K * Real.exp (φ x) := fun x hx ↦
+    norm_le_of_supNorm_le hK (ENNReal.ofReal_toReal hfm.ne).ge hx
+  obtain ⟨C₀, hC₀⟩ := h'.abs_sub_le t ht
+  obtain ⟨m, hm⟩ := (isCompact_closedBall (0 : ℂ) α').exists_bound_of_continuousOn
+    (h'.weight.continuousOn.mono (closedBall_subset_ball hα'1))
+  refine ⟨max (C * K * Real.exp C₀) (C * Real.exp m), fun z hz ↦ ?_⟩
+  have hz1 := mem_ball_zero_iff.1 hz
+  rw [← div_le_iff₀ (Real.exp_pos _), div_eq_mul_inv, ← Real.exp_neg]
+  rcases lt_or_ge ‖z‖ α' with h1 | h1
+  · refine le_trans ?_ (le_max_right _ _)
+    refine mul_le_mul (hGcore z h1) (Real.exp_le_exp.2 ?_) (Real.exp_pos _).le hC0.le
+    have := hm z (mem_closedBall_zero_iff.2 h1.le)
+    rw [Real.norm_eq_abs] at this
+    exact (neg_le_abs _).trans this
+  refine le_trans ?_ (le_max_left _ _)
+  have hzin : S.inner i < ‖z‖ := (ht.1.trans htα').trans_le h1
+  have hzt : z ∈ ψ.target := FiniteSurface.mem_collar_target hzin hz1
+  have hx : ψ.symm z ∈ S.funnel i t := by
+    refine ⟨ψ.map_target hzt, ?_⟩
+    rw [← hψ, ψ.right_inv hzt]
+    exact ⟨htα'.trans_le h1, hz1⟩
+  have h2 := hC₀ _ hx
+  rw [← hψ, ψ.right_inv hzt] at h2
+  have h3 : ‖G z‖ ≤ C * (K * Real.exp (φ (ψ.symm z))) :=
+    (hGend z h1 hz1).trans (mul_le_mul_of_nonneg_left
+      (hfK _ (FiniteSurface.funnel_subset_carrier t hx)) hC0.le)
+  refine (mul_le_mul_of_nonneg_right h3 (Real.exp_pos _).le).trans ?_
+  have h4 : Real.exp (φ (ψ.symm z)) * Real.exp (-φ' z) ≤ Real.exp C₀ := by
+    rw [← Real.exp_add, Real.exp_le_exp]
+    linarith [(abs_le.1 h2).1]
+  calc _ = C * K * (Real.exp (φ (ψ.symm z)) * Real.exp (-φ' z)) := by ring
+    _ ≤ C * K * Real.exp C₀ := mul_le_mul_of_nonneg_left h4 (mul_nonneg hC0.le hK)
+
 omit [T2Space X] [BorelSpace X] in
 /-- From the surface to one disc: a function of `A_φ(S)` that vanishes on `Λ` and not identically
 gives such a function of the disc of any end. -/
@@ -208,36 +284,18 @@ private theorem exists_disc_of_surface
     (hfΛ : ∀ l ∈ Λ, f l = 0) {x₀ : X} (hx₀ : x₀ ∈ S.carrier) (hfx₀ : f x₀ ≠ 0) :
     ∃ g : ℂ → ℂ, MemA (ball 0 1) φ' g ∧ (∀ l ∈ S.collar i '' (Λ ∩ S.funnel i t), g l = 0) ∧
       ∃ z ∈ ball (0 : ℂ) 1, g z ≠ 0 := by
-  set ψ := S.collar i with hψ
+  set ψ := S.collar i
   set F : ℂ → ℂ := f ∘ ψ.symm with hFdef
   have hin := S.inner_mem i
   have ht0 : 0 < t := hin.1.trans ht.1
-  set A : Set ℂ := {ζ | S.inner i < ‖ζ‖ ∧ ‖ζ‖ < 1} with hAdef
+  set A : Set ℂ := {ζ | S.inner i < ‖ζ‖ ∧ ‖ζ‖ < 1}
   have hAo : IsOpen A := (isOpen_lt continuous_const continuous_norm).inter
     (isOpen_lt continuous_norm continuous_const)
   have hF : DifferentiableOn ℂ F A := fun ζ hζ ↦ by
     have hζt : ζ ∈ ψ.target := FiniteSurface.mem_collar_target hζ.1 hζ.2
     exact (differentiableAt_comp_symm (S.collar_mem i) S.isOpen_carrier hfm.1 hζt
       (FiniteSurface.symm_mem_carrier hζ.1 hζ.2)).differentiableWithinAt
-  -- `F` is not identically zero
-  obtain ⟨ζ₀, hζ₀, hFζ₀⟩ : ∃ ζ ∈ A, F ζ ≠ 0 := by
-    by_contra! hc
-    obtain ⟨m, hm1, hm2⟩ := exists_between hin.2
-    have hmA : (m : ℂ) ∈ A := by
-      rw [hAdef, mem_ofPred_eq, Complex.norm_real, Real.norm_of_nonneg (hin.1.trans hm1).le]
-      exact ⟨hm1, hm2⟩
-    have hmt : (m : ℂ) ∈ ψ.target := FiniteSurface.mem_collar_target hmA.1 hmA.2
-    set y := ψ.symm m
-    have hys : y ∈ ψ.source := ψ.map_target hmt
-    have hψy : ψ y = m := ψ.right_inv hmt
-    have h0 : f =ᶠ[𝓝 y] 0 := by
-      have hN : ψ.source ∩ ψ ⁻¹' A ∈ 𝓝 y :=
-        (ψ.isOpen_inter_preimage hAo).mem_nhds ⟨hys, by rwa [mem_preimage, hψy]⟩
-      filter_upwards [hN] with w hw
-      have := hc _ hw.2
-      rwa [hFdef, Function.comp_apply, ψ.left_inv hw.1] at this
-    exact hfx₀ (eqOn_zero_of_eventuallyEq S hfm.1
-      (FiniteSurface.symm_mem_carrier hmA.1 hmA.2) h0 hx₀)
+  obtain ⟨ζ₀, hζ₀, hFζ₀⟩ : ∃ ζ ∈ A, F ζ ≠ 0 := exists_collar_ne_zero i hfm.1 hx₀ hfx₀
   obtain ⟨α, β, htα, hαβ, hβ1, hne⟩ := exists_annulus_forall_ne_zero hAo
     (isPreconnected_annulus hin.1.le) hF ht.2 (fun ζ h1 h2 ↦ ⟨ht.1.trans h1, h2⟩) hζ₀ hFζ₀
   set α' := (α + β) / 2 with hα'
@@ -283,49 +341,12 @@ private theorem exists_disc_of_surface
     Differentiable.fun_finsetProd fun q _ ↦ differentiable_id.sub_const q
   refine ⟨fun z ↦ G z * p z, ⟨?_, ?_⟩, ?_, 0, mem_ball_self one_pos, ?_⟩
   · exact mdifferentiableOn_iff_differentiableOn.2 (hGd.mul hpd.differentiableOn)
-  · obtain ⟨K, hK, hfK⟩ : ∃ K : ℝ, 0 ≤ K ∧ ∀ x ∈ S.carrier, ‖f x‖ ≤ K * Real.exp (φ x) := by
-      refine ⟨(supNorm S.carrier φ f).toReal, ENNReal.toReal_nonneg, fun x hx ↦ ?_⟩
-      have h1 : ENNReal.ofReal (‖f x‖ * Real.exp (-φ x)) ≤ supNorm S.carrier φ f :=
-        le_iSup₂ (f := fun z (_ : z ∈ S.carrier) ↦ ENNReal.ofReal (‖f z‖ * Real.exp (-φ z))) x hx
-      rw [← ENNReal.ofReal_toReal hfm.2.ne,
-        ENNReal.ofReal_le_ofReal_iff ENNReal.toReal_nonneg, Real.exp_neg, ← div_eq_mul_inv,
-        div_le_iff₀ (Real.exp_pos _)] at h1
-      exact h1
-    obtain ⟨C₀, hC₀⟩ := h'.abs_sub_le t ht
-    obtain ⟨m, hm⟩ := (isCompact_closedBall (0 : ℂ) α').exists_bound_of_continuousOn
-      (h'.weight.continuousOn.mono (closedBall_subset_ball hα'1))
-    set M := max (C * K * Real.exp C₀) (C * Real.exp m) * 2 ^ Q.card
-    refine lt_of_le_of_lt (iSup₂_le fun z hz ↦ ?_) (ENNReal.ofReal_lt_top (r := M))
-    refine ENNReal.ofReal_le_ofReal ?_
-    have hz1 := mem_ball_zero_iff.1 hz
-    have key : ‖G z‖ * Real.exp (-φ' z) ≤ max (C * K * Real.exp C₀) (C * Real.exp m) := by
-      rcases lt_or_ge ‖z‖ α' with h1 | h1
-      · refine le_trans ?_ (le_max_right _ _)
-        refine mul_le_mul (hGcore z h1).2 (Real.exp_le_exp.2 ?_) (Real.exp_pos _).le hC0.le
-        have := hm z (mem_closedBall_zero_iff.2 h1.le)
-        rw [Real.norm_eq_abs] at this
-        exact (neg_le_abs _).trans this
-      refine le_trans ?_ (le_max_left _ _)
-      have hzA : z ∈ A := ⟨(hinα.trans hαα').trans_le h1, hz1⟩
-      have hzt : z ∈ ψ.target := FiniteSurface.mem_collar_target hzA.1 hzA.2
-      have hx : ψ.symm z ∈ S.funnel i t := by
-        refine ⟨ψ.map_target hzt, ?_⟩
-        rw [← hψ, ψ.right_inv hzt]
-        exact ⟨htα'.trans_le h1, hz1⟩
-      have h2 := hC₀ _ hx
-      rw [← hψ, ψ.right_inv hzt] at h2
-      have h3 : ‖G z‖ ≤ C * (K * Real.exp (φ (ψ.symm z))) :=
-        (hGend z h1 hz1).trans (mul_le_mul_of_nonneg_left
-          (hfK _ (FiniteSurface.funnel_subset_carrier t hx)) hC0.le)
-      refine (mul_le_mul_of_nonneg_right h3 (Real.exp_pos _).le).trans ?_
-      have h4 : Real.exp (φ (ψ.symm z)) * Real.exp (-φ' z) ≤ Real.exp C₀ := by
-        rw [← Real.exp_add, Real.exp_le_exp]
-        linarith [(abs_le.1 h2).1]
-      calc _ = C * K * (Real.exp (φ (ψ.symm z)) * Real.exp (-φ' z)) := by ring
-        _ ≤ C * K * Real.exp C₀ := mul_le_mul_of_nonneg_left h4 (mul_nonneg hC0.le hK)
+  · obtain ⟨M, hM⟩ := exists_norm_le_exp_of_glued i ht h' hfm.2 htα' hα'1 hC0 hGend
+      fun z hz ↦ (hGcore z hz).2
+    refine (supNorm_le_of_norm_le (K := M * 2 ^ Q.card) fun z hz ↦ ?_).trans_lt
+      ENNReal.ofReal_lt_top
     rw [norm_mul, mul_right_comm]
-    exact mul_le_mul key (hpb z hz) (norm_nonneg _)
-      (le_trans (mul_nonneg hC0.le (Real.exp_pos _).le) (le_max_right _ _))
+    exact mul_le_mul (hM z hz) (hpb z hz) (norm_nonneg _) ((norm_nonneg _).trans (hM z hz))
   · rintro _ ⟨l, ⟨hlΛ, hlf⟩, rfl⟩
     dsimp only
     rcases le_or_gt ‖ψ l‖ α' with h1 | h1
@@ -344,6 +365,107 @@ private theorem exists_disc_of_surface
     have := (hQ q hq).1
     rw [← h, norm_zero] at this
     linarith
+
+omit [BorelSpace X] in
+/-- There is a bounded holomorphic function on the surface which vanishes at finitely many given
+points and does not vanish identically on any nonempty open subset. -/
+private theorem exists_bounded_vanishing (h : IsGoodPair S φ μ) (L : Finset X)
+    (hL : ∀ l ∈ L, l ∈ S.carrier) :
+    ∃ p : X → ℂ, MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) p S.carrier ∧ (∃ B : ℝ, ∀ x ∈ S.carrier, ‖p x‖ ≤ B) ∧
+      (∀ l ∈ L, p l = 0) ∧
+      ∀ V : Set X, IsOpen V → V ⊆ S.carrier → V.Nonempty → ∃ x ∈ V, p x ≠ 0 := by
+  have hbl : ∀ l ∈ L, ∃ k : X → ℂ, MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) k S.carrier ∧ k l = 0 ∧
+      (∃ B : ℝ, ∀ x ∈ S.carrier, ‖k x‖ ≤ B) ∧ ∃ w ∈ S.carrier, k w ≠ 0 := fun l hl ↦ by
+    have hlS : l ∈ S.carrier := hL l hl
+    obtain ⟨k, hk, hk0, hkb, hklow⟩ := h.blaschke l hlS
+    obtain ⟨c, hc, hck⟩ := hklow 1 one_pos
+    have hKc := S.isCompact_closedBall h.isCompact_closure h.hasFunction hlS 1
+    obtain ⟨w, hw, hwK⟩ := exists_notMem_of_isCompact S hKc fun _ hx ↦ hx.1
+    have h1 : ENNReal.ofReal 1 ≤ hypEDist S.carrier l w :=
+      (not_le.1 fun h2 ↦ hwK ⟨hw, h2⟩).le
+    exact ⟨k, hk, hk0, hkb, w, hw, norm_pos_iff.1 (hc.trans_le (hck w hw h1))⟩
+  choose! k hk hk0 hkb hkne using hbl
+  choose! B hB using hkb
+  have hpd : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (fun x ↦ ∏ l ∈ L, k l x) S.carrier := by
+    have : ∀ u : Finset X, u ⊆ L →
+        MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (fun x ↦ ∏ l ∈ u, k l x) S.carrier := by
+      classical
+      intro u
+      induction u using Finset.induction with
+      | empty => exact fun _ ↦ by simpa using mdifferentiableOn_const
+      | insert a u ha ih =>
+        intro hu
+        simp only [Finset.prod_insert ha]
+        exact (hk a (hu (Finset.mem_insert_self a u))).mul
+          (ih ((Finset.subset_insert a u).trans hu))
+    exact this L subset_rfl
+  refine ⟨_, hpd, ⟨∏ l ∈ L, max (B l) 0, fun x hx ↦ ?_⟩,
+    fun l hl ↦ Finset.prod_eq_zero hl (hk0 l hl), fun V hVo hVS hVne ↦ ?_⟩
+  · rw [norm_prod]
+    exact Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun l hl ↦
+      (hB l hl x hx).trans (le_max_left _ _)
+  · obtain ⟨x, hxV, hx⟩ := exists_forall_ne_zero S L k hk hkne hVo hVS hVne
+    exact ⟨x, hxV, Finset.prod_ne_zero_iff.2 hx⟩
+
+omit [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [BorelSpace X] in
+/-- A function of the surface which is bounded in the core and controlled in the ends by functions
+of the `A_{φ_i}` of the disc is bounded by a multiple of `exp φ`. -/
+private theorem exists_norm_le_exp_of_glued_surface (h : IsGoodPair S φ μ)
+    {t α' : Fin S.numEnds → ℝ} {φ' : Fin S.numEnds → ℂ → ℝ} {μ' : Fin S.numEnds → Measure ℂ}
+    (h' : ∀ i, IsAssociatedWeight S i φ μ (φ' i) (μ' i)) {g : Fin S.numEnds → ℂ → ℂ}
+    (hg : ∀ i, MemA (ball 0 1) (φ' i) (g i)) (htα' : ∀ i, t i < α' i) (hα'1 : ∀ i, α' i < 1)
+    (ht : ∀ i, t i ∈ Ioo (S.inner i) 1) {G : X → ℂ} {C : ℝ} (hC0 : 0 < C)
+    (hend : ∀ i, ∀ x ∈ (S.collar i).source, α' i ≤ ‖S.collar i x‖ → ‖S.collar i x‖ < 1 →
+      ‖G x‖ ≤ C * ‖g i (S.collar i x)‖)
+    (hcore : ∀ x ∈ S.carrier, (∀ i, x ∈ (S.collar i).source → ‖S.collar i x‖ < α' i) →
+      ‖G x‖ ≤ C) :
+    ∃ M : ℝ, ∀ x ∈ S.carrier, ‖G x‖ ≤ M * Real.exp (φ x) := by
+  have hbound : ∀ i, ∃ M : ℝ, 0 ≤ M ∧ ∀ x ∈ (S.collar i).source, α' i ≤ ‖S.collar i x‖ →
+      ‖S.collar i x‖ < 1 → ‖G x‖ ≤ M * Real.exp (φ x) := fun i ↦ by
+    obtain ⟨C₀, hC₀⟩ := (h' i).abs_sub_le (t i) (ht i)
+    set K := (supNorm (ball 0 1) (φ' i) (g i)).toReal
+    refine ⟨C * K * Real.exp C₀, mul_nonneg (mul_nonneg hC0.le ENNReal.toReal_nonneg)
+      (Real.exp_pos _).le, fun x hx h1 h2 ↦ ?_⟩
+    have hxf : x ∈ S.funnel i (t i) := ⟨hx, (htα' i).trans_le h1, h2⟩
+    set z := S.collar i x
+    have h3 : ‖g i z‖ ≤ K * Real.exp (φ' i z) :=
+      norm_le_of_supNorm_le ENNReal.toReal_nonneg (ENNReal.ofReal_toReal (hg i).2.ne).ge
+        (mem_ball_zero_iff.2 h2)
+    have h5 : Real.exp (φ' i z) ≤ Real.exp C₀ * Real.exp (φ x) := by
+      rw [← Real.exp_add, Real.exp_le_exp]
+      linarith [(abs_le.1 (hC₀ x hxf)).2]
+    refine (hend i x hx h1 h2).trans ?_
+    calc C * ‖g i z‖ ≤ C * (K * (Real.exp C₀ * Real.exp (φ x))) :=
+          mul_le_mul_of_nonneg_left (h3.trans
+            (mul_le_mul_of_nonneg_left h5 ENNReal.toReal_nonneg)) hC0.le
+      _ = C * K * Real.exp C₀ * Real.exp (φ x) := by ring
+  choose M hM0 hM using hbound
+  obtain ⟨s, hs1, -, hs⟩ := exists_lt_one_forall_lt hα'1 zero_lt_one
+  have hcpt : IsCompact (S.core s) := S.isCompact_core h.isCompact_closure hs1
+  have hcS : S.core s ⊆ S.carrier := sdiff_subset
+  obtain ⟨m, hm⟩ := hcpt.exists_bound_of_continuousOn
+    ((continuousOn_of_isWeight h.weight).mono hcS)
+  have hMsum : 0 ≤ ∑ i, M i := Finset.sum_nonneg fun i _ ↦ hM0 i
+  refine ⟨C * Real.exp m + ∑ i, M i, fun x hx ↦ ?_⟩
+  rw [add_mul]
+  by_cases hxW : ∀ i, x ∈ (S.collar i).source → ‖S.collar i x‖ < α' i
+  · have hxs : x ∈ S.core s := ⟨hx, fun hxf ↦ by
+      obtain ⟨i, hi⟩ := mem_iUnion.1 hxf
+      exact absurd ((hxW i hi.1).trans (hs i)) (not_lt.2 hi.2.1.le)⟩
+    refine le_add_of_le_of_nonneg ?_ (mul_nonneg hMsum (Real.exp_pos _).le)
+    refine (hcore x hx hxW).trans ?_
+    rw [mul_assoc, ← Real.exp_add]
+    refine le_mul_of_one_le_right hC0.le (Real.one_le_exp ?_)
+    have := hm x hxs
+    rw [Real.norm_eq_abs] at this
+    linarith [neg_le_abs (φ x)]
+  · obtain ⟨i, hi⟩ := not_forall.1 hxW
+    obtain ⟨hxs, hxα⟩ := Classical.not_imp.1 hi
+    refine le_add_of_nonneg_of_le (mul_nonneg (mul_nonneg hC0.le (Real.exp_pos _).le)
+      (Real.exp_pos _).le) ?_
+    refine (hM i x hxs (not_lt.1 hxα) ((S.mem_carrier_iff i x hxs).1 hx)).trans ?_
+    exact mul_le_mul_of_nonneg_right
+      (Finset.single_le_sum (fun j _ ↦ hM0 j) (Finset.mem_univ i)) (Real.exp_pos _).le
 
 omit [BorelSpace X] in
 /-- From the discs to the surface: functions of all the discs that vanish on the sets `Λ_i` and not
@@ -384,101 +506,20 @@ private theorem exists_surface_of_discs (h : IsGoodPair S φ μ) (hΛ : Λ ⊆ S
   have hcS : S.core s ⊆ S.carrier := sdiff_subset
   have hfin : (Λ ∩ S.core s).Finite := hf _ hcS hcpt
   set L := hfin.toFinset
-  have hbl : ∀ l ∈ L, ∃ k : X → ℂ, MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) k S.carrier ∧ k l = 0 ∧
-      (∃ B : ℝ, ∀ x ∈ S.carrier, ‖k x‖ ≤ B) ∧ ∃ w ∈ S.carrier, k w ≠ 0 := fun l hl ↦ by
-    have hlS : l ∈ S.carrier := hΛ (hfin.mem_toFinset.1 hl).1
-    obtain ⟨k, hk, hk0, hkb, hklow⟩ := h.blaschke l hlS
-    obtain ⟨c, hc, hck⟩ := hklow 1 one_pos
-    have hKc := S.isCompact_closedBall h.isCompact_closure h.hasFunction hlS 1
-    obtain ⟨w, hw, hwK⟩ := exists_notMem_of_isCompact S hKc fun _ hx ↦ hx.1
-    have h1 : ENNReal.ofReal 1 ≤ hypEDist S.carrier l w :=
-      (not_le.1 fun h2 ↦ hwK ⟨hw, h2⟩).le
-    exact ⟨k, hk, hk0, hkb, w, hw, norm_pos_iff.1 (hc.trans_le (hck w hw h1))⟩
-  choose! k hk hk0 hkb hkne using hbl
-  choose! B hB using hkb
-  set p : X → ℂ := fun x ↦ ∏ l ∈ L, k l x with hp
-  have hpd : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) p S.carrier := by
-    have : ∀ u : Finset X, u ⊆ L →
-        MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (fun x ↦ ∏ l ∈ u, k l x) S.carrier := by
-      classical
-      intro u
-      induction u using Finset.induction with
-      | empty => exact fun _ ↦ by simpa using mdifferentiableOn_const
-      | insert a u ha ih =>
-        intro hu
-        simp only [Finset.prod_insert ha]
-        exact (hk a (hu (Finset.mem_insert_self a u))).mul
-          (ih ((Finset.subset_insert a u).trans hu))
-    exact this L subset_rfl
-  have hpb : ∀ x ∈ S.carrier, ‖p x‖ ≤ ∏ l ∈ L, max (B l) 0 := fun x hx ↦ by
-    rw [hp]
-    dsimp only
-    rw [norm_prod]
-    exact Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun l hl ↦
-      (hB l hl x hx).trans (le_max_left _ _)
-  -- the bound of the glued function
-  have hGb : ∃ M : ℝ, 0 ≤ M ∧ ∀ x ∈ S.carrier, ‖G x‖ ≤ M * Real.exp (φ x) := by
-    have hbound : ∀ i, ∃ M : ℝ, 0 ≤ M ∧ ∀ x ∈ (S.collar i).source, α' i ≤ ‖S.collar i x‖ →
-        ‖S.collar i x‖ < 1 → ‖G x‖ ≤ M * Real.exp (φ x) := fun i ↦ by
-      obtain ⟨C₀, hC₀⟩ := (h' i).abs_sub_le (t i) (ht i)
-      set K := (supNorm (ball 0 1) (φ' i) (g i)).toReal with hK
-      refine ⟨C * K * Real.exp C₀, mul_nonneg (mul_nonneg hC0.le ENNReal.toReal_nonneg)
-        (Real.exp_pos _).le, fun x hx h1 h2 ↦ ?_⟩
-      have hxf : x ∈ S.funnel i (t i) := ⟨hx, ((htα i).trans (hαα' i)).trans_le h1, h2⟩
-      set z := S.collar i x
-      have h3 : ‖g i z‖ ≤ K * Real.exp (φ' i z) := by
-        have h4 : ENNReal.ofReal (‖g i z‖ * Real.exp (-φ' i z))
-            ≤ supNorm (ball 0 1) (φ' i) (g i) :=
-          le_iSup₂ (f := fun w (_ : w ∈ ball (0 : ℂ) 1) ↦
-            ENNReal.ofReal (‖g i w‖ * Real.exp (-φ' i w))) z (mem_ball_zero_iff.2 h2)
-        rwa [← ENNReal.ofReal_toReal (hg i).2.ne, ← hK,
-          ENNReal.ofReal_le_ofReal_iff ENNReal.toReal_nonneg, Real.exp_neg, ← div_eq_mul_inv,
-          div_le_iff₀ (Real.exp_pos _)] at h4
-      have h5 : Real.exp (φ' i z) ≤ Real.exp C₀ * Real.exp (φ x) := by
-        rw [← Real.exp_add, Real.exp_le_exp]
-        linarith [(abs_le.1 (hC₀ x hxf)).2]
-      refine (hend i x hx h1 h2).2.trans ?_
-      calc C * ‖g i z‖ ≤ C * (K * (Real.exp C₀ * Real.exp (φ x))) :=
-            mul_le_mul_of_nonneg_left (h3.trans
-              (mul_le_mul_of_nonneg_left h5 ENNReal.toReal_nonneg)) hC0.le
-        _ = C * K * Real.exp C₀ * Real.exp (φ x) := by ring
-    choose M hM0 hM using hbound
-    obtain ⟨m, hm⟩ := hcpt.exists_bound_of_continuousOn
-      ((continuousOn_of_isWeight h.weight).mono hcS)
-    have hMsum : 0 ≤ ∑ i, M i := Finset.sum_nonneg fun i _ ↦ hM0 i
-    refine ⟨C * Real.exp m + ∑ i, M i, add_nonneg (mul_nonneg hC0.le (Real.exp_pos _).le) hMsum,
-      fun x hx ↦ ?_⟩
-    rw [add_mul]
-    by_cases hxW : x ∈ W
-    · refine le_add_of_le_of_nonneg ?_ (mul_nonneg hMsum (Real.exp_pos _).le)
-      refine (hcore x hx hxW.2).2.trans ?_
-      rw [mul_assoc, ← Real.exp_add]
-      refine le_mul_of_one_le_right hC0.le (Real.one_le_exp ?_)
-      have := hm x (hWs hxW)
-      rw [Real.norm_eq_abs] at this
-      linarith [neg_le_abs (φ x)]
-    · obtain ⟨i, hi⟩ := not_forall.1 fun hc ↦ hxW ⟨hx, hc⟩
-      obtain ⟨hxs, hxα⟩ := Classical.not_imp.1 hi
-      refine le_add_of_nonneg_of_le (mul_nonneg (mul_nonneg hC0.le (Real.exp_pos _).le)
-        (Real.exp_pos _).le) ?_
-      refine (hM i x hxs (not_lt.1 hxα) ((S.mem_carrier_iff i x hxs).1 hx)).trans ?_
-      exact mul_le_mul_of_nonneg_right
-        (Finset.single_le_sum (fun j _ ↦ hM0 j) (Finset.mem_univ i)) (Real.exp_pos _).le
-  obtain ⟨M, hM0, hM⟩ := hGb
+  obtain ⟨p, hpd, ⟨B, hB⟩, hp0, hpne⟩ :=
+    exists_bounded_vanishing h L fun l hl ↦ hΛ (hfin.mem_toFinset.1 hl).1
+  obtain ⟨M, hM⟩ := exists_norm_le_exp_of_glued_surface h (φ' := φ') (μ' := μ') h' hg
+    (fun i ↦ (htα i).trans (hαα' i)) hα'1 ht hC0 (fun i x hx h1 h2 ↦ (hend i x hx h1 h2).2)
+    fun x hx hxW ↦ (hcore x hx hxW).2
   refine ⟨fun x ↦ G x * p x, ⟨hG.mul hpd, ?_⟩, fun l hl ↦ ?_, ?_⟩
-  · set N := M * ∏ l ∈ L, max (B l) 0
-    refine lt_of_le_of_lt (iSup₂_le fun x hx ↦ ?_) (ENNReal.ofReal_lt_top (r := N))
-    refine ENNReal.ofReal_le_ofReal ?_
-    rw [Real.exp_neg, ← div_eq_mul_inv, div_le_iff₀ (Real.exp_pos _), norm_mul,
-      mul_right_comm]
-    exact mul_le_mul (hM x hx) (hpb x hx) (norm_nonneg _)
-      (mul_nonneg hM0 (Real.exp_pos _).le)
+  · refine (supNorm_le_of_norm_le (K := M * B) fun x hx ↦ ?_).trans_lt ENNReal.ofReal_lt_top
+    rw [norm_mul, mul_right_comm]
+    exact mul_le_mul (hM x hx) (hB x hx) (norm_nonneg _) ((norm_nonneg _).trans (hM x hx))
   · have hlS := hΛ hl
     dsimp only
     by_cases hlW : l ∈ W
     · have hlL : l ∈ L := hfin.mem_toFinset.2 ⟨hl, hWs hlW⟩
-      have : p l = 0 := Finset.prod_eq_zero hlL (hk0 l hlL)
-      rw [this, mul_zero]
+      rw [hp0 l hlL, mul_zero]
     · obtain ⟨i, hi⟩ := not_forall.1 fun hc ↦ hlW ⟨hlS, hc⟩
       obtain ⟨hls, hlα⟩ := Classical.not_imp.1 hi
       have h1 := not_lt.1 hlα
@@ -505,8 +546,8 @@ private theorem exists_surface_of_discs (h : IsGoodPair S φ μ) (hΛ : Λ ⊆ S
       refine ⟨ψ.symm m, ψ.map_target hmt, ?_⟩
       rw [mem_preimage, ψ.right_inv hmt, mem_ofPred_eq, hm]
       exact ⟨hm1, hm2⟩
-    obtain ⟨x, hxV, hx⟩ := exists_forall_ne_zero S L k hk hkne hVo hVS hVne
-    refine ⟨x, hVS hxV, mul_ne_zero ?_ (Finset.prod_ne_zero_iff.2 hx)⟩
+    obtain ⟨x, hxV, hx⟩ := hpne V hVo hVS hVne
+    refine ⟨x, hVS hxV, mul_ne_zero ?_ hx⟩
     have h1 : α' i ≤ ‖ψ x‖ := hxV.2.1.le
     have h2 := (hend i x hxV.1 h1 (hxV.2.2.trans (hβ1 i))).1
     refine norm_pos_iff.1 (lt_of_lt_of_le (mul_pos (inv_pos.2 hC0) (norm_pos_iff.2 ?_)) h2)
