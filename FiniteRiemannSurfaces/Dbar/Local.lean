@@ -104,12 +104,34 @@ omit [MeasurableSpace X] [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [BorelSpace X] i
 private theorem collar_symm_mem (i : Fin S.numEnds) {s : ℝ} (hs : S.inner i ≤ s) {ζ : ℂ}
     (hζ : s < ‖ζ‖ ∧ ‖ζ‖ < 1) : ζ ∈ (S.collar i).target ∧
       (S.collar i).symm ζ ∈ S.funnel i s ∧ S.collar i ((S.collar i).symm ζ) = ζ := by
-  have ht : ζ ∈ (S.collar i).target := by
-    rw [S.collar_target i]
-    exact ⟨hs.trans_lt hζ.1,
-      hζ.2.trans ((one_lt_inv₀ (S.inner_mem i).1).2 (S.inner_mem i).2)⟩
+  have ht := FiniteSurface.mem_collar_target (hs.trans_lt hζ.1) hζ.2
   have h := (S.collar i).right_inv ht
   exact ⟨ht, ⟨(S.collar i).map_target ht, by rw [h]; exact hζ⟩, h⟩
+
+omit [MeasurableSpace X] [BorelSpace X] in
+/-- In the collar coordinate, the coefficient of a form is bounded by its length if the density of
+the metric is bounded by a multiple of the density of the disc. -/
+private theorem norm_coeff_collar_le (hf : HasFunction (closure S.carrier)) (η : Form01 X)
+    {i : Fin S.numEnds} {t k : ℝ} (hk0 : 0 ≤ k) {x : X} (hx : x ∈ S.funnel i t)
+    (hk : hypDensity S.carrier (S.collar i) x
+      ≤ ENNReal.ofReal (k * (2 / (1 - ‖S.collar i x‖ ^ 2)))) :
+    ‖η.coeff (S.collar i) x‖ * (1 - ‖S.collar i x‖ ^ 2) / 2
+      ≤ k * (η.length S.carrier x).toReal := by
+  have hxS := FiniteSurface.funnel_subset_carrier t hx
+  have h1 : 0 < 1 - ‖S.collar i x‖ ^ 2 := by nlinarith [norm_nonneg (S.collar i x), hx.2.2]
+  have hd := hypDensity_bounds_at hf hxS (S.collar_mem i) hx.1
+  have h3 : ENNReal.ofReal ‖η.coeff (S.collar i) x‖
+      = η.length S.carrier x * hypDensity S.carrier (S.collar i) x := by
+    rw [Form01.length_eq (S.collar_mem i) hx.1, ENNReal.div_mul_cancel hd.1 hd.2]
+  have h4 := h3.le.trans (mul_le_mul' le_rfl hk)
+  rw [← ENNReal.ofReal_toReal (length_ne_top hf η hxS),
+    ← ENNReal.ofReal_mul ENNReal.toReal_nonneg,
+    ENNReal.ofReal_le_ofReal_iff (mul_nonneg ENNReal.toReal_nonneg
+      (mul_nonneg hk0 (div_nonneg two_pos.le h1.le)))] at h4
+  calc ‖η.coeff (S.collar i) x‖ * (1 - ‖S.collar i x‖ ^ 2) / 2
+      ≤ (η.length S.carrier x).toReal * (k * (2 / (1 - ‖S.collar i x‖ ^ 2)))
+          * (1 - ‖S.collar i x‖ ^ 2) / 2 := by gcongr
+    _ = k * (η.length S.carrier x).toReal := by field_simp
 
 /-- The data near the end `i`, cut off and moved to the disc, have a solution there with a bound
 of its norm. -/
@@ -136,12 +158,10 @@ private theorem exists_end_disc_solution (hc : IsCompact (closure S.carrier))
   have hopenA : ∀ s : ℝ, IsOpen {ζ : ℂ | s < ‖ζ‖ ∧ ‖ζ‖ < 1} := fun s ↦
     (isOpen_lt continuous_const continuous_norm).inter
       (isOpen_lt continuous_norm continuous_const)
-  have hfo : IsOpen (S.funnel i ρ₀) := ψ.isOpen_inter_preimage (hopenA ρ₀)
-  have hfS : S.funnel i ρ₀ ⊆ S.carrier := fun x hx ↦ (S.mem_carrier_iff i x hx.1).2 hx.2.2
+  have hfo : IsOpen (S.funnel i ρ₀) := FiniteSurface.isOpen_funnel ρ₀
+  have hfS : S.funnel i ρ₀ ⊆ S.carrier := FiniteSurface.funnel_subset_carrier ρ₀
   have hAS : ∀ s : ℝ, r ≤ s → MapsTo ψ.symm {ζ : ℂ | s < ‖ζ‖ ∧ ‖ζ‖ < 1} S.carrier :=
-    fun s hs ζ hζ ↦ by
-      have h := (collar_symm_mem i hs hζ).2.1
-      exact (S.mem_carrier_iff i _ h.1).2 h.2.2
+    fun s hs ζ hζ ↦ FiniteSurface.symm_mem_carrier (hs.trans_lt hζ.1) hζ.2
   have hAt : ∀ s : ℝ, r ≤ s → {ζ : ℂ | s < ‖ζ‖ ∧ ‖ζ‖ < 1} ⊆ ψ.target :=
     fun s hs ζ hζ ↦ (collar_symm_mem i hs hζ).1
   set A := {ζ : ℂ | ρ₀ < ‖ζ‖ ∧ ‖ζ‖ < 1}
@@ -188,34 +208,17 @@ private theorem exists_end_disc_solution (hc : IsCompact (closure S.carrier))
     have hζA : ζ ∈ A := ⟨h, hζ1⟩
     obtain ⟨-, hx, hψx⟩ := collar_symm_mem i h0r.le hζA
     set x := ψ.symm ζ with hxdef
-    have hxS := hfS hx
     have hFζ : F ζ = k * ((η.length S.carrier x).toReal : ℂ) := by
       rw [hF, Pi.smul_apply, indicator_of_mem hζA, Function.comp_apply, ← hxdef, hg,
         indicator_of_mem hx, smul_eq_mul, Form01.lengthC]
-    have hne := length_ne_top hf η hxS
-    have hco : ‖η.coeff ψ x‖ ≤ (η.length S.carrier x).toReal * (k * (2 / (1 - ‖ζ‖ ^ 2))) := by
-      have hd := hypDensity_bounds_at hf hxS (S.collar_mem i) hx.1
-      have h2 := hk x hx
-      rw [hψx] at h2
-      have h3 : ENNReal.ofReal ‖η.coeff ψ x‖
-          = η.length S.carrier x * hypDensity S.carrier ψ x := by
-        rw [Form01.length_eq (S.collar_mem i) hx.1, ENNReal.div_mul_cancel hd.1 hd.2]
-      have h4 := h3.le.trans (mul_le_mul' le_rfl h2)
-      rw [← ENNReal.ofReal_toReal hne, ← ENNReal.ofReal_mul ENNReal.toReal_nonneg,
-        ENNReal.ofReal_le_ofReal_iff (mul_nonneg ENNReal.toReal_nonneg
-          (mul_nonneg hk0.le (div_nonneg two_pos.le h1.le)))] at h4
-      exact h4
+    have hco := norm_coeff_collar_le hf η hk0.le hx (hk x hx)
+    rw [hψx] at hco
     have hwle : ‖w ζ‖ ≤ ‖η.coeff ψ x‖ := by
       rw [hw, norm_mul]
       exact mul_le_of_le_one_left (norm_nonneg _) (norm_radCut_le _ _ _)
     rw [hFζ, ← Complex.ofReal_mul, Complex.norm_real,
       Real.norm_of_nonneg (mul_nonneg hk0.le ENNReal.toReal_nonneg)]
-    calc ‖w ζ‖ * (1 - ‖ζ‖ ^ 2) / 2
-        ≤ (η.length S.carrier x).toReal * (k * (2 / (1 - ‖ζ‖ ^ 2))) * (1 - ‖ζ‖ ^ 2) / 2 := by
-          gcongr
-          exact hwle.trans hco
-      _ = k * (η.length S.carrier x).toReal := by
-          field_simp
+    exact le_trans (by gcongr) hco
   obtain ⟨u, hud, hsol, huN⟩ := exists_disc_solution hN' hC hwd (F := F) hwF
     (hFle.trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top
       (ENNReal.mul_lt_top ENNReal.coe_lt_top hfin)))
@@ -289,6 +292,141 @@ private theorem length_end_error_le (i : Fin S.numEnds)
   have h2 := mul_le_mul_of_nonneg_right h1 hk0.le
   linarith
 
+omit [IsManifold 𝓘(ℂ) 1 X] [T2Space X] in
+/-- A function supported in the funnel of the end `i` and bounded there by `u`, in the collar
+coordinate, has norm at most a multiple of the norm of `u`. -/
+private theorem norm_le_of_le_funnel {N : (X → ℂ) → ℝ≥0∞} {N' : (ℂ → ℂ) → ℝ≥0∞}
+    (hN' : IsWeightedNorm (ball 0 1) N') {i : Fin S.numEnds} {t : ℝ} (ht : S.inner i < t)
+    {k' : ℝ≥0} (hk' : ∀ f : X → ℂ, MeasOn S.carrier f →
+      (∀ x ∈ S.carrier, x ∉ S.funnel i t → f x = 0) →
+      N f ≤ k' * N' ({ζ : ℂ | t < ‖ζ‖ ∧ ‖ζ‖ < 1}.indicator (f ∘ (S.collar i).symm)))
+    {f : X → ℂ} (hfm : MeasOn S.carrier f) (h0 : ∀ x ∈ S.carrier, x ∉ S.funnel i t → f x = 0)
+    {u : ℂ → ℂ} (hu : ∀ ζ : ℂ, t < ‖ζ‖ ∧ ‖ζ‖ < 1 → ‖f ((S.collar i).symm ζ)‖ ≤ ‖u ζ‖) :
+    N f ≤ k' * N' u := by
+  refine (hk' f hfm h0).trans (mul_le_mul' le_rfl (hN'.mono _ _ ?_ fun ζ _ ↦ ?_))
+  · have hA : IsOpen {ζ : ℂ | t < ‖ζ‖ ∧ ‖ζ‖ < 1} :=
+      (isOpen_lt continuous_const continuous_norm).inter
+        (isOpen_lt continuous_norm continuous_const)
+    have hAD : {ζ : ℂ | t < ‖ζ‖ ∧ ‖ζ‖ < 1} ⊆ ball (0 : ℂ) 1 :=
+      fun ζ hζ ↦ mem_ball_zero_iff.2 hζ.2
+    rw [MeasOn, indicator_indicator, inter_eq_right.2 hAD]
+    exact measurable_indicator_comp_symm (S.collar i) hA
+      (fun ζ hζ ↦ FiniteSurface.mem_collar_target (ht.trans hζ.1) hζ.2)
+      (fun ζ hζ ↦ FiniteSurface.symm_mem_carrier (ht.trans hζ.1) hζ.2) hfm
+  · by_cases hζ : ζ ∈ {ζ : ℂ | t < ‖ζ‖ ∧ ‖ζ‖ < 1}
+    · rw [indicator_of_mem hζ]
+      exact hu ζ hζ
+    · rw [indicator_of_notMem hζ, norm_zero]
+      exact norm_nonneg _
+
+omit [MeasurableSpace X] [BorelSpace X] in
+/-- A smooth function on the disc, cut off inside the radius `ρ₂` and read in the collar of the
+end `i`, is a smooth function on the surface. -/
+private theorem exists_cutoff_lift (i : Fin S.numEnds) {ρ₂ ρ₃ : ℝ} (hr : S.inner i < ρ₂)
+    (h23 : ρ₂ < ρ₃) {u : ℂ → ℂ} (hu : ContDiffOn ℝ (⊤ : ℕ∞) u (ball 0 1)) :
+    ∃ v : X → ℂ, IsSmoothOn S.carrier v ∧
+      (∀ x ∈ S.funnel i (S.inner i), v x = radCut ρ₂ ρ₃ (S.collar i x) * u (S.collar i x)) ∧
+      (∀ x ∈ S.carrier, x ∉ S.funnel i ρ₂ → v x = 0) ∧
+      ∀ x ∈ S.carrier, x ∉ S.funnel i (S.inner i) → ∀ e ∈ charts X, x ∈ e.source →
+        (Form01.dbar v).coeff e x = 0 := by
+  classical
+  set ψ := S.collar i with hψ
+  set r := S.inner i
+  have hρ2 : 0 ≤ ρ₂ := (FiniteSurface.inner_pos S i).le.trans hr.le
+  set χ : ℂ → ℂ := fun ζ ↦ (radCut ρ₂ ρ₃ ζ : ℂ) with hχ
+  set v : X → ℂ := (S.funnel i r).indicator (fun x ↦ χ (ψ x) * u (ψ x))
+  have hvf : ∀ x ∈ S.funnel i r, v x = χ (ψ x) * u (ψ x) := fun x hx ↦ indicator_of_mem hx _
+  -- `v` vanishes off the compact image of `ρ₂ ≤ |ζ| ≤ 1`
+  set Q : Set X := ψ.symm '' {ζ | ρ₂ ≤ ‖ζ‖ ∧ ‖ζ‖ ≤ 1}
+  have hann : {ζ : ℂ | ρ₂ ≤ ‖ζ‖ ∧ ‖ζ‖ ≤ 1} ⊆ ψ.target := fun ζ hζ ↦ by
+    rw [hψ, S.collar_target i]
+    exact ⟨hr.trans_le hζ.1, hζ.2.trans_lt (FiniteSurface.one_lt_inv_inner S i)⟩
+  have hQc : IsClosed Q := by
+    refine (IsCompact.image_of_continuousOn ?_ (ψ.continuousOn_symm.mono hann)).isClosed
+    refine (isCompact_closedBall (0 : ℂ) 1).of_isClosed_subset ?_ fun z hz ↦ by simpa using hz.2
+    exact (isClosed_le continuous_const continuous_norm).inter
+      (isClosed_le continuous_norm continuous_const)
+  have hvρ : ∀ y ∈ S.funnel i r, ‖ψ y‖ ≤ ρ₂ → v y = 0 := fun y hy h ↦ by
+    rw [hvf y hy]
+    simp [hχ, radCut_eq_zero hρ2 h23 h]
+  have hvQ : ∀ y ∉ Q, v y = 0 := fun y hy ↦ by
+    by_cases h : y ∈ S.funnel i r
+    · exact hvρ y h (le_of_not_ge fun h' ↦ hy ⟨ψ y, ⟨h', h.2.2.le⟩, ψ.left_inv h.1⟩)
+    · exact indicator_of_notMem h _
+  have hQf : ∀ x ∈ S.carrier, x ∉ S.funnel i r → x ∉ Q := by
+    rintro x hxS hx ⟨ζ, hζ, rfl⟩
+    have h1 := ψ.map_target (hann hζ)
+    refine hx ⟨h1, ?_, (S.mem_carrier_iff i _ h1).1 hxS⟩
+    rw [← hψ, ψ.right_inv (hann hζ)]
+    exact hr.trans_le hζ.1
+  refine ⟨v, fun x hx ↦ ContMDiffAt.contMDiffWithinAt ?_, hvf, fun x _ hx ↦ ?_,
+    fun x hxS hx e _ hxe ↦ ?_⟩
+  · by_cases h : x ∈ S.funnel i r
+    · have hψm : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) ψ ψ.source :=
+        (contMDiffOn_of_mem_maximalAtlas (S.collar_mem i)).mdifferentiableOn one_ne_zero
+      have hψs := (MDifferentiableOn.isSmoothOn ψ.open_source hψm).contMDiffAt
+        (ψ.open_source.mem_nhds h.1)
+      have hχu : ContDiffAt ℝ (⊤ : ℕ∞) (fun z ↦ χ z * u z) (ψ x) :=
+        (contDiff_radCut ρ₂ ρ₃).contDiffAt.mul
+          (hu.contDiffAt (isOpen_ball.mem_nhds (mem_ball_zero_iff.2 h.2.2)))
+      refine (hχu.contMDiffAt.comp x hψs).congr_of_eventuallyEq ?_
+      filter_upwards [(FiniteSurface.isOpen_funnel r).mem_nhds h] with y hy using hvf y hy
+    · refine (contMDiffAt_const (c := (0 : ℂ))).congr_of_eventuallyEq ?_
+      filter_upwards [hQc.isOpen_compl.mem_nhds (hQf x hx h)] with y hy using hvQ y hy
+  · by_cases h : x ∈ S.funnel i r
+    · exact hvρ x h (le_of_not_gt fun h' ↦ hx ⟨h.1, h', h.2.2⟩)
+    · exact indicator_of_notMem h _
+  · have h0 : v ∘ e.symm =ᶠ[𝓝 (e x)] fun _ ↦ 0 := by
+      have hc' : ContinuousAt e.symm (e x) := e.continuousAt_symm (e.map_source hxe)
+      filter_upwards [hc'.preimage_mem_nhds (hQc.isOpen_compl.mem_nhds
+        (by rw [e.left_inv hxe]; exact hQf x hxS hx))] with z hz using hvQ _ hz
+    change dbar (v ∘ e.symm) (e x) = 0
+    rw [dbar_congr h0, dbar_const]
+
+omit [MeasurableSpace X] [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [BorelSpace X] in
+/-- The coefficient of the error `η - ∂̄v` in the collar coordinate, where `v` is the cut off of a
+solution on the disc of the cut off data. -/
+private theorem coeff_sub_dbar_cutoff {i : Fin S.numEnds} {ρ₁ ρ₂ ρ₃ : ℝ} (hρ1 : 0 ≤ ρ₁)
+    (h12 : ρ₁ < ρ₂) (h23 : ρ₂ < ρ₃) {η : Form01 X} {u : ℂ → ℂ}
+    (hu : ContDiffOn ℝ (⊤ : ℕ∞) u (ball 0 1))
+    (hsol : ∀ ζ ∈ ball (0 : ℂ) 1,
+      dbar u ζ = radCut ρ₁ ρ₂ ζ * η.coeff (S.collar i) ((S.collar i).symm ζ))
+    {v : X → ℂ}
+    (hv : ∀ x ∈ S.funnel i (S.inner i), v x = radCut ρ₂ ρ₃ (S.collar i x) * u (S.collar i x))
+    {x : X} (hx : x ∈ S.funnel i (S.inner i)) :
+    (η - Form01.dbar v).coeff (S.collar i) x
+      = (1 - (radCut ρ₂ ρ₃ (S.collar i x) : ℂ)) * η.coeff (S.collar i) x
+        - dbar (fun z ↦ (radCut ρ₂ ρ₃ z : ℂ)) (S.collar i x) * u (S.collar i x) := by
+  set ψ := S.collar i with hψ
+  set r := S.inner i
+  set χ : ℂ → ℂ := fun ζ ↦ (radCut ρ₂ ρ₃ ζ : ℂ) with hχ
+  have hρ2 : 0 ≤ ρ₂ := hρ1.trans h12.le
+  have hζD : ψ x ∈ ball (0 : ℂ) 1 := mem_ball_zero_iff.2 hx.2.2
+  have hχd : DifferentiableAt ℝ χ (ψ x) :=
+    (contDiff_radCut ρ₂ ρ₃).contDiffAt.differentiableAt (by simp)
+  have e : v ∘ ψ.symm =ᶠ[𝓝 (ψ x)] fun z ↦ χ z * u z := by
+    have hA : IsOpen {ζ : ℂ | r < ‖ζ‖ ∧ ‖ζ‖ < 1} :=
+      (isOpen_lt continuous_const continuous_norm).inter
+        (isOpen_lt continuous_norm continuous_const)
+    filter_upwards [hA.mem_nhds hx.2] with z hz
+    obtain ⟨-, hz1, hz2⟩ := collar_symm_mem i le_rfl hz
+    rw [← hψ] at hz2
+    rw [Function.comp_apply, hv _ hz1, hz2]
+  have hdv : (Form01.dbar v).coeff ψ x = dbar χ (ψ x) * u (ψ x)
+      + χ (ψ x) * (radCut ρ₁ ρ₂ (ψ x) * η.coeff ψ (ψ.symm (ψ x))) := by
+    change dbar (v ∘ ψ.symm) (ψ x) = _
+    rw [dbar_congr e, dbar_mul hχd
+      ((hu.contDiffAt (isOpen_ball.mem_nhds hζD)).differentiableAt (by simp)), hsol _ hζD]
+  have hχw : χ (ψ x) * (radCut ρ₁ ρ₂ (ψ x) * η.coeff ψ (ψ.symm (ψ x)))
+      = χ (ψ x) * η.coeff ψ x := by
+    rcases lt_or_ge ‖ψ x‖ ρ₂ with h | h
+    · have h0 : χ (ψ x) = 0 := by simp [hχ, radCut_eq_zero hρ2 h23 h.le]
+      rw [h0, zero_mul, zero_mul]
+    · simp [radCut_eq_one hρ1 h12 h, ψ.left_inv hx.1]
+  change η.coeff ψ x - (Form01.dbar v).coeff ψ x = _
+  rw [hdv, hχw]
+  ring
+
 /-- The solution near the end `i`: a solution on the disc, cut off. -/
 theorem exists_end_solution (hc : IsCompact (closure S.carrier))
     (hf : HasFunction (closure S.carrier)) {N : (X → ℂ) → ℝ≥0∞} {N' : (ℂ → ℂ) → ℝ≥0∞}
@@ -320,8 +458,6 @@ theorem exists_end_solution (hc : IsCompact (closure S.carrier))
   have h31 : ρ₃ < 1 := by linarith
   have hρ1 : 0 ≤ ρ₁ := by linarith
   have hρ2 : 0 ≤ ρ₂ := by linarith
-  set κ : ℂ → ℂ := fun ζ ↦ (radCut ρ₁ ρ₂ ζ : ℂ) with hκ
-  set χ : ℂ → ℂ := fun ζ ↦ (radCut ρ₂ ρ₃ ζ : ℂ) with hχ
   obtain ⟨k, hk1, hk⟩ := S.hypDensity_collar_global hf i (t := ρ₀) ⟨h0r, by linarith⟩
   obtain ⟨k', hk'⟩ := hcmp ρ₀ ⟨h0r, by linarith⟩
   obtain ⟨C, hC⟩ := hdisc
@@ -332,161 +468,60 @@ theorem exists_end_solution (hc : IsCompact (closure S.carrier))
   refine ⟨ρ₃, h0r.trans (h01.trans (h12.trans h23)), h31, k' * (C * (k.toNNReal * k')),
     m.toNNReal * (k' * (C * (k.toNNReal * k'))), fun η hη hfin ↦ ?_⟩
   set B := N (η.lengthC S.carrier)
-  -- the open sets
-  have hopenA : ∀ s : ℝ, IsOpen {ζ : ℂ | s < ‖ζ‖ ∧ ‖ζ‖ < 1} := fun s ↦
-    (isOpen_lt continuous_const continuous_norm).inter
-      (isOpen_lt continuous_norm continuous_const)
-  have hfo : ∀ s : ℝ, IsOpen (S.funnel i s) := fun s ↦
-    ψ.isOpen_inter_preimage (hopenA s)
-  have hfS : ∀ s : ℝ, S.funnel i s ⊆ S.carrier := fun s x hx ↦
-    (S.mem_carrier_iff i x hx.1).2 hx.2.2
-  have hAt : ∀ s : ℝ, r ≤ s → {ζ : ℂ | s < ‖ζ‖ ∧ ‖ζ‖ < 1} ⊆ ψ.target := fun s hs ζ hζ ↦ by
-    rw [hψ, S.collar_target i]
-    exact ⟨hs.trans_lt hζ.1, hζ.2.trans ((one_lt_inv₀ hr0).2 hr1)⟩
-  have hmem : ∀ s : ℝ, r ≤ s → ∀ ζ ∈ {ζ : ℂ | s < ‖ζ‖ ∧ ‖ζ‖ < 1},
-      ψ.symm ζ ∈ S.funnel i s ∧ ψ (ψ.symm ζ) = ζ := fun s hs ζ hζ ↦ by
-    have h := ψ.right_inv (hAt s hs hζ)
-    refine ⟨⟨ψ.map_target (hAt s hs hζ), ?_⟩, h⟩
-    rw [← hψ, h]
-    exact hζ
-  have hAS : ∀ s : ℝ, r ≤ s → MapsTo ψ.symm {ζ : ℂ | s < ‖ζ‖ ∧ ‖ζ‖ < 1} S.carrier :=
-    fun s hs ζ hζ ↦ hfS s (hmem s hs ζ hζ).1
-  set A := {ζ : ℂ | ρ₀ < ‖ζ‖ ∧ ‖ζ‖ < 1}
-  have hAD : A ⊆ ball (0 : ℂ) 1 := fun ζ hζ ↦ mem_ball_zero_iff.2 hζ.2
-  have hDA : ∀ f : ℂ → ℂ, Measurable (A.indicator f) → MeasOn (ball 0 1) (A.indicator f) :=
-    fun f hfm ↦ by rwa [MeasOn, indicator_indicator, inter_eq_right.2 hAD]
   -- the solution on the disc
   obtain ⟨u, hud, hsol, huN⟩ := exists_end_disc_solution hc hf hN hN' i h0r h01 h12 hk0
     (fun x hx ↦ (hk x hx).2) (fun f hfm h0 ↦ (hk' f hfm h0).1) hC hη hfin
-  set w : ℂ → ℂ := fun ζ ↦ κ ζ * η.coeff ψ (ψ.symm ζ) with hw
   -- the cut off
-  set v : X → ℂ := (S.funnel i r).indicator (fun x ↦ χ (ψ x) * u (ψ x)) with hv
-  set Q : Set X := ψ.symm '' {ζ | ρ₂ ≤ ‖ζ‖ ∧ ‖ζ‖ ≤ 1}
-  have hann : {ζ : ℂ | ρ₂ ≤ ‖ζ‖ ∧ ‖ζ‖ ≤ 1} ⊆ ψ.target := fun ζ hζ ↦ by
-    rw [hψ, S.collar_target i]
-    exact ⟨(h0r.trans (h01.trans h12)).trans_le hζ.1, hζ.2.trans_lt ((one_lt_inv₀ hr0).2 hr1)⟩
-  have hQc : IsClosed Q := by
-    refine (IsCompact.image_of_continuousOn ?_ (ψ.continuousOn_symm.mono hann)).isClosed
-    refine (isCompact_closedBall (0 : ℂ) 1).of_isClosed_subset ?_ fun z hz ↦ by simpa using hz.2
-    exact (isClosed_le continuous_const continuous_norm).inter
-      (isClosed_le continuous_norm continuous_const)
-  have hvQ : ∀ y ∉ Q, v y = 0 := fun y hy ↦ by
-    by_cases h : y ∈ S.funnel i r
-    · have h2 : ‖ψ y‖ < ρ₂ := lt_of_not_ge fun h' ↦
-        hy ⟨ψ y, ⟨h', h.2.2.le⟩, ψ.left_inv h.1⟩
-      rw [hv, indicator_of_mem h]
-      simp [hχ, radCut_eq_zero hρ2 h23 h2.le]
-    · exact indicator_of_notMem h _
-  have hQf : ∀ x ∈ S.carrier, x ∉ S.funnel i r → x ∉ Q := by
-    rintro x hxS hx ⟨ζ, hζ, rfl⟩
-    have h1 := ψ.map_target (hann hζ)
-    refine hx ⟨h1, ?_, (S.mem_carrier_iff i _ h1).1 hxS⟩
-    rw [← hψ, ψ.right_inv (hann hζ)]
-    exact (h0r.trans (h01.trans h12)).trans_le hζ.1
-  have hvs : IsSmoothOn S.carrier v := by
-    intro x hx
-    refine ContMDiffAt.contMDiffWithinAt ?_
-    by_cases h : x ∈ S.funnel i r
-    · have hψm : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) ψ ψ.source :=
-        (contMDiffOn_of_mem_maximalAtlas (S.collar_mem i)).mdifferentiableOn one_ne_zero
-      have hψs := (MDifferentiableOn.isSmoothOn ψ.open_source hψm).contMDiffAt
-        (ψ.open_source.mem_nhds h.1)
-      have hχu : ContDiffAt ℝ (⊤ : ℕ∞) (fun z ↦ χ z * u z) (ψ x) :=
-        (contDiff_radCut ρ₂ ρ₃).contDiffAt.mul
-          (hud.contDiffAt (isOpen_ball.mem_nhds (mem_ball_zero_iff.2 h.2.2)))
-      refine (hχu.contMDiffAt.comp x hψs).congr_of_eventuallyEq ?_
-      filter_upwards [(hfo r).mem_nhds h] with y hy
-      rw [hv, indicator_of_mem hy, Function.comp_apply]
-    · refine (contMDiffAt_const (c := (0 : ℂ))).congr_of_eventuallyEq ?_
-      filter_upwards [hQc.isOpen_compl.mem_nhds (hQf x hx h)] with y hy using hvQ y hy
+  obtain ⟨v, hvs, hvf, hv2, hvd⟩ := exists_cutoff_lift i (h0r.trans (h01.trans h12)) h23 hud
   have hvm : MeasOn S.carrier v := measOn_of_continuousOn S.isOpen_carrier hvs.continuousOn
-  have hv0 : ∀ x ∈ S.carrier, x ∉ S.funnel i ρ₀ → v x = 0 := fun x hxS hx ↦ by
-    refine hvQ x fun ⟨ζ, hζ, e⟩ ↦ hx ?_
-    have h1 := ψ.map_target (hann hζ)
-    rw [e] at h1
-    refine ⟨h1, ?_, (S.mem_carrier_iff i _ h1).1 hxS⟩
-    rw [← hψ, ← e, ψ.right_inv (hann hζ)]
-    exact (h01.trans h12).trans_le hζ.1
-  have huD : ContinuousOn u (ball 0 1) := hud.continuousOn
-  have hle_u : ∀ f : X → ℂ, MeasOn S.carrier f → (∀ ζ ∈ A, ‖f (ψ.symm ζ)‖ ≤ ‖u ζ‖) →
-      N' (A.indicator (f ∘ ψ.symm)) ≤ N' u := fun f hfm h ↦ by
-    refine hN'.mono _ _ (hDA _ (measurable_indicator_comp_symm ψ (hopenA ρ₀) (hAt ρ₀ h0r.le)
-      (hAS ρ₀ h0r.le) hfm)) fun ζ _ ↦ ?_
-    by_cases hζ : ζ ∈ A
-    · rw [indicator_of_mem hζ]
-      exact h ζ hζ
-    · rw [indicator_of_notMem hζ, norm_zero]
-      exact norm_nonneg _
+  have hv0 : ∀ x ∈ S.carrier, x ∉ S.funnel i ρ₀ → v x = 0 := fun x hxS hx ↦
+    hv2 x hxS fun h ↦ hx (FiniteSurface.funnel_anti (h01.trans h12).le h)
+  have hmem : ∀ ζ : ℂ, ρ₀ < ‖ζ‖ ∧ ‖ζ‖ < 1 →
+      ψ.symm ζ ∈ S.funnel i ρ₀ ∧ ψ (ψ.symm ζ) = ζ := fun ζ hζ ↦
+    (collar_symm_mem i h0r.le hζ).2
   have hvN : N v ≤ k' * N' u := by
-    refine (hk' v hvm hv0).2.trans (mul_le_mul' le_rfl (hle_u v hvm fun ζ hζ ↦ ?_))
-    obtain ⟨hx, hψx⟩ := hmem ρ₀ h0r.le ζ hζ
-    have hxr : ψ.symm ζ ∈ S.funnel i r := ⟨hx.1, h0r.trans hx.2.1, hx.2.2⟩
-    rw [hv, indicator_of_mem hxr, hψx, norm_mul]
+    refine norm_le_of_le_funnel hN' h0r (fun f hfm h0 ↦ (hk' f hfm h0).2) hvm hv0 fun ζ hζ ↦ ?_
+    obtain ⟨hx, hψx⟩ := hmem ζ hζ
+    rw [← hψ] at hvf
+    rw [hvf _ (FiniteSurface.funnel_anti h0r.le hx), hψx, norm_mul]
     exact mul_le_of_le_one_left (norm_nonneg _) (norm_radCut_le _ _ _)
   -- the error term
   set H : X → ℂ := (S.funnel i ρ₀).indicator (u ∘ ψ) with hH
-  have hHm : MeasOn S.carrier H := by
-    refine measOn_indicator (hfo ρ₀) (hfS ρ₀) (huD.comp (ψ.continuousOn.mono fun x hx ↦ hx.1)
-      fun x hx ↦ mem_ball_zero_iff.2 hx.2.2)
+  have hHm : MeasOn S.carrier H :=
+    measOn_indicator (FiniteSurface.isOpen_funnel ρ₀) (FiniteSurface.funnel_subset_carrier ρ₀)
+      (hud.continuousOn.comp (ψ.continuousOn.mono fun x hx ↦ hx.1)
+        fun x hx ↦ mem_ball_zero_iff.2 hx.2.2)
   have hHN : N H ≤ k' * N' u := by
-    refine (hk' H hHm fun x _ hx ↦ indicator_of_notMem hx _).2.trans
-      (mul_le_mul' le_rfl (hle_u H hHm fun ζ hζ ↦ ?_))
-    obtain ⟨hx, hψx⟩ := hmem ρ₀ h0r.le ζ hζ
+    refine norm_le_of_le_funnel hN' h0r (fun f hfm h0 ↦ (hk' f hfm h0).2) hHm
+      (fun x _ hx ↦ indicator_of_notMem hx _) fun ζ hζ ↦ ?_
+    obtain ⟨hx, hψx⟩ := hmem ζ hζ
     rw [hH, indicator_of_mem hx, Function.comp_apply, hψx]
   have hcu : (k' : ℝ≥0∞) * N' u ≤ (k' * (C * (k.toNNReal * k')) : ℝ≥0) * B := by
     refine (mul_le_mul' le_rfl huN).trans_eq ?_
     rw [ENNReal.ofReal]
     push_cast
     ring
-  -- the derivative of the cut off
-  have hχd : ∀ ζ : ℂ, DifferentiableAt ℝ χ ζ := fun ζ ↦
-    (contDiff_radCut ρ₂ ρ₃).contDiffAt.differentiableAt (by simp)
-  have hχ0 : ∀ ζ : ℂ, ‖ζ‖ < ρ₂ → χ ζ = 0 ∧ dbar χ ζ = 0 := fun ζ hζ ↦ by
-    have e : χ =ᶠ[𝓝 ζ] fun _ ↦ 0 := by
-      filter_upwards [continuous_norm.continuousAt.eventually_lt_const hζ] with z hz
-      simp [hχ, radCut_eq_zero hρ2 h23 hz.le]
-    exact ⟨e.self_of_nhds, by rw [dbar_congr e, dbar_const]⟩
-  have hcoeff : ∀ x ∈ S.funnel i r, (η - Form01.dbar v).coeff ψ x
-      = (1 - χ (ψ x)) * η.coeff ψ x - dbar χ (ψ x) * u (ψ x) := by
-    intro x hx
-    have hζD : ψ x ∈ ball (0 : ℂ) 1 := mem_ball_zero_iff.2 hx.2.2
-    have e : v ∘ ψ.symm =ᶠ[𝓝 (ψ x)] fun z ↦ χ z * u z := by
-      filter_upwards [(hopenA r).mem_nhds hx.2] with z hz
-      obtain ⟨hz1, hz2⟩ := hmem r le_rfl z hz
-      rw [Function.comp_apply, hv, indicator_of_mem hz1, hz2]
-    have hdv : (Form01.dbar v).coeff ψ x = dbar χ (ψ x) * u (ψ x) + χ (ψ x) * w (ψ x) := by
-      change dbar (v ∘ ψ.symm) (ψ x) = _
-      rw [dbar_congr e, dbar_mul (hχd _)
-        ((hud.contDiffAt (isOpen_ball.mem_nhds hζD)).differentiableAt (by simp)), hsol _ hζD]
-    have hχw : χ (ψ x) * w (ψ x) = χ (ψ x) * η.coeff ψ x := by
-      rcases lt_or_ge ‖ψ x‖ ρ₂ with h | h
-      · rw [(hχ0 _ h).1, zero_mul, zero_mul]
-      · simp [hw, hκ, radCut_eq_one hρ1 h12 h, ψ.left_inv hx.1]
-    change η.coeff ψ x - (Form01.dbar v).coeff ψ x = _
-    rw [hdv, hχw]
-    ring
-  refine ⟨v, (m : ℂ) • H, hvs, hHm.const_smul _, hvN.trans hcu, ?_, ?_, ?_, ?_⟩
+  have hcoeff := fun x (hx : x ∈ S.funnel i r) ↦
+    coeff_sub_dbar_cutoff (i := i) hρ1 h12 h23 hud hsol hvf hx
+  refine ⟨v, (m : ℂ) • H, hvs, hHm.const_smul _, hvN.trans hcu, ?_, hvd, ?_, ?_⟩
   · refine (hN.smul_le _ _ hHm).trans ?_
     rw [← ofReal_norm, Complex.norm_real, Real.norm_of_nonneg hm0, ENNReal.ofReal,
       ENNReal.coe_mul m.toNNReal, mul_assoc]
     exact mul_le_mul' le_rfl (hHN.trans hcu)
-  · intro x hxS hx e _ hxe
-    have h0 : v ∘ e.symm =ᶠ[𝓝 (e x)] fun _ ↦ 0 := by
-      have hc' : ContinuousAt e.symm (e x) := e.continuousAt_symm (e.map_source hxe)
-      filter_upwards [hc'.preimage_mem_nhds (hQc.isOpen_compl.mem_nhds
-        (by rw [e.left_inv hxe]; exact hQf x hxS hx))] with z hz using hvQ _ hz
-    change dbar (v ∘ e.symm) (e x) = 0
-    rw [dbar_congr h0, dbar_const]
   · intro x hx
     exact length_end_error_le i h01 h12 h23 hρ2 hk0 (fun y hy ↦ (hk y hy).1) hM0 hM hx
       (hcoeff x hx)
   · intro x hx
     have hxr : x ∈ S.funnel i r :=
       ⟨hx.1, (h0r.trans (h01.trans (h12.trans h23))).trans hx.2.1, hx.2.2⟩
+    set χ : ℂ → ℂ := fun ζ ↦ (radCut ρ₂ ρ₃ ζ : ℂ) with hχ
     have e : χ =ᶠ[𝓝 (ψ x)] fun _ ↦ 1 := by
       filter_upwards [continuous_norm.continuousAt.eventually_const_lt hx.2.1] with z hz
       simp [hχ, radCut_eq_one hρ2 h23 hz.le]
-    rw [hcoeff x hxr, e.self_of_nhds, dbar_congr e, dbar_const]
+    have h1 : (radCut ρ₂ ρ₃ (S.collar i x) : ℂ) = 1 := e.self_of_nhds
+    refine (hcoeff x hxr).trans ?_
+    rw [← hψ] at h1 ⊢
+    rw [h1, dbar_congr e, dbar_const]
     ring
 
 /-- The solution of `∂̄u = η` for data with support in a compact set: the core. -/
