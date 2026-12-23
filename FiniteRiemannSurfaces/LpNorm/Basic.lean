@@ -178,6 +178,119 @@ theorem norm_le_mul_norm_mul_exp {a E : ℝ} (ha : Real.exp a ≤ E) (z : ℂ) :
         rw [mul_left_comm, ← Real.exp_add, add_neg_cancel, Real.exp_zero, mul_one]
     _ ≤ E * (‖z‖ * Real.exp (-a)) := by gcongr
 
+omit [IsManifold 𝓘(ℂ) 1 X] [T2Space X] in
+/-- A measure comparable to Lebesgue measure in the charts is finite on compact sets. -/
+private theorem IsLocallyLebesgue.measure_lt_top {V K : Set X} (hV : IsOpen V) {σ : Measure X}
+    (hσ : IsLocallyLebesgue V σ) (hKV : K ⊆ V) (hK : IsCompact K) : σ K < ⊤ := by
+  refine hK.measure_lt_top_of_nhdsWithin fun x hx ↦ ?_
+  obtain ⟨r, hr, hsub⟩ := exists_closedBall_chartAt hV (hKV hx)
+  refine ⟨_, mem_nhdsWithin_of_mem_nhds ?_, (hσ.exists_eLpNorm_le (chart_mem_atlas ℂ x) hsub
+    (isCompact_closedBall _ _)).1⟩
+  exact inter_mem (chart_source_mem_nhds ℂ x) (((chartAt ℂ x).continuousAt
+    (mem_chart_source ℂ x)).preimage_mem_nhds (closedBall_mem_nhds _ hr))
+
+omit [IsManifold 𝓘(ℂ) 1 X] in
+/-- The indicator of a compact set has finite weighted `L^p` norm. -/
+private theorem lpNorm_indicator_one_lt_top {V K : Set X} (hV : IsOpen V) {w : X → ℝ}
+    (hw : ContinuousOn w V) {σ : Measure X} (hσ : IsLocallyLebesgue V σ) (p : ℝ≥0∞)
+    (hKV : K ⊆ V) (hK : IsCompact K) : lpNorm V w σ p (K.indicator 1) < ⊤ := by
+  have hσK := hσ.measure_lt_top hV hKV hK
+  obtain ⟨E, -, hEb⟩ := exists_exp_abs_le hw hKV hK
+  have hb : ∀ x, ‖V.indicator (fun x ↦ K.indicator (1 : X → ℂ) x * (Real.exp (-w x) : ℝ)) x‖
+      ≤ K.indicator (fun _ ↦ E) x := by
+    intro x
+    by_cases hxK : x ∈ K
+    · rw [indicator_of_mem (hKV hxK), indicator_of_mem hxK, indicator_of_mem hxK, Pi.one_apply,
+        one_mul, Complex.norm_real, Real.norm_of_nonneg (Real.exp_nonneg _)]
+      exact (hEb x hxK).2
+    · by_cases hx : x ∈ V <;> simp [hx, hxK]
+  have hKm : MeasOn V (K.indicator 1) := by
+    unfold MeasOn
+    rw [indicator_indicator, inter_eq_right.2 hKV]
+    exact (measurable_const (a := (1 : ℂ))).indicator hK.measurableSet
+  refine (eLpNorm_mono_real
+    (measurable_indicator_mul_exp hV hw hKm).aestronglyMeasurable hb).trans_lt
+    ((eLpNorm_indicator_const_le E p hK.measurableSet.nullMeasurableSet).trans_lt
+      (ENNReal.mul_lt_top eNorm_lt_top
+      (ENNReal.rpow_lt_top_of_nonneg (by positivity) hσK.ne)))
+
+omit [T2Space X] in
+/-- Interior estimate near a point: the values of a holomorphic function near `x` are bounded by
+its weighted `L^p` norm. -/
+private theorem exists_nhds_enorm_le_lpNorm {V W : Set X} (hV : IsOpen V) {w : X → ℝ}
+    (hw : ContinuousOn w V) {σ : Measure X} (hσ : IsLocallyLebesgue V σ) {p : ℝ≥0∞} (hp : 1 ≤ p)
+    (hWV : W ⊆ V) (hW : IsOpen W) {x : X} (hx : x ∈ W) :
+    ∃ U ∈ 𝓝 x, ∃ C : ℝ≥0, ∀ f : X → ℂ, MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) f W → ∀ y ∈ U,
+      ‖f y‖ₑ ≤ C * lpNorm V w σ p (W.indicator f) := by
+  obtain ⟨R, hR, hsub⟩ := exists_closedBall_chartAt hW hx
+  set e := chartAt ℂ x
+  set L := closedBall (e x) R
+  set r := R / 2 with hr
+  have hr0 : 0 < r := half_pos hR
+  obtain ⟨-, k, hk⟩ := hσ.exists_eLpNorm_le (chart_mem_atlas ℂ x)
+    (hsub.trans (inter_subset_inter_right _ (preimage_mono hWV))) (isCompact_closedBall _ _)
+  obtain ⟨E, -, hEb⟩ := exists_exp_abs_le hw (K := e.symm '' L)
+    (image_subset_iff.2 fun z hz ↦ hWV (hsub hz).2)
+    ((isCompact_closedBall _ _).image_of_continuousOn
+      (e.continuousOn_symm.mono fun z hz ↦ (hsub hz).1))
+  set v : ℝ≥0∞ := volume (ball (0 : ℂ) r) ^ (1 / (1 : ℝ≥0∞).toReal - 1 / p.toReal) with hv
+  set c₁ : ℝ≥0∞ := ENNReal.ofReal (max 1 (Real.pi * r ^ 2)⁻¹)
+  have hexp : 0 ≤ 1 / (1 : ℝ≥0∞).toReal - 1 / p.toReal := by
+    rw [ENNReal.toReal_one, div_one, sub_nonneg, one_div]
+    rcases eq_or_ne p ∞ with h | h
+    · simp [h]
+    refine inv_le_one_of_one_le₀ ?_
+    rw [← ENNReal.toReal_one]
+    exact ENNReal.toReal_mono h hp
+  have hvt : v ≠ ⊤ := (ENNReal.rpow_lt_top_of_nonneg hexp measure_ball_lt_top.ne).ne
+  set C : ℝ≥0∞ := c₁ * v * ENNReal.ofReal E * k with hC
+  have hCt : C ≠ ⊤ := ENNReal.mul_ne_top (ENNReal.mul_ne_top (ENNReal.mul_ne_top
+    ENNReal.ofReal_ne_top hvt) ENNReal.ofReal_ne_top) ENNReal.coe_ne_top
+  refine ⟨e.source ∩ e ⁻¹' ball (e x) r, inter_mem (chart_source_mem_nhds ℂ x)
+    ((e.continuousAt (mem_chart_source ℂ x)).preimage_mem_nhds (ball_mem_nhds _ hr0)),
+    C.toNNReal, fun f hf y hy ↦ ?_⟩
+  rw [ENNReal.coe_toNNReal hCt]
+  have hball : ball (e y) r ⊆ L := fun z hz ↦ by
+    have h1 := mem_ball.1 hz
+    have h2 := mem_ball.1 hy.2
+    exact mem_closedBall.2 ((dist_triangle z (e y) (e x)).trans (by linarith))
+  set F := f ∘ e.symm with hF
+  have hFd : DifferentiableOn ℂ F (ball (e y) r) := fun z hz ↦
+    (differentiableAt_comp_symm (IsManifold.chart_mem_maximalAtlas x) hW hf
+      (hsub (hball hz)).1 (hsub (hball hz)).2).differentiableWithinAt
+  have h1 := enorm_le_max_mul_eLpNorm_ball (q := 1) le_rfl ENNReal.one_ne_top hr0 hFd
+  have hFm : AEStronglyMeasurable F (volume.restrict (ball (e y) r)) :=
+    hFd.continuousOn.aestronglyMeasurable measurableSet_ball
+  have h2 := eLpNorm_le_eLpNorm_mul_rpow_measure_univ hp hFm
+  have hvol : volume (ball (e y) r) = volume (ball (0 : ℂ) r) := by
+    rw [Complex.volume_ball, Complex.volume_ball]
+  rw [Measure.restrict_apply_univ, hvol, ← hv] at h2
+  set G := V.indicator fun x ↦ W.indicator f x * (Real.exp (-w x) : ℝ) with hG
+  have hGm : Measurable G := by
+    refine measurable_indicator_mul_exp hV hw ?_
+    unfold MeasOn
+    rw [indicator_indicator, inter_eq_right.2 hWV]
+    exact measOn_of_holo hW hf
+  have h3 : eLpNorm F p (volume.restrict (ball (e y) r))
+      ≤ ENNReal.ofReal E * (k * eLpNorm G p σ) := by
+    refine (eLpNorm_mono_measure _ (Measure.restrict_mono hball le_rfl)).trans ?_
+    have hFL : AEStronglyMeasurable F (volume.restrict L) :=
+      (show ContinuousOn F L from hf.continuousOn.comp
+        (e.continuousOn_symm.mono fun z hz ↦ (hsub hz).1)
+        fun z hz ↦ (hsub hz).2).aestronglyMeasurable measurableSet_closedBall
+    refine (eLpNorm_le_mul_eLpNorm_of_ae_le_mul (g := G ∘ e.symm) (c := E) hFL ?_ p).trans
+      (mul_le_mul_right (hk p hp G hGm).1 _)
+    filter_upwards [ae_restrict_mem measurableSet_closedBall] with z hz
+    have hzW : e.symm z ∈ W := (hsub hz).2
+    rw [Function.comp_apply, hG, indicator_of_mem (hWV hzW), indicator_of_mem hzW]
+    exact norm_le_mul_norm_mul_exp (hEb _ (mem_image_of_mem _ hz)).1 _
+  have hFy : F (e y) = f y := by rw [hF, Function.comp_apply, e.left_inv hy.1]
+  rw [hFy] at h1
+  refine h1.trans ((mul_le_mul_right (h2.trans (mul_le_mul_left h3 _)) _).trans_eq ?_)
+  change c₁ * (ENNReal.ofReal E * (k * eLpNorm G p σ) * v) = C * eLpNorm G p σ
+  rw [hC]
+  ring
+
 /-! ### The norm on a surface -/
 
 /-- M10, D6(a): the `L^p` norm with a continuous weight, for a measure comparable to Lebesgue
@@ -225,103 +338,9 @@ theorem isWeightedNorm_lpNorm {V : Set X} (hV : IsOpen V) {w : X → ℝ} (hw : 
       exact (h x hx).mul_const _
     · simp only [indicator_of_notMem hx]
       exact tendsto_const_nhds
-  · have hσK : σ K < ⊤ := by
-      refine hK.measure_lt_top_of_nhdsWithin fun x hx ↦ ?_
-      obtain ⟨r, hr, hsub⟩ := exists_closedBall_chartAt hV (hKV hx)
-      refine ⟨_, mem_nhdsWithin_of_mem_nhds ?_, (hσ.exists_eLpNorm_le (chart_mem_atlas ℂ x) hsub
-        (isCompact_closedBall _ _)).1⟩
-      exact inter_mem (chart_source_mem_nhds ℂ x) (((chartAt ℂ x).continuousAt
-        (mem_chart_source ℂ x)).preimage_mem_nhds (closedBall_mem_nhds _ hr))
-    obtain ⟨E, -, hEb⟩ := exists_exp_abs_le hw hKV hK
-    have hb : ∀ x, ‖V.indicator (fun x ↦ K.indicator (1 : X → ℂ) x * (Real.exp (-w x) : ℝ)) x‖
-        ≤ K.indicator (fun _ ↦ E) x := by
-      intro x
-      by_cases hxK : x ∈ K
-      · rw [indicator_of_mem (hKV hxK), indicator_of_mem hxK, indicator_of_mem hxK, Pi.one_apply,
-          one_mul, Complex.norm_real, Real.norm_of_nonneg (Real.exp_nonneg _)]
-        exact (hEb x hxK).2
-      · by_cases hx : x ∈ V <;> simp [hx, hxK]
-    have hKm : MeasOn V (K.indicator 1) := by
-      unfold MeasOn
-      rw [indicator_indicator, inter_eq_right.2 hKV]
-      exact (measurable_const (a := (1 : ℂ))).indicator hK.measurableSet
-    refine (eLpNorm_mono_real (hg _ hKm) hb).trans_lt
-      ((eLpNorm_indicator_const_le E p hK.measurableSet.nullMeasurableSet).trans_lt
-        (ENNReal.mul_lt_top eNorm_lt_top
-        (ENNReal.rpow_lt_top_of_nonneg (by positivity) hσK.ne)))
-  · have key : ∀ x ∈ K, ∃ U ∈ 𝓝 x, ∃ C : ℝ≥0, ∀ f : X → ℂ,
-        MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) f W → ∀ y ∈ U,
-          ‖f y‖ₑ ≤ C * lpNorm V w σ p (W.indicator f) := by
-      intro x hx
-      obtain ⟨R, hR, hsub⟩ := exists_closedBall_chartAt hW (hKW hx)
-      set e := chartAt ℂ x
-      set L := closedBall (e x) R
-      set r := R / 2 with hr
-      have hr0 : 0 < r := half_pos hR
-      obtain ⟨-, k, hk⟩ := hσ.exists_eLpNorm_le (chart_mem_atlas ℂ x)
-        (hsub.trans (inter_subset_inter_right _ (preimage_mono hWV))) (isCompact_closedBall _ _)
-      obtain ⟨E, -, hEb⟩ := exists_exp_abs_le hw (K := e.symm '' L)
-        (image_subset_iff.2 fun z hz ↦ hWV (hsub hz).2)
-        ((isCompact_closedBall _ _).image_of_continuousOn
-          (e.continuousOn_symm.mono fun z hz ↦ (hsub hz).1))
-      set v : ℝ≥0∞ := volume (ball (0 : ℂ) r) ^ (1 / (1 : ℝ≥0∞).toReal - 1 / p.toReal) with hv
-      set c₁ : ℝ≥0∞ := ENNReal.ofReal (max 1 (Real.pi * r ^ 2)⁻¹)
-      have hexp : 0 ≤ 1 / (1 : ℝ≥0∞).toReal - 1 / p.toReal := by
-        rw [ENNReal.toReal_one, div_one, sub_nonneg, one_div]
-        rcases eq_or_ne p ∞ with h | h
-        · simp [h]
-        refine inv_le_one_of_one_le₀ ?_
-        rw [← ENNReal.toReal_one]
-        exact ENNReal.toReal_mono h hp
-      have hvt : v ≠ ⊤ := (ENNReal.rpow_lt_top_of_nonneg hexp measure_ball_lt_top.ne).ne
-      set C : ℝ≥0∞ := c₁ * v * ENNReal.ofReal E * k with hC
-      have hCt : C ≠ ⊤ := ENNReal.mul_ne_top (ENNReal.mul_ne_top (ENNReal.mul_ne_top
-        ENNReal.ofReal_ne_top hvt) ENNReal.ofReal_ne_top) ENNReal.coe_ne_top
-      refine ⟨e.source ∩ e ⁻¹' ball (e x) r, inter_mem (chart_source_mem_nhds ℂ x)
-        ((e.continuousAt (mem_chart_source ℂ x)).preimage_mem_nhds (ball_mem_nhds _ hr0)),
-        C.toNNReal, fun f hf y hy ↦ ?_⟩
-      rw [ENNReal.coe_toNNReal hCt]
-      have hball : ball (e y) r ⊆ L := fun z hz ↦ by
-        have h1 := mem_ball.1 hz
-        have h2 := mem_ball.1 hy.2
-        exact mem_closedBall.2 ((dist_triangle z (e y) (e x)).trans (by linarith))
-      set F := f ∘ e.symm with hF
-      have hFd : DifferentiableOn ℂ F (ball (e y) r) := fun z hz ↦
-        (differentiableAt_comp_symm (IsManifold.chart_mem_maximalAtlas x) hW hf
-          (hsub (hball hz)).1 (hsub (hball hz)).2).differentiableWithinAt
-      have h1 := enorm_le_max_mul_eLpNorm_ball (q := 1) le_rfl ENNReal.one_ne_top hr0 hFd
-      have hFm : AEStronglyMeasurable F (volume.restrict (ball (e y) r)) :=
-        hFd.continuousOn.aestronglyMeasurable measurableSet_ball
-      have h2 := eLpNorm_le_eLpNorm_mul_rpow_measure_univ hp hFm
-      have hvol : volume (ball (e y) r) = volume (ball (0 : ℂ) r) := by
-        rw [Complex.volume_ball, Complex.volume_ball]
-      rw [Measure.restrict_apply_univ, hvol, ← hv] at h2
-      set G := V.indicator fun x ↦ W.indicator f x * (Real.exp (-w x) : ℝ) with hG
-      have hGm : Measurable G := by
-        refine measurable_indicator_mul_exp hV hw ?_
-        unfold MeasOn
-        rw [indicator_indicator, inter_eq_right.2 hWV]
-        exact measOn_of_holo hW hf
-      have h3 : eLpNorm F p (volume.restrict (ball (e y) r))
-          ≤ ENNReal.ofReal E * (k * eLpNorm G p σ) := by
-        refine (eLpNorm_mono_measure _ (Measure.restrict_mono hball le_rfl)).trans ?_
-        have hFL : AEStronglyMeasurable F (volume.restrict L) :=
-          (show ContinuousOn F L from hf.continuousOn.comp
-            (e.continuousOn_symm.mono fun z hz ↦ (hsub hz).1)
-            fun z hz ↦ (hsub hz).2).aestronglyMeasurable measurableSet_closedBall
-        refine (eLpNorm_le_mul_eLpNorm_of_ae_le_mul (g := G ∘ e.symm) (c := E) hFL ?_ p).trans
-          (mul_le_mul_right (hk p hp G hGm).1 _)
-        filter_upwards [ae_restrict_mem measurableSet_closedBall] with z hz
-        have hzW : e.symm z ∈ W := (hsub hz).2
-        rw [Function.comp_apply, hG, indicator_of_mem (hWV hzW), indicator_of_mem hzW]
-        exact norm_le_mul_norm_mul_exp (hEb _ (mem_image_of_mem _ hz)).1 _
-      have hFy : F (e y) = f y := by rw [hF, Function.comp_apply, e.left_inv hy.1]
-      rw [hFy] at h1
-      refine h1.trans ((mul_le_mul_right (h2.trans (mul_le_mul_left h3 _)) _).trans_eq ?_)
-      change c₁ * (ENNReal.ofReal E * (k * eLpNorm G p σ) * v) = C * eLpNorm G p σ
-      rw [hC]
-      ring
-    choose! U hU C hC using key
+  · exact lpNorm_indicator_one_lt_top hV hw hσ p hKV hK
+  · choose! U hU C hC using fun x (hx : x ∈ K) ↦
+      exists_nhds_enorm_le_lpNorm hV hw hσ hp hWV hW (hKW hx)
     obtain ⟨t, htK, ht⟩ := hK.elim_nhds_subcover U hU
     refine ⟨∑ x ∈ t, C x, fun f hf y hy ↦ ?_⟩
     obtain ⟨x, hx, hyx⟩ := mem_iUnion₂.1 (ht hy)
