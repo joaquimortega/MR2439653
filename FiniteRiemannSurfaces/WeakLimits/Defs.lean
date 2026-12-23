@@ -29,13 +29,21 @@ def IsUniquenessSet (V : Set X) (φ : X → ℝ) (Λ : Set X) : Prop :=
 contain every fixed hyperbolic disc in the end. -/
 structure IsZoom (V : Set X) (z : ℕ → X) (r : ℕ → ℝ) (e : ℕ → OpenPartialHomeomorph X ℂ) :
     Prop where
+  /-- The radii are between `0` and `1`. -/
   mem_Ioc : ∀ n, r n ∈ Ioc (0 : ℝ) 1
+  /-- The radii tend to `1`. -/
   tendsto_radius : Tendsto r atTop (𝓝 1)
+  /-- The charts are holomorphic. -/
   mem_maximalAtlas : ∀ n, e n ∈ IsManifold.maximalAtlas 𝓘(ℂ) 1 X
+  /-- The charts are defined in `V`. -/
   source_subset : ∀ n, (e n).source ⊆ V
+  /-- The image of a chart is a disc with centre `0`. -/
   target_eq : ∀ n, (e n).target = ball 0 (r n)
+  /-- The point `z n` is in the domain of the chart. -/
   mem_source : ∀ n, z n ∈ (e n).source
+  /-- The chart sends `z n` to `0`. -/
   apply_eq : ∀ n, e n (z n) = 0
+  /-- Every hyperbolic disc of fixed radius is in the domain of the chart, for large `n`. -/
   hypDisc_subset : ∀ R : ℝ, ∀ᶠ n in atTop, hypDisc V (z n) R ⊆ (e n).source
 
 /-- A sequence of points of `V` which leaves every compact subset of `V`. -/

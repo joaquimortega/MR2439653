@@ -77,7 +77,7 @@ Also exported: Part A (kernel, areas, packing), D2 in local form (`D2_value`, `D
 theorem isWeightedNorm_supNorm (hV : IsOpen V) (hφ : ContinuousOn φ V) : IsWeightedNorm V (supNorm V φ)
 theorem isDataNorm_supNorm (Λ : Set X) (φ : X → ℝ) : IsDataNorm Λ (supNorm Λ φ)                                   -- no hypothesis on Λ
 theorem isInterpN_supNorm_iff (hΛ : Λ ⊆ V) : IsInterpN V (supNorm V φ) Λ (supNorm Λ φ) ↔ IsInterpolating V φ Λ
-theorem IsInterpN.exists_const (hV : IsOpen V) (hN : IsWeightedNorm V N) (hD : IsDataNorm Λ₀ D) (h₀ : Λ ⊆ Λ₀) (hΛ : Λ ⊆ V)      -- I1, with V = 𝔻, Λ₀ = Λ
+theorem IsInterpN.exists_const [IsManifold 𝓘(ℂ) 1 X] [BorelSpace X] (hV : IsOpen V) (hN : IsWeightedNorm V N) (hD : IsDataNorm Λ₀ D) (h₀ : Λ ⊆ Λ₀) (hΛ : Λ ⊆ V)      -- I1, with V = 𝔻, Λ₀ = Λ
   (h : IsInterpN V N Λ D) : ∃ K : ℝ≥0, ∀ v : X → ℂ, D (Λ.indicator v) < ⊤ →
     ∃ f, MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) f V ∧ (∀ l ∈ Λ, f l = v l) ∧ N (V.indicator f) ≤ K * D (Λ.indicator v)
 -- the next three are proved in Lean (`scratch/bpB_Skeleton.lean`)
@@ -404,7 +404,7 @@ theorem C4 {q : ℝ → ℝ} {b : ℝ} (hp : AnalysisToolkit.IsRadialProfile (pr
     (hw : w ∈ 𝔻) {χ : ℂ → ℝ} (hχ : ContDiff ℝ (⊤ : ℕ∞) χ) (hc : HasCompactSupport χ) (hs : tsupport χ ⊆ 𝔻) :
     ∫ z, AnalysisToolkit.radialPotential (prof q) b (AnalysisToolkit.discInvolution w z) *
         Laplacian.laplacian χ z =
-      ∫ z in 𝔻, 4 * qk q z w / ((1 - ‖z‖ ^ 2) ^ 2 * ∫ w, q (‖w‖ ^ 2) ∂areaDisc) * χ z - χ w := sorry
+      (∫ z in 𝔻, 4 * qk q z w / ((1 - ‖z‖ ^ 2) ^ 2 * ∫ w, q (‖w‖ ^ 2) ∂areaDisc) * χ z) - χ w := sorry
 /-- the averaged potential of C5 -/
 noncomputable def Vq (q : ℝ → ℝ) (b : ℝ) (μ : Measure ℂ) (z : ℂ) : ℝ :=
   ∫ w in 𝔻, AnalysisToolkit.radialPotential (prof q) b (AnalysisToolkit.discInvolution w z) ∂μ

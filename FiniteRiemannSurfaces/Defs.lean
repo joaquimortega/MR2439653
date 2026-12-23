@@ -10,13 +10,11 @@ public import AnalysisToolkit
 /-!
 # Finite Riemann surfaces, their hyperbolic geometry and weighted spaces: definitions
 
-DRAFT, before the review of the statements.
-
 An open finite Riemann surface (Definition 2) is given inside a compact Riemann surface `X` (for
-instance its double): an open
-connected set whose boundary is a finite nonempty union of analytic circles, each with a two-sided
-annular coordinate. The Poincaré metric (curvature `-1`) is defined with holomorphic discs
-(Kobayashi-Royden), so that the uniformization theorem is not needed to state the results.
+instance its double): an open connected set whose boundary is a finite nonempty union of analytic
+circles, each with a two-sided annular coordinate. The Poincaré metric (curvature `-1`) is defined
+with holomorphic discs (Kobayashi-Royden), so that the uniformization theorem is not needed to state
+the results.
 -/
 
 @[expose] public section
@@ -32,21 +30,34 @@ variable {X : Type} [TopologicalSpace X] [ChartedSpace ℂ X]
 structure FiniteSurface (X : Type) [TopologicalSpace X] [ChartedSpace ℂ X] where
   /-- The surface, an open connected subset of `X`. -/
   carrier : Set X
+  /-- The surface is open. -/
   isOpen_carrier : IsOpen carrier
+  /-- The surface is connected. -/
   isConnected_carrier : IsConnected carrier
   /-- The number of boundary curves. -/
   numEnds : ℕ
+  /-- The boundary is not empty. -/
   numEnds_pos : 0 < numEnds
   /-- The inner radius of the annular coordinate of each boundary curve. -/
   inner : Fin numEnds → ℝ
+  /-- The inner radii are between `0` and `1`. -/
   inner_mem : ∀ i, inner i ∈ Ioo (0 : ℝ) 1
   /-- The annular coordinate around each boundary curve. -/
   collar : Fin numEnds → OpenPartialHomeomorph X ℂ
+  /-- The annular coordinates are holomorphic. -/
   collar_mem : ∀ i, collar i ∈ IsManifold.maximalAtlas 𝓘(ℂ) 1 X
+  /-- The image of an annular coordinate is an annulus, symmetric in the unit circle. -/
   collar_target : ∀ i, (collar i).target = {ζ : ℂ | inner i < ‖ζ‖ ∧ ‖ζ‖ < (inner i)⁻¹}
+  /-- The surface is the part of the annulus inside the unit disc. -/
   mem_carrier_iff : ∀ i, ∀ x ∈ (collar i).source, x ∈ carrier ↔ ‖collar i x‖ < 1
+  /-- The boundary of the surface is the union of the unit circles of the coordinates. -/
   frontier_eq : frontier carrier = ⋃ i, {x ∈ (collar i).source | ‖collar i x‖ = 1}
+  /-- The domains of the annular coordinates are disjoint. -/
   disjoint_collar : Pairwise fun i j ↦ Disjoint (collar i).source (collar j).source
+
+/-- The funnel `t < |ζ| < 1` of the end `i`. -/
+def FiniteSurface.funnel (S : FiniteSurface X) (i : Fin S.numEnds) (t : ℝ) : Set X :=
+  {x ∈ (S.collar i).source | t < ‖S.collar i x‖ ∧ ‖S.collar i x‖ < 1}
 
 /-- `f` is a holomorphic disc in `V`. -/
 def IsDisc (V : Set X) (f : ℂ → X) : Prop :=
@@ -89,6 +100,11 @@ noncomputable def green (V : Set X) (z w : X) : ℝ :=
 
 variable [MeasurableSpace X]
 
+/-- `A` is the hyperbolic area of `S`. -/
+def IsHypArea (S : Set X) (A : Measure X) : Prop :=
+  A Sᶜ = 0 ∧ ∀ e ∈ atlas ℂ X, (A.restrict e.source).map e =
+    (volume.restrict (e.target ∩ e.symm ⁻¹' S)).withDensity fun ζ ↦ hypDensity S e (e.symm ζ) ^ 2
+
 /-- A weight on `S`: `φ` is continuous and `Δφ = μ` in the sense of distributions in every chart. -/
 def IsWeight (S : Set X) (φ : X → ℝ) (μ : Measure X) : Prop :=
   μ Sᶜ = 0 ∧ ∀ e ∈ atlas ℂ X, AnalysisToolkit.IsSubharmonicWeight (e.target ∩ e.symm ⁻¹' S)
@@ -117,6 +133,15 @@ def IsInterpolating (S : Set X) (φ : X → ℝ) (Λ : Set X) : Prop :=
 /-- `E` is a sampling set for `A_φ(S)`. -/
 def IsSampling (S : Set X) (φ : X → ℝ) (E : Set X) : Prop :=
   ∃ C : NNReal, ∀ f, MemA S φ f → supNorm S φ f ≤ C * supNorm E φ f
+
+/-- `f` belongs to `A^p_φ(S)`, for the area `A`. -/
+def MemAp (S : Set X) (A : Measure X) (φ : X → ℝ) (p : ℝ) (f : X → ℂ) : Prop :=
+  MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) f S ∧ ∫⁻ z in S, ENNReal.ofReal (‖f z‖ ^ p * Real.exp (-φ z)) ∂A < ∞
+
+/-- `Λ` is interpolating for `A^p_φ(S)` (Definition 15). -/
+def IsInterpolatingLp (S : Set X) (A : Measure X) (φ : X → ℝ) (p : ℝ) (Λ : Set X) : Prop :=
+  ∀ v : X → ℂ, ∑' l : Λ, ENNReal.ofReal (‖v l‖ ^ p * Real.exp (-φ l)) < ∞ →
+    ∃ f, MemAp S A φ p f ∧ ∀ l ∈ Λ, f l = v l
 
 /-- `Λ` is uniformly separated. -/
 def IsUniformlySeparated (S : Set X) (Λ : Set X) : Prop :=
