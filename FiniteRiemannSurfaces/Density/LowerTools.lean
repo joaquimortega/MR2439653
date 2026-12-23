@@ -418,6 +418,98 @@ theorem mass_case_deep {s₀ s₃ CA r : ℝ} (h₀ : ∀ i, S.inner i < s₀) (
   simp only [hE₀, yfun_self ha]
   linarith
 
+omit hH [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X] [T2Space X]
+  [PreconnectedSpace X] [MeasurableSpace X] [BorelSpace X] in
+/-- The elementary inequality which concludes the second case of `mass_lower`. -/
+private theorem le_shallow_value {L c y e r A B P : ℝ} (hB : B < 0) (hc : c ≤ 0) (hL0 : 0 ≤ L)
+    (hL : r / 2 - 2 * Real.log 2 ≤ L) (hy : y ≤ 2 * e + r / 8) (hBP : B / 2 ≤ P) (hP : P ≤ 0)
+    (hBA : B / 8 ≤ A) (hAP : A ≤ P) :
+    r / 4 - 2 * e - 2 * Real.log 2 ≤ (L - y) - (L + c) / (P - B) * (P - A) := by
+  have hl3p : 0 < P - B := by linarith [hBP]
+  have h5 : (L + c) / (P - B) ≤ L / (P - B) := div_le_div_of_nonneg_right (by linarith) hl3p.le
+  have hα : (L + c) / (P - B) * (P - A) ≤ L / 4 := by
+    refine (mul_le_mul_of_nonneg_right h5 (by linarith)).trans ?_
+    rw [div_mul_eq_mul_div, div_le_iff₀ hl3p]
+    have h6 : P - A ≤ (P - B) / 4 := by linarith
+    have := mul_le_mul_of_nonneg_left h6 hL0
+    linarith
+  have := Real.log_pos one_lt_two
+  linarith
+
+omit [MeasurableSpace X] [BorelSpace X] in
+/-- On the annulus `s₃ < |ζ| < ϱ` of a collar, the Green function is bounded below by comparison
+with `L - yfun 0 - α log (ϱ / |ζ|)`, which vanishes on both circles. -/
+private theorem shallow_comparison {s₀ s₃ ϱ α L r : ℝ} (h₀ : ∀ i, S.inner i < s₀) (h₃ : s₀ < s₃)
+    (hϱ1 : ϱ < 1) (hLdef : L = -Real.log (1 - ϱ ^ 2))
+    (hα : α * (Real.log ϱ - Real.log s₃) = L + Real.log (1 - s₃ ^ 2)) {z : X}
+    (hV : IsOpen (hypDisc S.carrier z r)) (hVS : closure (hypDisc S.carrier z r) ⊆ S.carrier)
+    (hzV : z ∈ hypDisc S.carrier z r) (i : Fin S.numEnds)
+    (hWV : ∀ ζ : ℂ, s₃ < ‖ζ‖ → ‖ζ‖ < ϱ → (S.collar i).symm ζ ∈ hypDisc S.carrier z r)
+    (hzs : z ∈ (S.collar i).source) (haW : s₃ < ‖S.collar i z‖ ∧ ‖S.collar i z‖ < ϱ) :
+    ENNReal.ofReal (2 * Real.pi * ((L - yfun 0 (S.collar i z)) -
+        α * (Real.log ϱ - Real.log ‖S.collar i z‖) - 2)) ≤
+      ∫⁻ ζ in {ζ : ℂ | s₃ < ‖ζ‖ ∧ ‖ζ‖ < ϱ},
+        ENNReal.ofReal (gcol S (hypDisc S.carrier z r) z i ζ) ∂areaDisc := by
+  have hs30 : 0 < s₃ := (S.inner_mem i).1.trans ((h₀ i).trans h₃)
+  have h0 : ‖(0 : ℂ)‖ < 1 := by simp
+  set E₀ : ℂ → ℝ := fun ζ ↦ (L - yfun 0 ζ) - α * (Real.log ϱ - Real.log ‖ζ‖) with hE₀
+  set W : Set ℂ := {ζ | s₃ < ‖ζ‖ ∧ ‖ζ‖ < ϱ}
+  have hWo : IsOpen W :=
+    (isOpen_lt continuous_const continuous_norm).inter
+      (isOpen_lt continuous_norm continuous_const)
+  have hW1 : ∀ ζ ∈ W, ‖ζ‖ < 1 := fun ζ hζ ↦ hζ.2.trans hϱ1
+  have hWa : W ⊆ ann S i := fun ζ hζ ↦ ⟨(h₀ i).trans (h₃.trans hζ.1), hW1 ζ hζ⟩
+  set F : Set ℂ := {ζ | s₃ ≤ ‖ζ‖ ∧ ‖ζ‖ ≤ ϱ}
+  have hF : IsCompact F :=
+    (isCompact_closedBall (0 : ℂ) ϱ).of_isClosed_subset
+      ((isClosed_le continuous_const continuous_norm).inter
+        (isClosed_le continuous_norm continuous_const))
+      fun ζ hζ ↦ mem_closedBall_zero_iff.2 hζ.2
+  have hc : ∀ ζ : ℂ, ζ ≠ 0 → ‖ζ‖ < 1 → ContDiffAt ℝ (⊤ : ℕ∞) E₀ ζ := fun ζ hζ0 hζ1 ↦
+    (contDiffAt_const.sub (contDiffAt_yfun h0 hζ1)).sub (contDiffAt_const.mul
+      (contDiffAt_const.sub ((contDiffAt_norm ℝ hζ0).log (norm_ne_zero_iff.2 hζ0))))
+  have hF0 : ∀ ζ ∈ F, ζ ≠ 0 := fun ζ hζ ↦ norm_pos_iff.1 (hs30.trans_le hζ.1)
+  set K : Set ℂ := F ∩ E₀ ⁻¹' Ici 1
+  have hK : IsCompact K := by
+    refine hF.of_isClosed_subset (ContinuousOn.preimage_isClosed_of_isClosed
+      (fun ζ hζ ↦ ?_) hF.isClosed isClosed_Ici) inter_subset_left
+    exact (hc ζ (hF0 ζ hζ) (hζ.2.trans_lt hϱ1)).continuousAt.continuousWithinAt
+  have hbd : ∀ ζ : ℂ, ‖ζ‖ = s₃ ∨ ‖ζ‖ = ϱ → E₀ ζ = 0 := by
+    intro ζ hζ
+    simp only [hE₀, yfun_zero_left]
+    rcases hζ with h | h <;> rw [h]
+    · rw [hα]
+      ring
+    · rw [hLdef]
+      ring
+  have hKW : K ⊆ W := fun ζ hζ ↦ by
+    have h1 : (1 : ℝ) ≤ E₀ ζ := hζ.2
+    refine ⟨hζ.1.1.lt_of_ne fun h ↦ ?_, hζ.1.2.lt_of_ne fun h ↦ ?_⟩
+    · rw [hbd ζ (Or.inl h.symm)] at h1
+      exact not_le.2 one_pos h1
+    · rw [hbd ζ (Or.inr h)] at h1
+      exact not_le.2 one_pos h1
+  exact principle S hH hV hVS hzV i hWo hWa (fun ζ hζ ↦ hWV ζ hζ.1 hζ.2) hK hKW (E₀ := E₀)
+    (fun ζ hζ ↦ hc ζ (norm_pos_iff.1 (hs30.trans hζ.1)) (hW1 ζ hζ))
+    (fun ζ hζ ↦ by
+      have hζ0 : ζ ≠ 0 := norm_pos_iff.1 (hs30.trans hζ.1)
+      have hH' := (analyticAt_id (𝕜 := ℂ) (z := ζ)).harmonicAt_log_norm hζ0
+      have hy : ContDiffAt ℝ 2 (yfun 0) ζ := contDiffAt_yfun h0 (hW1 ζ hζ)
+      set G : ℂ → ℝ := fun w ↦ Real.log ‖w‖
+      have hG : ContDiffAt ℝ 2 G ζ := hH'.1
+      have hG0 : Δ G ζ = 0 := hH'.2.self_of_nhds
+      have h1 : ContDiffAt ℝ 2 (fun w ↦ (L - α * Real.log ϱ) - yfun 0 w) ζ :=
+        contDiffAt_const.sub hy
+      have h2 : ContDiffAt ℝ 2 (α • G) ζ := hG.const_smul α
+      have hsplit : E₀ = (fun w ↦ (L - α * Real.log ϱ) - yfun 0 w) + α • G := by
+        funext w
+        simp only [hE₀, G, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+        ring
+      rw [hsplit, h1.laplacian_add h2, laplacian_const_sub _ hy,
+        InnerProductSpace.laplacian_smul _ hG, hG0, laplacian_yfun h0 (hW1 ζ hζ)]
+      simp)
+    (fun ζ hζ hζK ↦ lt_of_not_ge fun h ↦ hζK ⟨⟨hζ.1.le, hζ.2.le⟩, h⟩) hzs haW
+
 omit [MeasurableSpace X] [BorelSpace X] in
 /-- **Case 2** of B1: the pole is in an end, at a depth small compared with the radius. -/
 theorem mass_case_shallow {s₀ s₃ s₄ CA r : ℝ} (h₀ : ∀ i, S.inner i < s₀) (h₃ : s₀ < s₃)
@@ -455,131 +547,55 @@ theorem mass_case_shallow {s₀ s₃ s₄ CA r : ℝ} (h₀ : ∀ i, S.inner i <
   have hϱ1 : ϱ < 1 := Real.tanh_lt_one _
   have hϱ0 : 0 < ϱ := hs30.trans hϱ
   set L := -Real.log (1 - ϱ ^ 2) with hLdef
-  set l3 := Real.log ϱ - Real.log s₃ with hl3
   have hl : Real.log s₃ < 0 := Real.log_neg hs30 hs31
-  have : -Real.log s₃ / 2 ≤ l3 := by rw [hl3]; linarith
-  have hl3p : 0 < l3 := by linarith
-  set α := (L + Real.log (1 - s₃ ^ 2)) / l3 with hαdef
-  set E₀ : ℂ → ℝ := fun ζ ↦ (L - yfun 0 ζ) - α * (Real.log ϱ - Real.log ‖ζ‖) with hE₀
-  set W : Set ℂ := {ζ | s₃ < ‖ζ‖ ∧ ‖ζ‖ < ϱ}
-  have hWo : IsOpen W :=
-    (isOpen_lt continuous_const continuous_norm).inter
-      (isOpen_lt continuous_norm continuous_const)
-  have hW1 : ∀ ζ ∈ W, ‖ζ‖ < 1 := fun ζ hζ ↦ hζ.2.trans hϱ1
-  have hWa : W ⊆ ann S i := fun ζ hζ ↦ ⟨(h₀ i).trans (h₃.trans hζ.1), hW1 ζ hζ⟩
+  have hl3p : 0 < Real.log ϱ - Real.log s₃ := by linarith
+  set α := (L + Real.log (1 - s₃ ^ 2)) / (Real.log ϱ - Real.log s₃)
   have hzs0 : z ∈ S.funnel i s₀ := ⟨hz.1, (h₃.trans h₄).trans hz.2.1, hz.2.2⟩
-  have hWV : ∀ ζ ∈ W, (S.collar i).symm ζ ∈ hypDisc S.carrier z r := fun ζ hζ ↦ by
-    refine symm_mem_hypDisc S hH h₀ hA hzs0 (h₃.trans hζ.1) (hW1 ζ hζ) ?_
+  have hWV : ∀ ζ : ℂ, s₃ < ‖ζ‖ → ‖ζ‖ < ϱ → (S.collar i).symm ζ ∈ hypDisc S.carrier z r :=
+    fun ζ hζ3 hζϱ ↦ by
+    refine symm_mem_hypDisc S hH h₀ hA hzs0 (h₃.trans hζ3) ((hζϱ.trans hϱ1)) ?_
     rw [← hadef]
-    have h1 := dD_triangle ha h0 (hW1 ζ hζ)
+    have h1 := dD_triangle ha h0 ((hζϱ.trans hϱ1))
     have h2 : dd 0 ζ < r / 2 := by
-      rw [dd_zero_lt_iff (hW1 ζ hζ), show r / 2 / 2 = r / 4 by ring]
-      exact hζ.2
+      rw [dd_zero_lt_iff ((hζϱ.trans hϱ1)), show r / 2 / 2 = r / 4 by ring]
+      exact hζϱ
     rw [dd_symm a 0] at h1
     linarith
-  set F : Set ℂ := {ζ | s₃ ≤ ‖ζ‖ ∧ ‖ζ‖ ≤ ϱ}
-  have hF : IsCompact F :=
-    (isCompact_closedBall (0 : ℂ) ϱ).of_isClosed_subset
-      ((isClosed_le continuous_const continuous_norm).inter
-        (isClosed_le continuous_norm continuous_const))
-      fun ζ hζ ↦ mem_closedBall_zero_iff.2 hζ.2
-  have hc : ∀ ζ : ℂ, ζ ≠ 0 → ‖ζ‖ < 1 → ContDiffAt ℝ (⊤ : ℕ∞) E₀ ζ := fun ζ hζ0 hζ1 ↦
-    (contDiffAt_const.sub (contDiffAt_yfun h0 hζ1)).sub (contDiffAt_const.mul
-      (contDiffAt_const.sub ((contDiffAt_norm ℝ hζ0).log (norm_ne_zero_iff.2 hζ0))))
-  have hF0 : ∀ ζ ∈ F, ζ ≠ 0 := fun ζ hζ ↦ norm_pos_iff.1 (hs30.trans_le hζ.1)
-  set K : Set ℂ := F ∩ E₀ ⁻¹' Ici 1
-  have hK : IsCompact K := by
-    refine hF.of_isClosed_subset (ContinuousOn.preimage_isClosed_of_isClosed
-      (fun ζ hζ ↦ ?_) hF.isClosed isClosed_Ici) inter_subset_left
-    exact (hc ζ (hF0 ζ hζ) (hζ.2.trans_lt hϱ1)).continuousAt.continuousWithinAt
-  have hbd : ∀ ζ : ℂ, ‖ζ‖ = s₃ ∨ ‖ζ‖ = ϱ → E₀ ζ = 0 := by
-    intro ζ hζ
-    simp only [hE₀, yfun_zero_left]
-    rcases hζ with h | h <;> rw [h]
-    · rw [hαdef, ← hl3, div_mul_cancel₀ _ hl3p.ne']
-      ring
-    · rw [hLdef]
-      ring
-  have hKW : K ⊆ W := fun ζ hζ ↦ by
-    have h1 : (1 : ℝ) ≤ E₀ ζ := hζ.2
-    refine ⟨hζ.1.1.lt_of_ne fun h ↦ ?_, hζ.1.2.lt_of_ne fun h ↦ ?_⟩
-    · rw [hbd ζ (Or.inl h.symm)] at h1
-      exact not_le.2 one_pos h1
-    · rw [hbd ζ (Or.inr h)] at h1
-      exact not_le.2 one_pos h1
   have haϱ : ‖a‖ < ϱ := by
     rw [hϱdef, show r / 4 = r / 2 / 2 by ring, ← dd_zero_lt_iff ha]
     linarith
-  have haW : a ∈ W := ⟨h₄.trans hz.2.1, haϱ⟩
-  have h := principle S hH hV hVS hzV i hWo hWa hWV hK hKW (E₀ := E₀)
-    (fun ζ hζ ↦ hc ζ (norm_pos_iff.1 (hs30.trans hζ.1)) (hW1 ζ hζ))
-    (fun ζ hζ ↦ by
-      have hζ0 : ζ ≠ 0 := norm_pos_iff.1 (hs30.trans hζ.1)
-      have hH' := (analyticAt_id (𝕜 := ℂ) (z := ζ)).harmonicAt_log_norm hζ0
-      have hy : ContDiffAt ℝ 2 (yfun 0) ζ := contDiffAt_yfun h0 (hW1 ζ hζ)
-      set G : ℂ → ℝ := fun w ↦ Real.log ‖w‖
-      have hG : ContDiffAt ℝ 2 G ζ := hH'.1
-      have hG0 : Δ G ζ = 0 := hH'.2.self_of_nhds
-      have h1 : ContDiffAt ℝ 2 (fun w ↦ (L - α * Real.log ϱ) - yfun 0 w) ζ :=
-        contDiffAt_const.sub hy
-      have h2 : ContDiffAt ℝ 2 (α • G) ζ := hG.const_smul α
-      have hsplit : E₀ = (fun w ↦ (L - α * Real.log ϱ) - yfun 0 w) + α • G := by
-        funext w
-        simp only [hE₀, G, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-        ring
-      rw [hsplit, h1.laplacian_add h2, laplacian_const_sub _ hy,
-        InnerProductSpace.laplacian_smul _ hG, hG0, laplacian_yfun h0 (hW1 ζ hζ)]
-      simp)
-    (fun ζ hζ hζK ↦ lt_of_not_ge fun h ↦ hζK ⟨⟨hζ.1.le, hζ.2.le⟩, h⟩) hz.1 (hadef ▸ haW)
+  have haW : s₃ < ‖a‖ ∧ ‖a‖ < ϱ := ⟨h₄.trans hz.2.1, haϱ⟩
+  have h := shallow_comparison S hH h₀ h₃ hϱ1 hLdef
+    (show α * (Real.log ϱ - Real.log s₃) = L + Real.log (1 - s₃ ^ 2) from
+      div_mul_cancel₀ _ hl3p.ne') hV hVS hzV i hWV hz.1 (hadef ▸ haW)
   rw [← hadef] at h
   refine (ENNReal.ofReal_le_ofReal ?_).trans (h.trans (lintegral_mono_set fun ζ hζ ↦
-    ⟨h₃.trans hζ.1, hW1 ζ hζ⟩))
+    ⟨h₃.trans hζ.1, hζ.2.trans hϱ1⟩))
   refine mul_le_mul_of_nonneg_left (sub_le_sub_right ?_ 2) (by positivity)
   have hL : r / 2 - 2 * Real.log 2 ≤ L := by
     have h1 := le_neg_log_one_sub_tanh_sq (r / 4)
     rw [← hϱdef, ← hLdef] at h1
     linarith
-  have hya : yfun 0 a ≤ 2 * e + r / 8 := (yfun_bounds h0 ha).2.trans hda
-  have hL0 : 0 ≤ L := neg_nonneg.2 (Real.log_nonpos (by nlinarith) (by nlinarith))
-  have hα : α * (Real.log ϱ - Real.log ‖a‖) ≤ L / 4 := by
-    have ha0 : 0 < ‖a‖ := hs30.trans haW.1
-    have h1 : Real.log ϱ - Real.log ‖a‖ ≤ -Real.log s₃ / 8 := by
-      have h2 := Real.log_le_log (hs30.trans h₄) hz.2.1.le
-      rw [← hadef] at h2
-      have h3 := Real.log_nonpos hϱ0.le hϱ1.le
-      linarith
-    have h4 : 0 ≤ Real.log ϱ - Real.log ‖a‖ := sub_nonneg.2 (Real.log_le_log ha0 haϱ.le)
-    have h5 : α ≤ L / l3 := by
-      refine div_le_div_of_nonneg_right ?_ hl3p.le
-      have := Real.log_nonpos (by nlinarith : (0 : ℝ) ≤ 1 - s₃ ^ 2) (by nlinarith)
-      linarith
-    refine (mul_le_mul_of_nonneg_right h5 h4).trans ?_
-    rw [div_mul_eq_mul_div, div_le_iff₀ hl3p]
-    have h6 : Real.log ϱ - Real.log ‖a‖ ≤ l3 / 4 := by linarith
-    have := mul_le_mul_of_nonneg_left h6 hL0
-    linarith
-  change _ ≤ (L - yfun 0 a) - α * (Real.log ϱ - Real.log ‖a‖)
-  have := Real.log_pos one_lt_two
-  linarith
+  have h1 := Real.log_le_log (hs30.trans h₄) hz.2.1.le
+  rw [← hadef, hs₄] at h1
+  refine le_shallow_value hl (Real.log_nonpos (by nlinarith) (by nlinarith))
+    (neg_nonneg.2 (Real.log_nonpos (by nlinarith) (by nlinarith))) hL
+    ((yfun_bounds h0 ha).2.trans hda) hϱl (Real.log_nonpos hϱ0.le hϱ1.le) h1
+    (Real.log_le_log (hs30.trans haW.1) haϱ.le)
 
 omit [MeasurableSpace X] [BorelSpace X] in
-/-- **Case 3** of B1: the pole is in the core, and the Green function is bounded below on a circle
-of an end. -/
-theorem mass_case_core {s₀ s₄ s₅ κ r ϱ : ℝ} (h₀ : ∀ i, S.inner i < s₀) (h₅ : s₀ < s₅)
-    (h₄ : s₄ < s₅) (hϱ : s₅ < ϱ)
-    (hϱ1 : ϱ < 1) (hκ : 0 ≤ κ) {i : Fin S.numEnds} {z : X}
-    (hV : IsOpen (hypDisc S.carrier z r)) (hVS : hypDisc S.carrier z r ⊆ S.carrier)
+/-- By the minimum principle, the Green function read in the collar is at least a multiple of
+`log (ϱ / |ζ|)` on the annulus `s₅ < |ζ| < ϱ`. -/
+private theorem log_le_gcol_annulus {s₀ s₄ s₅ κ r ϱ : ℝ} (h₀ : ∀ i, S.inner i < s₀)
+    (h₅ : s₀ < s₅) (h₄ : s₄ < s₅) (hϱ : s₅ < ϱ) (hϱ1 : ϱ < 1) (hκ : 0 ≤ κ) {i : Fin S.numEnds}
+    {z : X} (hV : IsOpen (hypDisc S.carrier z r)) (hVS : hypDisc S.carrier z r ⊆ S.carrier)
     (hzV : z ∈ hypDisc S.carrier z r) (hzf : z ∉ S.funnel i s₄)
     (hsub : ∀ ζ : ℂ, s₅ ≤ ‖ζ‖ → ‖ζ‖ ≤ ϱ → (S.collar i).symm ζ ∈ hypDisc S.carrier z r)
     (hinner : ∀ ζ : ℂ, ‖ζ‖ = s₅ → κ ≤ green (hypDisc S.carrier z r) z ((S.collar i).symm ζ)) :
-    ENNReal.ofReal (κ / -Real.log s₅ *
-        (2 * Real.pi * s₅ * (Real.log (1 - s₅) - Real.log (1 - ϱ) - 1))) ≤
-      ∫⁻ ζ in {ζ : ℂ | s₀ < ‖ζ‖ ∧ ‖ζ‖ < 1},
-        ENNReal.ofReal (gcol S (hypDisc S.carrier z r) z i ζ) ∂areaDisc := by
+    ∀ ζ : ℂ, s₅ < ‖ζ‖ → ‖ζ‖ < ϱ → κ / -Real.log s₅ * (Real.log ϱ - Real.log ‖ζ‖) ≤
+      gcol S (hypDisc S.carrier z r) z i ζ := by
   set V := hypDisc S.carrier z r
   have hs0 : 0 < s₅ := (S.inner_mem i).1.trans ((h₀ i).trans h₅)
-  have hs1 : s₅ < 1 := hϱ.trans hϱ1
-  have hm : 0 < -Real.log s₅ := neg_pos.2 (Real.log_neg hs0 hs1)
   have hϱ0 : 0 < ϱ := hs0.trans hϱ
   set l := Real.log ϱ - Real.log s₅ with hl
   have hl0 : 0 < l := sub_pos.2 (Real.log_lt_log hs0 hϱ)
@@ -655,18 +671,42 @@ theorem mass_case_core {s₀ s₄ s₅ κ r ϱ : ℝ} (h₀ : ∀ i, S.inner i <
       have h2 : m' ≤ -h w := hw.2
       linarith
     · exact le_of_not_ge fun h1 ↦ hw.2 ⟨⟨hw.1.1.le, hw.1.2.le⟩, h1⟩
-  have hle : ∀ ζ ∈ W, κ / -Real.log s₅ * (Real.log ϱ - Real.log ‖ζ‖) ≤ g ζ := by
-    intro ζ hζ
-    have h1 := hmin ζ hζ
-    have h2 : g ζ = green V z ((S.collar i).symm ζ) := by
-      simp only [g, gcol]
-      rw [indicator_of_mem (hFa ⟨hζ.1.le, hζ.2.le⟩), Function.comp_apply]
-    have h3 : 0 ≤ Real.log ϱ - Real.log ‖ζ‖ :=
-      sub_nonneg.2 (Real.log_le_log (hs0.trans hζ.1) hζ.2.le)
-    have h4 : κ / -Real.log s₅ ≤ κ / l := div_le_div_of_nonneg_left hκ hl0 hlm
-    have h5 := mul_le_mul_of_nonneg_right h4 h3
-    simp only [h] at h1
-    linarith
+  intro ζ hζ5 hζϱ
+  have hζ : ζ ∈ W := ⟨hζ5, hζϱ⟩
+  have h1 := hmin ζ hζ
+  have h2 : g ζ = green V z ((S.collar i).symm ζ) := by
+    simp only [g, gcol]
+    rw [indicator_of_mem (hFa ⟨hζ.1.le, hζ.2.le⟩), Function.comp_apply]
+  have h3 : 0 ≤ Real.log ϱ - Real.log ‖ζ‖ :=
+    sub_nonneg.2 (Real.log_le_log (hs0.trans hζ.1) hζ.2.le)
+  have h4 : κ / -Real.log s₅ ≤ κ / l := div_le_div_of_nonneg_left hκ hl0 hlm
+  have h5 := mul_le_mul_of_nonneg_right h4 h3
+  simp only [h] at h1
+  linarith
+
+omit [MeasurableSpace X] [BorelSpace X] in
+/-- **Case 3** of B1: the pole is in the core, and the Green function is bounded below on a circle
+of an end. -/
+theorem mass_case_core {s₀ s₄ s₅ κ r ϱ : ℝ} (h₀ : ∀ i, S.inner i < s₀) (h₅ : s₀ < s₅)
+    (h₄ : s₄ < s₅) (hϱ : s₅ < ϱ)
+    (hϱ1 : ϱ < 1) (hκ : 0 ≤ κ) {i : Fin S.numEnds} {z : X}
+    (hV : IsOpen (hypDisc S.carrier z r)) (hVS : hypDisc S.carrier z r ⊆ S.carrier)
+    (hzV : z ∈ hypDisc S.carrier z r) (hzf : z ∉ S.funnel i s₄)
+    (hsub : ∀ ζ : ℂ, s₅ ≤ ‖ζ‖ → ‖ζ‖ ≤ ϱ → (S.collar i).symm ζ ∈ hypDisc S.carrier z r)
+    (hinner : ∀ ζ : ℂ, ‖ζ‖ = s₅ → κ ≤ green (hypDisc S.carrier z r) z ((S.collar i).symm ζ)) :
+    ENNReal.ofReal (κ / -Real.log s₅ *
+        (2 * Real.pi * s₅ * (Real.log (1 - s₅) - Real.log (1 - ϱ) - 1))) ≤
+      ∫⁻ ζ in {ζ : ℂ | s₀ < ‖ζ‖ ∧ ‖ζ‖ < 1},
+        ENNReal.ofReal (gcol S (hypDisc S.carrier z r) z i ζ) ∂areaDisc := by
+  have hs0 : 0 < s₅ := (S.inner_mem i).1.trans ((h₀ i).trans h₅)
+  have hm : 0 < -Real.log s₅ := neg_pos.2 (Real.log_neg hs0 (hϱ.trans hϱ1))
+  have hle := log_le_gcol_annulus S hH h₀ h₅ h₄ hϱ hϱ1 hκ hV hVS hzV hzf hsub hinner
+  set V := hypDisc S.carrier z r
+  set g := gcol S V z i
+  set W : Set ℂ := {ζ | s₅ < ‖ζ‖ ∧ ‖ζ‖ < ϱ}
+  have hWo : IsOpen W :=
+    (isOpen_lt continuous_const continuous_norm).inter
+      (isOpen_lt continuous_norm continuous_const)
   have hc0 : 0 ≤ κ / -Real.log s₅ := div_nonneg hκ hm.le
   have hlm' : Measurable fun ζ : ℂ ↦ ENNReal.ofReal (Real.log ϱ - Real.log ‖ζ‖) :=
     (measurable_const.sub (Real.measurable_log.comp measurable_norm)).ennreal_ofReal
@@ -676,6 +716,6 @@ theorem mass_case_core {s₀ s₄ s₅ κ r ϱ : ℝ} (h₀ : ∀ i, S.inner i <
   refine key.trans (le_trans (setLIntegral_mono' hWo.measurableSet fun ζ hζ ↦ ?_)
     (lintegral_mono_set fun ζ (hζ : ζ ∈ W) ↦ ⟨h₅.trans hζ.1, hζ.2.trans hϱ1⟩))
   rw [← ENNReal.ofReal_mul hc0]
-  exact ENNReal.ofReal_le_ofReal (hle ζ hζ)
+  exact ENNReal.ofReal_le_ofReal (hle ζ hζ.1 hζ.2)
 
 end FRS.Density
