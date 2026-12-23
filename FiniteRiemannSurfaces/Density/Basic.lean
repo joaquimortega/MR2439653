@@ -37,11 +37,13 @@ noncomputable def _root_.FRS.FiniteSurface.pts (S : FiniteSurface X) (i : Fin S.
 noncomputable def _root_.FRS.FiniteSurface.push (S : FiniteSurface X) (i : Fin S.numEnds) (s : ℝ)
     (μ : Measure X) : Measure ℂ := (μ.restrict (S.funnel i s)).map (S.collar i)
 
-/-- Local conditions near the end. -/
+/-- The local condition near the end for the upper density: for `s < |ζ| < 1` the counting sum of
+the kernel of radius `R` over `Λ` is at most `1 - ε` times its mass for `μ`. -/
 def LCp (R ε s : ℝ) (Λ : Set ℂ) (μ : Measure ℂ) : Prop := ∀ ζ : ℂ, s < ‖ζ‖ → ‖ζ‖ < 1 →
   discSum R Λ ζ ≤ ENNReal.ofReal (1 - ε) * discMass R μ ζ
 
-/-- The local condition near the end for the lower density. -/
+/-- The local condition near the end for the lower density: for `s < |ζ| < 1` the counting sum of
+the kernel of radius `R` over `Λ` is at least `1 + ε` times its mass for `μ`. -/
 def LCm (R ε s : ℝ) (Λ : Set ℂ) (μ : Measure ℂ) : Prop := ∀ ζ : ℂ, s < ‖ζ‖ → ‖ζ‖ < 1 →
   ENNReal.ofReal (1 + ε) * discMass R μ ζ ≤ discSum R Λ ζ
 
@@ -51,7 +53,8 @@ noncomputable def P (S : FiniteSurface X) (r : ℝ) (z w : X) : ℝ := green (hy
 /-- The hyperbolic distance of the surface, as a real number. -/
 noncomputable def dS (S : FiniteSurface X) (p q : X) : ℝ := (hypEDist S.carrier p q).toReal
 
-/-- the part of the disc where the averaging fails -/
+/-- The part of the disc `D(z, r)` where the averaging fails: in the core of `S`, within distance
+`a` of `z`, or within distance `a` of the boundary of the disc. -/
 def bad (S : FiniteSurface X) (s a r : ℝ) (z : X) : Set X :=
   {w ∈ S.carrier | w ∈ S.core s ∨ dS S z w < a ∨ (r - a ≤ dS S z w ∧ dS S z w < r)}
 

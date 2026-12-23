@@ -297,13 +297,7 @@ private theorem setLIntegral_funnel_preimage_le_shell {A : Measure X} {z : X} {r
   have hVo : IsOpen (hypDisc S.carrier z r) := isOpen_hypDisc S.isOpen_carrier hH z r
   set V := hypDisc S.carrier z r
   set Sh := {w ∈ V | ENNReal.ofReal b ≤ hypEDist S.carrier z w}
-  have hShm : MeasurableSet Sh := by
-    have h : Sh = V \ hypDisc S.carrier z b := by
-      ext w
-      refine ⟨fun h ↦ ⟨h.1, fun h' ↦ not_lt.2 h.2 h'.2⟩, fun h ↦ ⟨h.1, ?_⟩⟩
-      exact not_lt.1 fun h' ↦ h.2 ⟨h.1.1, h'⟩
-    rw [h]
-    exact hVo.measurableSet.diff (isOpen_hypDisc S.isOpen_carrier hH z _).measurableSet
+  have hShm : MeasurableSet Sh := measurableSet_far S hH
   rw [← lintegral_indicator hShm]
   refine (setLIntegral_mono' (measurableSet_funnel_preimage S i hUm) fun x hx ↦ ?_).trans
     (setLIntegral_le_lintegral _ _)

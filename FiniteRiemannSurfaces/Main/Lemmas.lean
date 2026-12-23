@@ -150,7 +150,9 @@ theorem uniformlySeparated_iff {Λ : Set X} (hΛ : Λ ⊆ S.carrier) : IsUniform
           rw [← ENNReal.ofReal_add (half_pos hδ).le (half_pos hδ).le, add_halves]
 
 omit [PreconnectedSpace X] [MeasurableSpace X] [BorelSpace X] in
-/-- need N4 of M15: `exists_uniform_discs` of M04 -/
+/-- There are a radius `r₁` and a constant `B` such that every point `p` of the surface is the
+centre of an injective holomorphic disc which covers the points `q` at distance less than `r₁` from
+`p`, with preimages of modulus at most `1 / 2` and at most `B` times the distance. -/
 theorem uniform_discs : ∃ r₁ ∈ Ioc (0 : ℝ) 1, ∃ B ≥ (1 : ℝ), ∀ p ∈ S.carrier, ∃ h : ℂ → X,
     IsDisc S.carrier h ∧
     InjOn h 𝔻 ∧ h 0 = p ∧ ∀ q ∈ S.carrier, dS S p q < r₁ → ∃ b, h b = q ∧ ‖b‖ ≤ 1 / 2 ∧ ‖b‖ ≤ B *

@@ -533,19 +533,6 @@ theorem lintegral_gcol_shell_le {V : Set X} (hV : IsOpen V) (hVS : closure V ⊆
 
 /-! ### The shell in one end -/
 
-omit [PreconnectedSpace X] in
-/-- The part of a disc at distance at least `ρ` from the centre is measurable. -/
-theorem measurableSet_far {z : X} {r ρ : ℝ} :
-    MeasurableSet {w ∈ hypDisc S.carrier z r | ENNReal.ofReal ρ ≤ hypEDist S.carrier z w} := by
-  have h : {w ∈ hypDisc S.carrier z r | ENNReal.ofReal ρ ≤ hypEDist S.carrier z w}
-      = hypDisc S.carrier z r \ hypDisc S.carrier z ρ := by
-    ext w
-    refine ⟨fun h ↦ ⟨h.1, fun h' ↦ not_lt.2 h.2 h'.2⟩, fun h ↦ ⟨h.1, ?_⟩⟩
-    exact not_lt.1 fun h' ↦ h.2 ⟨h.1.1, h'⟩
-  rw [h]
-  exact (isOpen_hypDisc S.isOpen_carrier hH z _).measurableSet.diff
-    (isOpen_hypDisc S.isOpen_carrier hH z _).measurableSet
-
 omit hH [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X] [T2Space X]
   [PreconnectedSpace X] [MeasurableSpace X] [BorelSpace X] in
 /-- The width of the barrier for a shell of width `a`, when the distances of the surface and of the
