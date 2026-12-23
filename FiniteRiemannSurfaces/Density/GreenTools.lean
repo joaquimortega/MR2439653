@@ -579,9 +579,9 @@ theorem dS_lt_of_mem_hypDisc {z w : X} (hz : z ∈ S.carrier) {r : ℝ}
   have := (ENNReal.toReal_lt_toReal hfin ENNReal.ofReal_ne_top).2 h.2
   rwa [ENNReal.toReal_ofReal hr.le] at this
 
-omit hS [PreconnectedSpace X] [MeasurableSpace X] [BorelSpace X] in
+omit hS [PreconnectedSpace X] in
 /-- The part of a disc at distance at least `ρ` from the centre is measurable. -/
-theorem measurableSet_far [MeasurableSpace X] [BorelSpace X] {z : X} {r ρ : ℝ} :
+theorem measurableSet_far {z : X} {r ρ : ℝ} :
     MeasurableSet {w ∈ hypDisc S.carrier z r | ENNReal.ofReal ρ ≤ hypEDist S.carrier z w} := by
   have h : {w ∈ hypDisc S.carrier z r | ENNReal.ofReal ρ ≤ hypEDist S.carrier z w}
       = hypDisc S.carrier z r \ hypDisc S.carrier z ρ := by
