@@ -5,7 +5,7 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import FiniteRiemannSurfaces.Density.MeanValue
+public import FiniteRiemannSurfaces.Density.LocalToGlobal
 
 /-!
 # The densities of the surface and of the discs (blueprint M14, parts C-E)
@@ -35,37 +35,6 @@ variable (S : FiniteSurface X) (hS : IsCompact (closure S.carrier))
   (hH : HasFunction (closure S.carrier))
 
 include hS hH
-
-theorem C3 {μ : Measure X} (hb : HasBoundedLaplacian S.carrier μ)
-    {Λ : Set X} (hΛ : Λ ⊆ S.carrier) (hsep : IsUniformlySeparated S.carrier Λ) {s₀ R ε s η : ℝ}
-    (h₀ : ∀ i, S.inner i < s₀) (h₁ : s₀ < 1) (hR : 1 ≤ R) (hε : 0 < ε) (hε' : ε < 1) (hs : s < 1)
-    (hη : 0 < η)
-    (h : ∀ i, LCp R ε s (S.pts i s₀ Λ) (S.push i s₀ μ)) : ∃ C : ℝ, ∀ z ∈ S.carrier, ∀ r > 0,
-      ∑' l : ↥(Λ ∩ {w | 1 / 2 < dS S z w}), ENNReal.ofReal (P S r z l) ≤
-        ENNReal.ofReal (1 - ε) * ((∫⁻ w, ENNReal.ofReal (P S r z w) ∂μ) / ENNReal.ofReal (2 *
-        Real.pi)) +
-          ENNReal.ofReal (η * r + C) := sorry
-
-theorem C4 {μ : Measure X} (hb : HasBoundedLaplacian S.carrier μ)
-    {Λ : Set X} (hΛ : Λ ⊆ S.carrier) (hsep : IsUniformlySeparated S.carrier Λ) {s₀ R ε s η : ℝ}
-    (h₀ : ∀ i, S.inner i < s₀) (h₁ : s₀ < 1) (hR : 1 ≤ R) (hε : 0 < ε) (hs : s < 1) (hη : 0 < η)
-    (h : ∀ i, LCm R ε s (S.pts i s₀ Λ) (S.push i s₀ μ)) : ∃ C : ℝ, ∀ z ∈ S.carrier, ∀ r > 0,
-      ENNReal.ofReal (1 + ε) * ((∫⁻ w, ENNReal.ofReal (P S r z w) ∂μ) / ENNReal.ofReal (2 *
-      Real.pi)) ≤
-        ∑' l : ↥(Λ ∩ {w | 1 / 2 < dS S z w}), ENNReal.ofReal (P S r z l) + ENNReal.ofReal (η *
-        r + C) := sorry
-
-theorem upperDensity_lt_one_of_LCp {μ : Measure X}
-    (hb : HasBoundedLaplacian S.carrier μ) {Λ : Set X} (hΛ : Λ ⊆ S.carrier)
-    (hsep : IsUniformlySeparated S.carrier Λ) {s₀ : ℝ} (h₀ : ∀ i, S.inner i < s₀) (h₁ : s₀ < 1)
-    (h : ∃ ε > 0, ∃ R ≥ 1, ∃ s < 1, ∀ i, LCp R ε s (S.pts i s₀ Λ) (S.push i s₀ μ)) :
-    upperDensity S.carrier μ Λ < 1 := sorry
-
-theorem one_lt_lowerDensity_of_LCm {μ : Measure X}
-    (hb : HasBoundedLaplacian S.carrier μ) {Λ : Set X} (hΛ : Λ ⊆ S.carrier)
-    (hsep : IsUniformlySeparated S.carrier Λ) {s₀ : ℝ} (h₀ : ∀ i, S.inner i < s₀) (h₁ : s₀ < 1)
-    (h : ∃ ε > 0, ∃ R ≥ 1, ∃ s < 1, ∀ i, LCm R ε s (S.pts i s₀ Λ) (S.push i s₀ μ)) :
-    1 < lowerDensity S.carrier μ Λ := sorry
 
 theorem upperDensity_lt_one_iff {μ : Measure X} {Λ : Set X} (hΛ : Λ ⊆ S.carrier)
     (hb : HasBoundedLaplacian S.carrier μ)

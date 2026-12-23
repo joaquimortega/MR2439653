@@ -218,7 +218,7 @@ private theorem integral_mul_kap_zero {R : ℝ} (hR : 0 < R) {v : ℂ → ℝ}
     (hv : InnerProductSpace.HarmonicOnNhd v (closedBall 0 (Real.tanh (R / 2)))) :
     ∫ w, v w * kap R 0 w ∂hyperbolicArea = v 0 * ∫ w, kap R 0 w ∂hyperbolicArea := by
   set t := Real.tanh (R / 2) with ht
-  have ht0 : 0 < t := tanh_pos_of_pos (by positivity)
+  have : 0 < t := tanh_pos_of_pos (by positivity)
   have hcont : ContinuousOn v (closedBall 0 t) := fun w hw ↦
     (hv w hw).1.continuousAt.continuousWithinAt
   obtain ⟨M, hM⟩ := (isCompact_closedBall (0 : ℂ) t).exists_bound_of_continuousOn hcont
@@ -313,7 +313,7 @@ theorem integrable_harmonic_mul_kap {R : ℝ} (hR : 0 < R) {l : ℂ} (hl : l ∈
     {U : Set ℂ} (hsub : ∀ w ∈ 𝔻, dd w l ≤ R → w ∈ U)
     (hu : InnerProductSpace.HarmonicOnNhd u U) :
     Integrable (fun w ↦ u w * kap R w l) areaDisc := by
-  set K := discInvolution l '' closedBall (0 : ℂ) (Real.tanh (R / 2)) with hK
+  set K := discInvolution l '' closedBall (0 : ℂ) (Real.tanh (R / 2))
   have hcb : closedBall (0 : ℂ) (Real.tanh (R / 2)) ⊆ 𝔻 :=
     closedBall_subset_ball (Real.tanh_lt_one _)
   have hKc : IsCompact K := (isCompact_closedBall _ _).image_of_continuousOn
@@ -333,10 +333,9 @@ theorem integrable_harmonic_mul_kap {R : ℝ} (hR : 0 < R) {l : ℂ} (hl : l ∈
     · simp only [h, mul_zero]
     have hd : dd w l < R := lt_of_not_ge fun h' ↦ h (kap_eq_zero_of_le hR h')
     have hwK : w ∈ K := by
-      have h1 := discInvolution_maps hl hw
       refine ⟨discInvolution l w, ?_, discInvolution_twice hl hw⟩
       rw [mem_closedBall_zero_iff]
-      refine ((dd_lt_iff hw hl R).1 hd).le
+      refine ((Disc.dd_lt_iff hw hl R).1 hd).le
     rw [piecewise_eq_of_mem _ _ _ hwK]
   refine Integrable.congr ?_ hae
   refine (integrable_kap_left hR hl).bdd_mul (c := max M 0) hm.aestronglyMeasurable
@@ -416,14 +415,14 @@ theorem C2 {s₀ R s : ℝ} (h₀ : ∀ i, S.inner i < s₀) (h₁ : s₀ < 1) (
           (S.collar i).symm w ∉ goodSet S s₁ D r z →
           (S.collar i).symm ζ ∈ bad S s₂ (2 * D) r z := by
   obtain ⟨sA, hsA, hA⟩ := A4 S hH (R := 2 * R + 2) (η := 1) (by linarith) one_pos
-  set s' := max (max s s₀) (max sA 0) with hs'
+  set s' := max (max s s₀) (max sA 0)
   have hs'1 : s' < 1 := max_lt (max_lt hs h₁) (max_lt hsA one_pos)
   have hs'0 : 0 ≤ s' := le_max_of_le_right (le_max_right _ _)
   have hs's : s ≤ s' := le_max_of_le_left (le_max_left _ _)
   have hs's₀ : s₀ ≤ s' := le_max_of_le_left (le_max_right _ _)
   have hs'A : sA ≤ s' := le_max_of_le_right (le_max_left _ _)
   set c := 2 * Real.artanh s' with hc
-  have hc0 : 0 ≤ c := mul_nonneg zero_le_two (Real.artanh_nonneg hs'0)
+  have : 0 ≤ c := mul_nonneg zero_le_two (Real.artanh_nonneg hs'0)
   have htc : Real.tanh (c / 2) = s' := by
     rw [hc, mul_div_cancel_left₀ _ (two_ne_zero' ℝ),
       Real.tanh_artanh ⟨by linarith, hs'1⟩]
