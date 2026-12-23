@@ -333,6 +333,75 @@ private theorem FiniteSurface.collar_chain (i : Fin S.numEnds) {R ε δ : ℝ} (
   exact (hchain (min d (ENNReal.ofReal R)) (lt_min hd hy) (min_le_right _ _)).2.2.trans
     (by gcongr; exact min_le_left _ _)
 
+omit [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X] [T2Space X] S hc hH in
+/-- Two points of the disc at distance at most `s / 2` have pseudo-hyperbolic expression at most
+`tanh (s / 2)`. -/
+private theorem pseudoHyperbolicExpr_le_tanh {a ζ : ℂ} (ha : ‖a‖ < 1) (hζ : ‖ζ‖ < 1) {s : ℝ}
+    (h : hyperbolicDist a ζ ≤ s / 2) : pseudoHyperbolicExpr a ζ ≤ Real.tanh (s / 2) := by
+  have h1 : Real.tanh (Real.artanh (pseudoHyperbolicExpr a ζ)) ≤ Real.tanh (s / 2) := by
+    refine Real.tanh_strictMono.monotone ?_
+    rwa [← hyperbolicDist_def]
+  rwa [Real.tanh_artanh (pseudoHyperbolicExpr_mem_Ioo_of_norm_lt_one ha hζ)] at h1
+
+omit hc hH [IsManifold 𝓘(ℂ) 1 X] [T2Space X] in
+/-- The distance from a point deep in a collar to the point with coordinate `ζ` is at most the
+length of the radius of a suitable disc of the collar. -/
+private theorem FiniteSurface.hypEDist_collar_symm_le (i : Fin S.numEnds) {x : X}
+    (hx : x ∈ (S.collar i).source) (hζ1 : ‖S.collar i x‖ < 1) {ζ : ℂ} (hζ : ‖ζ‖ < 1) {r : ℝ}
+    (hr0 : 0 < r) (hr1 : r < 1) (hpr : pseudoHyperbolicExpr (S.collar i x) ζ < r)
+    (hdeep : (1 + r) / (1 - r) * (1 - ‖S.collar i x‖ ^ 2) < 1 - S.inner i ^ 2) :
+    hypEDist S.carrier x ((S.collar i).symm ζ)
+      ≤ ENNReal.ofReal (2 * Real.artanh (pseudoHyperbolicExpr (S.collar i x) ζ / r)) := by
+  have hi0 := S.inner_pos i
+  set ζx := S.collar i x with hζx
+  set p := pseudoHyperbolicExpr ζx ζ with hp
+  have hp0 : 0 ≤ p := pseudoHyperbolicExpr_nonneg _ _
+  -- a disc from `x` to the point with coordinate `ζ`
+  obtain ⟨m', hm'd, hm'm, hm'0, hm'p⟩ := exists_disc_map hζ1 hζ
+  rw [← hp] at hm'p
+  set M : ℂ → ℂ := fun w ↦ m' ((r : ℂ) * w) with hM
+  have hrmaps := mapsTo_ofReal_mul_ball hr0.le hr1.le
+  have hMd : DifferentiableOn ℂ M (ball 0 1) :=
+    hm'd.comp (differentiableOn_id.const_mul _) hrmaps
+  have hMmem : ∀ w ∈ ball (0 : ℂ) 1, S.inner i < ‖M w‖ ∧ ‖M w‖ < 1 := fun w hw ↦ by
+    have hz : (r : ℂ) * w ∈ closedBall (0 : ℂ) r := by
+      rw [mem_closedBall_zero_iff, norm_mul, Complex.norm_real, Real.norm_of_nonneg hr0.le]
+      exact mul_le_of_le_one_right hr0.le (mem_ball_zero_iff.1 hw).le
+    -- the image lies close to `ζx`, by Schwarz-Pick
+    have hz1 : (r : ℂ) * w ∈ ball (0 : ℂ) 1 := hrmaps hw
+    have hsp := pseudoHyperbolicExpr_map_le hm'd hm'm hz1 (mem_ball_self one_pos)
+    rw [hm'0, pseudoHyperbolicExpr_zero_right] at hsp
+    have hlt : ‖M w‖ < 1 := mem_ball_zero_iff.1 (hm'm hz1)
+    have h4 := one_sub_norm_sq_le_mul_of_pseudoHyperbolicExpr_le hζ1 hlt hr1
+      (hsp.trans (mem_closedBall_zero_iff.1 hz))
+    change 1 - ‖M w‖ ^ 2 ≤ _ at h4
+    refine ⟨?_, hlt⟩
+    nlinarith [norm_nonneg (M w)]
+  set f := (S.collar i).symm ∘ M with hf
+  have hfd : IsDisc S.carrier f := S.isDisc_symm_comp i hMd hMmem
+  have hf0 : f 0 = x := by simp [hf, hM, hm'0, hζx, (S.collar i).left_inv hx]
+  have hpr1 : p / r < 1 := (div_lt_one hr0).2 hpr
+  have hprm : ((p / r : ℝ) : ℂ) ∈ ball (0 : ℂ) 1 := by
+    rwa [mem_ball_zero_iff, Complex.norm_real, Real.norm_of_nonneg (by positivity)]
+  have hfp : f ((p / r : ℝ) : ℂ) = (S.collar i).symm ζ := by
+    have h1 : (r : ℂ) * ((p / r : ℝ) : ℂ) = p := by
+      rw [← Complex.ofReal_mul, mul_div_cancel₀ p hr0.ne']
+    rw [hf, Function.comp_apply, hM]
+    simp only
+    rw [h1, hm'p]
+  have hdist : discDist S.carrier x ((S.collar i).symm ζ)
+      ≤ ENNReal.ofReal (2 * Real.artanh (p / r)) := by
+    refine (iInf₂_le f hfd).trans <| (iInf₂_le 0 (mem_ball_self one_pos)).trans <|
+      (iInf₂_le _ hprm).trans <| (iInf₂_le hf0 hfp).trans_eq ?_
+    rw [norm_sub_div_eq_pseudoHyperbolicExpr, pseudoHyperbolicExpr_zero_left,
+      Complex.norm_real, Real.norm_of_nonneg (by positivity)]
+  have hE : hypEDist S.carrier x ((S.collar i).symm ζ)
+      ≤ discDist S.carrier x ((S.collar i).symm ζ) := by
+    refine (iInf_le _ 1).trans <| (iInf_le _ fun k ↦ if k = 0 then x else
+      (S.collar i).symm ζ).trans <| (iInf₂_le (by simp) (by simp)).trans_eq ?_
+    simp
+  exact hE.trans hdist
+
 omit hc [IsManifold 𝓘(ℂ) 1 X] in
 /-- **The distance near an end** is close to the distance of the disc, in bounded balls. -/
 theorem FiniteSurface.hypEDist_collar (i : Fin S.numEnds) {R ε t₀ : ℝ} (hR : 0 < R) (hε : 0 < ε)
@@ -361,7 +430,7 @@ theorem FiniteSurface.hypEDist_collar (i : Fin S.numEnds) {R ε t₀ : ℝ} (hR 
   obtain ⟨r, hTr, hrε, hr1⟩ := exists_ratio_radius (T := T) (Real.neg_one_lt_tanh _) hT1 hε
   have hr0 : 0 < r := hT0.trans_lt hTr
   set D := (1 + T') / (1 - T') with hD
-  set D₁ := (1 + r) / (1 - r) with hD₁
+  set D₁ := (1 + r) / (1 - r)
   have hD1 : 1 ≤ D := by
     rw [hD, one_le_div (by linarith)]
     linarith
@@ -376,7 +445,7 @@ theorem FiniteSurface.hypEDist_collar (i : Fin S.numEnds) {R ε t₀ : ℝ} (hR 
         (eventually_mul_one_sub_sq_lt _ (by nlinarith)))
   obtain ⟨t, ⟨ht1, htδ, htm⟩, ht2⟩ := (hev'.and self_mem_nhdsWithin).exists
   refine ⟨t, ⟨ht1, ht2⟩, fun x hx ↦ ?_⟩
-  set ζx := S.collar i x with hζx
+  set ζx := S.collar i x
   have hζ1 : ‖ζx‖ < 1 := hx.2.2
   have hQ0 : 0 < 1 - ‖ζx‖ ^ 2 := by nlinarith [norm_nonneg ζx]
   have hQt : 1 - ‖ζx‖ ^ 2 ≤ 1 - t ^ 2 := by
@@ -400,17 +469,9 @@ theorem FiniteSurface.hypEDist_collar (i : Fin S.numEnds) {R ε t₀ : ℝ} (hR 
     refine ⟨h1, ?_⟩
     nlinarith [norm_nonneg ζ]
   have htanh : ∀ ζ : ℂ, ‖ζ‖ < 1 → 2 * hyperbolicDist ζx ζ ≤ (1 + ε) * R →
-      pseudoHyperbolicExpr ζx ζ ≤ T' := by
-    intro ζ hζ h
-    have hmem := pseudoHyperbolicExpr_mem_Ioo_of_norm_lt_one hζ1 hζ
-    have h1 : Real.tanh (Real.artanh (pseudoHyperbolicExpr ζx ζ)) ≤ T' := by
-      refine Real.tanh_strictMono.monotone ?_
-      rw [← hyperbolicDist_def]
-      linarith
-    rwa [Real.tanh_artanh hmem] at h1
-  have : m < ‖ζx‖ := by
-    have := hQD.trans_lt hQm
-    nlinarith [norm_nonneg ζx]
+      pseudoHyperbolicExpr ζx ζ ≤ T' := fun ζ hζ h ↦
+    pseudoHyperbolicExpr_le_tanh hζ1 hζ (by linarith)
+  have : m < ‖ζx‖ := by nlinarith [norm_nonneg ζx, hQD.trans_lt hQm]
   have hxS : x ∈ S.carrier := FiniteSurface.mem_carrier_of_norm_lt hx.1 hζ1
   have hεR : R ≤ (1 + ε) * R := le_mul_of_one_le_left hR.le (by linarith)
   constructor
@@ -425,71 +486,23 @@ theorem FiniteSurface.hypEDist_collar (i : Fin S.numEnds) {R ε t₀ : ℝ} (hR 
       exact (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 h4
     exact ⟨⟨hys, (le_max_left _ _).trans_lt (hclose _ hy1 hyp).2, hy1⟩, h3⟩
   · intro ζ hζ hR'
-    set p := pseudoHyperbolicExpr ζx ζ with hp
-    have hp0 : 0 ≤ p := pseudoHyperbolicExpr_nonneg _ _
-    have hp1 : p < 1 := (pseudoHyperbolicExpr_mem_Ioo_of_norm_lt_one hζ1 hζ).2
-    have hpT : p < T := by
-      have h1 : Real.tanh (Real.artanh p) < Real.tanh (R / 2) := by
+    have hpT : pseudoHyperbolicExpr ζx ζ < T := by
+      have h1 : Real.tanh (Real.artanh (pseudoHyperbolicExpr ζx ζ)) < Real.tanh (R / 2) := by
         refine Real.tanh_strictMono ?_
-        rw [hp, ← hyperbolicDist_def]
+        rw [← hyperbolicDist_def]
         linarith
-      rwa [Real.tanh_artanh ⟨by linarith, hp1⟩] at h1
-    have hpr : p < r := hpT.trans hTr
-    have hmζ := (hclose ζ hζ (htanh ζ hζ (hR'.le.trans hεR))).2
-    refine ⟨hmζ, ?_⟩
-    -- a disc from `x` to the point with coordinate `ζ`
-    obtain ⟨m', hm'd, hm'm, hm'0, hm'p⟩ := exists_disc_map hζ1 hζ
-    rw [← hp] at hm'p
-    set M : ℂ → ℂ := fun w ↦ m' ((r : ℂ) * w) with hM
-    have hrmaps := mapsTo_ofReal_mul_ball hr0.le hr1.le
-    have hMd : DifferentiableOn ℂ M (ball 0 1) :=
-      hm'd.comp (differentiableOn_id.const_mul _) hrmaps
-    have hMmem : ∀ w ∈ ball (0 : ℂ) 1, S.inner i < ‖M w‖ ∧ ‖M w‖ < 1 := fun w hw ↦ by
-      have hz : (r : ℂ) * w ∈ closedBall (0 : ℂ) r := by
-        rw [mem_closedBall_zero_iff, norm_mul, Complex.norm_real, Real.norm_of_nonneg hr0.le]
-        exact mul_le_of_le_one_right hr0.le (mem_ball_zero_iff.1 hw).le
-      -- the image lies close to `ζx`, by Schwarz-Pick
-      have hz1 : (r : ℂ) * w ∈ ball (0 : ℂ) 1 := hrmaps hw
-      have hsp := pseudoHyperbolicExpr_map_le hm'd hm'm hz1 (mem_ball_self one_pos)
-      rw [hm'0, pseudoHyperbolicExpr_zero_right] at hsp
-      have hlt : ‖M w‖ < 1 := mem_ball_zero_iff.1 (hm'm hz1)
-      have h4 := one_sub_norm_sq_le_mul_of_pseudoHyperbolicExpr_le hζ1 hlt hr1
-        (hsp.trans (mem_closedBall_zero_iff.1 hz))
-      refine ⟨?_, hlt⟩
-      have h1 : (D + D₁) * (1 - ‖ζx‖ ^ 2) < 1 - m ^ 2 := hDQ.trans_lt htm
+      rwa [Real.tanh_artanh (pseudoHyperbolicExpr_mem_Ioo_of_norm_lt_one hζ1 hζ)] at h1
+    refine ⟨(hclose ζ hζ (htanh ζ hζ (hR'.le.trans hεR))).2, ?_⟩
+    have hdeep : D₁ * (1 - ‖ζx‖ ^ 2) < 1 - S.inner i ^ 2 := by
+      have := mul_nonneg (zero_le_one.trans hD1) hQ0.le
       have h2 : S.inner i ^ 2 ≤ m ^ 2 := pow_le_pow_left₀ hi0.le (le_max_right _ _) 2
-      have h3 := mul_nonneg (zero_le_one.trans hD1) hQ0.le
-      rw [← hD₁] at h4
-      change 1 - ‖M w‖ ^ 2 ≤ _ at h4
-      nlinarith [norm_nonneg (M w)]
-    set f := (S.collar i).symm ∘ M with hf
-    have hfd : IsDisc S.carrier f := S.isDisc_symm_comp i hMd hMmem
-    have hf0 : f 0 = x := by simp [hf, hM, hm'0, hζx, (S.collar i).left_inv hx.1]
-    have hpr1 : p / r < 1 := (div_lt_one hr0).2 hpr
-    have hprm : ((p / r : ℝ) : ℂ) ∈ ball (0 : ℂ) 1 := by
-      rwa [mem_ball_zero_iff, Complex.norm_real, Real.norm_of_nonneg (by positivity)]
-    have hfp : f ((p / r : ℝ) : ℂ) = (S.collar i).symm ζ := by
-      have h1 : (r : ℂ) * ((p / r : ℝ) : ℂ) = p := by
-        rw [← Complex.ofReal_mul, mul_div_cancel₀ p hr0.ne']
-      rw [hf, Function.comp_apply, hM]
-      simp only
-      rw [h1, hm'p]
-    have hdist : discDist S.carrier x ((S.collar i).symm ζ)
-        ≤ ENNReal.ofReal (2 * Real.artanh (p / r)) := by
-      refine (iInf₂_le f hfd).trans <| (iInf₂_le 0 (mem_ball_self one_pos)).trans <|
-        (iInf₂_le _ hprm).trans <| (iInf₂_le hf0 hfp).trans_eq ?_
-      rw [norm_sub_div_eq_pseudoHyperbolicExpr, pseudoHyperbolicExpr_zero_left,
-        Complex.norm_real, Real.norm_of_nonneg (by positivity)]
-    have hE : hypEDist S.carrier x ((S.collar i).symm ζ)
-        ≤ discDist S.carrier x ((S.collar i).symm ζ) := by
-      refine (iInf_le _ 1).trans <| (iInf_le _ fun k ↦ if k = 0 then x else
-        (S.collar i).symm ζ).trans <| (iInf₂_le (by simp) (by simp)).trans_eq ?_
-      simp
-    refine hE.trans (hdist.trans (ENNReal.ofReal_le_ofReal ?_))
+      linarith
+    refine (S.hypEDist_collar_symm_le i hx.1 hζ1 hζ hr0 hr1 (hpT.trans hTr) hdeep).trans
+      (ENNReal.ofReal_le_ofReal ?_)
+    have hp0 : 0 ≤ pseudoHyperbolicExpr ζx ζ := pseudoHyperbolicExpr_nonneg _ _
     have h1 := artanh_div_le hp0 hpT.le hTr hr1
-    have h2 : 0 ≤ Real.artanh p := Real.artanh_nonneg hp0
-    have h3 := mul_le_mul_of_nonneg_right hrε.le h2
-    rw [hyperbolicDist_def, ← hp]
+    have h3 := mul_le_mul_of_nonneg_right hrε.le (Real.artanh_nonneg hp0)
+    rw [hyperbolicDist_def]
     nlinarith
 
 omit hc [IsManifold 𝓘(ℂ) 1 X] in

@@ -150,6 +150,57 @@ private theorem FiniteSurface.localize_three (i : Fin S.numEnds) :
   norm_num at h3 ⊢
   exact h3
 
+omit [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X] [T2Space X] S hc hH in
+/-- On the radius to `w ≠ 0` there is a point which is at most `k` steps of length `artanh σ`
+from the origin and one step from `w`, if `w` is at most `k + 1` steps away. -/
+private theorem exists_norm_lt_one_artanh_le {σ : ℝ} (hσ0 : 0 ≤ σ) (hσ1 : σ < 1) (k : ℕ)
+    {w : ℂ} (hw0 : w ≠ 0) (hw1 : ‖w‖ < 1)
+    (hw : Real.artanh ‖w‖ ≤ (k + 1) * Real.artanh σ) :
+    ∃ a : ℂ, ‖a‖ < 1 ∧ Real.artanh ‖a‖ ≤ k * Real.artanh σ ∧
+      pseudoHyperbolicExpr a w ≤ σ := by
+  set τ := Real.artanh σ
+  have hr0 : 0 < ‖w‖ := norm_pos_iff.2 hw0
+  set u : ℂ := w / ‖w‖ with hu
+  have hu1 : ‖u‖ = 1 := by
+    rw [hu, norm_div, Complex.norm_real, norm_norm, div_self hr0.ne']
+  have hwu : (‖w‖ : ℂ) * u = w :=
+    mul_div_cancel₀ w (Complex.ofReal_ne_zero.2 hr0.ne')
+  set L := Real.artanh ‖w‖
+  have hL0 : 0 < L := Real.artanh_pos ⟨hr0, hw1⟩
+  have hk1 : (0 : ℝ) < k + 1 := by positivity
+  set r := Real.tanh (k / (k + 1) * L) with hr
+  have hrL : Real.artanh r = k / (k + 1) * L := Real.artanh_tanh _
+  have hr0' : 0 ≤ r := by
+    rw [hr, Real.tanh_eq_sinh_div_cosh]
+    exact div_nonneg (Real.sinh_nonneg_iff.2 (by positivity)) (Real.cosh_pos _).le
+  have hrw : r ≤ ‖w‖ := by
+    have h1 : k / (k + 1) * L ≤ L := by
+      refine mul_le_of_le_one_left hL0.le ?_
+      rw [div_le_one hk1]
+      linarith
+    have h2 : r ∈ Ioo (-1 : ℝ) 1 := ⟨by linarith, Real.tanh_lt_one _⟩
+    have h3' : ‖w‖ ∈ Ioo (-1 : ℝ) 1 := ⟨by linarith, hw1⟩
+    rw [← Real.artanh_le_artanh_iff h2 h3', hrL]
+    exact h1
+  set a : ℂ := r * u with ha
+  have han : ‖a‖ = r := by
+    rw [ha, norm_mul, Complex.norm_real, Real.norm_of_nonneg hr0', hu1, mul_one]
+  have ha1 : ‖a‖ < 1 := han ▸ Real.tanh_lt_one _
+  refine ⟨a, ha1, ?_, ?_⟩
+  · rw [han, hrL, div_mul_eq_mul_div, div_le_iff₀ hk1]
+    nlinarith [Nat.cast_nonneg (α := ℝ) k]
+  have hpd : hyperbolicDist a w = L - Real.artanh r := by
+    have := hyperbolicDist_radial hr0' hrw hw1 hu1
+    rwa [hwu] at this
+  have hLτ : hyperbolicDist a w ≤ τ := by
+    rw [hpd, hrL, sub_le_iff_le_add, div_mul_eq_mul_div, ← sub_le_iff_le_add',
+      le_div_iff₀ hk1]
+    nlinarith
+  have hmem := pseudoHyperbolicExpr_mem_Ioo_of_norm_lt_one ha1 hw1
+  rw [← Real.artanh_le_artanh_iff hmem ⟨by linarith, hσ1⟩]
+  rw [← hyperbolicDist_def]
+  exact hLτ
+
 omit hc [IsManifold 𝓘(ℂ) 1 X] in
 /-- **Localization.** A disc of the surface centred near the end `i` stays, up to radius `s`, in
 the collar, and its distance to the circle grows at most by a constant factor. -/
@@ -183,37 +234,8 @@ theorem FiniteSurface.localize (i : Fin S.numEnds) {s : ℝ} (hs : s < 1) :
       have h3 : (1 : ℝ) ≤ 3 ^ (k + 1) := one_le_pow₀ (by norm_num)
       rcases eq_or_ne w 0 with rfl | hw0
       · exact ⟨h0, le_mul_of_one_le_left hQ.le h3⟩
-      have hr0 : 0 < ‖w‖ := norm_pos_iff.2 hw0
-      set u : ℂ := w / ‖w‖ with hu
-      have hu1 : ‖u‖ = 1 := by
-        rw [hu, norm_div, Complex.norm_real, norm_norm, div_self hr0.ne']
-      have hwu : (‖w‖ : ℂ) * u = w :=
-        mul_div_cancel₀ w (Complex.ofReal_ne_zero.2 hr0.ne')
-      set L := Real.artanh ‖w‖
-      have hL0 : 0 < L := Real.artanh_pos ⟨hr0, hw1⟩
-      have hk1 : (0 : ℝ) < k + 1 := by positivity
-      set r := Real.tanh (k / (k + 1) * L) with hr
-      have hrL : Real.artanh r = k / (k + 1) * L := Real.artanh_tanh _
-      have hr0' : 0 ≤ r := by
-        rw [hr, Real.tanh_eq_sinh_div_cosh]
-        exact div_nonneg (Real.sinh_nonneg_iff.2 (by positivity)) (Real.cosh_pos _).le
-      have hrw : r ≤ ‖w‖ := by
-        have h1 : k / (k + 1) * L ≤ L := by
-          refine mul_le_of_le_one_left hL0.le ?_
-          rw [div_le_one hk1]
-          linarith
-        have h2 : r ∈ Ioo (-1 : ℝ) 1 := ⟨by linarith, Real.tanh_lt_one _⟩
-        have h3' : ‖w‖ ∈ Ioo (-1 : ℝ) 1 := ⟨by linarith, hw1⟩
-        rw [← Real.artanh_le_artanh_iff h2 h3', hrL]
-        exact h1
-      set a : ℂ := r * u with ha
-      have han : ‖a‖ = r := by
-        rw [ha, norm_mul, Complex.norm_real, Real.norm_of_nonneg hr0', hu1, mul_one]
-      have ha1 : ‖a‖ < 1 := han ▸ Real.tanh_lt_one _
-      have hwL : L ≤ (k + 1) * τ := by exact_mod_cast hw
-      have haτ : Real.artanh ‖a‖ ≤ k * τ := by
-        rw [han, hrL, div_mul_eq_mul_div, div_le_iff₀ hk1]
-        nlinarith [Nat.cast_nonneg (α := ℝ) k]
+      obtain ⟨a, ha1, haτ, haw⟩ :=
+        exists_norm_lt_one_artanh_le hσ.1.le hσ.2 k hw0 hw1 (by exact_mod_cast hw)
       have hkq : 3 ^ k * (1 - ‖S.collar i (f 0)‖ ^ 2) < q := by
         refine lt_of_le_of_lt ?_ hk
         exact mul_le_mul_of_nonneg_right
@@ -225,18 +247,7 @@ theorem FiniteSurface.localize (i : Fin S.numEnds) {s : ℝ} (hs : s < 1) :
       have hg0 : g 0 = f a := by simp [hg]
       set w' := discInvolution a w with hw'
       have hw'σ : ‖w'‖ ≤ σ := by
-        have hpd : hyperbolicDist a w = L - Real.artanh r := by
-          have := hyperbolicDist_radial hr0' hrw hw1 hu1
-          rwa [hwu] at this
-        have hLτ : hyperbolicDist a w ≤ τ := by
-          rw [hpd, hrL, sub_le_iff_le_add, div_mul_eq_mul_div, ← sub_le_iff_le_add',
-            le_div_iff₀ hk1]
-          nlinarith
-        rw [hw', norm_discInvolution, pseudoHyperbolicExpr_comm]
-        have hmem := pseudoHyperbolicExpr_mem_Ioo_of_norm_lt_one ha1 hw1
-        rw [← Real.artanh_le_artanh_iff hmem ⟨by linarith [hσ.1], hσ.2⟩]
-        rw [← hyperbolicDist_def]
-        exact hLτ
+        rwa [hw', norm_discInvolution, pseudoHyperbolicExpr_comm]
       have hgQ : 1 - ‖S.collar i (g 0)‖ ^ 2 < q := by
         have : 3 ^ (k + 1) * (1 - ‖S.collar i (f 0)‖ ^ 2)
             = 3 * (3 ^ k * (1 - ‖S.collar i (f 0)‖ ^ 2)) := by ring
