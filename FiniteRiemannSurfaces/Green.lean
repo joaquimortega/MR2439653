@@ -26,6 +26,115 @@ namespace FRS
 
 variable {X : Type} [TopologicalSpace X] [ChartedSpace ℂ X]
 
+/-- The logarithm of `2r / δ` is at most the positive part of `log d⁻¹` plus a constant, if either
+`0 < d ≤ A δ` or `δ` is bounded below. -/
+private theorem log_two_mul_div_le {r A ρ d δ : ℝ} (hr : 0 < r) (hA : 0 < A) (hρ : 0 < ρ)
+    (hδ : 0 < δ) (h : 0 < d ∧ d ≤ A * δ ∨ ρ / 2 ≤ δ) :
+    Real.log (2 * r / δ) ≤ max 0 (Real.log d⁻¹)
+      + (|Real.log (2 * r * A)| + |Real.log (4 * r / ρ)|) := by
+  rcases h with ⟨hd, hdA⟩ | h
+  · have h3 : Real.log (2 * r / δ) ≤ Real.log (2 * r * A) + Real.log d⁻¹ := by
+      rw [← Real.log_mul (by positivity) (by positivity)]
+      refine Real.log_le_log (by positivity) ?_
+      rw [← div_eq_mul_inv, div_le_div_iff₀ hδ hd, mul_assoc (2 * r)]
+      exact mul_le_mul_of_nonneg_left hdA (by positivity)
+    linarith [le_max_right 0 (Real.log d⁻¹), le_abs_self (Real.log (2 * r * A)),
+      abs_nonneg (Real.log (4 * r / ρ))]
+  · have h3 : Real.log (2 * r / δ) ≤ Real.log (4 * r / ρ) := by
+      refine Real.log_le_log (by positivity) ?_
+      rw [div_le_div_iff₀ hδ hρ]
+      have := mul_le_mul_of_nonneg_left h (show (0 : ℝ) ≤ 4 * r by positivity)
+      linarith
+    linarith [le_max_left 0 (Real.log d⁻¹), abs_nonneg (Real.log (2 * r * A)),
+      le_abs_self (Real.log (4 * r / ρ))]
+
+/-- The denominator of the Möbius map of the unit disc is bounded below on the closed disc. -/
+private theorem one_sub_norm_le_norm_one_sub_conj_mul {b ζ : ℂ} (hζ : ‖ζ‖ ≤ 1) :
+    1 - ‖b‖ ≤ ‖1 - conj b * ζ‖ := by
+  have h1 : ‖conj b * ζ‖ ≤ ‖b‖ := by
+    rw [norm_mul, Complex.norm_conj]
+    exact mul_le_of_le_one_right (norm_nonneg _) hζ
+  have h2 := norm_sub_norm_le (1 : ℂ) (conj b * ζ)
+  rw [norm_one] at h2
+  linarith
+
+/-- The Green function of the unit disc as a difference of two logarithms. -/
+private theorem neg_log_pseudoHyperbolicExpr_eq {b ζ : ℂ} (hb : ‖b‖ < 1) (hζ : ‖ζ‖ ≤ 1)
+    (h : ζ ≠ b) : -Real.log (pseudoHyperbolicExpr ζ b)
+      = Real.log ‖1 - conj b * ζ‖ - Real.log ‖ζ - b‖ := by
+  have h1 := one_sub_norm_le_norm_one_sub_conj_mul (b := b) hζ
+  rw [pseudoHyperbolicExpr_eq_norm_div_norm, Real.log_div (norm_ne_zero_iff.2 (sub_ne_zero.2 h))
+    (by linarith : (0 : ℝ) < ‖1 - conj b * ζ‖).ne', neg_sub]
+
+/-- The Green function of the unit disc is nonnegative. -/
+private theorem neg_log_pseudoHyperbolicExpr_nonneg {ζ b : ℂ} (hζ : ‖ζ‖ < 1) (hb : ‖b‖ < 1) :
+    0 ≤ -Real.log (pseudoHyperbolicExpr ζ b) :=
+  neg_nonneg.2 (Real.log_nonpos (pseudoHyperbolicExpr_nonneg _ _)
+    (pseudoHyperbolicExpr_lt_one_of_norm_lt_one hζ hb).le)
+
+/-- The Green function of the unit disc, at a point of modulus `s` with the pole of modulus larger
+than `t > s`, is at most the value for `s` and `t` on a radius. -/
+private theorem neg_log_pseudoHyperbolicExpr_le_of_lt_norm {ζ b : ℂ} {s t : ℝ} (hζ : ‖ζ‖ = s)
+    (hst : s < t) (htb : t < ‖b‖) (hb : ‖b‖ < 1) :
+    -Real.log (pseudoHyperbolicExpr ζ b) ≤ Real.log ((1 - s * t) / (t - s)) := by
+  have hs0 : 0 ≤ s := hζ ▸ norm_nonneg ζ
+  have hs1 : s < 1 := hst.trans (htb.trans hb)
+  have h2 := abs_sub_div_one_sub_mul_le_pseudoHyperbolicExpr_of_norm_lt_one (hζ ▸ hs1 : ‖ζ‖ < 1) hb
+  rw [hζ, abs_sub_comm, abs_of_pos (by linarith)] at h2
+  have h3 : 0 < 1 - s * t := by nlinarith
+  have h4 : (t - s) / (1 - s * t) ≤ pseudoHyperbolicExpr ζ b := by
+    refine le_trans ?_ h2
+    have h5 : 0 < 1 - s * ‖b‖ := by nlinarith [norm_nonneg b]
+    rw [div_le_div_iff₀ h3 h5]
+    have : 0 ≤ (‖b‖ - t) * (1 - s ^ 2) := mul_nonneg (by linarith) (by nlinarith)
+    linear_combination this
+  have h6 : 0 < (t - s) / (1 - s * t) := div_pos (by linarith) h3
+  have h7 := Real.log_le_log h6 h4
+  rw [Real.log_div (by linarith) h3.ne'] at h7
+  rw [Real.log_div h3.ne' (by linarith)]
+  linarith
+
+/-- If `y ≤ 1` is at most `artanh p`, then `y / 2 ≤ p`. -/
+private theorem half_le_of_le_artanh {p y : ℝ} (hpI : p ∈ Ioo (-1 : ℝ) 1) (hy0 : 0 ≤ y)
+    (hy1 : y ≤ 1) (hy : y ≤ Real.artanh p) : y / 2 ≤ p := by
+  have h2 : Real.tanh y ≤ p := by
+    have h3 := Real.tanh_strictMono.monotone hy
+    rwa [Real.tanh_artanh hpI] at h3
+  refine le_trans ?_ h2
+  have h4 : Real.cosh y ≤ 2 := by
+    refine (Real.cosh_le_exp_half_sq y).trans ((Real.exp_le_exp.2 (show y ^ 2 / 2 ≤ 1 / 2 by
+      nlinarith)).trans ?_)
+    refine (Real.exp_bound_div_one_sub_of_interval (by norm_num) (by norm_num)).trans ?_
+    norm_num
+  rw [Real.tanh_eq_sinh_div_cosh, div_le_div_iff₀ two_pos (Real.cosh_pos y)]
+  exact mul_le_mul (Real.self_le_sinh_iff.2 hy0) h4 (Real.cosh_pos y).le
+    (Real.sinh_nonneg_iff.2 hy0)
+
+/-- A lower bound for `p` by the hyperbolic distance `d` near `0` gives the logarithmic bound of
+`-log p`. -/
+private theorem neg_log_le_of_artanh_lt {p d : ℝ} (hp0 : 0 ≤ p) (hp1 : p < 1) (hd0 : 0 < d)
+    (h : Real.artanh p < 1 → d ≤ 4 * Real.artanh p) :
+    -Real.log p ≤ max 0 (Real.log d⁻¹) + Real.log 8 := by
+  have hpI : p ∈ Ioo (-1 : ℝ) 1 := ⟨by linarith, hp1⟩
+  have hp8 : min d 1 / 8 ≤ p := by
+    rcases lt_or_ge (Real.artanh p) 1 with h' | h'
+    · have : 0 ≤ Real.artanh p := Real.artanh_nonneg hp0
+      have h5 := half_le_of_le_artanh (y := d / 4) hpI (by positivity) (by linarith [h h'])
+        (by linarith [h h'])
+      linarith [min_le_left d 1]
+    · have := half_le_of_le_artanh hpI zero_le_one le_rfl h'
+      linarith [min_le_right d 1]
+  have hmin : 0 < min d 1 := lt_min hd0 one_pos
+  have h2 := Real.log_le_log (by positivity) hp8
+  rw [Real.log_div hmin.ne' (by norm_num)] at h2
+  have h3 : -Real.log (min d 1) ≤ max 0 (Real.log d⁻¹) := by
+    rcases le_total d 1 with h | h
+    · rw [min_eq_left h, Real.log_inv]
+      exact le_max_right _ _
+    · rw [min_eq_right h, Real.log_one, neg_zero]
+      exact le_max_left _ _
+  linarith
+
 section Green
 open Laplacian
 variable [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [PreconnectedSpace X]
@@ -137,36 +246,22 @@ private theorem exists_nhds_green_le {z₀ : X} (hz₀ : z₀ ∈ S.carrier) :
   have hws : w ∈ e.source := ((mem_chart_symm_image hbo).1 hwB).1
   have hdist : 0 < ‖e w - e z‖ :=
     norm_pos_iff.2 (sub_ne_zero.2 fun h ↦ hwz (e.injOn hws hzs h))
-  refine h1.trans ?_
-  by_cases hwρ : e w ∈ ball (e z₀) ρ
-  · have hwU' : w ∈ U' := by
-      have := (hρU _ hwρ).2
-      rwa [e.left_inv hws] at this
-    have hdA : d ≤ A * ‖e z - e w‖ := by
+  have hlog : Real.log (2 * r / ‖e w - e z‖) ≤ max 0 (Real.log d⁻¹)
+      + (|Real.log (2 * r * A)| + |Real.log (4 * r / ρ')|) := by
+    refine log_two_mul_div_le hr hA hρ' hdist ?_
+    by_cases hwρ : e w ∈ ball (e z₀) ρ
+    · have hwU' : w ∈ U' := by
+        have := (hρU _ hwρ).2
+        rwa [e.left_inv hws] at this
+      refine Or.inl ⟨hypEDist_toReal_pos S hH hzS hw hwz, ?_⟩
       have := ENNReal.toReal_mono ENNReal.ofReal_ne_top (hup z hzU' w hwU')
-      rwa [ENNReal.toReal_ofReal (by positivity)] at this
-    have hd0 : 0 < d := hypEDist_toReal_pos S hH hzS hw hwz
-    have h3 : Real.log (2 * r / ‖e w - e z‖) ≤ Real.log (2 * r * A) + Real.log d⁻¹ := by
-      rw [← Real.log_mul (by positivity) (by positivity)]
-      refine Real.log_le_log (by positivity) ?_
-      rw [← div_eq_mul_inv, div_le_div_iff₀ hdist hd0, mul_assoc (2 * r)]
-      rw [norm_sub_rev] at hdA
-      exact mul_le_mul_of_nonneg_left hdA (by positivity)
-    linarith [le_max_right 0 (Real.log d⁻¹), le_abs_self (Real.log (2 * r * A)),
-      abs_nonneg (Real.log (4 * r / ρ'))]
-  · have h2 : ρ' / 2 ≤ ‖e w - e z‖ := by
-      have h3 : ρ ≤ dist (e w) (e z₀) := not_lt.1 hwρ
+      rwa [ENNReal.toReal_ofReal (by positivity), norm_sub_rev] at this
+    · have h3 : ρ ≤ dist (e w) (e z₀) := not_lt.1 hwρ
       have h4 := dist_triangle (e w) (e z) (e z₀)
       have h5 : ρ' ≤ ρ := min_le_right _ _
       rw [← dist_eq_norm]
-      linarith
-    have h3 : Real.log (2 * r / ‖e w - e z‖) ≤ Real.log (4 * r / ρ') := by
-      refine Real.log_le_log (by positivity) ?_
-      rw [div_le_div_iff₀ hdist hρ']
-      have := mul_le_mul_of_nonneg_left h2 (show (0 : ℝ) ≤ 4 * r by positivity)
-      linarith
-    linarith [le_max_left 0 (Real.log d⁻¹), abs_nonneg (Real.log (2 * r * A)),
-      le_abs_self (Real.log (4 * r / ρ'))]
+      exact Or.inr (by linarith)
+  linarith
 
 omit [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [PreconnectedSpace X] hc hH in
 /-- The funnels are contained in the surface. -/
@@ -181,6 +276,33 @@ private theorem mem_collar_target_of_le (i : Fin S.numEnds) {ζ : ℂ} (h : S.in
   have h2 := S.inner_mem i
   exact ⟨h, h1.trans_lt ((one_lt_inv₀ h2.1).2 h2.2)⟩
 
+omit [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [PreconnectedSpace X] hc hH in
+/-- The closed part of a collar between an inner circle and the unit circle is compact. -/
+private theorem isCompact_collar_annulus (i : Fin S.numEnds) {t : ℝ} (ht : S.inner i < t) :
+    IsCompact ((S.collar i).symm '' (closedBall 0 1 ∩ {ζ | t ≤ ‖ζ‖})) :=
+  ((isCompact_closedBall 0 1).inter_right
+    (isClosed_le continuous_const continuous_norm)).image_of_continuousOn
+    ((S.collar i).continuousOn_symm.mono fun _ hζ ↦
+      mem_collar_target_of_le S i (ht.trans_le hζ.2) (mem_closedBall_zero_iff.1 hζ.1))
+
+omit [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [PreconnectedSpace X] hc hH in
+/-- The points of the closed part of a collar lie in its domain, outside the inner circle. -/
+private theorem mem_collar_annulus (i : Fin S.numEnds) {t : ℝ} (ht : S.inner i < t) {y : X}
+    (hy : y ∈ (S.collar i).symm '' (closedBall 0 1 ∩ {ζ | t ≤ ‖ζ‖})) :
+    y ∈ (S.collar i).source ∧ t ≤ ‖S.collar i y‖ := by
+  obtain ⟨ζ, hζ, rfl⟩ := hy
+  have h := mem_collar_target_of_le S i (ht.trans_le hζ.2) (mem_closedBall_zero_iff.1 hζ.1)
+  refine ⟨(S.collar i).map_target h, ?_⟩
+  rw [(S.collar i).right_inv h]
+  exact hζ.2
+
+omit [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [PreconnectedSpace X] hc hH in
+/-- A funnel lies in the closed part of its collar. -/
+private theorem funnel_subset_collar_annulus (i : Fin S.numEnds) (t : ℝ) :
+    S.funnel i t ⊆ (S.collar i).symm '' (closedBall 0 1 ∩ {ζ | t ≤ ‖ζ‖}) :=
+  fun x hx ↦ ⟨S.collar i x, ⟨mem_closedBall_zero_iff.2 hx.2.2.le, hx.2.1.le⟩,
+    (S.collar i).left_inv hx.1⟩
+
 omit [IsManifold 𝓘(ℂ) 1 X] hc hH in
 /-- A member which is at most `m ≥ 0` on a circle of a collar is at most `m` on the side of the
 circle away from the boundary, if the pole is on the other side. -/
@@ -190,16 +312,9 @@ private theorem le_of_notMem_funnel (i : Fin S.numEnds) {t : ℝ} (ht : S.inner 
     (hx : x ∈ S.carrier) (hxt : x ∉ S.funnel i t) : v x ≤ m := by
   set ψ := S.collar i
   set A : Set ℂ := closedBall 0 1 ∩ {ζ | t ≤ ‖ζ‖}
-  have hA : IsCompact A :=
-    (isCompact_closedBall 0 1).inter_right (isClosed_le continuous_const continuous_norm)
-  have hAt : A ⊆ ψ.target := fun ζ hζ ↦
-    mem_collar_target_of_le S i (ht.trans_le hζ.2) (mem_closedBall_zero_iff.1 hζ.1)
-  have hB : IsCompact (ψ.symm '' A) := hA.image_of_continuousOn (ψ.continuousOn_symm.mono hAt)
-  have hmemA : ∀ y ∈ ψ.symm '' A, y ∈ ψ.source ∧ t ≤ ‖ψ y‖ := by
-    rintro _ ⟨ζ, hζ, rfl⟩
-    refine ⟨ψ.map_target (hAt hζ), ?_⟩
-    rw [ψ.right_inv (hAt hζ)]
-    exact hζ.2
+  have hB : IsCompact (ψ.symm '' A) := isCompact_collar_annulus S i ht
+  have hmemA : ∀ y ∈ ψ.symm '' A, y ∈ ψ.source ∧ t ≤ ‖ψ y‖ :=
+    fun y hy ↦ mem_collar_annulus S i ht hy
   have hcirc : ∀ y ∈ S.carrier, y ∈ ψ.symm '' A → y ∉ S.funnel i t → v y ≤ m := by
     intro y hy hyA hyt
     obtain ⟨hys, hyn⟩ := hmemA y hyA
@@ -209,8 +324,7 @@ private theorem le_of_notMem_funnel (i : Fin S.numEnds) {t : ℝ} (ht : S.inner 
     rwa [ψ.left_inv hys] at this
   by_cases hxA : x ∈ ψ.symm '' A
   · exact hcirc x hx hxA hxt
-  have hzA : z ∈ ψ.symm '' A := ⟨ψ z, ⟨mem_closedBall_zero_iff.2 hz.2.2.le, hz.2.1.le⟩,
-    ψ.left_inv hz.1⟩
+  have hzA : z ∈ ψ.symm '' A := funnel_subset_collar_annulus S i t hz
   set W := S.carrier \ ψ.symm '' A
   have hW : IsOpen W := S.isOpen_carrier.sdiff hB.isClosed
   have hzW : z ∉ W := fun h ↦ h.2 hzA
@@ -227,9 +341,174 @@ private theorem le_of_notMem_funnel (i : Fin S.numEnds) {t : ℝ} (ht : S.inner 
     exact ⟨hKS hy.1, fun h ↦ hy.2 (mem_singleton_iff.1 h ▸ hz)⟩
   · by_cases hyK : y ∈ K
     · refine (not_le.1 fun h ↦ hy.2 ⟨⟨hyK, fun hf ↦ hy.1.2 ?_⟩, h⟩).le
-      exact ⟨ψ y, ⟨mem_closedBall_zero_iff.2 hf.2.2.le, hf.2.1.le⟩, ψ.left_inv hf.1⟩
+      exact funnel_subset_collar_annulus S i t hf
     · rw [hK0 y hyK]
       linarith
+
+/-- The majorant in a collar: `c` times the Green function of the unit disc with pole at the
+image of `z`, plus `d` times the harmonic measure of the circle of radius `t`. -/
+private noncomputable def collarMajorant (i : Fin S.numEnds) (t : ℝ) (z : X) (c d : ℝ)
+    (y : X) : ℝ :=
+  c * -Real.log (pseudoHyperbolicExpr (S.collar i y) (S.collar i z))
+    + d * (Real.log ‖S.collar i y‖ / Real.log t)
+
+omit [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [PreconnectedSpace X] hc hH in
+/-- The collar majorant is harmonic on the funnel without the pole. -/
+private theorem isHarmonicOn_collarMajorant (i : Fin S.numEnds) {t : ℝ} (ht0 : 0 < t)
+    {z : X} (hz : z ∈ S.funnel i t) (c d : ℝ) :
+    IsHarmonicOn (collarMajorant S i t z c d) (S.funnel i t ∩ {z}ᶜ) := by
+  set ψ := S.collar i
+  have hψ : ψ ∈ charts X := S.collar_mem i
+  set b := ψ z with hbdef
+  have hb1 : ‖b‖ < 1 := hz.2.2
+  refine isHarmonicOn_of_exists_chart fun y hy ↦ ⟨ψ, hψ, hy.1.1, ?_⟩
+  have hy1 : ‖ψ y‖ < 1 := hy.1.2.2
+  have hy0 : ψ y ≠ 0 := norm_pos_iff.1 (ht0.trans hy.1.2.1)
+  have hyb : ψ y ≠ b := fun e ↦ hy.2 (ψ.injOn hy.1.1 hz.1 e)
+  have h1 : HarmonicAt (fun ζ ↦ c * (Real.log ‖1 - conj b * ζ‖ - Real.log ‖ζ - b‖)
+      + d / Real.log t * Real.log ‖ζ‖) (ψ y) := by
+    have h2 : HarmonicAt (fun ζ : ℂ ↦ Real.log ‖1 - conj b * ζ‖) (ψ y) := by
+      have := one_sub_norm_le_norm_one_sub_conj_mul (b := b) hy1.le
+      exact (analyticAt_const.sub (analyticAt_const.mul analyticAt_id)).harmonicAt_log_norm
+        (norm_pos_iff.1 (by linarith : (0 : ℝ) < ‖1 - conj b * ψ y‖))
+    have h3 : HarmonicAt (fun ζ : ℂ ↦ Real.log ‖ζ - b‖) (ψ y) :=
+      (analyticAt_id.sub analyticAt_const).harmonicAt_log_norm (sub_ne_zero.2 hyb)
+    have h4 : HarmonicAt (fun ζ : ℂ ↦ Real.log ‖ζ‖) (ψ y) :=
+      analyticAt_id.harmonicAt_log_norm hy0
+    exact ((h2.sub h3).const_smul (c := c)).add (h4.const_smul (c := d / Real.log t))
+  refine (harmonicAt_congr_nhds ?_).1 h1
+  have h5 : ∀ᶠ ζ in 𝓝 (ψ y), ζ ∈ ψ.target ∧ ‖ζ‖ < 1 ∧ ζ ≠ b :=
+    (ψ.open_target.eventually_mem (ψ.map_source hy.1.1)).and
+      ((continuous_norm.continuousAt.eventually_lt continuousAt_const hy1).and
+        (eventually_ne_nhds hyb))
+  filter_upwards [h5] with ζ hζ
+  simp only [Function.comp_apply, collarMajorant]
+  rw [ψ.right_inv hζ.1, ← hbdef, neg_log_pseudoHyperbolicExpr_eq hb1 hζ.2.1.le hζ.2.2]
+  ring
+
+omit [T2Space X] [PreconnectedSpace X] hc hH in
+/-- Near the pole a member of the Perron family is below the collar majorant with a slightly larger
+multiple of the singularity. -/
+private theorem eventually_sub_collarMajorant_nonpos (i : Fin S.numEnds) {t : ℝ} (ht0 : 0 < t)
+    (ht1 : t < 1) {z : X} (hz : z ∈ S.funnel i t) {v : X → ℝ}
+    (hv : v ∈ perronFamily S.carrier z) {m η : ℝ} (hm0 : 0 ≤ m) (hη : 0 < η) :
+    ∀ᶠ y in 𝓝[≠] z, v y - collarMajorant S i t z (1 + η) m y ≤ 0 := by
+  set ψ := S.collar i
+  set b := ψ z with hbdef
+  have hb1 : ‖b‖ < 1 := hz.2.2
+  obtain ⟨-, -, C, hC⟩ := hv
+  obtain ⟨C₁, hC₁⟩ := exists_eventually_log_norm_le (chartAt_mem_charts z) (S.collar_mem i)
+    (mem_chart_source ℂ z) hz.1
+  set C' := C + C₁ - (1 + η) * Real.log (1 - ‖b‖)
+  have htend : Tendsto (fun y ↦ Real.log ‖ψ y - b‖) (𝓝[≠] z) atBot := by
+    refine tendsto_atBot_mono' _ hC₁ ?_
+    exact tendsto_atBot_add_const_right _ C₁ (tendsto_log_norm_chart z)
+  filter_upwards [hC, hC₁, nhdsWithin_le_nhds ((FiniteSurface.isOpen_funnel t).mem_nhds hz),
+    self_mem_nhdsWithin, htend.eventually (eventually_le_atBot (-C' / η))]
+    with y hy1 hy2 hyf hyz hy3
+  have h3 := mul_le_mul_of_nonneg_left hy3 hη.le
+  rw [mul_div_cancel₀ _ hη.ne'] at h3
+  have h4 := Real.log_le_log (by linarith)
+    (one_sub_norm_le_norm_one_sub_conj_mul (b := b) hyf.2.2.le)
+  have h5 := mul_le_mul_of_nonneg_left h4 (show (0 : ℝ) ≤ 1 + η by linarith)
+  have h6 : 0 ≤ m * (Real.log ‖ψ y‖ / Real.log t) := mul_nonneg hm0
+    (div_nonneg_of_nonpos (Real.log_nonpos (norm_nonneg _) hyf.2.2.le)
+      (Real.log_neg ht0 ht1).le)
+  have hyb : ψ y ≠ b := fun e ↦ hyz (ψ.injOn hyf.1 hz.1 e)
+  unfold collarMajorant
+  rw [neg_log_pseudoHyperbolicExpr_eq hb1 hyf.2.2.le hyb]
+  simp only [C'] at h3
+  rw [← hbdef] at hy2
+  linarith
+
+omit hc hH in
+/-- A member of the Perron family is below the collar majorant with any larger multiple of the
+singularity. -/
+private theorem le_collarMajorant (i : Fin S.numEnds) {t : ℝ} (ht : S.inner i < t) (ht1 : t < 1)
+    {z : X} (hz : z ∈ S.funnel i t) {v : X → ℝ} (hv : v ∈ perronFamily S.carrier z) {m : ℝ}
+    (hm0 : 0 ≤ m) (hm : ∀ ζ ∈ sphere (0 : ℂ) t, v ((S.collar i).symm ζ) ≤ m) {x : X}
+    (hx : x ∈ S.funnel i t) (hxz : x ≠ z) {η : ℝ} (hη : 0 < η) :
+    v x ≤ collarMajorant S i t z (1 + η) m x := by
+  set ψ := S.collar i
+  set b := ψ z with hbdef
+  have ht0 : 0 < t := (S.inner_mem i).1.trans ht
+  have hb1 : ‖b‖ < 1 := hz.2.2
+  have hlt : Real.log t < 0 := Real.log_neg ht0 ht1
+  have hden0 : ∀ ζ : ℂ, ‖ζ‖ ≤ 1 → 0 < ‖1 - conj b * ζ‖ := fun ζ hζ ↦
+    lt_of_lt_of_le (by linarith) (one_sub_norm_le_norm_one_sub_conj_mul hζ)
+  have hψne : ∀ y ∈ ψ.source, y ≠ z → ψ y ≠ b := fun y hy h e ↦ h (ψ.injOn hy hz.1 e)
+  set W := S.funnel i t ∩ {z}ᶜ
+  have hW : IsOpen W := (FiniteSurface.isOpen_funnel t).inter isOpen_compl_singleton
+  have hWz : W ⊆ S.carrier \ {z} := fun y hy ↦ ⟨funnel_subset S i t hy.1, hy.2⟩
+  have hxW : x ∈ W := ⟨hx, hxz⟩
+  set Φ := collarMajorant S i t z (1 + η) m with hΦ
+  have hΦh : IsHarmonicOn Φ W := isHarmonicOn_collarMajorant S i ht0 hz _ _
+  have hΦ0 : ∀ y ∈ W, 0 ≤ Φ y := fun y hy ↦
+    add_nonneg (mul_nonneg (by linarith)
+        (neg_log_pseudoHyperbolicExpr_nonneg hy.1.2.2 hb1))
+      (mul_nonneg hm0
+        (div_nonneg_of_nonpos (Real.log_nonpos (norm_nonneg _) hy.1.2.2.le) hlt.le))
+  obtain ⟨N, hN, hNo, hzN⟩ := eventually_nhds_iff.1 (eventually_nhdsWithin_iff.1
+    (eventually_sub_collarMajorant_nonpos S i ht0 ht1 hz hv hm0 hη))
+  obtain ⟨h1, ⟨K, hKS, hK, hK0⟩, -⟩ := hv
+  set A : Set ℂ := closedBall 0 1 ∩ {ζ | t ≤ ‖ζ‖}
+  set L := (K ∩ ψ.symm '' A) \ N
+  have hL : IsCompact L := (hK.inter (isCompact_collar_annulus S i ht)).diff hNo
+  have hLm : ∀ y ∈ L, y ∈ S.carrier ∧ y ∈ ψ.source ∧ t ≤ ‖ψ y‖ ∧ ‖ψ y‖ < 1 ∧ y ≠ z := by
+    intro y hy
+    obtain ⟨⟨hyK, hyA⟩, hyN⟩ := hy
+    obtain ⟨hys, hyn⟩ := mem_collar_annulus S i ht hyA
+    exact ⟨hKS hyK, hys, hyn, (S.mem_carrier_iff i y hys).1 (hKS hyK), fun h ↦ hyN (h ▸ hzN)⟩
+  have hΦc : ContinuousOn (fun y ↦ v y - Φ y) L := by
+    have hψc : ContinuousOn ψ L := ψ.continuousOn.mono fun y hy ↦ (hLm y hy).2.1
+    have h3 : ContinuousOn (fun y ↦ pseudoHyperbolicExpr (ψ y) b) L := by
+      simp only [pseudoHyperbolicExpr_eq_norm_div_norm]
+      refine (hψc.sub continuousOn_const).norm.div
+        (continuousOn_const.sub (continuousOn_const.mul hψc)).norm fun y hy ↦
+          (hden0 _ (hLm y hy).2.2.2.1.le).ne'
+    have h4 : ContinuousOn (fun y ↦ -Real.log (pseudoHyperbolicExpr (ψ y) b)) L := by
+      refine (h3.log fun y hy ↦ ?_).neg
+      have hy' := hLm y hy
+      rw [pseudoHyperbolicExpr_eq_norm_div_norm]
+      exact (div_pos (norm_pos_iff.2 (sub_ne_zero.2 (hψne y hy'.2.1 hy'.2.2.2.2)))
+        (hden0 _ hy'.2.2.2.1.le)).ne'
+    have h5 : ContinuousOn (fun y ↦ Real.log ‖ψ y‖ / Real.log t) L :=
+      (hψc.norm.log fun y hy ↦ (ht0.trans_le (hLm y hy).2.2.1).ne').div_const _
+    refine (h1.1.mono fun y hy ↦ ⟨(hLm y hy).1, (hLm y hy).2.2.2.2⟩).sub ?_
+    exact (continuousOn_const.mul h4).add (continuousOn_const.mul h5)
+  have hsub : IsSubharmonicOn (fun y ↦ v y + -Φ y) W :=
+    (h1.mono hWz).add (IsHarmonicOn.isSubharmonicOn fun e' he' ζ hζ ↦ (hΦh e' he' ζ hζ).neg) hW
+  have := hsub.le_of_compact (m := 0) hW
+    (fun h ↦ (h ▸ mem_univ z : z ∈ W).2 rfl)
+    (fun m' hm' ↦ ⟨L ∩ (fun y ↦ v y - Φ y) ⁻¹' Ici m', ?_, ?_, fun y hy ↦ ?_⟩) hxW
+  · linarith
+  · rintro y ⟨hy, hym⟩
+    have hy' := hLm y hy
+    refine ⟨⟨hy'.2.1, hy'.2.2.1.lt_of_ne fun h ↦ ?_, hy'.2.2.2.1⟩, hy'.2.2.2.2⟩
+    have h6 : v y ≤ m := by
+      have := hm (ψ y) (mem_sphere_zero_iff_norm.2 h.symm)
+      rwa [ψ.left_inv hy'.2.1] at this
+    have h9 : v y - Φ y ≤ 0 := by
+      have := mul_nonneg (show (0 : ℝ) ≤ 1 + η by linarith)
+        (neg_log_pseudoHyperbolicExpr_nonneg hy'.2.2.2.1 hb1)
+      have h7 : Real.log ‖ψ y‖ / Real.log t = 1 := by
+        rw [← h]
+        exact div_self hlt.ne
+      simp only [hΦ, collarMajorant]
+      rw [show S.collar i y = ψ y from rfl, ← hbdef, h7]
+      linarith
+    exact absurd ((mem_Ici.1 hym).trans h9) (not_le.2 hm')
+  · exact hL.of_isClosed_subset
+      (hΦc.preimage_isClosed_of_isClosed hL.isClosed isClosed_Ici) inter_subset_left
+  · rw [← sub_eq_add_neg]
+    refine (not_le.1 fun h ↦ ?_).le
+    by_cases hyN : y ∈ N
+    · exact (not_le.2 hm') (h.trans (hN y hyN hy.1.2))
+    by_cases hyK : y ∈ K
+    · exact hy.2 ⟨⟨⟨hyK, funnel_subset_collar_annulus S i t hy.1.1⟩, hyN⟩, h⟩
+    · have h10 := hΦ0 y hy.1
+      rw [hK0 y hyK] at h
+      exact (not_le.2 hm') (h.trans (by linarith))
 
 omit hc hH in
 /-- The comparison of a member with the Green function of the unit disc in a collar. -/
@@ -239,172 +518,60 @@ private theorem le_neg_log_add (i : Fin S.numEnds) {t : ℝ} (ht : S.inner i < t
     (hx : x ∈ S.funnel i t) (hxz : x ≠ z) :
     v x ≤ -Real.log (pseudoHyperbolicExpr (S.collar i x) (S.collar i z))
       + m * (Real.log ‖S.collar i x‖ / Real.log t) := by
-  set ψ := S.collar i
-  have hψ : ψ ∈ charts X := S.collar_mem i
-  set b := ψ z with hbdef
-  have ht0 : 0 < t := (S.inner_mem i).1.trans ht
-  have hb1 : ‖b‖ < 1 := hz.2.2
-  have hlt : Real.log t < 0 := Real.log_neg ht0 ht1
-  have hden : ∀ ζ : ℂ, ‖ζ‖ ≤ 1 → 1 - ‖b‖ ≤ ‖1 - conj b * ζ‖ := fun ζ hζ ↦ by
-    have h1 : ‖conj b * ζ‖ ≤ ‖b‖ := by
-      rw [norm_mul, Complex.norm_conj]
-      exact mul_le_of_le_one_right (norm_nonneg _) hζ
-    have h2 := norm_sub_norm_le (1 : ℂ) (conj b * ζ)
-    rw [norm_one] at h2
-    linarith
-  have hden0 : ∀ ζ : ℂ, ‖ζ‖ ≤ 1 → 0 < ‖1 - conj b * ζ‖ := fun ζ hζ ↦
-    lt_of_lt_of_le (by linarith) (hden ζ hζ)
-  have hρ : ∀ ζ : ℂ, ‖ζ‖ ≤ 1 → ζ ≠ b → -Real.log (pseudoHyperbolicExpr ζ b)
-      = Real.log ‖1 - conj b * ζ‖ - Real.log ‖ζ - b‖ := fun ζ hζ h ↦ by
-    rw [pseudoHyperbolicExpr_eq_norm_div_norm,
-      Real.log_div (norm_ne_zero_iff.2 (sub_ne_zero.2 h)) (hden0 ζ hζ).ne', neg_sub]
-  have hψne : ∀ y ∈ ψ.source, y ≠ z → ψ y ≠ b := fun y hy h e ↦ h (ψ.injOn hy hz.1 e)
-  have hG0 : ∀ y ∈ S.funnel i t, y ≠ z → 0 ≤ -Real.log (pseudoHyperbolicExpr (ψ y) b) := by
-    intro y hy _
-    refine neg_nonneg.2 (Real.log_nonpos (pseudoHyperbolicExpr_nonneg _ _) ?_)
-    exact (pseudoHyperbolicExpr_lt_one_of_norm_lt_one hy.2.2 hb1).le
-  have hratio : ∀ ζ : ℂ, t ≤ ‖ζ‖ → ‖ζ‖ ≤ 1 → 0 ≤ Real.log ‖ζ‖ / Real.log t := fun ζ _ h2 ↦
-    div_nonneg_of_nonpos (Real.log_nonpos (norm_nonneg _) h2) hlt.le
-  set W := S.funnel i t ∩ {z}ᶜ
-  have hW : IsOpen W := (FiniteSurface.isOpen_funnel t).inter isOpen_compl_singleton
-  have hWz : W ⊆ S.carrier \ {z} := fun y hy ↦ ⟨funnel_subset S i t hy.1, hy.2⟩
-  have hxW : x ∈ W := ⟨hx, hxz⟩
-  -- the harmonic majorant, with a small extra multiple of the singularity
-  set G : X → ℝ := fun y ↦ -Real.log (pseudoHyperbolicExpr (ψ y) b)
-  set Q : X → ℝ := fun y ↦ Real.log ‖ψ y‖ / Real.log t
-  have key : ∀ η > (0 : ℝ), v x - ((1 + η) * G x + m * Q x) ≤ 0 := by
-    intro η hη
-    set Φ : X → ℝ := fun y ↦ (1 + η) * G y + m * Q y
-    have hΦh : IsHarmonicOn Φ W := by
-      refine isHarmonicOn_of_exists_chart fun y hy ↦ ⟨ψ, hψ, hy.1.1, ?_⟩
-      have hy1 : ‖ψ y‖ < 1 := hy.1.2.2
-      have hy0 : ψ y ≠ 0 := norm_pos_iff.1 (ht0.trans hy.1.2.1)
-      have hyb : ψ y ≠ b := hψne y hy.1.1 hy.2
-      have h1 : HarmonicAt (fun ζ ↦ (1 + η) * (Real.log ‖1 - conj b * ζ‖ - Real.log ‖ζ - b‖)
-          + m / Real.log t * Real.log ‖ζ‖) (ψ y) := by
-        have h2 : HarmonicAt (fun ζ : ℂ ↦ Real.log ‖1 - conj b * ζ‖) (ψ y) :=
-          (analyticAt_const.sub (analyticAt_const.mul analyticAt_id)).harmonicAt_log_norm
-            (norm_pos_iff.1 (hden0 _ hy1.le))
-        have h3 : HarmonicAt (fun ζ : ℂ ↦ Real.log ‖ζ - b‖) (ψ y) :=
-          (analyticAt_id.sub analyticAt_const).harmonicAt_log_norm (sub_ne_zero.2 hyb)
-        have h4 : HarmonicAt (fun ζ : ℂ ↦ Real.log ‖ζ‖) (ψ y) :=
-          analyticAt_id.harmonicAt_log_norm hy0
-        exact ((h2.sub h3).const_smul (c := 1 + η)).add (h4.const_smul (c := m / Real.log t))
-      refine (harmonicAt_congr_nhds ?_).1 h1
-      have h5 : ∀ᶠ ζ in 𝓝 (ψ y), ζ ∈ ψ.target ∧ ‖ζ‖ < 1 ∧ ζ ≠ b :=
-        (ψ.open_target.eventually_mem (ψ.map_source hy.1.1)).and
-          ((continuous_norm.continuousAt.eventually_lt continuousAt_const hy1).and
-            (eventually_ne_nhds hyb))
-      filter_upwards [h5] with ζ hζ
-      simp only [Function.comp_apply, Φ, G, Q]
-      rw [ψ.right_inv hζ.1, hρ ζ hζ.2.1.le hζ.2.2]
-      ring
-    have hΦ0 : ∀ y ∈ W, 0 ≤ Φ y := fun y hy ↦
-      add_nonneg (mul_nonneg (by linarith) (hG0 y hy.1 hy.2))
-        (mul_nonneg hm0 (hratio _ hy.1.2.1.le hy.1.2.2.le))
-    obtain ⟨h1, ⟨K, hKS, hK, hK0⟩, C, hC⟩ := hv
-    obtain ⟨C₁, hC₁⟩ := exists_eventually_log_norm_le (chartAt_mem_charts z) hψ
-      (mem_chart_source ℂ z) hz.1
-    have hnear : ∀ᶠ y in 𝓝[≠] z, v y - Φ y ≤ 0 := by
-      set C' := C + C₁ - (1 + η) * Real.log (1 - ‖b‖)
-      have htend : Tendsto (fun y ↦ Real.log ‖ψ y - b‖) (𝓝[≠] z) atBot := by
-        refine tendsto_atBot_mono' _ hC₁ ?_
-        exact tendsto_atBot_add_const_right _ C₁ (tendsto_log_norm_chart z)
-      filter_upwards [hC, hC₁, nhdsWithin_le_nhds ((FiniteSurface.isOpen_funnel t).mem_nhds hz),
-        self_mem_nhdsWithin, htend.eventually (eventually_le_atBot (-C' / η))]
-        with y hy1 hy2 hyf hyz hy3
-      have h3 := mul_le_mul_of_nonneg_left hy3 hη.le
-      rw [mul_div_cancel₀ _ hη.ne'] at h3
-      have h4 := Real.log_le_log (by linarith) (hden (ψ y) hyf.2.2.le)
-      have h5 := mul_le_mul_of_nonneg_left h4 (show (0 : ℝ) ≤ 1 + η by linarith)
-      have h6 := mul_nonneg hm0 (hratio _ hyf.2.1.le hyf.2.2.le)
-      simp only [Φ, G, Q]
-      rw [hρ _ hyf.2.2.le (hψne y hyf.1 hyz)]
-      simp only [C'] at h3
-      rw [← hbdef] at hy2
-      linarith
-    obtain ⟨N, hN, hNo, hzN⟩ := eventually_nhds_iff.1 (eventually_nhdsWithin_iff.1 hnear)
-    set A : Set ℂ := closedBall 0 1 ∩ {ζ | t ≤ ‖ζ‖}
-    have hAc : IsCompact A :=
-      (isCompact_closedBall 0 1).inter_right (isClosed_le continuous_const continuous_norm)
-    have hAt : A ⊆ ψ.target := fun ζ hζ ↦
-      mem_collar_target_of_le S i (ht.trans_le hζ.2) (mem_closedBall_zero_iff.1 hζ.1)
-    have hB : IsCompact (ψ.symm '' A) := hAc.image_of_continuousOn (ψ.continuousOn_symm.mono hAt)
-    set L := (K ∩ ψ.symm '' A) \ N
-    have hL : IsCompact L := (hK.inter hB).diff hNo
-    have hLm : ∀ y ∈ L, y ∈ S.carrier ∧ y ∈ ψ.source ∧ t ≤ ‖ψ y‖ ∧ ‖ψ y‖ < 1 ∧ y ≠ z := by
-      intro y hy
-      obtain ⟨⟨hyK, ζ, hζ, hζy⟩, hyN⟩ := hy
-      have hys : y ∈ ψ.source := hζy ▸ ψ.map_target (hAt hζ)
-      have hyn : t ≤ ‖ψ y‖ := by
-        rw [← hζy, ψ.right_inv (hAt hζ)]
-        exact hζ.2
-      exact ⟨hKS hyK, hys, hyn, (S.mem_carrier_iff i y hys).1 (hKS hyK),
-        fun h ↦ hyN (h ▸ hzN)⟩
-    have hΦc : ContinuousOn (fun y ↦ v y - Φ y) L := by
-      have hψc : ContinuousOn ψ L := ψ.continuousOn.mono fun y hy ↦ (hLm y hy).2.1
-      have h3 : ContinuousOn (fun y ↦ pseudoHyperbolicExpr (ψ y) b) L := by
-        simp only [pseudoHyperbolicExpr_eq_norm_div_norm]
-        refine (hψc.sub continuousOn_const).norm.div
-          (continuousOn_const.sub (continuousOn_const.mul hψc)).norm fun y hy ↦
-            (hden0 _ (hLm y hy).2.2.2.1.le).ne'
-      have h4 : ContinuousOn G L := by
-        refine (h3.log fun y hy ↦ ?_).neg
-        have hy' := hLm y hy
-        rw [pseudoHyperbolicExpr_eq_norm_div_norm]
-        exact (div_pos (norm_pos_iff.2 (sub_ne_zero.2 (hψne y hy'.2.1 hy'.2.2.2.2)))
-          (hden0 _ hy'.2.2.2.1.le)).ne'
-      have h5 : ContinuousOn Q L :=
-        (hψc.norm.log fun y hy ↦ (ht0.trans_le (hLm y hy).2.2.1).ne').div_const _
-      refine (h1.1.mono fun y hy ↦ ⟨(hLm y hy).1, (hLm y hy).2.2.2.2⟩).sub ?_
-      exact (continuousOn_const.mul h4).add (continuousOn_const.mul h5)
-    have hsub : IsSubharmonicOn (fun y ↦ v y + -Φ y) W :=
-      (h1.mono hWz).add (IsHarmonicOn.isSubharmonicOn fun e' he' ζ hζ ↦ (hΦh e' he' ζ hζ).neg) hW
-    have := hsub.le_of_compact (m := 0) hW
-      (fun h ↦ (h ▸ mem_univ z : z ∈ W).2 rfl)
-      (fun m' hm' ↦ ⟨L ∩ (fun y ↦ v y - Φ y) ⁻¹' Ici m', ?_, ?_, fun y hy ↦ ?_⟩) hxW
-    · change v x - Φ x ≤ 0
-      linarith
-    · rintro y ⟨hy, hym⟩
-      have hy' := hLm y hy
-      refine ⟨⟨hy'.2.1, hy'.2.2.1.lt_of_ne fun h ↦ ?_, hy'.2.2.2.1⟩, hy'.2.2.2.2⟩
-      have h6 : v y ≤ m := by
-        have := hm (ψ y) (mem_sphere_zero_iff_norm.2 h.symm)
-        rwa [ψ.left_inv hy'.2.1] at this
-      have h7 : Q y = 1 := by
-        simp only [Q, ← h]
-        exact div_self hlt.ne
-      have h8 : 0 ≤ G y := by
-        refine neg_nonneg.2 (Real.log_nonpos (pseudoHyperbolicExpr_nonneg _ _) ?_)
-        exact (pseudoHyperbolicExpr_lt_one_of_norm_lt_one hy'.2.2.2.1 hb1).le
-      have h9 : v y - Φ y ≤ 0 := by
-        have := mul_nonneg (show (0 : ℝ) ≤ 1 + η by linarith) h8
-        simp only [Φ, h7, mul_one]
-        linarith
-      exact absurd ((mem_Ici.1 hym).trans h9) (not_le.2 hm')
-    · exact hL.of_isClosed_subset
-        (hΦc.preimage_isClosed_of_isClosed hL.isClosed isClosed_Ici) inter_subset_left
-    · rw [← sub_eq_add_neg]
-      refine (not_le.1 fun h ↦ ?_).le
-      by_cases hyN : y ∈ N
-      · exact (not_le.2 hm') (h.trans (hN y hyN hy.1.2))
-      by_cases hyK : y ∈ K
-      · refine hy.2 ⟨⟨⟨hyK, ψ y, ⟨?_, ?_⟩, ψ.left_inv hy.1.1.1⟩, hyN⟩, h⟩
-        · exact mem_closedBall_zero_iff.2 hy.1.1.2.2.le
-        · exact hy.1.1.2.1.le
-      · have h10 := hΦ0 y hy.1
-        rw [hK0 y hyK] at h
-        exact (not_le.2 hm') (h.trans (by linarith))
-  change v x ≤ G x + m * Q x
+  have hGx := neg_log_pseudoHyperbolicExpr_nonneg hx.2.2 hz.2.2
+  set G := -Real.log (pseudoHyperbolicExpr (S.collar i x) (S.collar i z))
+  set Q := Real.log ‖S.collar i x‖ / Real.log t
   by_contra! hlt'
-  have hGx := hG0 x hx hxz
-  set d := v x - (G x + m * Q x)
+  set d := v x - (G + m * Q)
   have : 0 < d := by linarith
-  have := key (d / (2 * (G x + 1))) (div_pos this (by linarith))
-  have h2 : d / (2 * (G x + 1)) * G x ≤ d / 2 := by
+  have key : v x ≤ (1 + d / (2 * (G + 1))) * G + m * Q :=
+    le_collarMajorant S i ht ht1 hz hv hm0 hm hx hxz (div_pos this (by linarith))
+  have h2 : d / (2 * (G + 1)) * G ≤ d / 2 := by
     rw [div_mul_eq_mul_div, div_le_iff₀ (by linarith)]
     nlinarith
   linarith
+
+omit [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [PreconnectedSpace X] hc hH in
+/-- A point of a circle of a collar is a point of the surface, different from the points of the
+funnels beyond the circle. -/
+private theorem collar_symm_circle (i : Fin S.numEnds) {t t₁ : ℝ} (ht : S.inner i < t)
+    (htt : t < t₁) (ht₁ : t₁ < 1) {z : X} (hz : z ∈ S.funnel i t₁) {ζ : ℂ}
+    (hζ : ζ ∈ sphere (0 : ℂ) t) :
+    (S.collar i).symm ζ ∈ S.carrier ∧ (S.collar i).symm ζ ≠ z ∧
+      (S.collar i).symm ζ ∈ (S.collar i).source ∧ S.collar i ((S.collar i).symm ζ) = ζ := by
+  set ψ := S.collar i with hψ
+  rw [mem_sphere_zero_iff_norm] at hζ
+  have hζt : ζ ∈ ψ.target := mem_collar_target_of_le S i (hζ ▸ ht) (hζ ▸ (htt.trans ht₁).le)
+  have hs := ψ.map_target hζt
+  have he := ψ.right_inv hζt
+  refine ⟨(S.mem_carrier_iff i _ hs).2 ?_, fun h ↦ ?_, hs, he⟩
+  · change ‖ψ (ψ.symm ζ)‖ < 1
+    rw [he, hζ]
+    exact htt.trans ht₁
+  · have h2 := hz.2.1
+    rw [← hψ, ← h, he, hζ] at h2
+    exact lt_asymm h2 htt
+
+omit hc in
+/-- The Green function with a pole in a funnel attains its maximum on every circle of the collar
+which separates the pole from the inner end. -/
+private theorem exists_isMaxOn_green_circle (i : Fin S.numEnds) {t t₁ : ℝ} (ht : S.inner i < t)
+    (htt : t < t₁) (ht₁ : t₁ < 1) {z : X} (hz : z ∈ S.funnel i t₁) :
+    ∃ ζ₁ ∈ sphere (0 : ℂ) t, ∀ ζ ∈ sphere (0 : ℂ) t,
+      green S.carrier z ((S.collar i).symm ζ) ≤ green S.carrier z ((S.collar i).symm ζ₁) := by
+  set ψ := S.collar i
+  have hsub : sphere (0 : ℂ) t ⊆ ψ.target := fun ζ hζ ↦ by
+    rw [mem_sphere_zero_iff_norm] at hζ
+    exact mem_collar_target_of_le S i (hζ ▸ ht) (hζ ▸ (htt.trans ht₁).le)
+  have hg := isHarmonicOn_green S.isOpen_carrier (hasFunction_carrier S hH)
+    (funnel_subset S i t₁ hz)
+  have hcont : ContinuousOn (fun ζ ↦ green S.carrier z (ψ.symm ζ)) (sphere (0 : ℂ) t) :=
+    hg.continuousOn.comp (ψ.continuousOn_symm.mono hsub) fun ζ hζ ↦
+      have h := collar_symm_circle S i ht htt ht₁ hz hζ
+      ⟨h.1, h.2.1⟩
+  obtain ⟨ζ₁, hζ₁, h⟩ := (isCompact_sphere (0 : ℂ) t).exists_isMaxOn
+    (NormedSpace.sphere_nonempty.2 ((S.inner_mem i).1.trans ht).le) hcont
+  exact ⟨ζ₁, hζ₁, fun ζ hζ ↦ h hζ⟩
 
 omit hc in
 /-- The upper bound for a pole near the boundary. -/
@@ -434,43 +601,15 @@ private theorem exists_funnel_green_le (i : Fin S.numEnds) :
   have hθ1 : θ < 1 := by
     rw [hθ, div_lt_one_of_neg hl0]
     exact Real.log_lt_log h00 h0'
-  set Gs := Real.log ((1 - t₀' * t₁) / (t₁ - t₀')) with hGs
+  set Gs := Real.log ((1 - t₀' * t₁) / (t₁ - t₀'))
   set Ms := Gs / (1 - θ) with hMs
   refine ⟨t₁, ⟨h0.trans (h0'.trans h1), h11⟩, Ms + Real.log 8, fun z hz w hw hwz ↦ ?_⟩
   have hzS : z ∈ S.carrier := funnel_subset S i t₁ hz
   have hzt : ∀ t ≤ t₁, z ∈ S.funnel i t := fun t ht ↦ ⟨hz.1, ht.trans_lt hz.2.1, hz.2.2⟩
   have hzt₀ := hzt t₀ (h0'.trans h1).le
-  have hg := isHarmonicOn_green hS hHS hzS
   -- the maxima of the Green function on the two circles
-  have hcircle : ∀ t, S.inner i < t → t < t₁ → ∀ ζ ∈ sphere (0 : ℂ) t,
-      ψ.symm ζ ∈ S.carrier ∧ ψ.symm ζ ≠ z ∧ ψ.symm ζ ∈ ψ.source ∧ ψ (ψ.symm ζ) = ζ := by
-    intro t ht ht1 ζ hζ
-    rw [mem_sphere_zero_iff_norm] at hζ
-    have hζt : ζ ∈ ψ.target :=
-      mem_collar_target_of_le S i (hζ ▸ ht) (hζ ▸ (ht1.trans h11).le)
-    have hs := ψ.map_target hζt
-    have he := ψ.right_inv hζt
-    refine ⟨(S.mem_carrier_iff i _ hs).2 ?_, fun h ↦ ?_, hs, he⟩
-    · change ‖ψ (ψ.symm ζ)‖ < 1
-      rw [he, hζ]
-      exact ht1.trans h11
-    · have h2 := hz.2.1
-      rw [← hψ, ← h, he, hζ] at h2
-      exact lt_asymm h2 ht1
-  have hmax : ∀ t, S.inner i < t → t < t₁ → ∃ ζ₁ ∈ sphere (0 : ℂ) t,
-      ∀ ζ ∈ sphere (0 : ℂ) t, green S.carrier z (ψ.symm ζ) ≤ green S.carrier z (ψ.symm ζ₁) := by
-    intro t ht ht1
-    have hsub : sphere (0 : ℂ) t ⊆ ψ.target := fun ζ hζ ↦ by
-      rw [mem_sphere_zero_iff_norm] at hζ
-      exact mem_collar_target_of_le S i (hζ ▸ ht) (hζ ▸ (ht1.trans h11).le)
-    have hcont : ContinuousOn (fun ζ ↦ green S.carrier z (ψ.symm ζ)) (sphere (0 : ℂ) t) :=
-      hg.continuousOn.comp (ψ.continuousOn_symm.mono hsub) fun ζ hζ ↦
-        ⟨(hcircle t ht ht1 ζ hζ).1, (hcircle t ht ht1 ζ hζ).2.1⟩
-    obtain ⟨ζ₁, hζ₁, h⟩ := (isCompact_sphere (0 : ℂ) t).exists_isMaxOn
-      (NormedSpace.sphere_nonempty.2 (hρ.1.trans ht).le) hcont
-    exact ⟨ζ₁, hζ₁, fun ζ hζ ↦ h hζ⟩
-  obtain ⟨ζ₁, hζ₁, hm⟩ := hmax t₀ h0 (h0'.trans h1)
-  obtain ⟨ζ₂, hζ₂, hm'⟩ := hmax t₀' (h0.trans h0') h1
+  obtain ⟨ζ₁, hζ₁, hm⟩ := exists_isMaxOn_green_circle S hH i h0 (h0'.trans h1) h11 hz
+  obtain ⟨ζ₂, hζ₂, hm'⟩ := exists_isMaxOn_green_circle S hH i (h0.trans h0') h1 h11 hz
   set m := green S.carrier z (ψ.symm ζ₁)
   set m' := green S.carrier z (ψ.symm ζ₂)
   have hm0 : 0 ≤ m := green_nonneg hS hHS hzS _
@@ -478,10 +617,10 @@ private theorem exists_funnel_green_le (i : Fin S.numEnds) :
   have hle : ∀ t, S.inner i < t → t < t₁ → ∀ v ∈ perronFamily S.carrier z, ∀ M : ℝ,
       (∀ ζ ∈ sphere (0 : ℂ) t, green S.carrier z (ψ.symm ζ) ≤ M) →
       ∀ ζ ∈ sphere (0 : ℂ) t, v (ψ.symm ζ) ≤ M := fun t ht ht1 v hv M hM ζ hζ ↦
-    (le_green hS hHS hzS (hcircle t ht ht1 ζ hζ).2.1 hv).trans (hM ζ hζ)
+    (le_green hS hHS hzS (collar_symm_circle S i ht ht1 h11 hz hζ).2.1 hv).trans (hM ζ hζ)
   have hmm' : m ≤ m' := by
     refine ciSup_le fun v ↦ ?_
-    obtain ⟨hS₁, -, -, he₁⟩ := hcircle t₀ h0 (h0'.trans h1) ζ₁ hζ₁
+    obtain ⟨hS₁, -, -, he₁⟩ := collar_symm_circle S i h0 (h0'.trans h1) h11 hz hζ₁
     refine le_of_notMem_funnel S i (h0.trans h0') (hzt t₀' h1.le) v.property hm'0
       (hle t₀' (h0.trans h0') h1 v.val v.property m' hm') hS₁ fun h ↦ ?_
     have h2 := h.2.1
@@ -489,7 +628,7 @@ private theorem exists_funnel_green_le (i : Fin S.numEnds) :
     exact lt_asymm h2 h0'
   have hm'G : m' ≤ Gs + m * θ := by
     refine ciSup_le fun v ↦ ?_
-    obtain ⟨-, hne₂, hs₂, he₂⟩ := hcircle t₀' (h0.trans h0') h1 ζ₂ hζ₂
+    obtain ⟨-, hne₂, hs₂, he₂⟩ := collar_symm_circle S i (h0.trans h0') h1 h11 hz hζ₂
     have hn₂ : ‖ζ₂‖ = t₀' := mem_sphere_zero_iff_norm.1 hζ₂
     have hx : ψ.symm ζ₂ ∈ S.funnel i t₀ :=
       ⟨hs₂, by rw [← hψ, he₂, hn₂]; exact h0', by rw [← hψ, he₂, hn₂]; exact h0'1⟩
@@ -497,24 +636,7 @@ private theorem exists_funnel_green_le (i : Fin S.numEnds) :
       (hle t₀ h0 (h0'.trans h1) v.val v.property m hm) hx hne₂).trans ?_
     rw [← hψ, he₂, hn₂, ← hθ]
     gcongr
-    have hb1 : ‖ψ z‖ < 1 := hz.2.2
-    have hb : t₁ < ‖ψ z‖ := hz.2.1
-    have hζ1 : ‖ζ₂‖ < 1 := hn₂ ▸ h0'1
-    have h2 := abs_sub_div_one_sub_mul_le_pseudoHyperbolicExpr_of_norm_lt_one hζ1 hb1
-    rw [hn₂, abs_sub_comm, abs_of_pos (by linarith)] at h2
-    have h3 : 0 < 1 - t₀' * t₁ := by nlinarith [h00.trans h0']
-    have h4 : (t₁ - t₀') / (1 - t₀' * t₁) ≤ pseudoHyperbolicExpr ζ₂ (ψ z) := by
-      refine le_trans ?_ h2
-      have h5 : 0 < 1 - t₀' * ‖ψ z‖ := by nlinarith [h00.trans h0', norm_nonneg (ψ z)]
-      rw [div_le_div_iff₀ h3 h5]
-      have : 0 ≤ (‖ψ z‖ - t₁) * (1 - t₀' ^ 2) :=
-        mul_nonneg (by linarith) (by nlinarith [h00.trans h0'])
-      linear_combination this
-    have h6 : 0 < (t₁ - t₀') / (1 - t₀' * t₁) := div_pos (by linarith) h3
-    have h7 := Real.log_le_log h6 h4
-    rw [Real.log_div (by linarith) h3.ne'] at h7
-    rw [hGs, Real.log_div h3.ne' (by linarith)]
-    linarith
+    exact neg_log_pseudoHyperbolicExpr_le_of_lt_norm hn₂ h1 hz.2.1 hz.2.2
   have hmMs : m ≤ Ms := by
     rw [hMs, le_div_iff₀ (by linarith)]
     linear_combination hmm'.trans hm'G
@@ -536,50 +658,17 @@ private theorem exists_funnel_green_le (i : Fin S.numEnds) :
     set d := (hypEDist S.carrier z w).toReal
     have hw1 : ‖ψ w‖ < 1 := hwf.2.2
     have hz1 : ‖ψ z‖ < 1 := hz.2.2
-    have hsymm : pseudoHyperbolicExpr (ψ w) (ψ z) = pseudoHyperbolicExpr (ψ z) (ψ w) :=
-      pseudoHyperbolicExpr_comm _ _
-    rw [hsymm]
-    set p := pseudoHyperbolicExpr (ψ z) (ψ w) with hp
-    have hp0 : 0 ≤ p := pseudoHyperbolicExpr_nonneg _ _
-    have hp1 : p < 1 := pseudoHyperbolicExpr_lt_one_of_norm_lt_one hz1 hw1
-    have hpI : p ∈ Ioo (-1 : ℝ) 1 := ⟨by linarith, hp1⟩
-    have htanh : ∀ y : ℝ, 0 ≤ y → y ≤ 1 → y ≤ Real.artanh p → y / 2 ≤ p := by
-      intro y hy0 hy1 hy
-      have h2 : Real.tanh y ≤ p := by
-        have h3 := Real.tanh_strictMono.monotone hy
-        rwa [Real.tanh_artanh hpI] at h3
-      refine le_trans ?_ h2
-      have h4 : Real.cosh y ≤ 2 := by
-        refine (Real.cosh_le_exp_half_sq y).trans ((Real.exp_le_exp.2 (show y ^ 2 / 2 ≤ 1 / 2 by
-          nlinarith)).trans ?_)
-        refine (Real.exp_bound_div_one_sub_of_interval (by norm_num) (by norm_num)).trans ?_
-        norm_num
-      rw [Real.tanh_eq_sinh_div_cosh, div_le_div_iff₀ two_pos (Real.cosh_pos y)]
-      exact mul_le_mul (Real.self_le_sinh_iff.2 hy0) h4 (Real.cosh_pos y).le
-        (Real.sinh_nonneg_iff.2 hy0)
-    have hp8 : min d 1 / 8 ≤ p := by
-      rcases lt_or_ge (Real.artanh p) 1 with h | h
-      · have h2 := ((hcollar z (hzt tc h1c.le)).2 (ψ w) hw1 (by
-          rw [hyperbolicDist_def, ← hp]
-          linarith)).2
-        rw [← hψ, ψ.left_inv hwf.1] at h2
-        have h3 := ENNReal.toReal_mono ENNReal.ofReal_ne_top h2
-        have h4 : 0 ≤ Real.artanh p := Real.artanh_nonneg hp0
-        rw [hyperbolicDist_def, ← hp] at h3
-        rw [ENNReal.toReal_ofReal (by positivity)] at h3
-        have h5 := htanh (d / 4) (by positivity) (by linarith) (by linarith)
-        linarith [min_le_left d 1]
-      · have := htanh 1 zero_le_one le_rfl h
-        linarith [min_le_right d 1]
-    have hmin : 0 < min d 1 := lt_min hd0 one_pos
-    have h2 := Real.log_le_log (by positivity) hp8
-    rw [Real.log_div hmin.ne' (by norm_num)] at h2
-    have h3 : -Real.log (min d 1) ≤ max 0 (Real.log d⁻¹) := by
-      rcases le_total d 1 with h | h
-      · rw [min_eq_left h, Real.log_inv]
-        exact le_max_right _ _
-      · rw [min_eq_right h, Real.log_one, neg_zero]
-        exact le_max_left _ _
+    rw [pseudoHyperbolicExpr_comm]
+    refine neg_log_le_of_artanh_lt (pseudoHyperbolicExpr_nonneg _ _)
+      (pseudoHyperbolicExpr_lt_one_of_norm_lt_one hz1 hw1) hd0 fun h ↦ ?_
+    have h2 := ((hcollar z (hzt tc h1c.le)).2 (ψ w) hw1 (by
+      rw [hyperbolicDist_def]
+      linarith)).2
+    rw [← hψ, ψ.left_inv hwf.1] at h2
+    have h3 := ENNReal.toReal_mono ENNReal.ofReal_ne_top h2
+    have h4 : 0 ≤ Real.artanh (pseudoHyperbolicExpr (ψ z) (ψ w)) :=
+      Real.artanh_nonneg (pseudoHyperbolicExpr_nonneg _ _)
+    rw [hyperbolicDist_def, ENNReal.toReal_ofReal (by positivity)] at h3
     linarith
   linarith
 
@@ -678,6 +767,85 @@ private theorem exists_subset_hypDisc {K : Set X} (hK : IsCompact K) (hKS : K �
   refine (ENNReal.lt_ofReal_iff_toReal_lt (hfin w hw)).2 ?_
   exact (hM (mem_image_of_mem _ hw)).trans_lt ((le_abs_self M).trans_lt (lt_add_one _))
 
+omit hc hH in
+/-- Near the pole the Green function of an open set is at least `log (3 / 2)`. -/
+private theorem log_le_green_of_dist_lt {V : Set X} (hV : IsOpen V) (hHV : HasFunction V)
+    {e : OpenPartialHomeomorph X ℂ} (he : e ∈ charts X) {a : ℂ} {r ρ : ℝ} (hr : 0 < r)
+    (hρ : closedBall a ρ ⊆ e.target ∩ e.symm ⁻¹' V) (hρr : 4 * r ≤ ρ) {z x : X} (hzV : z ∈ V)
+    (hzs : z ∈ e.source) (hzb : dist (e z) a < r) (hx : x ∈ e.symm '' closedBall a r)
+    (hxz : x ≠ z) : Real.log (3 / 2) ≤ green V z x := by
+  have hbt : closedBall a r ⊆ e.target :=
+    (closedBall_subset_closedBall (by linarith only [hρr, hr])).trans (hρ.trans inter_subset_left)
+  obtain ⟨hxs, hxb⟩ := (mem_chart_symm_image hbt).1 hx
+  have h3 : closedBall (e z) (3 * r) ⊆ e.target ∩ e.symm ⁻¹' V :=
+    (closedBall_subset_closedBall' (by linarith only [hρr, hzb])).trans hρ
+  refine le_trans ?_ (log_div_le_green hV hHV hzV he hzs (by positivity) h3 hxs hxz)
+  have hd : 0 < ‖e x - e z‖ :=
+    norm_pos_iff.2 (sub_ne_zero.2 fun h ↦ hxz (e.injOn hxs hzs h))
+  refine Real.log_le_log (by norm_num) ?_
+  rw [le_div_iff₀ hd, ← dist_eq_norm]
+  have h4 := dist_triangle_right (e x) (e z) a
+  have h5 : dist (e x) a ≤ r := hxb
+  linarith
+
+omit hc hH in
+/-- Comparison of the Green functions with two poles in a coordinate disc: if on the boundary
+circle the first is at most `m` and the second is at least `c > 0`, then outside the closed disc
+the first is at most `m / c` times the second. -/
+private theorem green_le_div_mul_green {V : Set X} (hV : IsOpen V) (hHV : HasFunction V)
+    {e : OpenPartialHomeomorph X ℂ} {a : ℂ} {r : ℝ} (hbt : closedBall a r ⊆ e.target) {z₀ z w : X}
+    (hz₀V : z₀ ∈ V) (hzV : z ∈ V) (hz₀b : z₀ ∈ e.symm '' ball a r)
+    (hzb : z ∈ e.symm '' ball a r) {m c : ℝ} (hm0 : 0 ≤ m) (hc0 : 0 < c)
+    (hne : ∀ u ∈ sphere a r, e.symm u ≠ z₀) (h₀ : ∀ u ∈ sphere a r, green V z₀ (e.symm u) ≤ m)
+    (h : ∀ u ∈ sphere a r, c ≤ green V z (e.symm u)) (hw : w ∈ V)
+    (hwB : w ∉ e.symm '' closedBall a r) : green V z₀ w ≤ m / c * green V z w := by
+  have hg := isHarmonicOn_green hV hHV hzV
+  set B := e.symm '' closedBall a r
+  refine ciSup_le fun v ↦ ?_
+  obtain ⟨h1, ⟨Kv, hKvV, hKv, hKv0⟩, -⟩ := v.property
+  have hW : IsOpen (V \ B) := hV.sdiff (isCompact_chart_closedBall hbt).isClosed
+  have hz₀W : z₀ ∉ V \ B := fun h ↦ h.2 (image_mono ball_subset_closedBall hz₀b)
+  have hWz₀ : V \ B ⊆ V \ {z₀} := fun y hy ↦
+    ⟨hy.1, fun h ↦ hz₀W (mem_singleton_iff.1 h ▸ hy)⟩
+  have hWz : V \ B ⊆ V \ {z} := fun y hy ↦
+    ⟨hy.1, fun h ↦ hy.2 (mem_singleton_iff.1 h ▸ image_mono ball_subset_closedBall hzb)⟩
+  set Ψ : X → ℝ := fun y ↦ v.val y + -(m / c * green V z y)
+  have hmc : 0 ≤ m / c := div_nonneg hm0 hc0.le
+  have hΨ : IsSubharmonicOn Ψ (V \ B) := by
+    refine (h1.mono hWz₀).add (IsHarmonicOn.isSubharmonicOn fun e' he' ζ hζ ↦ ?_) hW
+    exact ((hg.mono hWz e' he' ζ hζ).const_smul (c := m / c)).neg
+  have hcirc : ∀ y ∈ B, y ∉ e.symm '' ball a r → Ψ y ≤ 0 := by
+    rintro y hyB hy
+    obtain ⟨u, hu, rfl⟩ := hyB
+    rw [← ball_union_sphere] at hu
+    have hus := hu.resolve_left fun h ↦ hy (mem_image_of_mem _ h)
+    have h3 : v.val (e.symm u) ≤ m :=
+      (le_green hV hHV hz₀V (hne u hus) v.property).trans (h₀ u hus)
+    have h4 := mul_le_mul_of_nonneg_left (h u hus) hmc
+    rw [div_mul_cancel₀ _ hc0.ne'] at h4
+    simp only [Ψ]
+    linarith
+  have := hΨ.le_of_compact (m := 0) hW (fun h ↦ hz₀W (h ▸ mem_univ z₀)) (fun m' hm' ↦
+    ⟨(Kv \ e.symm '' ball a r) ∩ Ψ ⁻¹' Ici m', ?_, ?_, fun y hy ↦ ?_⟩)
+    (show w ∈ V \ B from ⟨hw, hwB⟩)
+  · simp only [Ψ] at this
+    linarith
+  · refine fun y hy ↦ ⟨hKvV hy.1.1, fun h ↦ ?_⟩
+    exact absurd ((mem_Ici.1 hy.2).trans (hcirc y h hy.1.2)) (not_le.2 hm')
+  · have hKb := hKv.diff (isOpen_chart_ball (e := e) hbt)
+    refine hKb.of_isClosed_subset ?_ inter_subset_left
+    refine ContinuousOn.preimage_isClosed_of_isClosed ?_ hKb.isClosed isClosed_Ici
+    refine (h1.1.mono fun y hy ↦ ?_).add
+      (continuousOn_const.mul (hg.continuousOn.mono fun y hy ↦ ?_)).neg
+    · exact ⟨hKvV hy.1, fun h ↦ hy.2 (mem_singleton_iff.1 h ▸ hz₀b)⟩
+    · exact ⟨hKvV hy.1, fun h ↦ hy.2 (mem_singleton_iff.1 h ▸ hzb)⟩
+  · by_cases hyK : y ∈ Kv
+    · refine (not_le.1 fun h ↦ hy.2 ⟨⟨hyK, fun hb' ↦ ?_⟩, h⟩).le
+      exact hy.1.2 (image_mono ball_subset_closedBall hb')
+    · have h2 := mul_nonneg hmc (green_nonneg hV hHV hzV y)
+      simp only [Ψ, hKv0 y hyK]
+      linarith
+
 omit hc in
 /-- A uniform lower bound for the Green functions of large discs with centre in a compact set. -/
 theorem FiniteSurface.exists_le_green {K : Set X} (hK : IsCompact K) (hKS : K ⊆ S.carrier) :
@@ -737,20 +905,8 @@ theorem FiniteSurface.exists_le_green {K : Set X} (hK : IsCompact K) (hKS : K �
   set c := Real.log (3 / 2)
   have hc0 : 0 < c := Real.log_pos (by norm_num)
   -- the lower bound near the pole
-  have hnear : ∀ z ∈ U, ∀ x ∈ B, x ≠ z → c ≤ green V z x := by
-    intro z hz x hx hxz
-    obtain ⟨hxs, hxb⟩ := (mem_chart_symm_image hbt).1 hx
-    have hzb : dist (e z) (e z₀) < r := hz.2
-    have h3 : closedBall (e z) (3 * r) ⊆ e.target ∩ e.symm ⁻¹' V :=
-      (closedBall_subset_closedBall' (by linarith)).trans hρb
-    refine le_trans ?_ (log_div_le_green hV hHV (hUV hz) he hz.1 (by positivity) h3 hxs hxz)
-    have hd : 0 < ‖e x - e z‖ :=
-      norm_pos_iff.2 (sub_ne_zero.2 fun h ↦ hxz (e.injOn hxs hz.1 h))
-    refine Real.log_le_log (by norm_num) ?_
-    rw [le_div_iff₀ hd, ← dist_eq_norm]
-    have h4 := dist_triangle_right (e x) (e z) (e z₀)
-    have h5 : dist (e x) (e z₀) ≤ r := hxb
-    linarith
+  have hnear : ∀ z ∈ U, ∀ x ∈ B, x ≠ z → c ≤ green V z x := fun z hz x hx hxz ↦
+    log_le_green_of_dist_lt hV hHV he hr hρb (by linarith) (hUV hz) hz.1 hz.2 hx hxz
   have hz₀V := hKV hz₀
   have hg₀ := isHarmonicOn_green hV hHV hz₀V
   have hz₀b : z₀ ∈ e.symm '' ball (e z₀) r := hUB (mem_of_mem_nhds hUn)
@@ -779,55 +935,13 @@ theorem FiniteSurface.exists_le_green {K : Set X} (hK : IsCompact K) (hKS : K �
   · exact (min_le_left _ _).trans (hnear z hz w hwB hwz)
   have hwL : w ∈ L := ⟨hw, fun h ↦ hwB (image_mono ball_subset_closedBall h)⟩
   refine (min_le_right _ _).trans ?_
-  have hzV := hUV hz
-  have hg := isHarmonicOn_green hV hHV hzV
   have key : green V z₀ w ≤ m / c * green V z w := by
-    refine ciSup_le fun v ↦ ?_
-    obtain ⟨h1, ⟨Kv, hKvV, hKv, hKv0⟩, -⟩ := v.property
-    have hW : IsOpen (V \ B) := hV.sdiff (isCompact_chart_closedBall hbt).isClosed
-    have hz₀W : z₀ ∉ V \ B := fun h ↦ h.2 (image_mono ball_subset_closedBall hz₀b)
-    have hWz₀ : V \ B ⊆ V \ {z₀} := fun y hy ↦
-      ⟨hy.1, fun h ↦ hz₀W (mem_singleton_iff.1 h ▸ hy)⟩
-    have hWz : V \ B ⊆ V \ {z} := fun y hy ↦
-      ⟨hy.1, fun h ↦ hy.2 (mem_singleton_iff.1 h ▸ image_mono ball_subset_closedBall (hUB hz))⟩
-    set Ψ : X → ℝ := fun y ↦ v.val y + -(m / c * green V z y)
-    have hmc : 0 ≤ m / c := (div_pos hm0 hc0).le
-    have hΨ : IsSubharmonicOn Ψ (V \ B) := by
-      refine (h1.mono hWz₀).add (IsHarmonicOn.isSubharmonicOn fun e' he' ζ hζ ↦ ?_) hW
-      exact ((hg.mono hWz e' he' ζ hζ).const_smul (c := m / c)).neg
-    have hcirc : ∀ y ∈ B, y ∉ e.symm '' ball (e z₀) r → Ψ y ≤ 0 := by
-      rintro y hyB hy
-      obtain ⟨u, hu, rfl⟩ := hyB
-      rw [← ball_union_sphere] at hu
-      have hus := hu.resolve_left fun h ↦ hy (mem_image_of_mem _ h)
-      have hne : e.symm u ≠ z := fun h ↦ hy (h ▸ hUB hz)
-      have h2 := hnear z hz _ (image_mono sphere_subset_closedBall (mem_image_of_mem _ hus)) hne
-      have h3 : v.val (e.symm u) ≤ m :=
-        (le_green hV hHV hz₀V (hsph u hus).2 v.property).trans (hmax hus)
-      have h4 := mul_le_mul_of_nonneg_left h2 hmc
-      rw [div_mul_cancel₀ _ hc0.ne'] at h4
-      simp only [Ψ]
-      linarith
-    have := hΨ.le_of_compact (m := 0) hW (fun h ↦ hz₀W (h ▸ mem_univ z₀)) (fun m' hm' ↦
-      ⟨(Kv \ e.symm '' ball (e z₀) r) ∩ Ψ ⁻¹' Ici m', ?_, ?_, fun y hy ↦ ?_⟩)
-      (show w ∈ V \ B from ⟨hKV hw, hwB⟩)
-    · simp only [Ψ] at this
-      linarith
-    · refine fun y hy ↦ ⟨hKvV hy.1.1, fun h ↦ ?_⟩
-      exact absurd ((mem_Ici.1 hy.2).trans (hcirc y h hy.1.2)) (not_le.2 hm')
-    · have hKb := hKv.diff (isOpen_chart_ball (e := e) hbt)
-      refine hKb.of_isClosed_subset ?_ inter_subset_left
-      refine ContinuousOn.preimage_isClosed_of_isClosed ?_ hKb.isClosed isClosed_Ici
-      refine (h1.1.mono fun y hy ↦ ?_).add
-        (continuousOn_const.mul (hg.continuousOn.mono fun y hy ↦ ?_)).neg
-      · exact ⟨hKvV hy.1, fun h ↦ hy.2 (mem_singleton_iff.1 h ▸ hz₀b)⟩
-      · exact ⟨hKvV hy.1, fun h ↦ hy.2 (mem_singleton_iff.1 h ▸ hUB hz)⟩
-    · by_cases hyK : y ∈ Kv
-      · refine (not_le.1 fun h ↦ hy.2 ⟨⟨hyK, fun hb' ↦ ?_⟩, h⟩).le
-        exact hy.1.2 (image_mono ball_subset_closedBall hb')
-      · have h2 := mul_nonneg hmc (green_nonneg hV hHV hzV y)
-        simp only [Ψ, hKv0 y hyK]
-        linarith
+    refine green_le_div_mul_green hV hHV hbt hz₀V (hUV hz) hz₀b (hUB hz) hm0.le hc0
+      (fun u hu ↦ (hsph u hu).2) (fun u hu ↦ hmax hu) (fun u hu ↦ ?_) (hKV hw) hwB
+    refine hnear z hz _ (image_mono sphere_subset_closedBall (mem_image_of_mem _ hu)) fun h ↦ ?_
+    have h1 : dist (e z) (e z₀) < r := hz.2
+    rw [← h, e.right_inv (hbt (sphere_subset_closedBall hu)), mem_sphere.1 hu] at h1
+    exact lt_irrefl _ h1
   have h2 := mul_le_mul_of_nonneg_left ((hμL w hwL).trans key) (div_pos hc0 hm0).le
   rwa [← mul_assoc, div_mul_div_cancel₀ hm0.ne', div_self hc0.ne', one_mul] at h2
 
