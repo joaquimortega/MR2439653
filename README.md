@@ -66,10 +66,16 @@ The corrected paper is [`fixed/finite_riemann_surfaces_fixed.pdf`](fixed/finite_
 | `NOTEBOOK.md` | errors, gaps, clarifications and simplifications found in the paper |
 | `fixed/` | the corrected paper (the TeX and the red-marked version are kept locally) |
 
-@@CHECKS@@
+## Checks
+
+- [comparator](https://github.com/leanprover/comparator) accepts the 15 theorems of `FRS.Final` ("Your solution is okay!", one run with 12 GB). `FRSChallenge.lean` states them with Mathlib only. See [`comparator/README.md`](comparator/README.md) and the log `comparator/last_run.log`.
+- `lake build` gives no warning in `FiniteRiemannSurfaces/` (Mathlib standard linter set).
+- The axioms of all the constants of the project are `propext`, `Classical.choice` and `Quot.sound`.
+- The formalization has 112 files and about 44200 lines, without the vendored code.
+
 ## Building
 
-Lean `v4.37.0-rc2`, Mathlib `a7bad5ae`, [Tau Ceti](https://github.com/TauCetiProject/TauCeti) `b1f62893`, AnalysisToolkit `v0.2.0` (a private library of the same author; Mathlib and Tau Ceti come through it).
+Lean `v4.37.0-rc2`, Mathlib `a7bad5ae`, [Tau Ceti](https://github.com/TauCetiProject/TauCeti) `b1f62893`, AnalysisToolkit `v0.2.0` (a library of the same author; Mathlib and Tau Ceti come through it).
 
 ```sh
 lake exe cache get

@@ -1,7 +1,7 @@
 # Vendored code
 
 The 44 files below are the import closure of `OrtegaCerdaMultipliers/Theorem2.lean`, copied from the project MR1949832
-(`/data/lean/papers-lean/MR1949832`), commit `dfa122bccafff335d0ea82fe6f6cac19ef0320ae`, Apache 2.0, author Joaquim Ortega-Cerdà.
+([repository](https://github.com/joaquimortega/MR1949832)), commit `dfa122bccafff335d0ea82fe6f6cac19ef0320ae`, Apache 2.0, author Joaquim Ortega-Cerdà.
 They were written for Lean v4.36.0; here they are ported to v4.37.0-rc2. The first commit holds them unchanged.
 
 - `OrtegaCerdaMultipliers/Defs.lean`
