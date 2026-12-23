@@ -247,114 +247,86 @@ private theorem restrict_ball_eq_zero_or_dirac {σ : Measure ℂ} {w l : ℂ} {R
     refine .inr ⟨?_, hl, h1⟩
     rw [hres, Measure.restrict_singleton, h1, one_smul]
 
-/-- Compactness of separated sets: the counting measures of a subsequence converge vaguely to the
-counting measure of a set which is finite in the discs `‖z‖ ≤ s < 1`. -/
-theorem exists_subseq_vagueDisc_count (hfin : ∀ n, ∀ s < (1 : ℝ), (P n ∩ closedBall 0 s).Finite)
-    (hsep : IsEventuallySeparated P) :
-    ∃ (Q : Set ℂ) (k : ℕ → ℕ), StrictMono k ∧ Q ⊆ ball 0 1 ∧
-      (∀ s < (1 : ℝ), (Q ∩ closedBall 0 s).Finite) ∧
-      VagueDisc (fun j ↦ Measure.count.restrict (P (k j))) (Measure.count.restrict Q) := by
-  classical
-  have hmass : ∀ K ⊆ ball (0 : ℂ) 1, IsCompact K →
-      ⨆ n, Measure.count.restrict (P n) K ≠ ∞ := by
-    intro K hK hKc
-    obtain ⟨s, hs, hKs⟩ : ∃ s < (1 : ℝ), K ⊆ closedBall 0 s := by
-      rcases K.eq_empty_or_nonempty with rfl | hne
-      · exact ⟨0, one_pos, empty_subset _⟩
-      · obtain ⟨x, hx, hmax⟩ := hKc.exists_isMaxOn hne continuous_norm.continuousOn
-        exact ⟨‖x‖, mem_ball_zero_iff.1 (hK hx), fun y hy ↦ mem_closedBall_zero_iff.2 (hmax hy)⟩
-    obtain ⟨δ, hδ, hev⟩ := hsep s hs
-    obtain ⟨n₀, hn₀⟩ := eventually_atTop.1 hev
-    obtain ⟨N, hN⟩ := exists_encard_le_of_pairwise (isCompact_closedBall (0 : ℂ) s) hδ
-    have hle : ∀ n, Measure.count.restrict (P n) K ≤
-        Measure.count (P n ∩ closedBall 0 s) := by
-      intro n
-      rw [Measure.restrict_apply hKc.measurableSet]
-      exact measure_mono fun y hy ↦ ⟨hy.2, hKs hy.1⟩
-    have hlt : (N : ℝ≥0∞) + ∑ n ∈ Finset.range n₀, Measure.count (P n ∩ closedBall 0 s) < ∞ :=
-      ENNReal.add_lt_top.2 ⟨ENNReal.natCast_lt_top N, ENNReal.sum_lt_top.2 fun n _ ↦
-        Measure.count_apply_lt_top.2 (hfin n s hs)⟩
-    refine ((iSup_le fun n ↦ (hle n).trans ?_).trans_lt hlt).ne
-    rcases lt_or_ge n n₀ with h | h
-    · exact le_add_left (Finset.single_le_sum
-        (f := fun n ↦ Measure.count (P n ∩ closedBall 0 s)) (fun _ _ ↦ zero_le)
-        (Finset.mem_range.2 h))
-    · have h1 := hN _ inter_subset_right (hn₀ n h)
-      have h2 : (P n ∩ closedBall 0 s).Finite := finite_of_encard_le_coe h1
-      refine le_add_right ?_
-      rw [Measure.count_apply h2.measurableSet]
-      exact_mod_cast h1
-  obtain ⟨σ, k, hk, hσ0, hσfin, hlim⟩ := exists_subseq_vagueDisc _ hmass
-  have hsepk := hsep.comp hk.tendsto_atTop
-  -- the local structure of the limit
-  have hloc : ∀ w ∈ ball (0 : ℂ) 1, ∃ R > 0, ball w R ⊆ ball 0 1 ∧
+/-- A vague limit of the counting measures of separated sets is, near each point of the disc,
+zero or a point mass. -/
+private theorem exists_ball_restrict_eq_zero_or_dirac {σ : Measure ℂ}
+    (hσfin : ∀ K ⊆ ball (0 : ℂ) 1, IsCompact K → σ K < ∞) (hsep : IsEventuallySeparated P)
+    (hlim : VagueDisc (fun j ↦ Measure.count.restrict (P j)) σ) {w : ℂ} (hw : w ∈ ball (0 : ℂ) 1) :
+    ∃ R > 0, ball w R ⊆ ball 0 1 ∧
       (σ.restrict (ball w R) = 0 ∨ ∃ l, σ.restrict (ball w R) = Measure.dirac l ∧
         l ∈ ball w R ∧ σ {l} = 1) := by
-    intro w hw
-    have hw1 := mem_ball_zero_iff.1 hw
-    obtain ⟨s, h1, h2⟩ := exists_between hw1
-    obtain ⟨δ, hδ, hev⟩ := hsepk s h2
-    set R := min (δ / 3) ((s - ‖w‖) / 2)
-    have hR0 : 0 < R := lt_min (by positivity) (by linarith)
-    have hRδ : R ≤ δ / 3 := min_le_left _ _
-    have hRs : R ≤ (s - ‖w‖) / 2 := min_le_right _ _
-    have hsub : closedBall w R ⊆ closedBall 0 s := fun y hy ↦ by
-      rw [mem_closedBall, dist_eq_norm] at hy
-      rw [mem_closedBall_zero_iff]
-      linarith [norm_le_norm_add_norm_sub' y w]
-    have hsubD : closedBall w R ⊆ ball 0 1 := hsub.trans (closedBall_subset_ball h2)
-    have hballD : ball w R ⊆ ball 0 1 := ball_subset_closedBall.trans hsubD
-    refine ⟨R, hR0, hballD, ?_⟩
-    have hfinball : σ (ball w R) < ∞ := (measure_mono ball_subset_closedBall).trans_lt
-      (hσfin _ hsubD (isCompact_closedBall _ _))
-    have hzero : ∀ (χ : ℂ → ℝ), tsupport χ ⊆ ball w R → ∀ (A : Set ℂ),
-        (∀ y ∈ A, y ∉ ball w R) → ∫ y, χ y ∂Measure.count.restrict A = 0 := fun χ hχ A hA ↦
-      integral_count_restrict_eq_zero fun y hy ↦
-        image_eq_zero_of_notMem_tsupport fun h' ↦ hA y hy (hχ h')
-    -- the integrals of the test functions of the small disc
-    obtain ⟨c, l, hc, h⟩ : ∃ (c : ℝ) (l : ℂ), (c = 0 ∨ c = 1) ∧
-        ∀ χ : ℂ → ℝ, Continuous χ → HasCompactSupport χ → tsupport χ ⊆ ball w R →
-          ∫ y, χ y ∂σ = c * χ l := by
-      by_cases hfreq : ∃ᶠ j in atTop, (P (k j) ∩ ball w R).Nonempty
-      swap
-      · refine ⟨0, w, .inl rfl, fun χ hχ hχc hχs ↦ ?_⟩
-        rw [zero_mul]
-        refine tendsto_nhds_unique (hlim χ hχ hχc (hχs.trans hballD))
-          (tendsto_const_nhds.congr' ?_)
-        filter_upwards [not_frequently.1 hfreq] with j hj
-        exact (hzero χ hχs _ fun y hy h' ↦ hj ⟨y, hy, h'⟩).symm
-      obtain ⟨m, hm, hmne⟩ := extraction_of_frequently_atTop hfreq
-      choose y hy using hmne
-      obtain ⟨l, -, m', hm', hyl⟩ := (isCompact_closedBall w R).tendsto_subseq
-        fun j ↦ ball_subset_closedBall (hy j).2
-      refine ⟨1, l, .inr rfl, fun χ hχ hχc hχs ↦ ?_⟩
-      rw [one_mul]
-      have hmm : Tendsto (fun j ↦ m (m' j)) atTop atTop := (hm.comp hm').tendsto_atTop
-      refine tendsto_nhds_unique ((hlim χ hχ hχc (hχs.trans hballD)).comp hmm)
-        (((hχ.tendsto l).comp hyl).congr' ?_)
-      filter_upwards [hmm.eventually hev] with j hj
-      set a := y (m' j)
-      set A := P (k (m (m' j)))
-      have ha : a ∈ A ∩ ball w R := hy (m' j)
-      have huniq : ∀ b ∈ A ∩ ball w R, b = a := by
-        intro b hb
-        by_contra hne
-        have h1 := hj ⟨hb.1, hsub (ball_subset_closedBall hb.2)⟩
-          ⟨ha.1, hsub (ball_subset_closedBall ha.2)⟩ hne
-        have h2 := mem_ball.1 ha.2
-        have h3 := mem_ball.1 hb.2
-        linarith [dist_triangle_right b a w]
-      have hsplit : χ a = ∫ z, χ z ∂Measure.count.restrict (A ∩ ball w R) := by
-        have e : A ∩ ball w R = {a} :=
-          subset_antisymm (fun b hb ↦ huniq b hb) (singleton_subset_iff.2 ha)
-        rw [e, integral_count_restrict_eq_apply (measurableSet_singleton a) rfl
-          fun z hz hne ↦ (hne hz).elim]
-      change χ a = ∫ z, χ z ∂Measure.count.restrict A
-      rw [hsplit, inter_comm, ← Measure.restrict_restrict measurableSet_ball,
-        setIntegral_eq_integral_of_forall_compl_eq_zero fun z hz ↦
-          image_eq_zero_of_notMem_tsupport fun h' ↦ hz (hχs h')]
-    exact (restrict_ball_eq_zero_or_dirac hfinball hc h).imp_right fun h' ↦ ⟨l, h'⟩
-  -- the limit is a counting measure
+  have hw1 := mem_ball_zero_iff.1 hw
+  obtain ⟨s, h1, h2⟩ := exists_between hw1
+  obtain ⟨δ, hδ, hev⟩ := hsep s h2
+  set R := min (δ / 3) ((s - ‖w‖) / 2)
+  have hR0 : 0 < R := lt_min (by positivity) (by linarith)
+  have hRδ : R ≤ δ / 3 := min_le_left _ _
+  have hRs : R ≤ (s - ‖w‖) / 2 := min_le_right _ _
+  have hsub : closedBall w R ⊆ closedBall 0 s := fun y hy ↦ by
+    rw [mem_closedBall, dist_eq_norm] at hy
+    rw [mem_closedBall_zero_iff]
+    linarith [norm_le_norm_add_norm_sub' y w]
+  have hsubD : closedBall w R ⊆ ball 0 1 := hsub.trans (closedBall_subset_ball h2)
+  have hballD : ball w R ⊆ ball 0 1 := ball_subset_closedBall.trans hsubD
+  refine ⟨R, hR0, hballD, ?_⟩
+  have hfinball : σ (ball w R) < ∞ := (measure_mono ball_subset_closedBall).trans_lt
+    (hσfin _ hsubD (isCompact_closedBall _ _))
+  have hzero : ∀ (χ : ℂ → ℝ), tsupport χ ⊆ ball w R → ∀ (A : Set ℂ),
+      (∀ y ∈ A, y ∉ ball w R) → ∫ y, χ y ∂Measure.count.restrict A = 0 := fun χ hχ A hA ↦
+    integral_count_restrict_eq_zero fun y hy ↦
+      image_eq_zero_of_notMem_tsupport fun h' ↦ hA y hy (hχ h')
+  -- the integrals of the test functions of the small disc
+  obtain ⟨c, l, hc, h⟩ : ∃ (c : ℝ) (l : ℂ), (c = 0 ∨ c = 1) ∧
+      ∀ χ : ℂ → ℝ, Continuous χ → HasCompactSupport χ → tsupport χ ⊆ ball w R →
+        ∫ y, χ y ∂σ = c * χ l := by
+    by_cases hfreq : ∃ᶠ j in atTop, (P j ∩ ball w R).Nonempty
+    swap
+    · refine ⟨0, w, .inl rfl, fun χ hχ hχc hχs ↦ ?_⟩
+      rw [zero_mul]
+      refine tendsto_nhds_unique (hlim χ hχ hχc (hχs.trans hballD))
+        (tendsto_const_nhds.congr' ?_)
+      filter_upwards [not_frequently.1 hfreq] with j hj
+      exact (hzero χ hχs _ fun y hy h' ↦ hj ⟨y, hy, h'⟩).symm
+    obtain ⟨m, hm, hmne⟩ := extraction_of_frequently_atTop hfreq
+    choose y hy using hmne
+    obtain ⟨l, -, m', hm', hyl⟩ := (isCompact_closedBall w R).tendsto_subseq
+      fun j ↦ ball_subset_closedBall (hy j).2
+    refine ⟨1, l, .inr rfl, fun χ hχ hχc hχs ↦ ?_⟩
+    rw [one_mul]
+    have hmm : Tendsto (fun j ↦ m (m' j)) atTop atTop := (hm.comp hm').tendsto_atTop
+    refine tendsto_nhds_unique ((hlim χ hχ hχc (hχs.trans hballD)).comp hmm)
+      (((hχ.tendsto l).comp hyl).congr' ?_)
+    filter_upwards [hmm.eventually hev] with j hj
+    set a := y (m' j)
+    set A := P (m (m' j))
+    have ha : a ∈ A ∩ ball w R := hy (m' j)
+    have huniq : ∀ b ∈ A ∩ ball w R, b = a := by
+      intro b hb
+      by_contra hne
+      have h1 := hj ⟨hb.1, hsub (ball_subset_closedBall hb.2)⟩
+        ⟨ha.1, hsub (ball_subset_closedBall ha.2)⟩ hne
+      have h2 := mem_ball.1 ha.2
+      have h3 := mem_ball.1 hb.2
+      linarith [dist_triangle_right b a w]
+    have hsplit : χ a = ∫ z, χ z ∂Measure.count.restrict (A ∩ ball w R) := by
+      have e : A ∩ ball w R = {a} :=
+        subset_antisymm (fun b hb ↦ huniq b hb) (singleton_subset_iff.2 ha)
+      rw [e, integral_count_restrict_eq_apply (measurableSet_singleton a) rfl
+        fun z hz hne ↦ (hne hz).elim]
+    change χ a = ∫ z, χ z ∂Measure.count.restrict A
+    rw [hsplit, inter_comm, ← Measure.restrict_restrict measurableSet_ball,
+      setIntegral_eq_integral_of_forall_compl_eq_zero fun z hz ↦
+        image_eq_zero_of_notMem_tsupport fun h' ↦ hz (hχs h')]
+  exact (restrict_ball_eq_zero_or_dirac hfinball hc h).imp_right fun h' ↦ ⟨l, h'⟩
+
+/-- A measure carried by the disc which is near each point zero or a point mass is the counting
+measure of a set which is finite in the discs `‖z‖ ≤ s < 1`. -/
+private theorem exists_eq_count_restrict {σ : Measure ℂ} (hσ0 : σ (ball 0 1)ᶜ = 0)
+    (hloc : ∀ w ∈ ball (0 : ℂ) 1, ∃ R > 0, ball w R ⊆ ball 0 1 ∧
+      (σ.restrict (ball w R) = 0 ∨ ∃ l, σ.restrict (ball w R) = Measure.dirac l ∧
+        l ∈ ball w R ∧ σ {l} = 1)) :
+    ∃ Q : Set ℂ, Q ⊆ ball 0 1 ∧ (∀ s < (1 : ℝ), (Q ∩ closedBall 0 s).Finite) ∧
+      σ = Measure.count.restrict Q := by
   set Q : Set ℂ := {w | w ∈ ball (0 : ℂ) 1 ∧ σ {w} = 1}
   have hQball : ∀ w R : _, ball w R ⊆ ball (0 : ℂ) 1 →
       (σ.restrict (ball w R) = 0 ∨ ∃ l : ℂ, σ.restrict (ball w R) = Measure.dirac l ∧
@@ -410,6 +382,48 @@ theorem exists_subseq_vagueDisc_count (hfin : ∀ n, ∀ s < (1 : ℝ), (P n ∩
     rw [h2, Measure.restrict_restrict measurableSet_ball,
       inter_eq_self_of_subset_right fun x (hx : x ∈ Q) ↦ hx.1] at h1
     exact h1
-  exact ⟨Q, k, hk, fun x hx ↦ hx.1, hfinQ, hσQ ▸ hlim⟩
+  exact ⟨Q, fun x hx ↦ hx.1, hfinQ, hσQ⟩
+
+/-- Compactness of separated sets: the counting measures of a subsequence converge vaguely to the
+counting measure of a set which is finite in the discs `‖z‖ ≤ s < 1`. -/
+theorem exists_subseq_vagueDisc_count (hfin : ∀ n, ∀ s < (1 : ℝ), (P n ∩ closedBall 0 s).Finite)
+    (hsep : IsEventuallySeparated P) :
+    ∃ (Q : Set ℂ) (k : ℕ → ℕ), StrictMono k ∧ Q ⊆ ball 0 1 ∧
+      (∀ s < (1 : ℝ), (Q ∩ closedBall 0 s).Finite) ∧
+      VagueDisc (fun j ↦ Measure.count.restrict (P (k j))) (Measure.count.restrict Q) := by
+  classical
+  have hmass : ∀ K ⊆ ball (0 : ℂ) 1, IsCompact K →
+      ⨆ n, Measure.count.restrict (P n) K ≠ ∞ := by
+    intro K hK hKc
+    obtain ⟨s, hs, hKs⟩ : ∃ s < (1 : ℝ), K ⊆ closedBall 0 s := by
+      rcases K.eq_empty_or_nonempty with rfl | hne
+      · exact ⟨0, one_pos, empty_subset _⟩
+      · obtain ⟨x, hx, hmax⟩ := hKc.exists_isMaxOn hne continuous_norm.continuousOn
+        exact ⟨‖x‖, mem_ball_zero_iff.1 (hK hx), fun y hy ↦ mem_closedBall_zero_iff.2 (hmax hy)⟩
+    obtain ⟨δ, hδ, hev⟩ := hsep s hs
+    obtain ⟨n₀, hn₀⟩ := eventually_atTop.1 hev
+    obtain ⟨N, hN⟩ := exists_encard_le_of_pairwise (isCompact_closedBall (0 : ℂ) s) hδ
+    have hle : ∀ n, Measure.count.restrict (P n) K ≤
+        Measure.count (P n ∩ closedBall 0 s) := by
+      intro n
+      rw [Measure.restrict_apply hKc.measurableSet]
+      exact measure_mono fun y hy ↦ ⟨hy.2, hKs hy.1⟩
+    have hlt : (N : ℝ≥0∞) + ∑ n ∈ Finset.range n₀, Measure.count (P n ∩ closedBall 0 s) < ∞ :=
+      ENNReal.add_lt_top.2 ⟨ENNReal.natCast_lt_top N, ENNReal.sum_lt_top.2 fun n _ ↦
+        Measure.count_apply_lt_top.2 (hfin n s hs)⟩
+    refine ((iSup_le fun n ↦ (hle n).trans ?_).trans_lt hlt).ne
+    rcases lt_or_ge n n₀ with h | h
+    · exact le_add_left (Finset.single_le_sum
+        (f := fun n ↦ Measure.count (P n ∩ closedBall 0 s)) (fun _ _ ↦ zero_le)
+        (Finset.mem_range.2 h))
+    · have h1 := hN _ inter_subset_right (hn₀ n h)
+      have h2 : (P n ∩ closedBall 0 s).Finite := finite_of_encard_le_coe h1
+      refine le_add_right ?_
+      rw [Measure.count_apply h2.measurableSet]
+      exact_mod_cast h1
+  obtain ⟨σ, k, hk, hσ0, hσfin, hlim⟩ := exists_subseq_vagueDisc _ hmass
+  obtain ⟨Q, hQ, hfinQ, hσQ⟩ := exists_eq_count_restrict hσ0 fun w hw ↦
+    exists_ball_restrict_eq_zero_or_dirac hσfin (hsep.comp hk.tendsto_atTop) hlim hw
+  exact ⟨Q, k, hk, hQ, hfinQ, hσQ ▸ hlim⟩
 
 end FRS
