@@ -4,7 +4,7 @@
 * Q4: the 11 declarations over 100 lines are split into private lemmas with doc comments
   (Jensen: greenRep, jensen_weight, torsion; Local: exists_datum; NecessityAux: the bounded
   overlap; NecessityJensen: both radius lemmas; Necessity: all four). The largest declaration
-  is now continuous_logPotential (93 lines, not split). No argument was replaced.
+  is now exists_separated_circleNodes (95 lines). No argument was replaced.
 * Q1: private tanh_lt_tanh and tanh_le_self' replaced by Real.tanh_strictMono (Tau Ceti) and
   Real.tanh_le_self; artanh and union-measurability arguments by Real.self_le_artanh,
   Real.artanh_le_self_div_one_sub_sq, eLpNorm_indicator_le.
@@ -20,9 +20,7 @@
 ## Checked and kept
 * Full build without errors or warnings. check_statements.py impl-complete reports only
   private declarations (made public, removed, renamed, or with one hypothesis less).
-* Batteries unusedArguments linter: nothing in this group.
-* Imports were not minimised.
-
+* Batteries unusedArguments linter: nothing in this group. Imports were not minimised.
 ## For other groups (project duplicates, not edited)
 * SamplingAux.gR_dd_zero_left is Kernel's gR_dd_zero_of_norm_lt (hypothesis w ∈ 𝔻).
 * SamplingAux.tR_lt_tR follows from Real.tanh_strictMono.
