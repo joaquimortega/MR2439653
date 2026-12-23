@@ -61,9 +61,10 @@ private theorem neg_two_le_log_tanh : -2 ≤ Real.log (Real.tanh (1 / 4)) := by
   rw [h3, le_div_iff₀ (by positivity)]
   linarith
 
-/-- C1: a smooth nonnegative function `q` of `x = tanh² (d / 2)` which vanishes near `0` and near
+/-- A smooth nonnegative function `q` of `x = tanh² (d / 2)` which vanishes near `0` and near
 `1` and approximates the truncated Green function for `d ≥ 1 / 2`. -/
-theorem C1 {R θ : ℝ} (hR : 2 ≤ R) (hθ : 0 < θ) (hθ' : θ ≤ 1) : ∃ q : ℝ → ℝ, ContDiff ℝ (⊤ : ℕ∞) q ∧
+theorem exists_smooth_kernel {R θ : ℝ} (hR : 2 ≤ R) (hθ : 0 < θ) (hθ' : θ ≤ 1) :
+    ∃ q : ℝ → ℝ, ContDiff ℝ (⊤ : ℕ∞) q ∧
     (∀ x, 0 ≤ q x) ∧ (∀ x ≤ Real.tanh (1 / 8) ^ 2, q x = 0) ∧ (∀ x ≥ Real.tanh ((R + 1) / 2) ^ 2,
     q x = 0) ∧
     (∀ d ≥ 1 / 2, gR R d ≤ q (Real.tanh (d / 2) ^ 2) ∧ q (Real.tanh (d / 2) ^ 2) ≤ gR R d + 2 * θ) ∧
@@ -177,9 +178,10 @@ private theorem tsum_indicator_const {Λ S : Set ℂ} (h : (Λ ∩ S).Finite) (a
     ← tsum_subtype (Λ ∩ S) fun _ ↦ a, ENNReal.tsum_set_const, ← h.cast_ncard_eq,
     ENat.toENNReal_coe]
 
-/-- C2: for `R` large, the density condition for the truncated Green function implies the density
+/-- For `R` large, the density condition for the truncated Green function implies the density
 condition for every kernel which is close enough to it. -/
-theorem C2 (c C : ℝ≥0) (hc : 0 < c) {δ ε : ℝ} (hδ : 0 < δ) (hε : 0 < ε) (hε' : ε < 1) :
+theorem exists_density_smooth_kernel (c C : ℝ≥0) (hc : 0 < c) {δ ε : ℝ} (hδ : 0 < δ) (hε : 0 < ε)
+    (hε' : ε < 1) :
     ∃ R₀ ≥ (2 : ℝ), ∀ R ≥ R₀, ∃ θ ∈ Ioc (0 : ℝ) 1, ∀ q : ℝ → ℝ, (∀ x, 0 ≤ q x) →
       (∀ x ≥ Real.tanh ((R + 1) / 2) ^ 2, q x = 0) →
       (∀ d ≥ 1 / 2, gR R d ≤ q (Real.tanh (d / 2) ^ 2) ∧ q (Real.tanh (d / 2) ^ 2) ≤ gR R d + 2 *
@@ -235,8 +237,8 @@ theorem C2 (c C : ℝ≥0) (hc : 0 < c) {δ ε : ℝ} (hδ : 0 < δ) (hε : 0 < 
       refine (ENNReal.ofReal_le_ofReal h4).trans (le_trans ?_ le_add_self)
       refine le_trans ?_ le_add_self
       rw [indicator_of_mem (show l ∈ S₂ by change dd z l < 1; linarith), ENNReal.ofReal_ofNat]
-  have h1 := A6 hδ (show 0 < R + 1 by linarith) hΛ hz
-  have h2 := A6 hδ one_pos hΛ hz
+  have h1 := ncard_le_pack hδ (show 0 < R + 1 by linarith) hΛ hz
+  have h2 := ncard_le_pack hδ one_pos hΛ hz
   have herr : ((Λ ∩ S₁).ncard : ℝ≥0∞) * ENNReal.ofReal (2 * θ) + (Λ ∩ S₂).ncard * 4 ≤
       ENNReal.ofReal K := by
     rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_ofNat 4,
@@ -255,7 +257,7 @@ theorem C2 (c C : ℝ≥0) (hc : 0 < c) {δ ε : ℝ} (hδ : 0 < δ) (hε : 0 < 
       tsum_indicator_const h1.1,
       tsum_indicator_const h2.1]
     exact add_le_add le_rfl herr
-  have hF := (A5 h (show 1 ≤ R by linarith) hz).1
+  have hF := (discMass_bounds h (show 1 ≤ R by linarith) hz).1
   have hK' : ENNReal.ofReal K ≤ ENNReal.ofReal (ε / 2) * discMass R μ z := by
     refine (ENNReal.ofReal_le_ofReal hKR).trans ?_
     rw [ENNReal.ofReal_mul (by positivity)]
@@ -295,9 +297,10 @@ private theorem integral_areaDisc_radial {q : ℝ → ℝ} {b : ℝ} (hb0 : 0 �
     exact le_of_lt (not_le.1 fun hle ↦ ht.2 ⟨ht.1, hle⟩)
   rw [h1, integral_comp_norm_sub_sq 0 F, h2, smul_eq_mul, mul_assoc]
 
-/-- C3: the profile of a smooth kernel is a radial profile. -/
-theorem C3 {q : ℝ → ℝ} {x₀ b : ℝ} (hq : ContDiff ℝ (⊤ : ℕ∞) q) (h0 : ∀ x, 0 ≤ q x) (hx₀ : 0 < x₀)
-    (hb : b ∈ Ioo x₀ 1) (h₁ : ∀ x ≤ x₀, q x = 0) (h₂ : ∀ x ≥ b, q x = 0) (hne : ∃ x, q x ≠ 0) :
+/-- The profile of a smooth kernel is a radial profile. -/
+theorem isRadialProfile_prof {q : ℝ → ℝ} {x₀ b : ℝ} (hq : ContDiff ℝ (⊤ : ℕ∞) q) (h0 : ∀ x, 0 ≤ q x)
+    (hx₀ : 0 < x₀) (hb : b ∈ Ioo x₀ 1) (h₁ : ∀ x ≤ x₀, q x = 0) (h₂ : ∀ x ≥ b, q x = 0)
+    (hne : ∃ x, q x ≠ 0) :
     AnalysisToolkit.IsRadialProfile (prof q) b := by
   have hb0 : 0 < b := hx₀.trans hb.1
   set a := ∫ w, q (‖w‖ ^ 2) ∂areaDisc with ha

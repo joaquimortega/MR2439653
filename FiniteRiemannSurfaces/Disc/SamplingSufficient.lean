@@ -187,7 +187,7 @@ theorem small_at_zero (c C : ℝ≥0) (hc : 0 < c) {δ ε : ℝ} (hδ : 0 < δ) 
     have h1 : (B + 1) / (ε * c) ≤ R - 2 := by linarith [(le_max_right _ _).trans hR]
     rw [div_le_iff₀ (mul_pos hε hc')] at h1
     linarith
-  obtain ⟨A, hA⟩ := C7 C (R + 1)
+  obtain ⟨A, hA⟩ := exists_local_phase C (R + 1)
   set s : ℝ := tR R with hs
   set s' : ℝ := tR (R + 1) with hs'
   have hsI := tR_mem_Ioo hR0
@@ -212,7 +212,7 @@ theorem small_at_zero (c C : ℝ≥0) (hc : 0 < c) {δ ε : ℝ} (hδ : 0 < δ) 
   have h0𝔻 : (0 : ℂ) ∈ 𝔻 := mem_ball_self one_pos
   have hs'𝔻 : ball (0 : ℂ) s' ⊆ 𝔻 := ball_subset_ball hs'I.2.le
   -- the points in the disc of radius `R`
-  obtain ⟨hfin, hcard⟩ := A6 hδ hR0 hΛ h0𝔻
+  obtain ⟨hfin, hcard⟩ := ncard_le_pack hδ hR0 hΛ h0𝔻
   set Z := hfin.toFinset with hZ
   have hmemZ : ∀ l, l ∈ Z ↔ l ∈ Λ ∧ dd 0 l < R := fun l ↦ by
     rw [hZ, Finite.mem_toFinset]
@@ -321,7 +321,7 @@ theorem small_at_zero (c C : ℝ≥0) (hc : 0 < c) {δ ε : ℝ} (hδ : 0 < δ) 
   rw [← hs] at hleft
   have hΦ := ofReal_logAverage_le R hR0 μ
   rw [← hs] at hΦ
-  have hA5 := A5 h hR1 h0𝔻
+  have hA5 := discMass_bounds h hR1 h0𝔻
   have hfinal : ENNReal.ofReal (1 + ε) * discMass R μ 0 ≤ ENNReal.ofReal B + discMass R μ 0 := by
     refine hmass.trans (hleft.trans ((ENNReal.ofReal_le_ofReal hsum).trans ?_))
     refine ENNReal.ofReal_add_le.trans ?_

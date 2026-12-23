@@ -366,7 +366,7 @@ theorem eLpNorm_cnt1_le_of_local {δ : ℝ} (hδ : 0 < δ) {Λ : Set ℂ} (hΛ :
     rw [← lintegral_tsum fun l : Λ ↦ hFm.indicator (hDm l l.property),
       ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
     refine lintegral_mono_ae ((ae_restrict_mem hUm).mono fun z hz ↦ ?_)
-    have hfin := A6 (R := 1 / 2) hδ (by norm_num) hΛ hz.1
+    have hfin := ncard_le_pack (R := 1 / 2) hδ (by norm_num) hΛ hz.1
     set s := Λ ∩ {w | dd z w < 1 / 2} with hs
     have h2 : ∀ l : ℂ, l ∈ Λ → (D l).indicator F z = s.indicator (fun _ ↦ F z) l := by
       intro l hl

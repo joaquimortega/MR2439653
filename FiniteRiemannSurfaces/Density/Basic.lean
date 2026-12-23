@@ -13,8 +13,8 @@ public import FiniteRiemannSurfaces.WeightTools
 /-!
 # Densities on the surface: local conditions near the ends, and the facts used (blueprint M14)
 
-`N1`-`N6` are the facts on the metric and on the area (M03, M04, M08), `G1`-`G6` those on the Green
-function (M05), in the notation of M14.
+The first part has the facts used on the metric and on the area (proof documents M03, M04, M08), and
+the second one those on the Green function (M05).
 -/
 
 @[expose] public section
@@ -117,7 +117,8 @@ include hS hH
 
 omit hS [PreconnectedSpace X] [MeasurableSpace X] [BorelSpace X] in
 /-- The distance of the surface is finite, continuous and satisfies the triangle inequality. -/
-theorem N1 : (∀ p ∈ S.carrier, ∀ q ∈ S.carrier, hypEDist S.carrier p q ≠ ∞) ∧
+theorem dS_finite_continuous_triangle :
+    (∀ p ∈ S.carrier, ∀ q ∈ S.carrier, hypEDist S.carrier p q ≠ ∞) ∧
     ContinuousOn (fun x : X × X ↦ dS S x.1 x.2) (S.carrier ×ˢ S.carrier) ∧
     ∀ p q x, hypEDist S.carrier p x ≤ hypEDist S.carrier p q + hypEDist S.carrier q x := by
   have hfin : ∀ p ∈ S.carrier, ∀ q ∈ S.carrier, hypEDist S.carrier p q ≠ ∞ := fun p hp q hq ↦
@@ -127,12 +128,13 @@ theorem N1 : (∀ p ∈ S.carrier, ∀ q ∈ S.carrier, hypEDist S.carrier p q �
     (continuousOn_hypEDist_prod S.isOpen_carrier hH) fun x hx ↦ hfin _ hx.1 _ hx.2
 
 omit hS [PreconnectedSpace X] [MeasurableSpace X] [BorelSpace X] in
-/-- **N2.** Almost geodesic paths: the sums along all partitions are almost the distance. -/
-theorem N2 {p q : X} (hp : p ∈ S.carrier) (hq : q ∈ S.carrier) {ε : ℝ} (hε : 0 < ε) :
+/-- Almost geodesic paths: the sums along all partitions are almost the distance. -/
+theorem exists_path_sum_dS_le {p q : X} (hp : p ∈ S.carrier) (hq : q ∈ S.carrier) {ε : ℝ}
+    (hε : 0 < ε) :
     ∃ γ : ℝ → X, ContinuousOn γ (Icc 0 1) ∧ MapsTo γ (Icc 0 1) S.carrier ∧ γ 0 = p ∧ γ 1 = q ∧
       ∀ (n : ℕ) (t : ℕ → ℝ), Monotone t → t 0 = 0 → t n = 1 →
         ∑ k ∈ Finset.range n, dS S (γ (t k)) (γ (t (k + 1))) ≤ dS S p q + ε := by
-  have hfin := (N1 S hH).1
+  have hfin := (dS_finite_continuous_triangle S hH).1
   obtain ⟨γ, h1, h2, h3, h4, h5⟩ :=
     exists_almost_geodesic_Icc (V := S.carrier) hp (hfin p hp q hq) hε
   refine ⟨γ, h1, h2, h3, h4, fun n t ht h0 hn ↦ ?_⟩
@@ -148,15 +150,17 @@ theorem N2 {p q : X} (hp : p ∈ S.carrier) (hq : q ∈ S.carrier) {ε : ℝ} (h
     ENNReal.toReal_ofReal hε.le] at h
 
 omit [PreconnectedSpace X] [MeasurableSpace X] [BorelSpace X] [IsManifold 𝓘(ℂ) 1 X] in
-/-- **N3.** The discs of radius `r` around the points of a compact set lie in a compact set. -/
-theorem N3 {K : Set X} (hK : IsCompact K) (hKS : K ⊆ S.carrier) (r : ℝ) :
+/-- The discs of radius `r` around the points of a compact set lie in a compact set. -/
+theorem exists_isCompact_hypDisc_subset {K : Set X} (hK : IsCompact K) (hKS : K ⊆ S.carrier)
+    (r : ℝ) :
     ∃ L ⊆ S.carrier, IsCompact L ∧ ∀ z ∈ K, hypDisc S.carrier z r ⊆ L :=
   S.exists_isCompact_iUnion_hypDisc hS hH hK hKS r
 
 omit [PreconnectedSpace X] [MeasurableSpace X] [BorelSpace X] hS in
-/-- **N4.** Near the ends the distance of the surface and that of the collar have ratio close
+/-- Near the ends the distance of the surface and that of the collar have ratio close
 to `1`, at small scales. -/
-theorem N4 {η : ℝ} (hη : 0 < η) : ∃ s < (1 : ℝ), ∀ i, ∀ p ∈ S.funnel i s, ∀ q ∈ S.funnel i s,
+theorem exists_dS_dd_comparison_small {η : ℝ} (hη : 0 < η) :
+    ∃ s < (1 : ℝ), ∀ i, ∀ p ∈ S.funnel i s, ∀ q ∈ S.funnel i s,
     (dS S p q ≤ 1 ∨ dd (S.collar i p) (S.collar i q) ≤ 1) →
       dd (S.collar i p) (S.collar i q) ≤ (1 + η) * dS S p q ∧
       dS S p q ≤ (1 + η) * dd (S.collar i p) (S.collar i q) := by
@@ -164,7 +168,8 @@ theorem N4 {η : ℝ} (hη : 0 < η) : ∃ s < (1 : ℝ), ∀ i, ∀ p ∈ S.fun
   refine ⟨s, hs, fun i p hp q hq hor ↦ ?_⟩
   unfold dd at hor ⊢
   have hfin : hypEDist S.carrier p q ≠ ∞ :=
-    (N1 S hH).1 p (funnel_subset_carrier S i s hp) q (funnel_subset_carrier S i s hq)
+    (dS_finite_continuous_triangle S hH).1 p (funnel_subset_carrier S i s hp) q
+      (funnel_subset_carrier S i s hq)
   have hη1 : 0 ≤ 1 + η := by linarith
   have h0 : 0 ≤ 2 * TauCeti.hyperbolicDist (S.collar i p) (S.collar i q) :=
     mul_nonneg zero_le_two (TauCeti.hyperbolicDist_nonneg _ _)
@@ -178,9 +183,9 @@ theorem N4 {η : ℝ} (hη : 0 < η) : ∃ s < (1 : ℝ), ∀ i, ∀ p ∈ S.fun
     rwa [ENNReal.toReal_ofReal (mul_nonneg hη1 h0)] at this
 
 omit [PreconnectedSpace X] in
-/-- **N5.** In the collars the area of the surface is comparable with that of the disc. -/
-theorem N5 {A : Measure X} (hA : IsHypArea S.carrier A) {s₀ : ℝ} (h₀ : ∀ i, S.inner i < s₀) (h₁ :
-    s₀ < 1) :
+/-- In the collars the area of the surface is comparable with that of the disc. -/
+theorem exists_push_area_comparison {A : Measure X} (hA : IsHypArea S.carrier A) {s₀ : ℝ}
+    (h₀ : ∀ i, S.inner i < s₀) (h₁ : s₀ < 1) :
     ∃ B ≥ (1 : ℝ≥0), ∀ i, B⁻¹ • areaDisc.restrict {ζ | s₀ < ‖ζ‖} ≤ S.push i s₀ A ∧
       S.push i s₀ A ≤ B • areaDisc.restrict {ζ | s₀ < ‖ζ‖} := by
   choose B hB hlo hup using fun i ↦ S.area_collar hS hH hA i ⟨h₀ i, h₁⟩
@@ -252,15 +257,15 @@ theorem restrict_carrier_bounds {μ A : Measure X} (hb : HasBoundedLaplacian S.c
     exact Measure.restrict_mono subset_rfl (hchart _ (chart_mem_atlas ℂ _)).2
 
 omit [PreconnectedSpace X] in
-/-- **N5 for the Laplacian** (M08, E3'): in the collars `μ` is comparable with the area of the
+/-- In the collars `μ` is comparable with the area of the
 disc. -/
-theorem N5_mu {μ : Measure X} (hb : HasBoundedLaplacian S.carrier μ) {s₀ : ℝ} (h₀ : ∀ i,
-    S.inner i < s₀) (h₁ : s₀ < 1) :
+theorem exists_push_laplacian_comparison {μ : Measure X} (hb : HasBoundedLaplacian S.carrier μ)
+    {s₀ : ℝ} (h₀ : ∀ i, S.inner i < s₀) (h₁ : s₀ < 1) :
     ∃ c C : ℝ≥0, 0 < c ∧ ∀ i, c • areaDisc.restrict {ζ | s₀ < ‖ζ‖} ≤ S.push i s₀ μ ∧
       S.push i s₀ μ ≤ C • areaDisc.restrict {ζ | s₀ < ‖ζ‖} := by
   obtain ⟨A, hA⟩ := S.exists_isHypArea hS
   obtain ⟨c, C, hc, hlo, hup⟩ := restrict_carrier_bounds S hS hb hA
-  obtain ⟨B, hB, h⟩ := N5 S hS hH hA h₀ h₁
+  obtain ⟨B, hB, h⟩ := exists_push_area_comparison S hS hH hA h₀ h₁
   have hB0 : 0 < B := zero_lt_one.trans_le hB
   refine ⟨c * B⁻¹, C * B, mul_pos hc (inv_pos.2 hB0), fun i ↦ ?_⟩
   have hF := (isOpen_funnel S i s₀).measurableSet
@@ -295,9 +300,9 @@ theorem N5_mu {μ : Measure X} (hb : HasBoundedLaplacian S.carrier μ) {s₀ : �
       exact smul_le_smul_of_nonneg_left ((h i).2 s) zero_le
 
 omit [PreconnectedSpace X] in
-/-- **N5 near the boundary.** The ratio of the two areas tends to `1`. -/
-theorem N5_ratio {A : Measure X} (hA : IsHypArea S.carrier A) {η : ℝ≥0} (hη : 0 < η) : ∃ s < (1 :
-    ℝ), ∀ i,
+/-- Near the boundary the ratio of the areas of the surface and of the disc tends to `1`. -/
+theorem exists_push_area_ratio {A : Measure X} (hA : IsHypArea S.carrier A) {η : ℝ≥0} (hη : 0 < η) :
+    ∃ s < (1 : ℝ), ∀ i,
     (1 + η)⁻¹ • areaDisc.restrict {ζ | s < ‖ζ‖} ≤ S.push i s A ∧
       S.push i s A ≤ (1 + η) • areaDisc.restrict {ζ | s < ‖ζ‖} := by
   choose s hs h using fun i ↦ S.area_collar_ratio hS hH hA i hη
@@ -307,8 +312,10 @@ theorem N5_ratio {A : Measure X} (hA : IsHypArea S.carrier A) {η : ℝ≥0} (h�
   exact ⟨_, h1, fun i ↦ h i _ ⟨Finset.le_sup' s (Finset.mem_univ i), h1⟩⟩
 
 omit [PreconnectedSpace X] in
-/-- **N6.** The areas of the discs of a fixed radius are bounded above and below. -/
-theorem N6 {A : Measure X} (hA : IsHypArea S.carrier A) {a : ℝ} (ha : 0 < a) : ∃ B ≥ (1 : ℝ≥0),
+/-- The areas of the discs of a fixed radius are bounded above and below. -/
+theorem exists_area_hypDisc_bounds {A : Measure X} (hA : IsHypArea S.carrier A) {a : ℝ}
+    (ha : 0 < a) :
+    ∃ B ≥ (1 : ℝ≥0),
     ∀ z ∈ S.carrier, (B : ℝ≥0∞)⁻¹ ≤ A (hypDisc S.carrier z a) ∧ A (hypDisc S.carrier z a) ≤ B := by
   obtain ⟨-, ⟨C, hC⟩, c, hc, hc'⟩ := S.area_hypDisc hS hH hA ha
   refine ⟨max 1 (max C c⁻¹), le_max_left _ _, fun z hz ↦ ⟨le_trans ?_ (hc' z hz),
@@ -318,8 +325,8 @@ theorem N6 {A : Measure X} (hA : IsHypArea S.carrier A) {a : ℝ} (ha : 0 < a) :
   rwa [ENNReal.coe_inv hc.ne', inv_inv] at h
 
 omit hS [MeasurableSpace X] [BorelSpace X] in
-/-- **G1.** The Green function is nonnegative, vanishes outside the set and increases with it. -/
-theorem G1 {V : Set X} (hV : IsOpen V) (hVS : V ⊆ S.carrier) {z : X} (hz : z ∈ V) :
+/-- The Green function is nonnegative, vanishes outside the set and increases with it. -/
+theorem green_nonneg_mono {V : Set X} (hV : IsOpen V) (hVS : V ⊆ S.carrier) {z : X} (hz : z ∈ V) :
     (∀ w ≠ z, 0 ≤ green V z w) ∧ (∀ w ∉ V, green V z w = 0) ∧
       ∀ V', IsOpen V' → V ⊆ V' → V' ⊆ S.carrier → ∀ w ≠ z, green V z w ≤ green V' z w := by
   have hfun : ∀ W ⊆ S.carrier, HasFunction W := fun W hW ↦
@@ -336,17 +343,18 @@ theorem G1 {V : Set X} (hV : IsOpen V) (hVS : V ⊆ S.carrier) {z : X} (hz : z �
 
 omit [MeasurableSpace X] [BorelSpace X] in
 /-- The Green function of the surface is bounded away from the pole. -/
-theorem G1_bound {ε : ℝ} (hε : 0 < ε) : ∃ C : ℝ, ∀ z ∈ S.carrier, ∀ w ∈ S.carrier, ε ≤ dS S z w →
+theorem exists_green_le_of_le_dS {ε : ℝ} (hε : 0 < ε) :
+    ∃ C : ℝ, ∀ z ∈ S.carrier, ∀ w ∈ S.carrier, ε ≤ dS S z w →
     green S.carrier z w ≤ C := by
   obtain ⟨C, hC⟩ := S.exists_green_le hS hH hε
   refine ⟨C, fun z hz w _ h ↦ hC _ subset_rfl S.isOpen_carrier z hz w ?_⟩
   exact (ENNReal.ofReal_le_ofReal h).trans ENNReal.ofReal_toReal_le
 
 omit hS [MeasurableSpace X] [BorelSpace X] in
-/-- **G2.** In a collar the Green function is harmonic off the pole and satisfies the sub-mean
+/-- In a collar the Green function is harmonic off the pole and satisfies the sub-mean
 value inequality on every disc which avoids the pole. -/
-theorem G2 {V : Set X} (hV : IsOpen V) (hVS : V ⊆ S.carrier) {z : X} (hz : z ∈ V) (i :
-    Fin S.numEnds) :
+theorem green_harmonic_submean {V : Set X} (hV : IsOpen V) (hVS : V ⊆ S.carrier) {z : X}
+    (hz : z ∈ V) (i : Fin S.numEnds) :
     InnerProductSpace.HarmonicOnNhd (green V z ∘ (S.collar i).symm)
       ((S.collar i).target ∩ (S.collar i).symm ⁻¹' (V \ {z})) ∧
     ∀ a ρ, 0 < ρ → closedBall a ρ ⊆ {ζ | S.inner i < ‖ζ‖ ∧ ‖ζ‖ < 1} →
@@ -368,12 +376,11 @@ theorem G2 {V : Set X} (hV : IsOpen V) (hVS : V ⊆ S.carrier) {z : X} (hz : z �
     apply green_le_circleAverage hV <;> assumption
 
 omit hS [MeasurableSpace X] [BorelSpace X] in
-/-- **G3.** The weak equation of the Green function in a collar: an inequality for nonnegative
+/-- The weak equation of the Green function in a collar: an inequality for nonnegative
 test functions, and an equality for the test functions supported in the set. -/
-theorem G3 {V : Set X} (hV : IsOpen V) (hVS : closure V ⊆ S.carrier) {z : X} (hz : z ∈ V) (i :
-    Fin S.numEnds)
-    {E : ℂ → ℝ} (hE : ContDiff ℝ (⊤ : ℕ∞) E) (hc : HasCompactSupport E)
-    (hs : tsupport E ⊆ {ζ | S.inner i < ‖ζ‖ ∧ ‖ζ‖ < 1}) :
+theorem green_weak_equation {V : Set X} (hV : IsOpen V) (hVS : closure V ⊆ S.carrier) {z : X}
+    (hz : z ∈ V) (i : Fin S.numEnds) {E : ℂ → ℝ} (hE : ContDiff ℝ (⊤ : ℕ∞) E)
+    (hc : HasCompactSupport E) (hs : tsupport E ⊆ {ζ | S.inner i < ‖ζ‖ ∧ ‖ζ‖ < 1}) :
     ((∀ ζ, 0 ≤ E ζ) → -∫ ζ, green V z ((S.collar i).symm ζ) * Laplacian.laplacian E ζ ≤
       2 * Real.pi * (S.collar i).source.indicator (E ∘ S.collar i) z) ∧
     (tsupport E ⊆ S.collar i '' ((S.collar i).source ∩ V) →
@@ -400,9 +407,9 @@ theorem G3 {V : Set X} (hV : IsOpen V) (hVS : closure V ⊆ S.carrier) {z : X} (
       rwa [mem_preimage, (S.collar i).left_inv hx]
     apply green_weak_eq hV <;> assumption
 
-/-- **G4.** The integrals of the Green function over compact sets and over discs of a fixed radius
+/-- The integrals of the Green function over compact sets and over discs of a fixed radius
 are bounded uniformly in the pole. -/
-theorem G4 {A : Measure X} (hA : IsHypArea S.carrier A) :
+theorem exists_lintegral_green_le {A : Measure X} (hA : IsHypArea S.carrier A) :
     (∀ K ⊆ S.carrier, IsCompact K → ∃ C : ℝ≥0, ∀ z ∈ S.carrier,
       ∫⁻ w in K, ENNReal.ofReal (green S.carrier z w) ∂A ≤ C) ∧
     ∀ a : ℝ, ∃ C : ℝ≥0, ∀ z ∈ S.carrier,
@@ -410,17 +417,18 @@ theorem G4 {A : Measure X} (hA : IsHypArea S.carrier A) :
   S.exists_integral_green_le hS hH hA
 
 omit [MeasurableSpace X] [BorelSpace X] hS in
-/-- **G5.** On a compact set the Green functions of the large discs are bounded below. -/
-theorem G5 {K : Set X} (hK : IsCompact K) (hKS : K ⊆ S.carrier) : ∃ κ > (0 : ℝ), ∃ r₁ : ℝ, ∀ r ≥ r₁,
+/-- On a compact set the Green functions of the large discs are bounded below. -/
+theorem exists_pos_le_P {K : Set X} (hK : IsCompact K) (hKS : K ⊆ S.carrier) : ∃ κ > (0 : ℝ),
+    ∃ r₁ : ℝ, ∀ r ≥ r₁,
     ∀ z ∈ K, ∀ w ∈ K, z ≠ w → κ ≤ P S r z w := by
   obtain ⟨r₁, κ, hκ, h⟩ := S.exists_le_green hH hK hKS
   exact ⟨κ, hκ, r₁, fun r hr z hz w hw hzw ↦ h r hr z hz w hw hzw.symm⟩
 
 omit hS hH [MeasurableSpace X] [BorelSpace X] in
-/-- **G6.** The Green function of a disc of the collar is that of the unit disc. -/
-theorem G6 (i : Fin S.numEnds) {ζ : ℂ} {R : ℝ} (hζ : ζ ∈ 𝔻) (hR : 0 < R)
-    (hsub : ∀ w ∈ 𝔻, dd ζ w < R → S.inner i < ‖w‖) {w : ℂ} (hw : w ∈ 𝔻) (hwR : dd ζ w < R) (hne :
-    w ≠ ζ) :
+/-- The Green function of a disc of the collar is that of the unit disc. -/
+theorem green_image_disc_eq_gR (i : Fin S.numEnds) {ζ : ℂ} {R : ℝ} (hζ : ζ ∈ 𝔻) (hR : 0 < R)
+    (hsub : ∀ w ∈ 𝔻, dd ζ w < R → S.inner i < ‖w‖) {w : ℂ} (hw : w ∈ 𝔻) (hwR : dd ζ w < R)
+    (hne : w ≠ ζ) :
     green ((S.collar i).symm '' {w ∈ 𝔻 | dd ζ w < R}) ((S.collar i).symm ζ) ((S.collar i).symm w) =
       gR R (dd ζ w) := by
   have hζ1 : ‖ζ‖ < 1 := mem_ball_zero_iff.1 hζ

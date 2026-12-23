@@ -345,7 +345,7 @@ theorem green_nonneg_all {V : Set X} (hV : IsOpen V) (hVS : V ⊆ S.carrier) {z 
     (w : X) : 0 ≤ green V z w := by
   rcases eq_or_ne w z with rfl | h
   · exact (green_self hz).ge
-  · exact (G1 S hH hV hVS hz).1 w h
+  · exact (green_nonneg_mono S hH hV hVS hz).1 w h
 
 omit [MeasurableSpace X] [BorelSpace X] in
 /-- The Green function increases with the set, at every point. -/
@@ -353,7 +353,7 @@ theorem green_le_green_all {V V' : Set X} (hV : IsOpen V) (hV' : IsOpen V') (h :
     (hV'S : V' ⊆ S.carrier) {z : X} (hz : z ∈ V) (w : X) : green V z w ≤ green V' z w := by
   rcases eq_or_ne w z with rfl | hw
   · rw [green_self hz, green_self (h hz)]
-  · exact (G1 S hH hV (h.trans hV'S) hz).2.2 V' hV' h hV'S w hw
+  · exact (green_nonneg_mono S hH hV (h.trans hV'S) hz).2.2 V' hV' h hV'S w hw
 
 omit [MeasurableSpace X] [BorelSpace X] in
 /-- The reading of the Green function is nonnegative. -/
@@ -470,7 +470,7 @@ theorem integral_gcol_laplacian {V : Set X} (hV : IsOpen V) (hVS : closure V ⊆
     · rw [gcol, indicator_of_mem hζ, Function.comp_apply]
     · rw [TauCeti.laplacian_of_notMem_tsupport fun h ↦ hζ (hs h), mul_zero, mul_zero]
   rw [h]
-  exact G3 S hH hV hVS hz i hE hc hs
+  exact green_weak_equation S hH hV hVS hz i hE hc hs
 
 omit hH [PreconnectedSpace X] [T2Space X] [IsManifold 𝓘(ℂ) 1 X] in
 /-- The integral of the reading of the Green function for the measure of the collar is the
@@ -562,7 +562,8 @@ omit [PreconnectedSpace X] [MeasurableSpace X] [BorelSpace X] in
 theorem disc_props {z : X} (hz : z ∈ S.carrier) {r : ℝ} (hr : 0 < r) :
     IsOpen (hypDisc S.carrier z r) ∧ hypDisc S.carrier z r ⊆ S.carrier ∧
       closure (hypDisc S.carrier z r) ⊆ S.carrier ∧ z ∈ hypDisc S.carrier z r := by
-  obtain ⟨L, hLS, hL, h⟩ := N3 S hS hH isCompact_singleton (singleton_subset_iff.2 hz) r
+  obtain ⟨L, hLS, hL, h⟩ := exists_isCompact_hypDisc_subset S hS hH isCompact_singleton
+    (singleton_subset_iff.2 hz) r
   refine ⟨isOpen_hypDisc S.isOpen_carrier hH z r, fun w hw ↦ hw.1,
     (closure_minimal (h z rfl) hL.isClosed).trans hLS, hz, ?_⟩
   rw [hypEDist_self]
@@ -573,14 +574,14 @@ omit hS [PreconnectedSpace X] [MeasurableSpace X] [BorelSpace X] in
 theorem mem_hypDisc_of_dS_lt {z w : X} (hz : z ∈ S.carrier) (hw : w ∈ S.carrier) {r : ℝ}
     (h : dS S z w < r) : w ∈ hypDisc S.carrier z r := by
   refine ⟨hw, ?_⟩
-  rw [← ENNReal.ofReal_toReal ((N1 S hH).1 z hz w hw)]
+  rw [← ENNReal.ofReal_toReal ((dS_finite_continuous_triangle S hH).1 z hz w hw)]
   exact (ENNReal.ofReal_lt_ofReal_iff (ENNReal.toReal_nonneg.trans_lt h)).2 h
 
 omit hS [PreconnectedSpace X] [MeasurableSpace X] [BorelSpace X] in
 /-- The points of the disc are at real distance less than `r`. -/
 theorem dS_lt_of_mem_hypDisc {z w : X} (hz : z ∈ S.carrier) {r : ℝ}
     (h : w ∈ hypDisc S.carrier z r) : dS S z w < r := by
-  have hfin := (N1 S hH).1 z hz w h.1
+  have hfin := (dS_finite_continuous_triangle S hH).1 z hz w h.1
   have hr : 0 < r := ENNReal.ofReal_pos.1 (lt_of_le_of_lt zero_le h.2)
   have := (ENNReal.toReal_lt_toReal hfin ENNReal.ofReal_ne_top).2 h.2
   rwa [ENNReal.toReal_ofReal hr.le] at this

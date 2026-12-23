@@ -62,8 +62,8 @@ private theorem hh_le_inv_sinh {d : ℝ} (hd : 0 < d) : hh d ≤ (Real.sinh d)�
   field_simp
   linear_combination Real.cosh_sq_sub_sinh_sq (d / 2)
 
-/-- A1: the bound `h(d) ≤ 2 / sinh d` for the Green function. -/
-theorem A1 {d : ℝ} (hd : 0 < d) : hh d ≤ 2 / Real.sinh d := by
+/-- The bound `h(d) ≤ 2 / sinh d` for the Green function. -/
+theorem hh_le_two_div_sinh {d : ℝ} (hd : 0 < d) : hh d ≤ 2 / Real.sinh d := by
   refine (hh_le_inv_sinh hd).trans ?_
   rw [inv_eq_one_div]
   exact div_le_div_of_nonneg_right one_le_two (Real.sinh_nonneg_iff.2 hd.le)
@@ -87,8 +87,8 @@ private theorem hasDerivAt_hh {d : ℝ} (hd : 0 < d) : HasDerivAt hh (-(Real.sin
   field_simp
   linear_combination -h1
 
-/-- A1, second part: `h` is convex on the positive numbers, with derivative `-1 / sinh`. -/
-theorem A1_convex : ConvexOn ℝ (Ioi 0) hh ∧ ∀ d > 0, HasDerivAt hh (-(Real.sinh d)⁻¹) d := by
+/-- `h` is convex on the positive numbers, with derivative `-1 / sinh`. -/
+theorem convexOn_hh : ConvexOn ℝ (Ioi 0) hh ∧ ∀ d > 0, HasDerivAt hh (-(Real.sinh d)⁻¹) d := by
   refine ⟨MonotoneOn.convexOn_of_deriv (convex_Ioi 0) (fun x hx ↦
     (hasDerivAt_hh hx).continuousAt.continuousWithinAt) ?_ ?_, fun d hd ↦ hasDerivAt_hh hd⟩
   · rw [interior_Ioi]
@@ -118,13 +118,13 @@ private theorem gR_nonneg (R d : ℝ) : 0 ≤ gR R d := le_max_left _ _
 private theorem hh_tangent {a b : ℝ} (ha : 0 < a) (hab : a < b) :
     (b - a) / Real.sinh b ≤ hh a - hh b := by
   have hb : 0 < b := ha.trans hab
-  have h := A1_convex.1.slope_le_of_hasDerivAt ha hb hab (hasDerivAt_hh hb)
+  have h := convexOn_hh.1.slope_le_of_hasDerivAt ha hb hab (hasDerivAt_hh hb)
   rw [slope_def_field, div_le_iff₀ (sub_pos.2 hab)] at h
   rw [div_eq_inv_mul]
   linarith
 
-/-- A2: moving a point towards the centre increases the truncated Green function. -/
-theorem A2 {R d η : ℝ} (hR : 0 < R) (hd : 1 / 2 < d) (hη : 0 < η) (hη' : η ≤ 1 / 4) :
+/-- Moving a point towards the centre increases the truncated Green function. -/
+theorem le_gR_sub {R d η : ℝ} (hR : 0 < R) (hd : 1 / 2 < d) (hη : 0 < η) (hη' : η ≤ 1 / 4) :
     (1 + η / 2) * gR R d ≤ gR R (d - η) := by
   rcases le_or_gt R d with h | h
   · rw [gR_of_le hR h, mul_zero]; exact gR_nonneg _ _
@@ -167,8 +167,8 @@ private theorem sinh_add_le {d η : ℝ} (hd : 1 / 2 < d) (hη : η ≤ 1) :
     linear_combination (9 / 2 - Real.exp 1) * Real.exp d * hv
   nlinarith
 
-/-- A3: moving a point away from the centre decreases the truncated Green function. -/
-theorem A3 {R d η : ℝ} (hR : 0 < R) (hd : 1 / 2 < d) (hη : 0 < η) (hη' : η ≤ 1) :
+/-- Moving a point away from the centre decreases the truncated Green function. -/
+theorem gR_add_le {R d η : ℝ} (hR : 0 < R) (hd : 1 / 2 < d) (hη : 0 < η) (hη' : η ≤ 1) :
     gR R (d + η) ≤ (1 - η / 9) * gR R d := by
   rcases le_or_gt R (d + η) with h | h
   · rw [gR_of_le hR h]; exact mul_nonneg (by linarith) (gR_nonneg _ _)
@@ -292,8 +292,8 @@ private theorem integral_areaDisc (f : ℂ → ℝ) :
   rw [areaDisc, integral_smul_nnreal_measure, NNReal.smul_def, smul_eq_mul]
   norm_num
 
-/-- A4: the integral of the truncated Green function for the area of curvature `-1`. -/
-theorem A4 {R : ℝ} (hR : 0 < R) {z : ℂ} (hz : z ∈ 𝔻) :
+/-- The integral of the truncated Green function for the area of curvature `-1`. -/
+theorem integral_gR {R : ℝ} (hR : 0 < R) {z : ℂ} (hz : z ∈ 𝔻) :
     ∫ w, gR R (dd z w) ∂areaDisc = 4 * Real.pi * Real.log (Real.cosh (R / 2)) := by
   have hz1 := mem_ball_zero_iff.1 hz
   rw [integral_areaDisc, ← integral_hyperbolicArea_comp_discInvolution hz1, mul_assoc,
@@ -338,7 +338,7 @@ private theorem kap_le_gR (R : ℝ) (z w : ℂ) : kap R z w ≤ gR R (dd z w) :=
 private theorem integrable_gR {R : ℝ} (hR : 0 < R) {z : ℂ} (hz : z ∈ 𝔻) :
     Integrable (fun w ↦ gR R (dd z w)) areaDisc := by
   refine Integrable.of_integral_ne_zero ?_
-  rw [A4 hR hz]
+  rw [integral_gR hR hz]
   have : 0 < Real.log (Real.cosh (R / 2)) :=
     Real.log_pos (Real.one_lt_cosh.2 (by positivity))
   positivity
@@ -432,7 +432,7 @@ private theorem lintegral_gR_sub_kap_le {R : ℝ} {z : ℂ} (hz : z ∈ 𝔻) (h
   have : 0 < Real.sinh (s / 2) := Real.sinh_pos_iff.2 (by positivity)
   have hsD : areaDisc.real D = 4 * Real.pi * Real.sinh (s / 2) ^ 2 := by
     rw [Measure.real, areaDisc_setOf_dd_lt hz hs0.le, ENNReal.toReal_ofReal (by positivity)]
-  rw [integral_add (integrable_gR hs0 hz) hint, A4 hs0 hz, integral_indicator_const _ hDm,
+  rw [integral_add (integrable_gR hs0 hz) hint, integral_gR hs0 hz, integral_indicator_const _ hDm,
     smul_eq_mul, hsD]
   have h1 : Real.log (Real.cosh (s / 2)) ≤ (s / 2) ^ 2 / 2 := by
     refine (Real.log_le_log (Real.cosh_pos _) (Real.cosh_le_exp_half_sq _)).trans_eq ?_
@@ -455,12 +455,12 @@ private theorem lintegral_gR_sub_kap_le {R : ℝ} {z : ℂ} (hz : z ∈ 𝔻) (h
   rw [hs] at h2 h3 ⊢
   nlinarith
 
-/-- A4 for the cut kernel: cutting off the disc of radius `1/2` changes the integral by at most
+/-- Cutting off the disc of radius `1/2` changes the integral by at most
 2. -/
-theorem A4_kap {R : ℝ} (hR : 0 < R) {z : ℂ} (hz : z ∈ 𝔻) :
+theorem integral_kap_bounds {R : ℝ} (hR : 0 < R) {z : ℂ} (hz : z ∈ 𝔻) :
     4 * Real.pi * Real.log (Real.cosh (R / 2)) - 2 ≤ ∫ w, kap R z w ∂areaDisc ∧
       ∫ w, kap R z w ∂areaDisc ≤ 4 * Real.pi * Real.log (Real.cosh (R / 2)) := by
-  rw [← A4 hR hz]
+  rw [← integral_gR hR hz]
   refine ⟨?_, integral_mono (integrable_kap hR hz) (integrable_gR hR hz) (kap_le_gR R z)⟩
   have hi : Integrable (fun w ↦ gR R (dd z w) - kap R z w) areaDisc :=
     (integrable_gR hR hz).sub (integrable_kap hR hz)
@@ -490,9 +490,9 @@ private theorem setLIntegral_le_smul {C : ℝ≥0} {μ : Measure ℂ} (h : μ �
   refine (setLIntegral_le_lintegral _ _).trans ((lintegral_mono' h le_rfl).trans_eq ?_)
   rw [lintegral_smul_measure, ENNReal.smul_def, smul_eq_mul]
 
-/-- A5, upper bounds: any measure. -/
-theorem A5_upper {C : ℝ≥0} {μ : Measure ℂ} (h : μ ≤ C • areaDisc) {R : ℝ} (hR : 1 ≤ R) {z : ℂ}
-    (hz : z ∈ 𝔻) :
+/-- Upper bounds for the mass of the kernel, for any measure bounded by the area. -/
+theorem discMass_upper_bounds {C : ℝ≥0} {μ : Measure ℂ} (h : μ ≤ C • areaDisc) {R : ℝ} (hR : 1 ≤ R)
+    {z : ℂ} (hz : z ∈ 𝔻) :
     discMass R μ z ≤ ENNReal.ofReal (C * R) ∧
       (∫⁻ w in 𝔻, ENNReal.ofReal (gR R (dd z w)) ∂μ) / ENNReal.ofReal (2 * Real.pi) ≤
         discMass R μ z + ENNReal.ofReal (C / Real.pi) ∧
@@ -512,7 +512,7 @@ theorem A5_upper {C : ℝ≥0} {μ : Measure ℂ} (h : μ ≤ C • areaDisc) {R
     have h1 : Real.log (Real.cosh (R / 2)) ≤ R / 2 := by
       have := log_cosh_add_le 0 (show 0 ≤ R / 2 by positivity)
       simpa using this
-    have h2 := (A4_kap hR0 hz).2
+    have h2 := (integral_kap_bounds hR0 hz).2
     have h3 := mul_le_mul_of_nonneg_left h1 (show 0 ≤ 4 * Real.pi by positivity)
     exact (mul_le_mul_of_nonneg_left (h2.trans h3) C.coe_nonneg).trans_eq (by ring)
   · have hsplit : ∀ w, ENNReal.ofReal (gR R (dd z w)) =
@@ -560,7 +560,8 @@ theorem A5_upper {C : ℝ≥0} {μ : Measure ℂ} (h : μ ≤ C • areaDisc) {R
       refine (lintegral_mono fun w ↦ ENNReal.ofReal_le_ofReal (hdiff w)).trans ?_
       rw [← ofReal_integral_eq_lintegral_ofReal hi (.of_forall fun w ↦
         (sub_nonneg.2 (hmono w)).trans (hdiff w)),
-        integral_sub (integrable_gR hR1 hz) (integrable_gR hR0 hz), A4 hR1 hz, A4 hR0 hz]
+        integral_sub (integrable_gR hR1 hz) (integrable_gR hR0 hz), integral_gR hR1 hz, integral_gR
+          hR0 hz]
       refine ENNReal.ofReal_le_ofReal ?_
       have h1 := log_cosh_add_le (R / 2) (show (0 : ℝ) ≤ 1 / 2 by norm_num)
       rw [← add_div] at h1
@@ -578,10 +579,10 @@ theorem A5_upper {C : ℝ≥0} {μ : Measure ℂ} (h : μ ≤ C • areaDisc) {R
     rw [lintegral_add_left hkm]
     exact add_le_add le_rfl ((setLIntegral_le_smul h _).trans (mul_le_mul_right hA _))
 
-/-- A5, lower bound: `μ` is bounded below only on the disc `D(z, R)`. -/
-theorem A5_lower {c : ℝ≥0} {μ : Measure ℂ} {R : ℝ} (hR : 1 ≤ R) {z : ℂ} (hz : z ∈ 𝔻)
-    (h : c • areaDisc.restrict {w | dd z w < R} ≤ μ) : ENNReal.ofReal (c * (R - 2)) ≤
-    discMass R μ z := by
+/-- Lower bound for the mass of the kernel; `μ` is bounded below only on the disc `D(z, R)`. -/
+theorem le_discMass {c : ℝ≥0} {μ : Measure ℂ} {R : ℝ} (hR : 1 ≤ R) {z : ℂ} (hz : z ∈ 𝔻)
+    (h : c • areaDisc.restrict {w | dd z w < R} ≤ μ) :
+    ENNReal.ofReal (c * (R - 2)) ≤ discMass R μ z := by
   have hR0 : 0 < R := by linarith
   have := Real.pi_pos
   have h2π : ENNReal.ofReal (2 * Real.pi) ≠ 0 := (ENNReal.ofReal_pos.2 (by positivity)).ne'
@@ -605,7 +606,7 @@ theorem A5_lower {c : ℝ≥0} {μ : Measure ℂ} {R : ℝ} (hR : 1 ≤ R) {z : 
     (.of_forall (kap_nonneg R z)), ← ENNReal.ofReal_coe_nnreal (p := c),
     ← ENNReal.ofReal_mul c.coe_nonneg, ← ENNReal.ofReal_mul' (by positivity)]
   refine ENNReal.ofReal_le_ofReal ?_
-  have h2 := (A4_kap hR0 hz).1
+  have h2 := (integral_kap_bounds hR0 hz).1
   have h3 : R / 2 - Real.log 2 ≤ Real.log (Real.cosh (R / 2)) := by
     have : Real.exp (R / 2) / 2 ≤ Real.cosh (R / 2) := by
       rw [Real.cosh_eq]
@@ -621,20 +622,22 @@ theorem A5_lower {c : ℝ≥0} {μ : Measure ℂ} {R : ℝ} (hR : 1 ≤ R) {z : 
   rw [mul_assoc]
   exact mul_le_mul_of_nonneg_left h4 c.coe_nonneg
 
-/-- A5: the bounds for the mass of the kernel for a weight with `c ≤ Δφ ≤ C`. -/
-theorem A5 {c C : ℝ≥0} {φ : ℂ → ℝ} {μ : Measure ℂ} (h : IsDW c C φ μ) {R : ℝ} (hR : 1 ≤ R) {z : ℂ}
-    (hz : z ∈ 𝔻) :
+/-- The bounds for the mass of the kernel for a weight with `c ≤ Δφ ≤ C`. -/
+theorem discMass_bounds {c C : ℝ≥0} {φ : ℂ → ℝ} {μ : Measure ℂ} (h : IsDW c C φ μ) {R : ℝ}
+    (hR : 1 ≤ R) {z : ℂ} (hz : z ∈ 𝔻) :
     ENNReal.ofReal (c * (R - 2)) ≤ discMass R μ z ∧ discMass R μ z ≤ ENNReal.ofReal (C * R) ∧
       (∫⁻ w in 𝔻, ENNReal.ofReal (gR R (dd z w)) ∂μ) / ENNReal.ofReal (2 * Real.pi) ≤
         discMass R μ z + ENNReal.ofReal (C / Real.pi) ∧
       discMass (R + 1) μ z ≤ discMass R μ z + ENNReal.ofReal (2 * C) := by
-  refine ⟨A5_lower hR hz (le_trans (Measure.le_iff'.2 fun s ↦ ?_) h.lower), A5_upper h.upper hR hz⟩
+  refine ⟨le_discMass hR hz (le_trans (Measure.le_iff'.2 fun s ↦ ?_) h.lower), discMass_upper_bounds
+    h.upper hR hz⟩
   simp only [smul_apply, ENNReal.smul_def, smul_eq_mul]
   gcongr
   exact Measure.restrict_le_self
 
-/-- A6: a separated sequence has at most `pack δ R` points in a disc of radius `R`. -/
-theorem A6 {δ R : ℝ} {Λ : Set ℂ} (hδ : 0 < δ) (hR : 0 < R) (hΛ : Sep δ Λ) {z : ℂ} (hz : z ∈ 𝔻) :
+/-- A separated sequence has at most `pack δ R` points in a disc of radius `R`. -/
+theorem ncard_le_pack {δ R : ℝ} {Λ : Set ℂ} (hδ : 0 < δ) (hR : 0 < R) (hΛ : Sep δ Λ) {z : ℂ}
+    (hz : z ∈ 𝔻) :
     (Λ ∩ {w | dd z w < R}).Finite ∧ ((Λ ∩ {w | dd z w < R}).ncard : ℝ) ≤ pack δ R := by
   set Γ := Λ ∩ {w | dd z w < R}
   have hΓ𝔻 : Γ ⊆ 𝔻 := inter_subset_left.trans hΛ.1
@@ -697,7 +700,8 @@ theorem Sep.locFin {δ : ℝ} {Λ : Set ℂ} (hδ : 0 < δ) (hΛ : Sep δ Λ) : 
   have hR0 : 0 < R := by
     have := Real.artanh_nonneg (norm_nonneg x)
     linarith
-  refine (A6 hδ hR0 hΛ (z := 0) (by simp)).1.subset (inter_subset_inter_right _ fun w hw ↦ ?_)
+  refine (ncard_le_pack hδ hR0 hΛ (z := 0) (by simp)).1.subset
+    (inter_subset_inter_right _ fun w hw ↦ ?_)
   have h : Real.artanh ‖w‖ ≤ Real.artanh ‖x‖ :=
     Real.artanh_le_artanh (by linarith [norm_nonneg w]) hx1 (hmax hw)
   change dd 0 w < R

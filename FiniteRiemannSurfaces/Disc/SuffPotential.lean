@@ -134,10 +134,10 @@ theorem integrable_potential_mul {p : ℝ → ℝ} {b : ℝ} (hp : IsRadialProfi
   simp only [Pi.add_apply, radialPotential_discInvolution_eq p b w z]
   ring
 
-/-- C4: the weak Laplacian of the transported potential. -/
-theorem C4 {q : ℝ → ℝ} {b : ℝ} (hp : AnalysisToolkit.IsRadialProfile (prof q) b)
-    {w : ℂ} (hw : w ∈ 𝔻) {χ : ℂ → ℝ} (hχ : ContDiff ℝ (⊤ : ℕ∞) χ) (hc : HasCompactSupport χ)
-    (hs : tsupport χ ⊆ 𝔻) :
+/-- The weak Laplacian of the transported potential. -/
+theorem integral_radialPotential_laplacian {q : ℝ → ℝ} {b : ℝ}
+    (hp : AnalysisToolkit.IsRadialProfile (prof q) b) {w : ℂ} (hw : w ∈ 𝔻) {χ : ℂ → ℝ}
+    (hχ : ContDiff ℝ (⊤ : ℕ∞) χ) (hc : HasCompactSupport χ) (hs : tsupport χ ⊆ 𝔻) :
     ∫ z, AnalysisToolkit.radialPotential (prof q) b (AnalysisToolkit.discInvolution w z) *
         Laplacian.laplacian χ z =
       (∫ z in 𝔻, 4 * qk q z w / ((1 - ‖z‖ ^ 2) ^ 2 * ∫ w, q (‖w‖ ^ 2) ∂areaDisc) * χ z) -
@@ -267,7 +267,7 @@ private theorem lintegral_radialPotential_le {q : ℝ → ℝ} {R : ℝ} (hR : 0
     rwa [h0, discInvolution_zero_right] at this
   have hlog : 0 < Real.log (Real.cosh ((R + 1) / 2)) :=
     Real.log_pos (Real.one_lt_cosh.2 (by positivity))
-  have hA := A4 (show 0 < R + 1 by linarith) hz
+  have hA := integral_gR (show 0 < R + 1 by linarith) hz
   have hint : Integrable (fun w ↦ gR (R + 1) (dd z w)) areaDisc := by
     refine Integrable.of_integral_ne_zero ?_
     rw [hA]
@@ -298,8 +298,8 @@ private theorem integrable_radialPotential_discInvolution {q : ℝ → ℝ} {R :
   refine (lintegral_ofReal_ne_top_iff_integrable hm.aestronglyMeasurable h1.1).1 ?_
   exact ne_top_of_le_ne_top ENNReal.ofReal_ne_top h1.2
 
-/-- C5: the averaged potential is continuous, nonnegative and bounded on the disc. -/
-theorem C5 {q : ℝ → ℝ} {R : ℝ} (hR : 0 < R)
+/-- The averaged potential is continuous, nonnegative and bounded on the disc. -/
+theorem averagedPotential_bounds {q : ℝ → ℝ} {R : ℝ} (hR : 0 < R)
     (hp : AnalysisToolkit.IsRadialProfile (prof q) (Real.tanh ((R + 1) / 2) ^ 2)) {c C : ℝ≥0}
     {φ : ℂ → ℝ} {μ : Measure ℂ} (h : IsDW c C φ μ) :
     ContinuousOn (Vq q (Real.tanh ((R + 1) / 2) ^ 2) μ) 𝔻 ∧ ∀ z ∈ 𝔻,
@@ -422,7 +422,7 @@ theorem integral_potential_mul_laplacian {q : ℝ → ℝ} {b : ℝ}
     (hχ : ContDiff ℝ (⊤ : ℕ∞) χ) (hc : HasCompactSupport χ) (hs : tsupport χ ⊆ 𝔻) :
     ∫ z, radialPotential (prof q) b (discInvolution w z) * Δ χ z =
       (∫ z, χ z * qk q z w / (∫ y, q (‖y‖ ^ 2) ∂areaDisc) ∂areaDisc) - χ w := by
-  rw [C4 hp hw hχ hc hs]
+  rw [integral_radialPotential_laplacian hp hw hχ hc hs]
   congr 1
   have key : ∀ f : ℂ → ℝ, ∫ z, f z ∂areaDisc =
       ∫ z in 𝔻, 4 * ((1 - ‖z‖ ^ 2)⁻¹ ^ 2 * f z) := fun f ↦ by
@@ -529,7 +529,7 @@ theorem integral_Vq_mul_laplacian {q : ℝ → ℝ} {R : ℝ} (hR : 0 < R)
   have hΔs : HasCompactSupport (Δ χ) := hc.laplacian
   have hΔt : tsupport (Δ χ) ⊆ 𝔻 := (TauCeti.tsupport_laplacian_subset χ).trans hs
   have := h.weight.sigmaFinite isOpen_ball
-  have hV := C5 hR hp h
+  have hV := averagedPotential_bounds hR hp h
   rw [← hb] at hV
   have hGm := measurable_radialPotential_discInvolution hp
   have hjoint : Integrable (fun x : ℂ × ℂ ↦

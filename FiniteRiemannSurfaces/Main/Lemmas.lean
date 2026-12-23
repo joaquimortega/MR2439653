@@ -162,7 +162,7 @@ theorem uniform_discs : ∃ r₁ ∈ Ioc (0 : ℝ) 1, ∃ B ≥ (1 : ℝ), ∀ p
   refine ⟨r₁, hr₁, B, hB, fun p hp ↦ ?_⟩
   obtain ⟨f, hf, hi, h0, hq⟩ := h p hp
   refine ⟨f, hf, hi, h0, fun q hqS hd ↦ hq q ?_⟩
-  exact (ENNReal.lt_ofReal_iff_toReal_lt ((N1 S hH).1 p hp q hqS)).2 hd
+  exact (ENNReal.lt_ofReal_iff_toReal_lt ((dS_finite_continuous_triangle S hH).1 p hp q hqS)).2 hd
 
 omit [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [PreconnectedSpace X] [BorelSpace X] hS hH in
 /-- Upper bound of the pull-back of the Laplacian by an injective disc. -/

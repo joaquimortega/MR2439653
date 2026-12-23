@@ -192,8 +192,10 @@ private theorem exists_restrict_le_volume (C : ℝ≥0) {t : ℝ} (ht : 0 ≤ t)
   simp only [smul_apply, smul_eq_mul, ENNReal.coe_mul, ENNReal.ofReal]
   ring
 
-/-- C7: local phases. -/
-theorem C7 (C : ℝ≥0) (r : ℝ) : ∃ A : ℝ, ∀ c φ μ, IsDW c C φ μ → ∀ a ∈ 𝔻, ∃ H : ℂ → ℂ,
+/-- In the discs of radius `r` a weight is the real part of a holomorphic function up to a bounded
+error. -/
+theorem exists_local_phase (C : ℝ≥0) (r : ℝ) : ∃ A : ℝ, ∀ c φ μ, IsDW c C φ μ → ∀ a ∈ 𝔻,
+    ∃ H : ℂ → ℂ,
     DifferentiableOn ℂ H (𝔻 ∩ {z | dd z a < r}) ∧ ∀ z ∈ 𝔻, dd z a < r → |(H z).re - φ z| ≤ A := by
   set t : ℝ := max (Real.tanh (r / 2)) 0
   have ht0 : 0 ≤ t := le_max_right _ _
@@ -501,12 +503,12 @@ private theorem exists_datum {A N : ℝ} (hN0 : 0 ≤ N)
     simp [hu₀, hX, hG, h1, h3]
   exact ⟨u₀, g, hu₀s, hgs, hψg, hu₀z, hu₀b, hgb⟩
 
-/-- C9: peak functions. -/
-theorem C9 (c C : ℝ≥0) (hc : 0 < c) : ∃ K₁ : ℝ≥0, ∀ φ μ, IsDW c C φ μ →
+/-- Peak functions: a function of norm at most `K₁` with the largest possible value at `z`. -/
+theorem exists_peak_function (c C : ℝ≥0) (hc : 0 < c) : ∃ K₁ : ℝ≥0, ∀ φ μ, IsDW c C φ μ →
     ∀ p : ℝ≥0∞, 1 ≤ p → ∀ z ∈ 𝔻, ∃ f, MemP p φ f ∧
       f z = (Real.exp (φ z) * (1 - ‖z‖ ^ 2) ^ (-(p.toReal)⁻¹) : ℝ) ∧ eLpNorm (wt φ f) p dm1 ≤
       K₁ := by
-  obtain ⟨A, hA⟩ := C7 C 2
+  obtain ⟨A, hA⟩ := exists_local_phase C 2
   obtain ⟨M, hM0, hM⟩ := dm1_disc_le
   obtain ⟨N, hN0, hN⟩ := exists_bound_deriv_bump
   obtain ⟨B, hB⟩ := FRS.dbar_smooth_disc (a := 4 * c) (b := 4 * C) (by positivity) dm1 rfl

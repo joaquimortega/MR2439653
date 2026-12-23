@@ -122,7 +122,7 @@ theorem P_props {z : X} (hz : z ∈ S.carrier) {r : ℝ} (hr : 0 < r) :
   refine ⟨fun x ↦ ?_, green_self hzV, fun x hx ↦ green_eq_zero hx⟩
   rcases eq_or_ne x z with rfl | h
   · exact (green_self hzV).ge
-  · exact (G1 S hH (isOpen_disc S hH z r) (fun _ h ↦ h.1) hzV).1 x h
+  · exact (green_nonneg_mono S hH (isOpen_disc S hH z r) (fun _ h ↦ h.1) hzV).1 x h
 
 omit [MeasurableSpace X] [BorelSpace X] in
 /-- The function `P` read in a collar is measurable. -/
@@ -160,7 +160,8 @@ theorem measurableSet_dist_lt {z : X} (hz : z ∈ S.carrier) (a : ℝ) :
     MeasurableSet (S.carrier ∩ {w | dS S z w < a}) ∧
       MeasurableSet (S.carrier ∩ {w | a < dS S z w}) := by
   have hc : ContinuousOn (fun w ↦ dS S z w) S.carrier :=
-    (N1 S hH).2.1.comp (continuousOn_const.prodMk continuousOn_id) fun w hw ↦ ⟨hz, hw⟩
+    (dS_finite_continuous_triangle S hH).2.1.comp (continuousOn_const.prodMk continuousOn_id)
+      fun w hw ↦ ⟨hz, hw⟩
   exact ⟨(hc.isOpen_inter_preimage S.isOpen_carrier isOpen_Iio).measurableSet,
     (hc.isOpen_inter_preimage S.isOpen_carrier isOpen_Ioi).measurableSet⟩
 
@@ -221,8 +222,8 @@ theorem lintegral_collarP_mul_ek {s₀ s₁ R s D r : ℝ} (h₀ : ∀ i, S.inne
   set U := e.target ∩ e.symm ⁻¹' (V \ {z})
   have hU : IsOpen U := e.isOpen_inter_preimage_symm (hV.sdiff isClosed_singleton)
   have hu : InnerProductSpace.HarmonicOnNhd u U :=
-    (G2 S hH hV (fun _ h ↦ h.1) hzV i).1
-  have hfin := (N1 S hH).1
+    (green_harmonic_submean S hH hV (fun _ h ↦ h.1) hzV i).1
+  have hfin := (dS_finite_continuous_triangle S hH).1
   have hxS : e.symm w ∈ S.carrier :=
     funnel_subset_carrier S i s₀ (collar_coord S h₀ i (hs₀₁.trans_lt hw) hw1).2.1
   have hsub : ∀ ζ ∈ 𝔻, dd ζ w ≤ R → ζ ∈ U := by
@@ -235,7 +236,7 @@ theorem lintegral_collarP_mul_ek {s₀ s₁ R s D r : ℝ} (h₀ : ∀ i, S.inne
       unfold dS
       rw [← ENNReal.toReal_add (hfin z hz _ hxS) (hfin _ hxS _ hyS)]
       exact ENNReal.toReal_mono (ENNReal.add_ne_top.2 ⟨hfin z hz _ hxS, hfin _ hxS _ hyS⟩)
-        ((N1 S hH).2.2 _ _ _)
+        ((dS_finite_continuous_triangle S hH).2.2 _ _ _)
     have h2 : dS S z (e.symm w) ≤ dS S z (e.symm ζ) + dS S (e.symm w) (e.symm ζ) := by
       have hcomm : dS S (e.symm w) (e.symm ζ) = dS S (e.symm ζ) (e.symm w) := by
         unfold dS
@@ -244,7 +245,7 @@ theorem lintegral_collarP_mul_ek {s₀ s₁ R s D r : ℝ} (h₀ : ∀ i, S.inne
       unfold dS
       rw [← ENNReal.toReal_add (hfin z hz _ hyS) (hfin _ hyS _ hxS)]
       exact ENNReal.toReal_mono (ENNReal.add_ne_top.2 ⟨hfin z hz _ hyS, hfin _ hyS _ hxS⟩)
-        ((N1 S hH).2.2 _ _ _)
+        ((dS_finite_continuous_triangle S hH).2.2 _ _ _)
     refine ⟨ht, ⟨hyS, ?_⟩, fun h ↦ ?_⟩
     · rw [ENNReal.lt_ofReal_iff_toReal_lt (hfin z hz _ hyS)]
       change dS S z (e.symm ζ) < r
@@ -254,7 +255,7 @@ theorem lintegral_collarP_mul_ek {s₀ s₁ R s D r : ℝ} (h₀ : ∀ i, S.inne
       linarith [hgood.2.1]
   have hR0 : 0 < R := by linarith
   have hint := integrable_harmonic_mul_kap hR0 hw𝔻 hsub hu
-  have hmean := C1 hR hw𝔻 hU hsub hu
+  have hmean := integral_harmonic_mul_kap hR hw𝔻 hU hsub hu
   have hP := (P_props S hH hz hr).1
   have hu0 : ∀ ζ, 0 ≤ u ζ * kap R ζ w := fun ζ ↦ mul_nonneg (hP _) (kap_nonneg' _ _ _)
   have hwt : w ∈ e.target := (collar_coord S h₀ i (hs₀₁.trans_lt hw) hw1).1
@@ -359,10 +360,10 @@ theorem countable_of_separated {Λ : Set X} (hΛ : Λ ⊆ S.carrier)
   have h : Λ ⊆ ⋃ n : ℕ, Λ ∩ hypDisc S.carrier x n := fun l hl ↦ by
     obtain ⟨n, hn⟩ := exists_nat_gt (dS S x l)
     refine mem_iUnion.2 ⟨n, hl, hΛ hl, ?_⟩
-    rw [ENNReal.lt_ofReal_iff_toReal_lt ((N1 S hH).1 x hx l (hΛ hl))]
+    rw [ENNReal.lt_ofReal_iff_toReal_lt ((dS_finite_continuous_triangle S hH).1 x hx l (hΛ hl))]
     exact hn
   refine (countable_iUnion fun n : ℕ ↦ ?_).mono h
-  obtain ⟨N, hN⟩ := (A5 S hS hH hΛ hsep).1 n
+  obtain ⟨N, hN⟩ := (exists_card_le_and_separated S hS hH hΛ hsep).1 n
   exact (finite_of_encard_le_coe (hN x hx)).countable
 
 omit [PreconnectedSpace X] in
@@ -371,13 +372,13 @@ bounded. -/
 theorem exists_discSum_le {Λ : Set X} (hΛ : Λ ⊆ S.carrier)
     (hsep : IsUniformlySeparated S.carrier Λ) {s₀ R : ℝ} (h₀ : ∀ i, S.inner i < s₀) (h₁ : s₀ < 1)
     (hR : 0 < R) : ∃ M : ℝ≥0, ∀ i, ∀ ζ ∈ 𝔻, discSum R (S.pts i s₀ Λ) ζ ≤ M := by
-  obtain ⟨δ, hδ, h⟩ := (A5 S hS hH hΛ hsep).2 s₀ h₁ h₀
+  obtain ⟨δ, hδ, h⟩ := (exists_card_le_and_separated S hS hH hΛ hsep).2 s₀ h₁ h₀
   refine ⟨(⌊pack δ R⌋₊ : ℝ≥0) * kapBound.toNNReal, fun i ζ hζ ↦ ?_⟩
   have hsepi : Sep δ (S.pts i s₀ Λ) := by
     refine ⟨?_, h i⟩
     rintro _ ⟨x, hx, rfl⟩
     exact mem_ball_zero_iff.2 hx.2.2.2
-  obtain ⟨hfin, hcard⟩ := A6 hδ hR hsepi hζ
+  obtain ⟨hfin, hcard⟩ := ncard_le_pack hδ hR hsepi hζ
   set F := hfin.toFinset
   have h1 : discSum R (S.pts i s₀ Λ) ζ = ∑ l ∈ F, ENNReal.ofReal (kap R ζ l) := by
     unfold discSum
@@ -645,7 +646,7 @@ theorem densityRatio_eq [MeasurableSpace X] [BorelSpace X] (μ : Measure X) {Λ 
     swap
     · rw [indicator_of_notMem (fun h : l ∈ t ↦ hl h.1),
         indicator_of_notMem (fun h : l ∈ Λ ∩ {w | 1 / 2 < dS S z w} ↦ hl h.1)]
-    have hfin := (N1 S hH).1 z hz l (hΛ hl)
+    have hfin := (dS_finite_continuous_triangle S hH).1 z hz l (hΛ hl)
     have hhalf : ENNReal.ofReal (1 / 2) < hypEDist S.carrier z l ↔ 1 / 2 < dS S z l :=
       ENNReal.ofReal_lt_iff_lt_toReal (by norm_num) hfin
     by_cases h2 : 1 / 2 < dS S z l
@@ -700,8 +701,9 @@ theorem exists_mass_P {μ : Measure X} (hb : HasBoundedLaplacian S.carrier μ) :
     ring
   · refine ENNReal.div_ne_top ?_ hp0
     -- the disc lies in a compact set of the surface, where `P` is below the Green function
-    obtain ⟨K, hKS, hKc, hK⟩ := N3 S hS hH isCompact_singleton (singleton_subset_iff.2 hz) r
-    obtain ⟨M, hM⟩ := (G4 S hS hH hA).1 K hKS hKc
+    obtain ⟨K, hKS, hKc, hK⟩ := exists_isCompact_hypDisc_subset S hS hH isCompact_singleton
+      (singleton_subset_iff.2 hz) r
+    obtain ⟨M, hM⟩ := (exists_lintegral_green_le S hS hH hA).1 K hKS hKc
     have hVK : V ⊆ K := hK z rfl
     have h1 : ∫⁻ w in V, ENNReal.ofReal (P S r z w) ∂A ≤ M := by
       refine le_trans ?_ (hM z hz)
@@ -710,9 +712,10 @@ theorem exists_mass_P {μ : Measure X} (hb : HasBoundedLaplacian S.carrier μ) :
       refine ENNReal.ofReal_le_ofReal ?_
       rcases eq_or_ne w z with rfl | hne
       · rw [hP.2.1]
-        exact (G1 S hH S.isOpen_carrier subset_rfl hz).2.2 S.carrier S.isOpen_carrier
+        exact (green_nonneg_mono S hH S.isOpen_carrier subset_rfl hz).2.2 S.carrier S.isOpen_carrier
           subset_rfl subset_rfl w |> fun _ ↦ green_self hz |>.ge
-      · exact (G1 S hH hVo hVS (mem_disc S hz hr)).2.2 S.carrier S.isOpen_carrier hVS subset_rfl
+      · exact (green_nonneg_mono S hH hVo hVS (mem_disc S hz hr)).2.2 S.carrier S.isOpen_carrier hVS
+          subset_rfl
           w hne
     rw [hres]
     refine ne_top_of_le_ne_top (ENNReal.mul_ne_top ENNReal.coe_ne_top

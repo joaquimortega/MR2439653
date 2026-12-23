@@ -226,7 +226,7 @@ theorem density_iff_disc {μ : Measure X}
     rw [Measure.map_id, hfun]
   have hsub : ∀ i, S.pts i s₀ Λ ⊆ 𝔻 := fun i w hw ↦ mem_ball_zero_iff.2 (hpts i hw).2
   have hsep' : ∀ i, IsUniformlySeparated 𝔻 (S.pts i s₀ Λ) := fun i ↦ by
-    obtain ⟨δ, hδ, h⟩ := (A5 S hS hH hΛ hsep).2 s₀ h₁ h₀
+    obtain ⟨δ, hδ, h⟩ := (exists_card_le_and_separated S hS hH hΛ hsep).2 s₀ h₁ h₀
     refine ⟨δ / 2, half_pos hδ, fun a ha b hb hab ↦ disjoint_left.2 fun w hwa hwb ↦ ?_⟩
     have ha1 := hsub i ha
     have hb1 := hsub i hb

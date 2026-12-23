@@ -98,7 +98,8 @@ private theorem exists_end_data (S : FiniteSurface X) {φ : X → ℝ} {μ : Mea
   have hsub : S.pts i s₀ Λ ⊆ 𝔻 := by
     rintro _ ⟨x, hx, rfl⟩
     exact mem_ball_zero_iff.2 hx.2.2.2
-  obtain ⟨δ, hδ, h⟩ := (A5 S hg.isCompact_closure hg.hasFunction hΛ hsep).2 s₀ hs1 hs
+  obtain ⟨δ, hδ, h⟩ := (exists_card_le_and_separated S hg.isCompact_closure hg.hasFunction hΛ
+    hsep).2 s₀ hs1 hs
   refine ⟨hsub, (uniformlySeparated_iff (unitDisc (S.inner i) (S.inner_mem i)) hsub).2
     ⟨δ, hδ, fun a ha b hb' hab ↦ ?_⟩⟩
   change _ ≤ hypEDist (ball (0 : ℂ) 1) a b

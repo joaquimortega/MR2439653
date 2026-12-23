@@ -230,10 +230,10 @@ theorem interp_of_discSum_le (c C : ℝ≥0) (hc : 0 < c) (δ ε : ℝ) (hδ : 0
   have hε'1 : ε' < 1 := by
     rw [← NNReal.coe_lt_coe, hε'R, NNReal.coe_one]
     exact (min_le_right _ _).trans_lt (by norm_num)
-  obtain ⟨R₀, hC6⟩ := C6 c C hc hδ'0 hε'0 hε'1
+  obtain ⟨R₀, hC6⟩ := exists_zeros_comparable c C hc hδ'0 hε'0 hε'1
   refine ⟨R₀, fun R hR ↦ ?_⟩
   obtain ⟨C₆, hC₆, hF⟩ := hC6 R hR
-  obtain ⟨A, hA⟩ := C7 C 1
+  obtain ⟨A, hA⟩ := exists_local_phase C 1
   obtain ⟨B, hB⟩ := dbarEstimate (ε' * c / 2) C (div_pos (mul_pos hε'0 hc) two_pos)
   obtain ⟨MX, hsm⟩ := exists_smooth_interp hδ'0 (min_le_right δ 1)
   set t := Real.tanh (δ' / 8) with ht

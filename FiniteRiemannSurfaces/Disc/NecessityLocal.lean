@@ -18,9 +18,9 @@ open scoped Manifold ENNReal NNReal
 
 namespace FRS.Disc
 
-/-- D1, from I1 of M11 (`Norms.lean`). `Λ` is arbitrary. -/
-theorem D1 {φ : ℂ → ℝ} (hφ : ContinuousOn φ 𝔻) {Λ : Set ℂ} (hΛ : Λ ⊆ 𝔻) (h :
-    IsInterpolating 𝔻 φ Λ) :
+/-- For an interpolating set the interpolation has a constant; `Λ` is arbitrary. -/
+theorem exists_isInterpSup {φ : ℂ → ℝ} (hφ : ContinuousOn φ 𝔻) {Λ : Set ℂ} (hΛ : Λ ⊆ 𝔻)
+    (h : IsInterpolating 𝔻 φ Λ) :
     ∃ K, IsInterpSup φ Λ K := by
   have : IsManifold 𝓘(ℂ) 1 ℂ := inferInstance
   have hind : ∀ (S : Set ℂ) (f : ℂ → ℂ), supNorm S φ (S.indicator f) = supNorm S φ f :=
@@ -32,8 +32,9 @@ theorem D1 {φ : ℂ → ℝ} (hφ : ContinuousOn φ 𝔻) {Λ : Set ℂ} (hΛ :
   rw [hind, hind] at hfn
   exact ⟨f, mdifferentiableOn_iff_differentiableOn.1 hf, hfv, hfn⟩
 
-/-- D7: a set of interpolation is separated, uniformly. -/
-theorem D7 (C K : ℝ≥0) : ∃ δ > (0 : ℝ), ∀ c φ μ, IsDW c C φ μ → ∀ Λ ⊆ 𝔻, IsInterpSup φ Λ K →
+/-- A set of interpolation is separated, uniformly. -/
+theorem exists_sep_of_isInterpSup (C K : ℝ≥0) : ∃ δ >
+    (0 : ℝ), ∀ c φ μ, IsDW c C φ μ → ∀ Λ ⊆ 𝔻, IsInterpSup φ Λ K →
     Sep δ Λ := by
   obtain ⟨C_L, hC_L, hL⟩ := lipschitz_wt C
   have : (1 : ℝ) ≤ max (K : ℝ) 1 := le_max_right _ _
@@ -105,12 +106,14 @@ theorem isInterpWith_top_iff {φ : ℂ → ℝ} (hφ : ContinuousOn φ 𝔻) {Λ
       exact hfn.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hv)
     · rwa [hf f hfd, hd]
 
-/-- D2, value at a point; `f` is holomorphic only on `D(l, 1/2)`. For `p = ∞` the factor is `1`. -/
-theorem D2_value (C : ℝ≥0) : ∃ C_D : ℝ≥0, ∀ c φ μ, IsDW c C φ μ → ∀ l ∈ 𝔻, ∀ p : ℝ≥0∞, 1 ≤ p →
+/-- The value at a point is bounded by the local norm; `f` is holomorphic only on `D(l, 1/2)`. For
+`p = ∞` the factor is `1`. -/
+theorem exists_value_le_eLpNorm (C : ℝ≥0) :
+    ∃ C_D : ℝ≥0, ∀ c φ μ, IsDW c C φ μ → ∀ l ∈ 𝔻, ∀ p : ℝ≥0∞, 1 ≤ p →
     ∀ f, DifferentiableOn ℂ f (𝔻 ∩ {z | dd z l < 1 / 2}) →
       ENNReal.ofReal ((1 - ‖l‖ ^ 2) ^ (p.toReal)⁻¹) * ‖wt φ f l‖ₑ ≤
         C_D * eLpNorm ((𝔻 ∩ {z | dd z l < 1 / 2}).indicator (wt φ f)) p dm1 := by
-  obtain ⟨A, hA⟩ := C7 C 1
+  obtain ⟨A, hA⟩ := exists_local_phase C 1
   obtain ⟨C₁, _, hloc⟩ := exists_local_bound A
   refine ⟨(Real.exp A * C₁).toNNReal, fun c φ μ h l hl p hp f hf ↦ ?_⟩
   obtain ⟨H, hH, hHA⟩ := hA c φ μ h l hl
@@ -132,8 +135,8 @@ theorem D2_value (C : ℝ≥0) : ∃ C_D : ℝ≥0, ∀ c φ μ, IsDW c C φ μ 
   rw [← mul_assoc, ← ENNReal.ofReal_mul (Real.exp_nonneg _)]
   rfl
 
-/-- D2, oscillation with a local phase `H` (C7). -/
-theorem D2_osc (A : ℝ) : ∃ C_D : ℝ≥0, ∀ φ : ℂ → ℝ, ∀ l ∈ 𝔻, ∀ H : ℂ → ℂ,
+/-- The oscillation at a point, with a local phase `H`, is bounded by the local norm. -/
+theorem exists_osc_le_eLpNorm (A : ℝ) : ∃ C_D : ℝ≥0, ∀ φ : ℂ → ℝ, ∀ l ∈ 𝔻, ∀ H : ℂ → ℂ,
     DifferentiableOn ℂ H (𝔻 ∩ {z | dd z l < 1}) → (∀ z ∈ 𝔻, dd z l < 1 → |(H z).re - φ z| ≤ A) →
     ∀ p : ℝ≥0∞, 1 ≤ p → ∀ f, DifferentiableOn ℂ f (𝔻 ∩ {z | dd z l < 1 / 2}) → ∀ η ≤ (1 / 8 : ℝ),
     ∀ l' ∈ 𝔻, dd l' l ≤ η →
@@ -192,25 +195,28 @@ theorem D2_osc (A : ℝ) : ∃ C_D : ℝ≥0, ∀ φ : ℂ → ℝ, ∀ l ∈ �
     ENNReal.ofReal_toReal hEt, ENNReal.ofReal_mul (by positivity)] at h4
   exact h4
 
-/-- D2, sum over a separated set; `f` is holomorphic only near the points of `Λ` (used by M11,
+/-- The norm on a separated set is bounded by the local norms; `f` is holomorphic only near the
+points of `Λ` (used by M11,
     `HasPP`). -/
-theorem D2_sum (C : ℝ≥0) {δ : ℝ} (hδ : 0 < δ) : ∃ K : ℝ≥0, ∀ c φ μ, IsDW c C φ μ → ∀ Λ, Sep δ Λ →
+theorem exists_eLpNorm_cnt1_le_local (C : ℝ≥0) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ K : ℝ≥0, ∀ c φ μ, IsDW c C φ μ → ∀ Λ, Sep δ Λ →
     ∀ p : ℝ≥0∞, 1 ≤ p → ∀ f,
       (∀ l ∈ Λ, DifferentiableOn ℂ f (𝔻 ∩ {z | dd z l < 1 / 2})) →
       eLpNorm (wt φ f) p (cnt1 Λ) ≤ K * eLpNorm ((𝔻 ∩ {z | ∃ l ∈ Λ, dd z l < 1 / 2}).indicator
       (wt φ f)) p dm1 := by
-  obtain ⟨C_D, hD⟩ := D2_value C
+  obtain ⟨C_D, hD⟩ := exists_value_le_eLpNorm C
   refine ⟨(max 1 (pack δ (1 / 2))).toNNReal * C_D, fun c φ μ h Λ hΛ p hp f hf ↦ ?_⟩
   rw [ENNReal.coe_mul]
   exact eLpNorm_cnt1_le_of_local hδ hΛ hp (wt φ f) (wt φ f) C_D fun l hl ↦
     hD c φ μ h l (hΛ.1 hl) p hp f (hf l hl)
 
-/-- D2: the values of a function of the space on a separated set. -/
-theorem D2_plancherel (C : ℝ≥0) {δ : ℝ} (hδ : 0 < δ) : ∃ K : ℝ≥0, ∀ c φ μ, IsDW c C φ μ → ∀ Λ,
+/-- The values of a function of the space on a separated set. -/
+theorem exists_eLpNorm_cnt1_le (C : ℝ≥0) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ K : ℝ≥0, ∀ c φ μ, IsDW c C φ μ → ∀ Λ,
     Sep δ Λ →
     ∀ p : ℝ≥0∞, 1 ≤ p → ∀ f, MemP p φ f → eLpNorm (wt φ f) p (cnt1 Λ) ≤ K * eLpNorm
     (wt φ f) p dm1 := by
-  obtain ⟨K, hK⟩ := D2_sum C hδ
+  obtain ⟨K, hK⟩ := exists_eLpNorm_cnt1_le_local C hδ
   refine ⟨K, fun c φ μ h Λ hΛ p hp f hf ↦ ?_⟩
   refine (hK c φ μ h Λ hΛ p hp f fun l _ ↦ hf.1.mono inter_subset_left).trans
     (mul_le_mul_right ?_ _)
@@ -224,14 +230,15 @@ theorem D2_plancherel (C : ℝ≥0) {δ : ℝ} (hδ : 0 < δ) : ∃ K : ℝ≥0,
   rw [eLpNorm_indicator_eq_eLpNorm_restrict hU.nullMeasurableSet]
   exact eLpNorm_mono_measure _ Measure.restrict_le_self
 
-/-- D4: a test function which vanishes on a separated set away from `z`. -/
-theorem D4 (c C : ℝ≥0) (hc : 0 < c) {δ : ℝ} (hδ : 0 < δ) (K : ℝ≥0) : ∃ K₂ : ℝ≥0,
+/-- A test function which vanishes on a separated set away from `z`. -/
+theorem exists_vanishing_test_function (c C : ℝ≥0) (hc : 0 < c) {δ : ℝ} (hδ : 0 < δ) (K : ℝ≥0) :
+    ∃ K₂ : ℝ≥0,
     ∀ φ μ, IsDW c C φ μ → ∀ Λ', Sep δ Λ' → ∀ p : ℝ≥0∞, 1 ≤ p → IsInterpWith p φ Λ' K →
       ∀ z ∈ 𝔻, (∀ l ∈ Λ', 1 / 4 ≤ dd z l) → ∃ f, MemP p φ f ∧ (∀ l ∈ Λ', f l = 0) ∧
         f z = (Real.exp (φ z) * (1 - ‖z‖ ^ 2) ^ (-(p.toReal)⁻¹) : ℝ) ∧ eLpNorm (wt φ f) p dm1 ≤
         K₂ := by
-  obtain ⟨K₁, h9⟩ := C9 c C hc
-  obtain ⟨Kp, hpl⟩ := D2_plancherel C hδ
+  obtain ⟨K₁, h9⟩ := exists_peak_function c C hc
+  obtain ⟨Kp, hpl⟩ := exists_eLpNorm_cnt1_le C hδ
   refine ⟨K₁ + K * (9 * (Kp * K₁)), fun φ μ h Λ hΛ p hp hi z hz hfar ↦ ?_⟩
   have hz1 := mem_ball_zero_iff.1 hz
   obtain ⟨f₀, hf₀, hf₀z, hf₀n⟩ := h9 φ μ h p hp z hz

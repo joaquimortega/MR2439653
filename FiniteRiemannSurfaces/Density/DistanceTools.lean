@@ -168,7 +168,7 @@ theorem dS_metric (hH : HasFunction (closure S.carrier)) :
       ∀ p ∈ S.carrier, ∀ q ∈ S.carrier, ∀ x ∈ S.carrier, dS S p x ≤ dS S p q + dS S q x := by
   refine ⟨fun p ↦ by simp [dS, hypEDist_self], fun p q ↦ by rw [dS, dS, hypEDist_comm],
     fun p q ↦ ENNReal.toReal_nonneg, fun p hp q hq x hx ↦ ?_⟩
-  have hfin := (N1 S hH).1
+  have hfin := (dS_finite_continuous_triangle S hH).1
   rw [dS, dS, dS, ← ENNReal.toReal_add (hfin p hp q hq) (hfin q hq x hx)]
   exact ENNReal.toReal_mono (ENNReal.add_ne_top.2 ⟨hfin p hp q hq, hfin q hq x hx⟩)
     (hypEDist_triangle p q x)
@@ -178,7 +178,7 @@ omit [PreconnectedSpace X] [MeasurableSpace X] [BorelSpace X] in
 theorem exists_dS_le (hH : HasFunction (closure S.carrier)) {K : Set X} (hK : IsCompact K)
     (hKS : K ⊆ S.carrier) : ∃ D : ℝ, 0 ≤ D ∧ ∀ x ∈ K, ∀ y ∈ K, dS S x y ≤ D := by
   have hc : ContinuousOn (fun x : X × X ↦ dS S x.1 x.2) (K ×ˢ K) :=
-    (N1 S hH).2.1.mono (prod_mono hKS hKS)
+    (dS_finite_continuous_triangle S hH).2.1.mono (prod_mono hKS hKS)
   obtain ⟨D, hD⟩ := (hK.prod hK).bddAbove_image hc
   exact ⟨max D 0, le_max_right _ _, fun x hx y hy ↦
     (hD ⟨(x, y), ⟨hx, hy⟩, rfl⟩).trans (le_max_left _ _)⟩
@@ -391,9 +391,9 @@ theorem dd_le_funnel (hH : HasFunction (closure S.carrier)) (i : Fin S.numEnds)
     dd (S.collar i p) (S.collar i q) ≤ (1 + η) * (dS S p q + 1) + 4 * Real.artanh s := by
   have hpS : p ∈ S.carrier := (S.mem_carrier_iff i _ hp).2 hp2
   have hqS : q ∈ S.carrier := (S.mem_carrier_iff i _ hq).2 hq2
-  obtain ⟨γ, h1, h2, h3, h5, h6⟩ := N2 S hH hpS hqS one_pos
+  obtain ⟨γ, h1, h2, h3, h5, h6⟩ := exists_path_sum_dS_le S hH hpS hqS one_pos
   have hc : ContinuousOn (fun x : ℝ × ℝ ↦ dS S (γ x.1) (γ x.2)) (Icc 0 1 ×ˢ Icc 0 1) :=
-    (N1 S hH).2.1.comp (h1.prodMap h1) (h2.prodMap h2)
+    (dS_finite_continuous_triangle S hH).2.1.comp (h1.prodMap h1) (h2.prodMap h2)
   obtain ⟨δ, hδ0, hδ⟩ := Metric.uniformContinuousOn_iff.1
     ((isCompact_Icc.prod isCompact_Icc).uniformContinuousOn_of_continuous hc) 1 one_pos
   have hmet := dS_metric S hH

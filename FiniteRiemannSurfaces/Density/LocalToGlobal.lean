@@ -181,7 +181,7 @@ private theorem tsum_collarP_le_of_LCp {μ A : Measure X} {Λ : Set X} (hΛc : �
         have hres : ν.restrict 𝔻 = ν := by
           refine Measure.restrict_eq_self_of_ae_mem ?_
           exact (ae_push_mem S i s₀ μ).mono fun w hw ↦ mem_ball_zero_iff.2 hw.2
-        have hF := (A5_upper hνle hR hζ).1
+        have hF := (discMass_upper_bounds hνle hR hζ).1
         rw [discMass, hres, ← hp, ENNReal.div_le_iff hp0 hpt] at hF
         rw [lintegral_const_mul _ hek', mul_comm]
         exact mul_le_mul_left hF _
@@ -221,27 +221,27 @@ private theorem tsum_collarP_le_of_LCp {μ A : Measure X} {Λ : Set X} (hΛc : �
         rw [mul_add, show a * (a⁻¹ * (M * ↑B) * E) = a * a⁻¹ * (M * (B * E)) by ring,
           ENNReal.mul_inv_cancel ha0 hat, one_mul]
 
-/-- **C3.** The upper local condition at every end bounds the sum of `P` over the sequence by its
+/-- The upper local condition at every end bounds the sum of `P` over the sequence by its
 integral, up to a small error. -/
-theorem C3 {μ : Measure X} (hb : HasBoundedLaplacian S.carrier μ)
-    {Λ : Set X} (hΛ : Λ ⊆ S.carrier) (hsep : IsUniformlySeparated S.carrier Λ) {s₀ R ε s η : ℝ}
+theorem exists_tsum_P_le_of_LCp {μ : Measure X} (hb : HasBoundedLaplacian S.carrier μ) {Λ : Set X}
+    (hΛ : Λ ⊆ S.carrier) (hsep : IsUniformlySeparated S.carrier Λ) {s₀ R ε s η : ℝ}
     (h₀ : ∀ i, S.inner i < s₀) (h₁ : s₀ < 1) (hR : 1 ≤ R) (hε : 0 < ε) (hε' : ε < 1) (hs : s < 1)
-    (hη : 0 < η)
-    (h : ∀ i, LCp R ε s (S.pts i s₀ Λ) (S.push i s₀ μ)) : ∃ C : ℝ, ∀ z ∈ S.carrier, ∀ r > 0,
+    (hη : 0 < η) (h : ∀ i, LCp R ε s (S.pts i s₀ Λ) (S.push i s₀ μ)) :
+    ∃ C : ℝ, ∀ z ∈ S.carrier, ∀ r > 0,
       ∑' l : ↥(Λ ∩ {w | 1 / 2 < dS S z w}), ENNReal.ofReal (P S r z l) ≤
         ENNReal.ofReal (1 - ε) * ((∫⁻ w, ENNReal.ofReal (P S r z w) ∂μ) / ENNReal.ofReal (2 *
         Real.pi)) +
           ENNReal.ofReal (η * r + C) := by
   -- the radii, the areas and the constants
   obtain ⟨s₁, s₂, D, hs₀₁, hss₁, hs₁₂, hs₂, hD, hnear, hbad⟩ :=
-    C2 S hH h₀ h₁ hR (max_lt hs h₁ : max s s₀ < 1)
+    exists_averaging_setting S hH h₀ h₁ hR (max_lt hs h₁ : max s s₀ < 1)
   set s' := max s s₀
   have hss' : s ≤ s' := le_max_left _ _
   have hs₀s' : s₀ ≤ s' := le_max_right _ _
   obtain ⟨A, hA⟩ := S.exists_isHypArea hS
-  obtain ⟨B, hB1, hB⟩ := N5 S hS hH hA h₀ h₁
+  obtain ⟨B, hB1, hB⟩ := exists_push_area_comparison S hS hH hA h₀ h₁
   have hB0 : B ≠ 0 := (zero_lt_one.trans_le hB1).ne'
-  obtain ⟨c, Cμ, -, hμ⟩ := N5_mu S hS hH hb h₀ h₁
+  obtain ⟨c, Cμ, -, hμ⟩ := exists_push_laplacian_comparison S hS hH hb h₀ h₁
   set a := ENNReal.ofReal (∫ v, kap R 0 v ∂areaDisc)
   have ha0 : a ≠ 0 := (ENNReal.ofReal_pos.2 (integral_kap_pos hR)).ne'
   set p := ENNReal.ofReal (2 * Real.pi)
@@ -254,8 +254,8 @@ theorem C3 {μ : Measure X} (hb : HasBoundedLaplacian S.carrier μ)
   have hκ0 : 0 ≤ κ := ENNReal.toReal_nonneg
   have hη' : 0 < η / (κ + 1) := div_pos hη (by linarith)
   have ha' : 0 < 2 * D := by linarith
-  obtain ⟨C₃, hC₃⟩ := B3 S hS hH hA hs₂ ha' hη'
-  obtain ⟨C₄, hC₄⟩ := B4 S hS hH hΛ hsep hs₂ hη' (a := 2 * D)
+  obtain ⟨C₃, hC₃⟩ := exists_lintegral_P_bad_le S hS hH hA hs₂ ha' hη'
+  obtain ⟨C₄, hC₄⟩ := exists_tsum_P_bad_le S hS hH hΛ hsep hs₂ hη' (a := 2 * D)
   refine ⟨κ * max C₃ 0 + max C₄ 0, fun z hz r hr ↦ ?_⟩
   have hΛc : Λ.Countable := countable_of_separated S hS hH hΛ hsep
   set Φ : X → ℝ≥0∞ := fun x ↦ ENNReal.ofReal (P S r z x)
@@ -486,9 +486,9 @@ private theorem setLIntegral_P_le_of_LCm {μ A : Measure X} {Λ : Set X} (hΛc :
             = a * a⁻¹ * ((Mn : ℝ≥0∞) * (B * E)) by ring,
           ENNReal.mul_inv_cancel ha0 hat, one_mul]
 
-/-- **C4.** The lower local condition at every end bounds the integral of `P` by its sum over the
+/-- The lower local condition at every end bounds the integral of `P` by its sum over the
 sequence, up to a small error. -/
-theorem C4 {μ : Measure X} (hb : HasBoundedLaplacian S.carrier μ)
+theorem exists_lintegral_P_le_of_LCm {μ : Measure X} (hb : HasBoundedLaplacian S.carrier μ)
     {Λ : Set X} (hΛ : Λ ⊆ S.carrier) (hsep : IsUniformlySeparated S.carrier Λ) {s₀ R ε s η : ℝ}
     (h₀ : ∀ i, S.inner i < s₀) (h₁ : s₀ < 1) (hR : 1 ≤ R) (hs : s < 1) (hη : 0 < η)
     (h : ∀ i, LCm R ε s (S.pts i s₀ Λ) (S.push i s₀ μ)) : ∃ C : ℝ, ∀ z ∈ S.carrier, ∀ r > 0,
@@ -499,12 +499,12 @@ theorem C4 {μ : Measure X} (hb : HasBoundedLaplacian S.carrier μ)
   have hR0 : 0 < R := by linarith
   -- the radii, the areas and the constants
   obtain ⟨s₁, s₂, D, hs₀₁, hss₁, hs₁₂, hs₂, hD, hnear, hbad⟩ :=
-    C2 S hH h₀ h₁ hR (max_lt hs h₁ : max s s₀ < 1)
+    exists_averaging_setting S hH h₀ h₁ hR (max_lt hs h₁ : max s s₀ < 1)
   set s' := max s s₀
   have hss' : s ≤ s' := le_max_left _ _
   have hs₀s' : s₀ ≤ s' := le_max_right _ _
   obtain ⟨A, hA⟩ := S.exists_isHypArea hS
-  obtain ⟨B, hB1, hB⟩ := N5 S hS hH hA h₀ h₁
+  obtain ⟨B, hB1, hB⟩ := exists_push_area_comparison S hS hH hA h₀ h₁
   have hB0 : B ≠ 0 := (zero_lt_one.trans_le hB1).ne'
   obtain ⟨cμ, Cμ, -, -, hμ⟩ := restrict_carrier_bounds S hS hb hA
   obtain ⟨Mn, hMn⟩ := exists_discSum_le S hS hH hΛ hsep h₀ h₁ hR0
@@ -522,7 +522,7 @@ theorem C4 {μ : Measure X} (hb : HasBoundedLaplacian S.carrier μ)
   set κ := K.toReal with hκ
   have hκ0 : 0 ≤ κ := ENNReal.toReal_nonneg
   have hη' : 0 < η / (κ + 1) := div_pos hη (by linarith)
-  obtain ⟨C₃, hC₃⟩ := B3 S hS hH hA hs₂ (a := 2 * D) (by linarith) hη'
+  obtain ⟨C₃, hC₃⟩ := exists_lintegral_P_bad_le S hS hH hA hs₂ (a := 2 * D) (by linarith) hη'
   refine ⟨κ * max C₃ 0, fun z hz r hr ↦ ?_⟩
   have hΛc : Λ.Countable := countable_of_separated S hS hH hΛ hsep
   set Φ : X → ℝ≥0∞ := fun x ↦ ENNReal.ofReal (P S r z x)
@@ -534,7 +534,7 @@ theorem C4 {μ : Measure X} (hb : HasBoundedLaplacian S.carrier μ)
   have hend : ∀ i, q * ((∫⁻ x in S.funnel i s₀ ∩ G, Φ x ∂μ) / p) ≤
       (∑' l : L, (S.funnel i s₀).indicator Φ l) + a⁻¹ * ((Mn : ℝ≥0∞) * B) * E := by
     intro i
-    obtain ⟨_, C, -, hμ'⟩ := N5_mu S hS hH hb h₀ h₁
+    obtain ⟨_, C, -, hμ'⟩ := exists_push_laplacian_comparison S hS hH hb h₀ h₁
     exact setLIntegral_P_le_of_LCm S hH hΛc h₀ hs₀₁ hs₀s' hR hD hz hr i hB0 (hB i).1
       ((hμ' i).2.trans (Measure.le_iff'.2 fun t ↦ by
         simp only [smul_apply]
@@ -591,7 +591,7 @@ theorem upperDensity_lt_one_of_LCp {μ : Measure X}
     (h i ζ h2 h3).trans (mul_le_mul_left
       (ENNReal.ofReal_le_ofReal (sub_le_sub_left (min_le_left _ _) 1)) _)
   obtain ⟨c, C₀, hc, hmass⟩ := exists_mass_P S hS hH hb
-  obtain ⟨C, hC⟩ := C3 S hS hH hb hΛ hsep h₀ h₁ hR hε0 (by linarith : ε < 1) hs
+  obtain ⟨C, hC⟩ := exists_tsum_P_le_of_LCp S hS hH hb hΛ hsep h₀ h₁ hR hε0 (by linarith : ε < 1) hs
     (show 0 < ε * c / 4 by positivity) h'
   have hlim : upperDensity S.carrier μ Λ ≤ ENNReal.ofReal (1 - ε / 2) := by
     refine limsup_le_of_le (h := ?_)
@@ -621,7 +621,7 @@ theorem one_lt_lowerDensity_of_LCm {μ : Measure X}
     1 < lowerDensity S.carrier μ Λ := by
   obtain ⟨ε, hε0, R, hR, s, hs, h⟩ := h
   obtain ⟨c, C₀, hc, hmass⟩ := exists_mass_P S hS hH hb
-  obtain ⟨C, hC⟩ := C4 S hS hH hb hΛ hsep h₀ h₁ hR hs
+  obtain ⟨C, hC⟩ := exists_lintegral_P_le_of_LCm S hS hH hb hΛ hsep h₀ h₁ hR hs
     (show 0 < ε * c / 4 by positivity) h
   have hlim : ENNReal.ofReal (1 + ε / 2) ≤ lowerDensity S.carrier μ Λ := by
     refine le_liminf_of_le (h := ?_)

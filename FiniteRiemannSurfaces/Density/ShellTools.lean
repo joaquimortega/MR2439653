@@ -636,7 +636,7 @@ theorem lintegral_shell_end {A : Measure X} {z : X} (hz : z ∈ S.carrier) {r a 
       have h9 := (hd _ h7).2
       rw [h8] at h9
       have h10 : r - a ≤ dS S z ((S.collar i).symm ζ) := by
-        have hfin := (N1 S hH).1 z hz _ (hVS h6.1)
+        have hfin := (dS_finite_continuous_triangle S hH).1 z hz _ (hVS h6.1)
         rcases le_total (r - a) 0 with h | _
         · exact h.trans ENNReal.toReal_nonneg
         exact (ENNReal.ofReal_le_iff_le_toReal hfin).1 h6.2

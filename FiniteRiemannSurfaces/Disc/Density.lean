@@ -153,7 +153,7 @@ private theorem exists_mass_bounds {c C : ℝ≥0} (hc : 0 < c) {φ : ℂ → �
   refine ⟨max 3 (M / c + 2), le_trans (by norm_num) (le_max_left _ _), fun R hR z hz ↦ ?_⟩
   have h3 : 3 ≤ R := (le_max_left _ _).trans hR
   have hM : M / c + 2 ≤ R := (le_max_right _ _).trans hR
-  obtain ⟨hlow, hup, hfull, -⟩ := A5 h (by linarith : 1 ≤ R) hz
+  obtain ⟨hlow, hup, hfull, -⟩ := discMass_bounds h (by linarith : 1 ≤ R) hz
   have hle : discMass R μ z ≤ fullMass R μ z := by
     refine ENNReal.div_le_div_right (lintegral_mono fun w ↦ ENNReal.ofReal_le_ofReal ?_) _
     unfold kap
@@ -296,8 +296,8 @@ theorem disc_interpolating_iff {φ : ℂ → ℝ} {μ : Measure ℂ} {Λ : Set �
   rw [isUniformlySeparated_iff_sep hΛ]
   constructor
   · intro hi
-    obtain ⟨K, hK⟩ := D1 hφ hΛ hi
-    obtain ⟨δ, hδ, hD⟩ := D7 C K
+    obtain ⟨K, hK⟩ := exists_isInterpSup hφ hΛ hi
+    obtain ⟨δ, hδ, hD⟩ := exists_sep_of_isInterpSup C K
     have hs := hD c φ μ h Λ hΛ hK
     have hK' := (isInterpWith_top_iff hφ (Sep.locFin hδ hs) K).2 hK
     exact ⟨⟨δ, hδ, hs⟩, (disc_interpWith_iff hc h hδ hs le_top).1 ⟨K, hK'⟩⟩
@@ -330,7 +330,7 @@ theorem disc_sampling_iff {φ : ℂ → ℝ} {μ : Measure ℂ} {E : Set ℂ} (h
   · rintro ⟨K, hK⟩
     have hK' : IsSampW φ E (max K 1) := fun f hf ↦
       (hK f hf).trans (by gcongr; exact le_max_left _ _)
-    obtain ⟨δ, hδ, η, hη, B, hmain⟩ := E7 c C hc (max K 1) (le_max_right _ _)
+    obtain ⟨δ, hδ, η, hη, B, hmain⟩ := exists_sep_discMass_le c C hc (max K 1) (le_max_right _ _)
     obtain ⟨Λ, hΛE, hs, hN⟩ := hmain φ μ h E hE hK'
     refine ⟨Λ, hΛE, (isUniformlySeparated_iff_sep hs.1).2 ⟨δ, hδ, hs⟩, ?_⟩
     -- `t` replaces `1 - η / 9`, to have it positive, and `s` is between `t` and `1`
@@ -389,7 +389,7 @@ theorem disc_sampling_iff {φ : ℂ → ℝ} {μ : Measure ℂ} {E : Set ℂ} (h
     have hβ1 : 1 < β.toReal := by
       simpa using (ENNReal.toReal_lt_toReal ENNReal.one_ne_top hβt).2
         (lt_min hb1 ENNReal.one_lt_two)
-    obtain ⟨R₀, hR₀⟩ := E4 c C hc hδ (sub_pos.2 hβ1)
+    obtain ⟨R₀, hR₀⟩ := exists_isSampW_of_discSum c C hc hδ (sub_pos.2 hβ1)
     obtain ⟨R₁, hR₁, hmass⟩ := exists_mass_bounds hc h 0
     obtain ⟨R₂, hR₂⟩ := eventually_atTop.1 hev
     set R := max R₀ (max R₁ R₂)

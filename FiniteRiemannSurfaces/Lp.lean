@@ -428,11 +428,11 @@ theorem theorem16 {A ν : Measure X} (hA : IsHypArea S.carrier A) {φ : X → �
   have hΛc : Λ.Countable := by
     obtain ⟨z, hz⟩ := S.isConnected_carrier.nonempty
     have hsub : Λ ⊆ ⋃ n : ℕ, Λ ∩ hypDisc S.carrier z n := fun l hl ↦ by
-      have hfin := (N1 S hf).1 z hz l (hΛ hl)
+      have hfin := (dS_finite_continuous_triangle S hf).1 z hz l (hΛ hl)
       obtain ⟨n, hn⟩ := ENNReal.exists_nat_gt hfin
       exact mem_iUnion.2 ⟨n, hl, hΛ hl, by rwa [ENNReal.ofReal_natCast]⟩
     refine (countable_iUnion fun n : ℕ ↦ ?_).mono hsub
-    obtain ⟨k, hk⟩ := (A5 S hc hf hΛ hs).1 n
+    obtain ⟨k, hk⟩ := (exists_card_le_and_separated S hc hf hΛ hs).1 n
     exact (finite_of_encard_le_coe (hk z hz)).countable
   obtain ⟨s₀, hs₀, h₀⟩ := exists_radius S
   obtain ⟨Φ, m, hm, hann, hmeas, hmult, hdbar⟩ := exists_disc_data S hA hw hε h₁ h₂ hp h₀ hs₀

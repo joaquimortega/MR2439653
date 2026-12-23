@@ -14,7 +14,7 @@ public import TauCeti.Geometry.Manifold.Complex.Analytic
 
 @[expose] public section
 
-open Set Metric MeasureTheory Filter Topology AnalysisToolkit TauCeti
+open Set Metric MeasureTheory Filter Topology AnalysisToolkit
 open scoped Manifold ENNReal ComplexConjugate
 
 namespace FRS

@@ -603,7 +603,7 @@ theorem mass_case_core {s₀ s₄ s₅ κ r ϱ : ℝ} (h₀ : ∀ i, S.inner i <
   -- the function `h` is harmonic near the closed annulus
   have hharm : ∀ ζ ∈ F, InnerProductSpace.HarmonicAt h ζ := by
     intro ζ hζ
-    have h1 := (G2 S hH hV hVS hzV i).1
+    have h1 := (green_harmonic_submean S hH hV hVS hzV i).1
     have htar := ann_subset_target S i (hFa hζ)
     have hne : (S.collar i).symm ζ ≠ z := fun he ↦ by
       obtain ⟨h2, h3⟩ := collar_symm_mem S i (hFa hζ).1 (hFa hζ).2.le

@@ -178,7 +178,7 @@ private theorem green_collar_disc (i : Fin S.numEnds) {ζ : ℂ} {ρ : ℝ} (hζ
     rw [(S.collar i).right_inv h]
     exact mem_ball_zero_iff.1 hw.1
   have hw : S.collar i x ∈ 𝔻 := mem_ball_zero_iff.2 hx1
-  have h := G6 S i hζ hρ hsub hw hxd hne
+  have h := green_image_disc_eq_gR S i hζ hρ hsub hw hxd hne
   rw [(S.collar i).left_inv hx] at h
   exact ⟨⟨_, ⟨hw, hxd⟩, (S.collar i).left_inv hx⟩, h⟩
 
@@ -195,7 +195,7 @@ private theorem exists_near {t : ℝ} (ht₀ : ∀ i, S.inner i < t) (ht : t < 1
       (∀ w ∈ 𝔻, dd ζ w < T → t < ‖w‖) ∧
       (∀ ρ ≤ r / (1 + η), (S.collar i).symm '' {w ∈ 𝔻 | dd ζ w < ρ} ⊆ hypDisc S.carrier p r) ∧
       ∀ q ∈ hypDisc S.carrier p r, q ∈ S.funnel i t ∧ dd ζ (S.collar i q) < (1 + η) * r := by
-  obtain ⟨s₁, hs₁, h₁⟩ := A4 S hH hr hη
+  obtain ⟨s₁, hs₁, h₁⟩ := exists_hypDisc_dd_comparison S hH hr hη
   obtain ⟨s₂, hs₂, h₂⟩ := exists_norm_lt_of_dd ht T
   refine ⟨max (max s₁ s₂) t, max_lt (max_lt hs₁ hs₂) ht, fun i ζ hζ hζ1 ↦ ?_⟩
   intro p
@@ -236,10 +236,10 @@ private theorem exists_constants {μ : Measure X} (hb : HasBoundedLaplacian S.ca
         (dS S p q ≤ 1 ∨ dd (S.collar i p) (S.collar i q) ≤ 1) →
           dd (S.collar i p) (S.collar i q) ≤ 2 * dS S p q ∧
           dS S p q ≤ 2 * dd (S.collar i p) (S.collar i q) := by
-  obtain ⟨N, hN⟩ := (A5 S hS hH hΛ hsep).1 2
-  obtain ⟨M, hM⟩ := G1_bound S hS hH (ε := 1 / 4) (by norm_num)
-  obtain ⟨c, C, hc, hμ⟩ := N5_mu S hS hH hb h₀ h₁
-  obtain ⟨sN, hsN, h4⟩ := N4 S hH (η := 1) one_pos
+  obtain ⟨N, hN⟩ := (exists_card_le_and_separated S hS hH hΛ hsep).1 2
+  obtain ⟨M, hM⟩ := exists_green_le_of_le_dS S hS hH (ε := 1 / 4) (by norm_num)
+  obtain ⟨c, C, hc, hμ⟩ := exists_push_laplacian_comparison S hS hH hb h₀ h₁
+  obtain ⟨sN, hsN, h4⟩ := exists_dS_dd_comparison_small S hH (η := 1) one_pos
   refine ⟨N, max M 0, c, C, max s₀ sN, le_max_right _ _, hc, le_max_left _ _, max_lt h₁ hsN, hN,
     fun z hz w hw h ↦ (hM z hz w hw h).trans (le_max_left _ _),
     fun i ↦ ⟨(hμ i).1, (hμ i).2.trans ?_⟩, fun i p hp q hq h ↦ ?_⟩
@@ -340,10 +340,10 @@ theorem LCp_of_upperDensity_lt_one {μ : Measure X} (hb : HasBoundedLaplacian S.
     have hxp : x ≠ p := fun h ↦ hne (h ▸ hψp)
     have hle : kap R ζ (S.collar i x) ≤ green (hypDisc S.carrier p r) p x := by
       rw [hkg, ← hgW]
-      exact (G1 S hH hWo hWS ⟨ζ, ⟨hζD, by rwa [dD_self]⟩, rfl⟩).2.2 _ hVo
+      exact (green_nonneg_mono S hH hWo hWS ⟨ζ, ⟨hζD, by rwa [dD_self]⟩, rfl⟩).2.2 _ hVo
         (hin R hrr) hVS x hxp
     have hxS : x ∈ S.carrier := hxV.1
-    have hfin := (N1 S hH).1 p hpS x hxS
+    have hfin := (dS_finite_continuous_triangle S hH).1 p hpS x hxS
     by_cases hd : 1 / 2 < dS S p x
     · exact Or.inl ⟨⟨hx.1, (ENNReal.ofReal_lt_iff_lt_toReal (by norm_num) hfin).2 hd, hxV⟩,
         ENNReal.ofReal_le_ofReal hle⟩
@@ -352,7 +352,7 @@ theorem LCp_of_upperDensity_lt_one {μ : Measure X} (hb : HasBoundedLaplacian S.
       rw [hψp] at h4x
       refine Or.inr ⟨⟨hx.1, hxS, (ENNReal.lt_ofReal_iff_toReal_lt hfin).2
         (show dS S p x < 2 by linarith)⟩, ENNReal.ofReal_le_ofReal (hle.trans ?_)⟩
-      exact ((G1 S hH hVo hVS hpV).2.2 _ S.isOpen_carrier hVS subset_rfl x hxp).trans
+      exact ((green_nonneg_mono S hH hVo hVS hpV).2.2 _ S.isOpen_carrier hVS subset_rfl x hxp).trans
         (hgreen p hpS x hxS (by linarith))
   -- the mass
   have hmass : ∫⁻ w in hypDisc S.carrier p r, ENNReal.ofReal (green (hypDisc S.carrier p r) p w) ∂μ
@@ -372,12 +372,12 @@ theorem LCp_of_upperDensity_lt_one {μ : Measure X} (hb : HasBoundedLaplacian S.
       rw [hp, ← h, (S.collar i).left_inv (hout w hw).1.1]
     obtain ⟨-, hg⟩ := hU w (hout w hw).1.1 (hout w hw).1.2.2 (hout w hw).2 hne
     rw [← hg]
-    exact (G1 S hH hVo hVS hpV).2.2 _ hUo hVU hUS w hwp
+    exact (green_nonneg_mono S hH hVo hVS hpV).2.2 _ hUo hVU hUS w hwp
   -- the two masses of the disc
-  have hup := (A5_upper (hμ i).2 hR1 hζD)
+  have hup := (discMass_upper_bounds (hμ i).2 hR1 hζD)
   have hFtop : discMass R (S.push i s₀ μ) ζ ≠ ∞ := ne_top_of_le_ne_top ENNReal.ofReal_ne_top hup.1
   have hlow : ENNReal.ofReal (c * (R - 2)) ≤ discMass R (S.push i s₀ μ) ζ := by
-    refine A5_lower hR1 hζD (le_trans ?_ (hμ i).1)
+    refine le_discMass hR1 hζD (le_trans ?_ (hμ i).1)
     refine Measure.le_iff.2 fun A _ ↦ ?_
     simp only [smul_apply]
     refine smul_le_smul_of_nonneg_left ?_ zero_le
@@ -390,7 +390,7 @@ theorem LCp_of_upperDensity_lt_one {μ : Measure X} (hb : HasBoundedLaplacian S.
   have hG : (∫⁻ w in 𝔻, ENNReal.ofReal (gR R' (dd ζ w)) ∂S.push i s₀ μ) /
       ENNReal.ofReal (2 * Real.pi) ≤
         discMass R (S.push i s₀ μ) ζ + ENNReal.ofReal (2 * C + C / Real.pi) := by
-    refine (A5_upper (hμ i).2 (hR1.trans (hRr'.trans hrR')) hζD).2.1.trans ?_
+    refine (discMass_upper_bounds (hμ i).2 (hR1.trans (hRr'.trans hrR')) hζD).2.1.trans ?_
     rw [ENNReal.ofReal_add (by positivity) (by positivity), ← add_assoc]
     have hmono := discMass_mono (hR0.trans_le (hRr'.trans hrR')) hR'1 (S.push i s₀ μ) ζ
     exact add_le_add (hmono.trans hup.2.2) le_rfl
@@ -511,7 +511,7 @@ theorem LCm_of_one_lt_lowerDensity {μ : Measure X} (hb : HasBoundedLaplacian S.
     obtain ⟨hxt, hxR⟩ := hout x hxV
     rw [hrr] at hxR
     have hxS : x ∈ S.carrier := hxV.1
-    have hfin := (N1 S hH).1 p hpS x hxS
+    have hfin := (dS_finite_continuous_triangle S hH).1 p hpS x hxS
     have hd : 1 / 2 < dS S p x := (ENNReal.ofReal_lt_iff_lt_toReal (by norm_num) hfin).1 hxd
     have hxp : x ≠ p := fun h ↦ by
       have h0 : dS S p x = 0 := by rw [h]; exact (dS_metric S hH).1 p
@@ -524,13 +524,13 @@ theorem LCm_of_one_lt_lowerDensity {μ : Measure X} (hb : HasBoundedLaplacian S.
         norm_num at hdd
       obtain ⟨-, hgW⟩ := hW x hxt.1 hxt.2.2 hxR hne
       rw [kap, ite_eq_left hdd, ← hgW]
-      exact (G1 S hH hVo hVS hpV).2.2 _ hWo hVW hWS x hxp
+      exact (green_nonneg_mono S hH hVo hVS hpV).2.2 _ hWo hVW hWS x hxp
     · rw [not_lt] at hdd
       have h4x := (h4 i p hpt x hxt (Or.inr (by rw [hψp]; linarith))).2
       rw [hψp] at h4x
       refine Or.inr ⟨⟨hxΛ, hxS, (ENNReal.lt_ofReal_iff_toReal_lt hfin).2
         (show dS S p x < 2 by linarith)⟩, ENNReal.ofReal_le_ofReal ?_⟩
-      exact ((G1 S hH hVo hVS hpV).2.2 _ S.isOpen_carrier hVS subset_rfl x hxp).trans
+      exact ((green_nonneg_mono S hH hVo hVS hpV).2.2 _ S.isOpen_carrier hVS subset_rfl x hxp).trans
         (hgreen p hpS x hxS (by linarith))
   -- the mass
   have hmass : ∫⁻ w in 𝔻, ENNReal.ofReal (gR R'' (dd ζ w)) ∂S.push i s₀ μ ≤
@@ -556,12 +556,12 @@ theorem LCm_of_one_lt_lowerDensity {μ : Measure X} (hb : HasBoundedLaplacian S.
     have hwp : w ≠ p := fun h ↦ hne (h ▸ hψp)
     rw [indicator_of_mem (hUV hwU), ← hg]
     refine ENNReal.ofReal_le_ofReal ?_
-    exact (G1 S hH hUo hUS ⟨ζ, ⟨hζD, by rwa [dD_self]⟩, rfl⟩).2.2 _ hVo hUV hVS w hwp
+    exact (green_nonneg_mono S hH hUo hUS ⟨ζ, ⟨hζD, by rwa [dD_self]⟩, rfl⟩).2.2 _ hVo hUV hVS w hwp
   -- the two masses of the disc
-  have hup := (A5_upper (hμ i).2 hR1 hζD)
+  have hup := (discMass_upper_bounds (hμ i).2 hR1 hζD)
   have hFtop : discMass R (S.push i s₀ μ) ζ ≠ ∞ := ne_top_of_le_ne_top ENNReal.ofReal_ne_top hup.1
   have hlow : ENNReal.ofReal (c * (R - 2)) ≤ discMass R (S.push i s₀ μ) ζ := by
-    refine A5_lower hR1 hζD (le_trans ?_ (hμ i).1)
+    refine le_discMass hR1 hζD (le_trans ?_ (hμ i).1)
     refine Measure.le_iff.2 fun A _ ↦ ?_
     simp only [smul_apply]
     refine smul_le_smul_of_nonneg_left ?_ zero_le
@@ -574,7 +574,7 @@ theorem LCm_of_one_lt_lowerDensity {μ : Measure X} (hb : HasBoundedLaplacian S.
   have hG : discMass R (S.push i s₀ μ) ζ ≤
       (∫⁻ w in hypDisc S.carrier p r, ENNReal.ofReal (green (hypDisc S.carrier p r) p w) ∂μ) /
         ENNReal.ofReal (2 * Real.pi) + ENNReal.ofReal (2 * C) := by
-    have h3 := (A5_upper (hμ i).2 (R := R - 1) (by linarith) hζD).2.2
+    have h3 := (discMass_upper_bounds (hμ i).2 (R := R - 1) (by linarith) hζD).2.2
     rw [sub_add_cancel] at h3
     refine h3.trans (add_le_add ?_ le_rfl)
     refine (discMass_mono (by linarith) hR''1 _ _).trans ?_

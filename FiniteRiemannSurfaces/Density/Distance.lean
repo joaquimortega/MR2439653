@@ -30,13 +30,13 @@ section PartA
 include hS hH
 
 omit hS [PreconnectedSpace X] [MeasurableSpace X] [BorelSpace X] in
-/-- **A1** (crossing). A point of a funnel is joined to a point outside it almost optimally through
+/-- A point of a funnel is joined to a point outside it almost optimally through
 the circle which bounds the funnel. -/
-theorem A1 (i : Fin S.numEnds) {s : ℝ} (hs : S.inner i < s) {p x : X} (hp :
-    p ∈ S.funnel i s)
-    (hx : x ∈ S.carrier \ S.funnel i s) {ε : ℝ} (hε : 0 < ε) :
+theorem exists_crossing (i : Fin S.numEnds) {s : ℝ} (hs : S.inner i < s) {p x : X}
+    (hp : p ∈ S.funnel i s) (hx : x ∈ S.carrier \ S.funnel i s) {ε : ℝ} (hε : 0 < ε) :
     ∃ u ∈ (S.collar i).source, ‖S.collar i u‖ = s ∧ dS S p u + dS S u x ≤ dS S p x + ε := by
-  obtain ⟨γ, h1, h2, h3, h4, h5⟩ := N2 S hH (funnel_subset_carrier S i s hp) hx.1 hε
+  obtain ⟨γ, h1, h2, h3, h4, h5⟩ := exists_path_sum_dS_le S hH (funnel_subset_carrier S i s hp)
+    hx.1 hε
   obtain ⟨a, haI, han, hbefore, -⟩ := exists_first_exit S i hs h1 h2 (h3 ▸ hp)
     ⟨1, right_mem_Icc.2 zero_le_one, h4 ▸ hx.2⟩
   refine ⟨γ a, (hbefore a ⟨haI.1, le_rfl⟩).1, han, ?_⟩
@@ -47,14 +47,14 @@ theorem A1 (i : Fin S.numEnds) {s : ℝ} (hs : S.inner i < s) {p x : X} (hp :
   simpa [ht, Finset.sum_range_succ, h3, h4] using h
 
 omit [PreconnectedSpace X] [MeasurableSpace X] [BorelSpace X] hS in
-/-- **A2.** For two points of the same end the distance of the surface is that of the disc up to
+/-- For two points of the same end the distance of the surface is that of the disc up to
 a factor close to `1` and a bounded error. -/
-theorem A2 {s₀ : ℝ} (h₀ : ∀ i, S.inner i < s₀) (h₁ : s₀ < 1) {η : ℝ} (hη : 0 < η) (hη' : η ≤
-    1 / 4) :
+theorem exists_dS_dd_comparison {s₀ : ℝ} (h₀ : ∀ i, S.inner i < s₀) (h₁ : s₀ < 1) {η : ℝ}
+    (hη : 0 < η) (hη' : η ≤ 1 / 4) :
     ∃ C : ℝ, ∀ i, ∀ p ∈ S.funnel i s₀, ∀ q ∈ S.funnel i s₀,
       (1 - η) * dd (S.collar i p) (S.collar i q) - C ≤ dS S p q ∧
       dS S p q ≤ (1 + η) * dd (S.collar i p) (S.collar i q) + C := by
-  obtain ⟨sN, hsN, h4⟩ := N4 S hH hη
+  obtain ⟨sN, hsN, h4⟩ := exists_dS_dd_comparison_small S hH hη
   obtain ⟨s, hs, hs1⟩ := exists_between (max_lt hsN h₁)
   obtain ⟨hsNs, hs₀s⟩ := max_lt_iff.1 hs
   have hη0 : 0 ≤ 1 + η := by linarith
@@ -141,20 +141,21 @@ theorem A2 {s₀ : ℝ} (h₀ : ∀ i, S.inner i < s₀) (h₁ : s₀ < 1) {η :
     linarith
 
 omit [PreconnectedSpace X] [MeasurableSpace X] [BorelSpace X] hS in
-/-- **A3.** The distance from a point outside an end to a point of it. -/
-theorem A3 {s₀ : ℝ} (h₀ : ∀ i, S.inner i < s₀) (h₁ : s₀ < 1) {η : ℝ} (hη : 0 < η) (hη' : η ≤
-    1 / 4) :
+/-- The distance from a point outside an end to a point of it. -/
+theorem exists_dS_comparison_of_notMem_funnel {s₀ : ℝ} (h₀ : ∀ i, S.inner i < s₀) (h₁ : s₀ < 1)
+    {η : ℝ} (hη : 0 < η) (hη' : η ≤ 1 / 4) :
     ∃ C : ℝ, ∀ i, ∀ z ∈ S.carrier \ S.funnel i s₀, ∃ b ≥ (0 : ℝ), ∀ x ∈ S.funnel i s₀,
       b + (1 - η) * dd 0 (S.collar i x) - C ≤ dS S z x ∧
       dS S z x ≤ b + (1 + η) * dd 0 (S.collar i x) + C := by
-  -- a smaller circle, so that `A2` applies to the points of the circle of radius `s₀`
+  -- a smaller circle, so that `exists_dS_dd_comparison` applies to the points of the circle of
+  -- radius `s₀`
   have hne : (Finset.univ : Finset (Fin S.numEnds)).Nonempty :=
     ⟨⟨0, S.numEnds_pos⟩, Finset.mem_univ _⟩
   obtain ⟨s₀', h₀', hs⟩ := exists_between
     ((Finset.sup'_lt_iff hne).2 fun i _ ↦ h₀ i : Finset.univ.sup' hne S.inner < s₀)
   have h₀'' : ∀ i, S.inner i < s₀' := fun i ↦
     (Finset.le_sup' S.inner (Finset.mem_univ i)).trans_lt h₀'
-  obtain ⟨C, hC⟩ := A2 S hH h₀'' (hs.trans h₁) hη hη'
+  obtain ⟨C, hC⟩ := exists_dS_dd_comparison S hH h₀'' (hs.trans h₁) hη hη'
   set e := 2 * Real.artanh s₀
   refine ⟨C + 2 * e + 1, fun i z hz ↦ ?_⟩
   have hs0 : 0 < s₀ := (S.inner_mem i).1.trans (h₀ i)
@@ -169,7 +170,8 @@ theorem A3 {s₀ : ℝ} (h₀ : ∀ i, S.inner i < s₀) (h₁ : s₀ < 1) {η :
     rw [h3, hn]
     exact ⟨le_rfl, le_rfl⟩
   have hcont : ContinuousOn (dS S z) Γ := by
-    have h : ContinuousOn (fun x : X × X ↦ dS S x.1 x.2) (S.carrier ×ˢ S.carrier) := (N1 S hH).2.1
+    have h : ContinuousOn (fun x : X × X ↦ dS S x.1 x.2) (S.carrier ×ˢ S.carrier) :=
+      (dS_finite_continuous_triangle S hH).2.1
     exact h.comp (continuousOn_const.prodMk continuousOn_id) fun x hx ↦ ⟨hz.1, hΓS hx⟩
   obtain ⟨u₀, hu₀, hmin⟩ := hΓc.exists_isMinOn hΓne hcont
   have hmet := dS_metric S hH
@@ -183,7 +185,7 @@ theorem A3 {s₀ : ℝ} (h₀ : ∀ i, S.inner i < s₀) (h₁ : s₀ < 1) {η :
   have hx1 : ‖S.collar i x‖ < 1 := hx.2.2
   have h01 : ‖(0 : ℂ)‖ < 1 := by simp
   constructor
-  · obtain ⟨u, hu, huv, h⟩ := A1 S hH i (h₀ i) hx hz one_pos
+  · obtain ⟨u, hu, huv, h⟩ := exists_crossing S hH i (h₀ i) hx hz one_pos
     have huΓ : u ∈ Γ := ⟨hu, huv.ge, huv.le⟩
     have huS := hΓS huΓ
     have h2 : dS S z u₀ ≤ dS S u z := (hmin huΓ).trans_eq (hmet.2.1 _ _)
@@ -209,9 +211,9 @@ theorem A3 {s₀ : ℝ} (h₀ : ∀ i, S.inner i < s₀) (h₁ : s₀ < 1) {η :
     linarith
 
 omit [PreconnectedSpace X] [MeasurableSpace X] [BorelSpace X] hS [IsManifold 𝓘(ℂ) 1 X] in
-/-- **A4.** Near the boundary the discs of a fixed radius of the surface are close to those of the
+/-- Near the boundary the discs of a fixed radius of the surface are close to those of the
 disc. -/
-theorem A4 {R η : ℝ} (hR : 1 ≤ R) (hη : 0 < η) : ∃ s < (1 : ℝ), ∀ i,
+theorem exists_hypDisc_dd_comparison {R η : ℝ} (hR : 1 ≤ R) (hη : 0 < η) : ∃ s < (1 : ℝ), ∀ i,
     ∀ p ∈ S.funnel i s,
     (∀ w ∈ 𝔻, dd (S.collar i p) w < R / (1 + η) → w ∈ S.collar i ''
     ((S.collar i).source ∩ hypDisc S.carrier p R)) ∧
@@ -233,9 +235,10 @@ theorem A4 {R η : ℝ} (hR : 1 ≤ R) (hη : 0 < η) : ∃ s < (1 : ℝ), ∀ i
   exact h2 ⟨mem_ball_zero_iff.1 hw, hwR⟩
 
 omit [PreconnectedSpace X] in
-/-- **A5.** A uniformly separated set has a bounded number of points in the discs of a fixed
+/-- A uniformly separated set has a bounded number of points in the discs of a fixed
 radius, and its images in the collars are separated for the distance of the disc. -/
-theorem A5 {Λ : Set X} (hΛ : Λ ⊆ S.carrier) (hs : IsUniformlySeparated S.carrier Λ) :
+theorem exists_card_le_and_separated {Λ : Set X} (hΛ : Λ ⊆ S.carrier)
+    (hs : IsUniformlySeparated S.carrier Λ) :
     (∀ a : ℝ, ∃ N : ℕ, ∀ z ∈ S.carrier, (Λ ∩ hypDisc S.carrier z a).encard ≤ N) ∧
     ∀ s₀ < (1 : ℝ), (∀ i, S.inner i < s₀) → ∃ δ > (0 : ℝ), ∀ i, ∀ a ∈ S.pts i s₀ Λ,
     ∀ b ∈ S.pts i s₀ Λ,
@@ -243,7 +246,7 @@ theorem A5 {Λ : Set X} (hΛ : Λ ⊆ S.carrier) (hs : IsUniformlySeparated S.ca
   obtain ⟨ε, hε, hdisj⟩ := hs
   set ρ := min ε 1
   have hρ0 : 0 < ρ := lt_min hε one_pos
-  have hfin := (N1 S hH).1
+  have hfin := (dS_finite_continuous_triangle S hH).1
   obtain ⟨A, hA⟩ := S.exists_isHypArea hS
   have hsmall : ∀ l, hypDisc S.carrier l ρ ⊆ hypDisc S.carrier l ε := fun l w hw ↦
     ⟨hw.1, hw.2.trans_le (ENNReal.ofReal_le_ofReal (min_le_left _ _))⟩
@@ -252,8 +255,8 @@ theorem A5 {Λ : Set X} (hΛ : Λ ⊆ S.carrier) (hs : IsUniformlySeparated S.ca
     intro a
     set a' := max a 0 + 1 with ha'
     have ha'0 : 0 < a' := by positivity
-    obtain ⟨B₁, hB₁, h₁⟩ := N6 S hS hH hA hρ0
-    obtain ⟨B₂, -, h₂⟩ := N6 S hS hH hA ha'0
+    obtain ⟨B₁, hB₁, h₁⟩ := exists_area_hypDisc_bounds S hS hH hA hρ0
+    obtain ⟨B₂, -, h₂⟩ := exists_area_hypDisc_bounds S hS hH hA ha'0
     refine ⟨⌈B₁ * B₂⌉₊, fun z hz ↦ ?_⟩
     have key : ∀ F : Finset X, (F : Set X) ⊆ Λ ∩ hypDisc S.carrier z a →
         F.card ≤ ⌈B₁ * B₂⌉₊ := by
@@ -313,7 +316,7 @@ theorem A5 {Λ : Set X} (hΛ : Λ ⊆ S.carrier) (hs : IsUniformlySeparated S.ca
     intro l hl
     obtain ⟨z, hz, h⟩ := mem_iUnion₂.1 (hcov hl.2)
     exact mem_iUnion₂.2 ⟨z, hz, hl.1, h⟩
-  obtain ⟨sN, hsN, h4⟩ := N4 S hH one_pos
+  obtain ⟨sN, hsN, h4⟩ := exists_dS_dd_comparison_small S hH one_pos
   obtain ⟨s, hs, hs1⟩ := exists_between (max_lt hsN hs₀)
   obtain ⟨hsNs, hs₀s⟩ := max_lt_iff.1 hs
   have hi : ∀ i, ∃ δ > (0 : ℝ), ∀ a ∈ S.pts i s₀ Λ, ∀ b ∈ S.pts i s₀ Λ, a ≠ b → δ ≤ dd a b := by

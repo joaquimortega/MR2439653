@@ -206,7 +206,7 @@ theorem exists_lpNorm_data_le {Φ : ℂ → ℝ} {m : Measure ℂ} (h : IsDiscWe
       lpNorm Λ Φ (cnt1 Λ) p ((Λ ∩ {l | s + 1 < dd 0 l}).indicator u)
         ≤ K * lpNorm (ball 0 1) Φ dm1 p u := by
   obtain ⟨c, C, _, hw⟩ := h.exists_isDW
-  obtain ⟨K, hK⟩ := D2_sum C hδ
+  obtain ⟨K, hK⟩ := exists_eLpNorm_cnt1_le_local C hδ
   refine ⟨K, fun s _ u _ hud ↦ ?_⟩
   set Λ' := Λ ∩ {l | s + 1 < dd 0 l}
   have hsep : Sep δ Λ' :=

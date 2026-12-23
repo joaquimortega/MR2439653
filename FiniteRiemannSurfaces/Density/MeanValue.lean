@@ -105,7 +105,7 @@ private theorem integrable_kap_left {R : ℝ} (hR : 0 < R) {l : ℂ} (hl : l ∈
     Integrable (fun w ↦ kap R w l) areaDisc := by
   have hg : Integrable (fun w ↦ gR R (dd l w)) areaDisc := by
     refine Integrable.of_integral_ne_zero ?_
-    rw [Disc.A4 hR hl]
+    rw [Disc.integral_gR hR hl]
     have : 0 < Real.log (Real.cosh (R / 2)) :=
       Real.log_pos (Real.one_lt_cosh.2 (by positivity))
     positivity
@@ -346,10 +346,11 @@ theorem integrable_harmonic_mul_kap {R : ℝ} (hR : 0 < R) {l : ℂ} (hl : l ∈
   · rw [piecewise_eq_of_notMem _ _ _ h]
     simp
 
-/-- **C1** (mean value). The kernel around `l` averages the functions harmonic near the hyperbolic
+/-- The kernel around `l` averages the functions harmonic near the hyperbolic
 disc of radius `R` around `l`. -/
-theorem C1 {R : ℝ} (hR : 1 ≤ R) {l : ℂ} (hl : l ∈ 𝔻) {u : ℂ → ℝ} {U : Set ℂ} (hU : IsOpen U)
-    (hsub : ∀ w ∈ 𝔻, dd w l ≤ R → w ∈ U) (hu : InnerProductSpace.HarmonicOnNhd u U) :
+theorem integral_harmonic_mul_kap {R : ℝ} (hR : 1 ≤ R) {l : ℂ} (hl : l ∈ 𝔻) {u : ℂ → ℝ} {U : Set ℂ}
+    (hU : IsOpen U) (hsub : ∀ w ∈ 𝔻, dd w l ≤ R → w ∈ U)
+    (hu : InnerProductSpace.HarmonicOnNhd u U) :
     ∫ w, u w * kap R w l ∂areaDisc = (∫ w, kap R 0 w ∂areaDisc) * u l := by
   have hl1 := mem_ball_zero_iff.1 hl
   set v : ℂ → ℝ := fun w ↦ u (discInvolution l w)
@@ -403,10 +404,11 @@ private theorem dd_zero_le_iff {w : ℂ} (hw : ‖w‖ < 1) (c : ℝ) :
 include hH
 
 omit [PreconnectedSpace X] [MeasurableSpace X] [BorelSpace X] in
-/-- **C2** (the setting). Beyond a radius `s₁` the hyperbolic disc of radius `R` of a collar stays
+/-- Beyond a radius `s₁` the hyperbolic disc of radius `R` of a collar stays
 beyond `s` and within distance `D` of its centre; and where the centre is not good, such a disc
 meets the hyperbolic disc of `S` only in the bad set. -/
-theorem C2 {s₀ R s : ℝ} (h₀ : ∀ i, S.inner i < s₀) (h₁ : s₀ < 1) (hR : 1 ≤ R) (hs : s < 1) :
+theorem exists_averaging_setting {s₀ R s : ℝ} (h₀ : ∀ i, S.inner i < s₀) (h₁ : s₀ < 1) (hR : 1 ≤ R)
+    (hs : s < 1) :
     ∃ s₁ s₂ D : ℝ, s₀ ≤ s₁ ∧ s ≤ s₁ ∧ s₁ ≤ s₂ ∧ s₂ < 1 ∧ 1 / 2 < D ∧
       (∀ i, ∀ w : ℂ, s₁ < ‖w‖ → ‖w‖ < 1 → ∀ ζ ∈ 𝔻, dd ζ w ≤ R → s < ‖ζ‖ ∧ s₀ < ‖ζ‖ ∧
         dS S ((S.collar i).symm w) ((S.collar i).symm ζ) < D) ∧
@@ -414,7 +416,8 @@ theorem C2 {s₀ R s : ℝ} (h₀ : ∀ i, S.inner i < s₀) (h₁ : s₀ < 1) (
         ∀ z ∈ S.carrier, ∀ r, (S.collar i).symm ζ ∈ hypDisc S.carrier z r →
           (S.collar i).symm w ∉ goodSet S s₁ D r z →
           (S.collar i).symm ζ ∈ bad S s₂ (2 * D) r z := by
-  obtain ⟨sA, hsA, hA⟩ := A4 S hH (R := 2 * R + 2) (η := 1) (by linarith) one_pos
+  obtain ⟨sA, hsA, hA⟩ := exists_hypDisc_dd_comparison S hH (R := 2 * R + 2) (η := 1) (by linarith)
+    one_pos
   set s' := max (max s s₀) (max sA 0)
   have hs'1 : s' < 1 := max_lt (max_lt hs h₁) (max_lt hsA one_pos)
   have hs'0 : 0 ≤ s' := le_max_of_le_right (le_max_right _ _)
@@ -487,7 +490,7 @@ theorem C2 {s₀ R s : ℝ} (h₀ : ∀ i, S.inner i < s₀) (h₁ : s₀ < 1) (
     linarith
   · rw [not_le] at hws
     refine Or.inr ?_
-    have hfin := (N1 S hH).1
+    have hfin := (dS_finite_continuous_triangle S hH).1
     have hwS : (S.collar i).symm w ∈ S.carrier := funnel_subset_carrier S i s₀
       ⟨hwsrc, by rw [hwinv]; exact ⟨hw, hw1⟩⟩
     have hdist := (hnear i w hws hw1 ζ hζ𝔻 hd.le).2.2
@@ -497,7 +500,7 @@ theorem C2 {s₀ R s : ℝ} (h₀ : ∀ i, S.inner i < s₀) (h₁ : s₀ < 1) (
       unfold dS
       rw [← ENNReal.toReal_add (hfin p hp q hq) (hfin q hq x hx)]
       exact ENNReal.toReal_mono (ENNReal.add_ne_top.2 ⟨hfin p hp q hq, hfin q hq x hx⟩)
-        ((N1 S hH).2.2 p q x)
+        ((dS_finite_continuous_triangle S hH).2.2 p q x)
     have hcomm : dS S ((S.collar i).symm ζ) ((S.collar i).symm w)
         = dS S ((S.collar i).symm w) ((S.collar i).symm ζ) := by
       unfold dS

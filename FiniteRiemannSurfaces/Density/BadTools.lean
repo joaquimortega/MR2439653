@@ -8,7 +8,7 @@ module
 public import FiniteRiemannSurfaces.Density.LowerTools
 
 /-!
-# The points of a separated set in an end (blueprint M14, lemmas `B4_mean` and B4)
+# The points of a separated set in an end (blueprint M14, B4)
 
 The sub-mean value inequality over a small Euclidean disc of a collar, and the resulting bound of
 the sum of the values of the Green function at separated points of a shell.
@@ -137,7 +137,8 @@ theorem green_le_setLIntegral_disc {V : Set X} (hV : IsOpen V) (hVS : V ⊆ S.ca
       ∫⁻ θ in Ioc 0 (2 * Real.pi), ENNReal.ofReal (Q (circleMap l x θ)) := by
     intro x hx
     have hcb : closedBall l x ⊆ ball l ρ := closedBall_subset_ball hx.2
-    have h := (G2 S hH hV hVS hz i).2 l x hx.1 (hcb.trans hsub) fun ζ hζ ↦ hne ζ (hcb hζ)
+    have h := (green_harmonic_submean S hH hV hVS hz i).2 l x hx.1 (hcb.trans hsub)
+      fun ζ hζ ↦ hne ζ (hcb hζ)
     have hav : Real.circleAverage (green V z ∘ (S.collar i).symm) l x
         = Real.circleAverage Q l x := by
       refine Real.circleAverage_congr_sphere fun ζ hζ ↦ ?_

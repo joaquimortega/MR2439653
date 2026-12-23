@@ -29,8 +29,8 @@ private theorem exists_approx (C : ℝ≥0) {δ : ℝ} (hδ : 0 < δ) (K : ℝ�
           eLpNorm (wt φ f) p dm1 ≤ K' * eLpNorm (wt φ w) p (cnt1 (e '' Λ₁)) ∧
           eLpNorm (wt φ (w - f)) p (cnt1 (e '' Λ₁)) ≤
             2⁻¹ * eLpNorm (wt φ w) p (cnt1 (e '' Λ₁)) := by
-  obtain ⟨A, hA⟩ := C7 C 1
-  obtain ⟨C_o, hosc⟩ := D2_osc A
+  obtain ⟨A, hA⟩ := exists_local_phase C 1
+  obtain ⟨C_o, hosc⟩ := exists_osc_le_eLpNorm A
   set N₀ : ℝ := max 1 (pack δ (1 / 2))
   have : 1 ≤ N₀ := le_max_left _ _
   set C' : ℝ≥0 := (3 * Real.exp (2 * A)).toNNReal with hC'
@@ -169,14 +169,15 @@ private theorem exists_approx (C : ℝ≥0) {δ : ℝ} (hδ : 0 < δ) (K : ℝ�
         ring
     _ ≤ 2⁻¹ * eLpNorm (wt φ w) p (cnt1 Γ) := mul_le_mul_left hsmall _
 
-/-- D3: stability of interpolation under a small motion of the points. -/
-theorem D3 (C : ℝ≥0) {δ : ℝ} (hδ : 0 < δ) (K : ℝ≥0) : ∃ η₀ > (0 : ℝ), ∃ K' : ℝ≥0, η₀ ≤ δ / 4 ∧
+/-- Stability of interpolation under a small motion of the points. -/
+theorem exists_interpWith_of_dd_le (C : ℝ≥0) {δ : ℝ} (hδ : 0 < δ) (K : ℝ≥0) : ∃ η₀ > (0 : ℝ),
+    ∃ K' : ℝ≥0, η₀ ≤ δ / 4 ∧
     η₀ ≤ 1 / 8 ∧
     ∀ c φ μ, IsDW c C φ μ → ∀ Λ, Sep δ Λ → ∀ p : ℝ≥0∞, 1 ≤ p → IsInterpWith p φ Λ K →
       ∀ Λ₁ ⊆ Λ, ∀ e : ℂ → ℂ, (∀ l ∈ Λ₁, e l ∈ 𝔻 ∧ dd (e l) l ≤ η₀) →
         InjOn e Λ₁ ∧ IsInterpWith p φ (e '' Λ₁) K' := by
   obtain ⟨η₀, hη₀, K₁, hδ4, h8, hstep⟩ := exists_approx C hδ K
-  obtain ⟨C_D, hD⟩ := D2_value C
+  obtain ⟨C_D, hD⟩ := exists_value_le_eLpNorm C
   refine ⟨η₀, hη₀, 2 * K₁, hδ4, h8, fun c φ μ h Λ hΛ p hp hi Λ₁ hΛ₁ e he ↦ ?_⟩
   have hinj : InjOn e Λ₁ := by
     intro a ha b hb hab
@@ -353,8 +354,9 @@ theorem D3 (C : ℝ≥0) {δ : ℝ} (hδ : 0 < δ) (K : ℝ≥0) : ∃ η₀ > (
     simpa using tendsto_const_nhds.sub hwγ
   exact tendsto_nhds_unique h1 h2
 
-/-- D5: Jensen with an `L^p` bound. -/
-theorem D5 {c C : ℝ≥0} {φ : ℂ → ℝ} {μ : Measure ℂ} (h : IsDW c C φ μ) {p : ℝ≥0∞} (hp : 1 ≤ p)
+/-- Jensen with an `L^p` bound. -/
+theorem tsum_gR_le_of_zeros {c C : ℝ≥0} {φ : ℂ → ℝ} {μ : Measure ℂ} (h : IsDW c C φ μ) {p : ℝ≥0∞}
+    (hp : 1 ≤ p)
     {f : ℂ → ℂ}
     (hf : MemP p φ f) (h0 : f 0 = (Real.exp (φ 0) : ℝ)) {K₂ : ℝ≥0} (hK : 1 ≤ K₂)
     (hn : eLpNorm (wt φ f) p dm1 ≤ K₂) {Z : Set ℂ} (hZ : LocFin Z) (hz : ∀ a ∈ Z, f a = 0) {R : ℝ}
@@ -460,8 +462,8 @@ theorem discSum_le_of_interp (c C : ℝ≥0) (hc : 0 < c) {δ : ℝ} (hδ : 0 < 
     ∃ η B : ℝ, 0 < η ∧ ∀ φ μ, IsDW c C φ μ → ∀ Λ, Sep δ Λ → ∀ p : ℝ≥0∞, 1 ≤ p →
       IsInterpWith p φ Λ K → ∀ z ∈ 𝔻, ∀ R > 1,
         ENNReal.ofReal (1 + η) * discSum R Λ z ≤ discMass R μ z + ENNReal.ofReal B := by
-  obtain ⟨η₀, hη₀, K', hδ4, h8, hD3⟩ := D3 C hδ K
-  obtain ⟨K₂, hD4⟩ := D4 c C hc (half_pos hδ) K'
+  obtain ⟨η₀, hη₀, K', hδ4, h8, hD3⟩ := exists_interpWith_of_dd_le C hδ K
+  obtain ⟨K₂, hD4⟩ := exists_vanishing_test_function c C hc (half_pos hδ) K'
   set K₃ : ℝ≥0 := max 1 K₂
   refine ⟨η₀ / 2, Real.log K₃ + 2 * C + C / Real.pi, by positivity,
     fun φ μ h Λ hΛ p hp hi z hz R hR ↦ ?_⟩
@@ -577,7 +579,7 @@ theorem discSum_le_of_interp (c C : ℝ≥0) (hc : 0 < c) {δ : ℝ} (hδ : 0 < 
   have hgZ : ∀ a ∈ Z, g a = 0 := by
     rintro _ ⟨γ, hγ, rfl⟩
     rw [hg, Function.comp_apply, hψψ γ (hΓ𝔻 hγ), hf0 γ hγ]
-  have hJ := D5 h' hp hgm hg0 (K₂ := K₃) (le_max_left _ _)
+  have hJ := tsum_gR_le_of_zeros h' hp hgm hg0 (K₂ := K₃) (le_max_left _ _)
     (hgn ▸ hfn.trans (by exact_mod_cast le_max_right _ _))
     (hZsep.locFin (half_pos hδ)) hgZ hR.le
   -- the mass
@@ -612,8 +614,8 @@ theorem discSum_le_of_interp (c C : ℝ≥0) (hc : 0 < c) {δ : ℝ} (hδ : 0 < 
       inter_eq_self_of_subset_right (s := ψ ⁻¹' 𝔻) hψm]
     exact setLIntegral_congr_fun measurableSet_ball fun w hw ↦ by
       simp only [hdz w hw]
-  have hA5 := A5 h (R := R + 1) (by linarith) hz
-  have hA5' := A5 h (R := R) hR.le hz
+  have hA5 := discMass_bounds h (R := R + 1) (by linarith) hz
+  have hA5' := discMass_bounds h (R := R) hR.le hz
   rw [hmass] at hJ
   have hright : ∑' a : Z, ENNReal.ofReal (gR R (dd 0 a)) ≤ discMass R μ z +
       ENNReal.ofReal (Real.log K₃ + 2 * C + C / Real.pi) := by
@@ -649,7 +651,7 @@ theorem discSum_le_of_interp (c C : ℝ≥0) (hc : 0 < c) {δ : ℝ} (hδ : 0 < 
     refine tsum_le_tsum fun l ↦ ?_
     have h1 := hmove l l.property
     rw [← hdz _ h1.1, h1.2.2, ← ENNReal.ofReal_mul (by positivity)]
-    exact ENNReal.ofReal_le_ofReal (A2 hR0 l.property.2 hη₀ (h8.trans (by norm_num)))
+    exact ENNReal.ofReal_le_ofReal (le_gR_sub hR0 l.property.2 hη₀ (h8.trans (by norm_num)))
   exact hleft.trans hright
 
 end FRS.Disc

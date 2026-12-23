@@ -27,7 +27,7 @@ private theorem exists_finset_far {δ r t : ℝ} (hδ : 0 < δ) (hr : 0 < r) (ht
   have hr'0 : 0 < r' := by
     have := Real.artanh_nonneg (le_max_right t 0)
     linarith
-  have hfin := (A6 hδ hr'0 hΛ (z := 0) (mem_ball_self one_pos)).1
+  have hfin := (ncard_le_pack hδ hr'0 hΛ (z := 0) (mem_ball_self one_pos)).1
   refine ⟨hfin.toFinset, by simp, fun z hz l hl hlL ↦ ?_⟩
   have hz' : ‖z‖ ≤ t := by simpa using hz
   have hz1 : ‖z‖ < 1 := hz'.trans_lt ht
@@ -288,7 +288,7 @@ private theorem integral_tau_mul_laplacian {δ R : ℝ} (hδ : 0 < δ) (hR : 0 <
   have hΔs : HasCompactSupport (Δ χ) := hc.laplacian
   have hΔK : tsupport (Δ χ) ⊆ tsupport χ := TauCeti.tsupport_laplacian_subset χ
   have hΔt : tsupport (Δ χ) ⊆ 𝔻 := hΔK.trans hs
-  have hV := C5 hR hp h
+  have hV := averagedPotential_bounds hR hp h
   rw [← hb] at hV
   -- the four terms
   have h1 := integrable_mul_of_continuousOn_disc h.weight.continuousOn hΔc hΔs hΔt
@@ -474,7 +474,7 @@ private theorem norm_bounds {δ R : ℝ} (hδ : 0 < δ) (hR0 : 0 < R) {Λ : Set 
         simp
       linarith
     obtain ⟨hFz, e⟩ := hlogF z hz hzΛ
-    have hA := A6 hδ (show 0 < R + 1 by linarith) hΛ hz
+    have hA := ncard_le_pack hδ (show 0 < R + 1 by linarith) hΛ hz
     have hS : ∑ᶠ l ∈ Λ, radialPotential (prof q) b (discInvolution l z) =
         ∑ l ∈ hA.1.toFinset, radialPotential (prof q) b (discInvolution l z) := by
       refine finsum_mem_eq_sum_of_subset _ (fun l hl ↦ ?_) (by simp)
@@ -523,9 +523,10 @@ private theorem norm_bounds {δ R : ℝ} (hδ : 0 < δ) (hR0 : 0 < R) {Λ : Set 
     have := (hV z hz).1
     linarith
 
-/-- C6: a holomorphic function with simple zeros exactly on `Λ`, comparable to `e ^ (φ - τ)`
+/-- A holomorphic function with simple zeros exactly on `Λ`, comparable to `e ^ (φ - τ)`
 away from `Λ`, where `τ` is again a weight with comparable Laplacian. -/
-theorem C6 (c C : ℝ≥0) (hc : 0 < c) {δ : ℝ} (hδ : 0 < δ) {ε : ℝ≥0} (hε : 0 < ε) (hε' : ε < 1) :
+theorem exists_zeros_comparable (c C : ℝ≥0) (hc : 0 < c) {δ : ℝ} (hδ : 0 < δ) {ε : ℝ≥0} (hε : 0 < ε)
+    (hε' : ε < 1) :
     ∃ R₀ : ℝ, ∀ R ≥ R₀, ∃ C₆ > (0 : ℝ), ∀ φ μ, IsDW c C φ μ → ∀ Λ, Sep δ Λ →
       (∀ z ∈ 𝔻, discSum R Λ z ≤ ENNReal.ofReal (1 - ε) * discMass R μ z) →
       ∃ (F : ℂ → ℂ) (τ : ℂ → ℝ) (ω : Measure ℂ), IsDW (ε * c / 2) C τ ω ∧ DifferentiableOn ℂ F 𝔻 ∧
@@ -534,12 +535,12 @@ theorem C6 (c C : ℝ≥0) (hc : 0 < c) {δ : ℝ} (hδ : 0 < δ) {ε : ℝ≥0}
         ∀ z ∈ 𝔻, (∀ l ∈ Λ, δ / 8 ≤ dd z l) → C₆⁻¹ * Real.exp (φ z - τ z) ≤ ‖F z‖ := by
   have hεR : (0 : ℝ) < ε := hε
   have hεR1 : (ε : ℝ) < 1 := by exact_mod_cast hε'
-  obtain ⟨R₀, hR₀, hC2⟩ := C2 c C hc hδ hεR hεR1
+  obtain ⟨R₀, hR₀, hC2⟩ := exists_density_smooth_kernel c C hc hδ hεR hεR1
   refine ⟨R₀, fun R hR ↦ ?_⟩
   have hR2 : 2 ≤ R := hR₀.trans hR
   have hR0 : 0 < R := by linarith
   obtain ⟨θ, hθ, hker⟩ := hC2 R hR
-  obtain ⟨q, hq, hq0, hqa, hqb, hq1, hq2⟩ := C1 hR2 hθ.1 hθ.2
+  obtain ⟨q, hq, hq0, hqa, hqb, hq1, hq2⟩ := exists_smooth_kernel hR2 hθ.1 hθ.2
   set b := Real.tanh ((R + 1) / 2) ^ 2 with hb
   have hx₀ : (0 : ℝ) < Real.tanh (1 / 8) ^ 2 := by
     have := tanh_sq_lt_tanh_sq (x := 0) (y := 1 / 8) le_rfl (by norm_num)
@@ -556,14 +557,14 @@ theorem C6 (c C : ℝ≥0) (hc : 0 < c) {δ : ℝ} (hδ : 0 < δ) {ε : ℝ≥0}
     have h3 := sq_lt_sq.1 h1
     rw [abs_of_pos (h2 _ (by norm_num)), abs_of_pos (h2 _ (by positivity))] at h3
     exact lt_max_of_lt_right (sub_pos.2 (Real.log_lt_log (h2 _ (by norm_num)) h3))
-  have hp : IsRadialProfile (prof q) b := C3 hq hq0 hx₀ hbI hqa hqb hne
+  have hp : IsRadialProfile (prof q) b := isRadialProfile_prof hq hq0 hx₀ hbI hqa hqb hne
   have hqc := hq.continuous
   set B := 2 * C * Real.log (Real.cosh ((R + 1) / 2))
   set H := hh (δ / 8)
   set N := pack δ (R + 1)
   refine ⟨Real.exp (B + N * H), Real.exp_pos _, fun φ μ h Λ hΛ hdens ↦ ?_⟩
   obtain ⟨F, hF, hF0, hF1, hord⟩ := exists_zeros hδ hΛ
-  have hV := C5 hR0 hp h
+  have hV := averagedPotential_bounds hR0 hp h
   rw [← hb] at hV
   obtain ⟨τ, hτc, hτ⟩ := exists_tau hδ hR0 hΛ hp hF hF0 hF1
     (ψ := fun z ↦ φ z + Vq q b μ z) (h.weight.continuousOn.add hV.1)

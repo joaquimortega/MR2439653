@@ -54,20 +54,20 @@ theorem mass_lower {A : Measure X} (hA : IsHypArea S.carrier A) : ∃ c C : ℝ,
   have h₅ : s₄ < s₅ := by rw [hs₅]; linarith
   have h₅1 : s₅ < 1 := by rw [hs₅]; linarith
   have hs50 : 0 < s₅ := hs30.trans (h₄.trans h₅)
-  obtain ⟨C₀, hC₀⟩ := A2 S hH h₀ hs₀1 (η := 1 / 8) (by norm_num) (by norm_num)
+  obtain ⟨C₀, hC₀⟩ := exists_dS_dd_comparison S hH h₀ hs₀1 (η := 1 / 8) (by norm_num) (by norm_num)
   set CA := max C₀ 0
   have hCA0 : 0 ≤ CA := le_max_right _ _
   have hup : ∀ i, ∀ p ∈ S.funnel i s₀, ∀ q ∈ S.funnel i s₀,
       dS S p q ≤ (1 + 1 / 8) * dd (S.collar i p) (S.collar i q) + CA := fun i p hp q hq ↦
     (hC₀ i p hp q hq).2.trans (by have := le_max_left C₀ 0; linarith)
-  obtain ⟨B, hB, hAB⟩ := N5 S hS hH hA h₀ hs₀1
+  obtain ⟨B, hB, hAB⟩ := exists_push_area_comparison S hS hH hA h₀ hs₀1
   have hB0 : 0 < B := zero_lt_one.trans_le hB
   set K := S.core s₄ ∪ collarBand S i₀ s₅ s₅
   have hK : IsCompact K := (S.isCompact_core hS h₄1).union
     (isCompact_collarBand S i₀ ((h₀ i₀).trans (h₃.trans (h₄.trans h₅))) h₅1.le)
   have hKS : K ⊆ S.carrier :=
     union_subset (fun x hx ↦ hx.1) (collarBand_subset_carrier S i₀ s₅ h₅1)
-  obtain ⟨κ, hκ, r₁, hG⟩ := G5 S hH hK hKS
+  obtain ⟨κ, hκ, r₁, hG⟩ := exists_pos_le_P S hH hK hKS
   obtain ⟨D, hD0, hD⟩ := exists_dS_le S hH hK hKS
   set e₃ := Real.artanh s₃
   set e₅ := Real.artanh s₅
@@ -247,9 +247,9 @@ theorem shell_estimate {A : Measure X} (hA : IsHypArea S.carrier A) (a η : ℝ)
     have : 0 < s₂ := (S.inner_mem ⟨0, S.numEnds_pos⟩).1.trans ((h1i _).trans h2)
     nlinarith
   obtain ⟨M, hM0, hM⟩ := exists_cutoff_bound s₁ s₂
-  obtain ⟨B, hB, hAB⟩ := N5 S hS hH hA hti ht1
+  obtain ⟨B, hB, hAB⟩ := exists_push_area_comparison S hS hH hA hti ht1
   have hB0 : 0 < B := zero_lt_one.trans_le hB
-  have hG4 := (G4 S hS hH hA).1
+  have hG4 := (exists_lintegral_green_le S hS hH hA).1
   choose Cb hCb using fun i ↦ hG4 _ (collarBand_subset_carrier S i s₁ h21)
     (isCompact_collarBand S i (h1i i) h21.le)
   obtain ⟨Cc, hCc⟩ := hG4 _ (fun x hx ↦ hx.1 : S.core s₂ ⊆ S.carrier)
@@ -273,8 +273,8 @@ theorem shell_estimate {A : Measure X} (hA : IsHypArea S.carrier A) (a η : ℝ)
     have h := min_le_right (1 / 4) (η / (4 * k))
     rw [← hθ, le_div_iff₀ (by positivity)] at h
     linarith
-  obtain ⟨C₂, hC₂⟩ := A2 S hH hti ht1 hθ0 hθ4
-  obtain ⟨C₃, hC₃⟩ := A3 S hH hti ht1 hθ0 hθ4
+  obtain ⟨C₂, hC₂⟩ := exists_dS_dd_comparison S hH hti ht1 hθ0 hθ4
+  obtain ⟨C₃, hC₃⟩ := exists_dS_comparison_of_notMem_funnel S hH hti ht1 hθ0 hθ4
   set CA := max (max C₂ C₃) 0
   have hCA0 : 0 ≤ CA := le_max_right _ _
   have hC₂A : C₂ ≤ CA := le_max_of_le_left (le_max_left _ _)
@@ -332,15 +332,16 @@ theorem shell_estimate {A : Measure X} (hA : IsHypArea S.carrier A) (a η : ℝ)
   have := mul_le_mul_of_nonneg_right hθk hr.le
   linarith
 
-/-- **B3**. The integral of the Green function of `D(z, r)` over the set where the averaging fails
+/-- The integral of the Green function of `D(z, r)` over the set where the averaging fails
 grows arbitrarily slowly in `r`. -/
-theorem B3 {A : Measure X} (hA : IsHypArea S.carrier A) {s a η : ℝ} (hs : s < 1) (ha : 0 < a)
-    (hη : 0 < η) :
+theorem exists_lintegral_P_bad_le {A : Measure X} (hA : IsHypArea S.carrier A) {s a η : ℝ}
+    (hs : s < 1) (ha : 0 < a) (hη : 0 < η) :
     ∃ C : ℝ, ∀ z ∈ S.carrier, ∀ r > 0,
       ∫⁻ w in bad S s a r z, ENNReal.ofReal (P S r z w) ∂A ≤ ENNReal.ofReal (η * r + C) := by
-  obtain ⟨C₁, hC₁⟩ := (G4 S hS hH hA).1 _ (fun x hx ↦ hx.1 : S.core s ⊆ S.carrier)
+  obtain ⟨C₁, hC₁⟩ := (exists_lintegral_green_le S hS hH hA).1 _
+    (fun x hx ↦ hx.1 : S.core s ⊆ S.carrier)
     (S.isCompact_core hS hs)
-  obtain ⟨C₂, hC₂⟩ := (G4 S hS hH hA).2 a
+  obtain ⟨C₂, hC₂⟩ := (exists_lintegral_green_le S hS hH hA).2 a
   obtain ⟨C₃, hC₃⟩ := shell_estimate S hS hH hA a η ha hη
   refine ⟨C₁ + C₂ + max C₃ 0, fun z hz r hr ↦ ?_⟩
   obtain ⟨hVo, hVS, -, hzV⟩ := disc_props S hS hH hz hr
@@ -370,11 +371,10 @@ theorem B3 {A : Measure X} (hA : IsHypArea S.carrier A) {s a η : ℝ} (hs : s <
   exact ENNReal.ofReal_le_ofReal (by linarith)
 
 omit hS [MeasurableSpace X] [BorelSpace X] in
-/-- the sub-mean value over a Euclidean disc centred at `ψᵢ l`, for `P` extended by `0` off `V` -/
-theorem B4_mean {V : Set X} (hV : IsOpen V) (hVS : V ⊆ S.carrier) {z : X} (hz : z ∈ V) (i :
-    Fin S.numEnds)
-    {l : ℂ} (hl : ‖l‖ < 1) {c : ℝ} (hc : 0 < c) (hsub : ball l (c * (1 - ‖l‖ ^ 2)) ⊆
-    {ζ | S.inner i < ‖ζ‖ ∧ ‖ζ‖ < 1})
+/-- The sub-mean value over a Euclidean disc centred at `ψᵢ l`, for `P` extended by `0` off `V` -/
+theorem green_le_lintegral_ball {V : Set X} (hV : IsOpen V) (hVS : V ⊆ S.carrier) {z : X}
+    (hz : z ∈ V) (i : Fin S.numEnds) {l : ℂ} (hl : ‖l‖ < 1) {c : ℝ} (hc : 0 < c)
+    (hsub : ball l (c * (1 - ‖l‖ ^ 2)) ⊆ {ζ | S.inner i < ‖ζ‖ ∧ ‖ζ‖ < 1})
     (hne : ∀ ζ ∈ ball l (c * (1 - ‖l‖ ^ 2)), (S.collar i).symm ζ ≠ z) :
     ENNReal.ofReal (green V z ((S.collar i).symm l)) ≤ ENNReal.ofReal ((1 + 2 * c) ^ 2 / (4 *
     Real.pi * c ^ 2)) *
@@ -382,15 +382,16 @@ theorem B4_mean {V : Set X} (hV : IsOpen V) (hVS : V ⊆ S.carrier) {z : X} (hz 
       ((S.collar i).symm ζ)) ∂areaDisc := 
   green_le_setLIntegral_disc S hH hV hVS hz i hl hc hsub hne
 
-/-- **B4**. The sum of the values of the Green function of `D(z, r)` at the points of a uniformly
+/-- The sum of the values of the Green function of `D(z, r)` at the points of a uniformly
 separated set where the averaging fails grows arbitrarily slowly in `r`. -/
-theorem B4 {Λ : Set X} (hΛ : Λ ⊆ S.carrier) (hsep : IsUniformlySeparated S.carrier Λ) {s a η : ℝ}
-    (hs : s < 1) (hη : 0 < η) : ∃ C : ℝ, ∀ z ∈ S.carrier, ∀ r > 0,
+theorem exists_tsum_P_bad_le {Λ : Set X} (hΛ : Λ ⊆ S.carrier)
+    (hsep : IsUniformlySeparated S.carrier Λ) {s a η : ℝ} (hs : s < 1) (hη : 0 < η) :
+    ∃ C : ℝ, ∀ z ∈ S.carrier, ∀ r > 0,
       ∑' l : ↥(Λ ∩ bad S s a r z ∩ {w | 1 / 2 < dS S z w}), ENNReal.ofReal (P S r z l) ≤
         ENNReal.ofReal (η * r + C) := by
   have hne : (Finset.univ : Finset (Fin S.numEnds)).Nonempty :=
     ⟨⟨0, S.numEnds_pos⟩, Finset.mem_univ _⟩
-  obtain ⟨sN, hsN, h4⟩ := N4 S hH one_pos
+  obtain ⟨sN, hsN, h4⟩ := exists_dS_dd_comparison_small S hH one_pos
   obtain ⟨s₀, h₀, h₀1⟩ := exists_between (max_lt hsN
     ((Finset.sup'_lt_iff hne).2 fun i _ ↦ (S.inner_mem i).2 : Finset.univ.sup' hne S.inner < 1))
   obtain ⟨hsN0, hsup⟩ := max_lt_iff.1 h₀
@@ -412,7 +413,7 @@ theorem B4 {Λ : Set X} (hΛ : Λ ⊆ S.carrier) (hsep : IsUniformlySeparated S.
   set a' := max a 2
   have haa : a ≤ a' := le_max_left _ _
   have ha2 : 2 ≤ a' := le_max_right _ _
-  obtain ⟨hcount, hsepc⟩ := A5 S hS hH hΛ hsep
+  obtain ⟨hcount, hsepc⟩ := exists_card_le_and_separated S hS hH hΛ hsep
   obtain ⟨δ, hδ0, hδ⟩ := hsepc s' hs'1 h'i
   obtain ⟨Na, hNa⟩ := hcount a'
   set δ' := min (δ / 2) (1 / 4)
@@ -425,7 +426,7 @@ theorem B4 {Λ : Set X} (hΛ : Λ ⊆ S.carrier) (hsep : IsUniformlySeparated S.
     have := (discRatio_props hδ'0).1
     positivity
   obtain ⟨A, hA⟩ := S.exists_isHypArea hS
-  obtain ⟨B, hB, hAB⟩ := N5 S hS hH hA h₀i h₀1
+  obtain ⟨B, hB, hAB⟩ := exists_push_area_comparison S hS hH hA h₀i h₀1
   have hB0 : 0 < B := zero_lt_one.trans_le hB
   set k : ℝ := S.numEnds * (K * B) with hk
   have hk0 : 0 < k := by
@@ -446,7 +447,7 @@ theorem B4 {Λ : Set X} (hΛ : Λ ⊆ S.carrier) (hsep : IsUniformlySeparated S.
     intro l hl
     obtain ⟨x, hx, h⟩ := mem_iUnion₂.1 (hcov hl.2)
     exact mem_iUnion₂.2 ⟨x, hx, hl.1, h⟩
-  obtain ⟨C₁, hC₁⟩ := G1_bound S hS hH (ε := 1 / 2) (by norm_num)
+  obtain ⟨C₁, hC₁⟩ := exists_green_le_of_le_dS S hS hH (ε := 1 / 2) (by norm_num)
   set M := max C₁ 0
   have hM0 : 0 ≤ M := le_max_right _ _
   set N₀ := hfin.toFinset.card + Na with hN₀

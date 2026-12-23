@@ -600,8 +600,8 @@ theorem torsion {R : ℝ} (hR : 0 < R) {ζ : ℂ} (hζ : ζ ∈ ball (0 : ℂ) (
     have hpos : ∀ {r : ℝ}, 0 < r → Integrable (fun w ↦ gR r (dd 0 w)) areaDisc ∧
         ∫ w, gR r (dd 0 w) ∂areaDisc = 4 * π * Real.log (Real.cosh (r / 2)) := by
       intro r hr
-      refine ⟨Integrable.of_integral_ne_zero ?_, A4 hr h0𝔻⟩
-      rw [A4 hr h0𝔻]
+      refine ⟨Integrable.of_integral_ne_zero ?_, integral_gR hr h0𝔻⟩
+      rw [integral_gR hr h0𝔻]
       have : 0 < Real.log (Real.cosh (r / 2)) :=
         Real.log_pos (Real.one_lt_cosh.2 (by positivity))
       positivity

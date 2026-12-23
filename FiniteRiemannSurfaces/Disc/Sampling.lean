@@ -21,9 +21,10 @@ open AnalysisToolkit (discInvolution)
 
 namespace FRS.Disc
 
-/-- E2: a sampling set contains a uniformly separated sampling set, and it remains sampling when
+/-- A sampling set contains a uniformly separated sampling set, and it remains sampling when
 its points are moved a little; in both cases the constant at most doubles. -/
-theorem E2 (C : ℝ≥0) {K : ℝ≥0} (hK : 1 ≤ K) : ∃ δ > (0 : ℝ), ∀ c φ μ, IsDW c C φ μ → ∀ E ⊆ 𝔻,
+theorem exists_sep_isSampW (C : ℝ≥0) {K : ℝ≥0} (hK : 1 ≤ K) : ∃ δ >
+    (0 : ℝ), ∀ c φ μ, IsDW c C φ μ → ∀ E ⊆ 𝔻,
     IsSampW φ E K →
     (∃ Λ ⊆ E, Sep δ Λ ∧ IsSampW φ Λ (2 * K)) ∧
     ∀ e : ℂ → ℂ, (∀ x ∈ E, e x ∈ 𝔻 ∧ dd (e x) x ≤ δ) → IsSampW φ (e '' E) (2 * K) := by
@@ -222,9 +223,10 @@ theorem cutoffDisc : ∃ C_X > (0 : ℝ), ∀ a ∈ 𝔻, ∀ L ≥ (1 : ℝ), �
           have := mul_le_mul hw1 hd (norm_nonneg _) zero_le_one
           nlinarith
 
-/-- E4: the sufficient condition for sampling: if for one large radius the points of a separated
+/-- The sufficient condition for sampling: if for one large radius the points of a separated
 set carry more than the mass of `μ` around every point, the set is sampling. -/
-theorem E4 (c C : ℝ≥0) (hc : 0 < c) {δ ε : ℝ} (hδ : 0 < δ) (hε : 0 < ε) : ∃ R₀ : ℝ, ∀ R ≥ R₀,
+theorem exists_isSampW_of_discSum (c C : ℝ≥0) (hc : 0 < c) {δ ε : ℝ} (hδ : 0 < δ) (hε : 0 < ε) :
+    ∃ R₀ : ℝ, ∀ R ≥ R₀,
     ∃ K : ℝ≥0,
     ∀ φ μ, IsDW c C φ μ → ∀ Λ, Sep δ Λ →
       (∀ z ∈ 𝔻, ENNReal.ofReal (1 + ε) * discMass R μ z ≤ discSum R Λ z) → IsSampW φ Λ K := by
@@ -283,9 +285,10 @@ theorem E4 (c C : ℝ≥0) (hc : 0 < c) {δ ε : ℝ} (hδ : 0 < δ) (hε : 0 < 
   rw [hwt, hψ, AnalysisToolkit.discInvolution_zero_right, inv_mul_lt_iff₀ hN0] at h1
   linarith
 
-/-- E5, the key lemma: for a sampling set, the Green potential of `μ` on a disc exceeds the one of
+/-- The key lemma: for a sampling set, the Green potential of `μ` on a disc exceeds the one of
 the points of the set by at most a constant. -/
-theorem E5 (c C : ℝ≥0) (hc : 0 < c) (K : ℝ≥0) : ∃ m₀ : ℝ, ∀ φ μ, IsDW c C φ μ →
+theorem exists_greenPotential_sub_le (c C : ℝ≥0) (hc : 0 < c) (K : ℝ≥0) :
+    ∃ m₀ : ℝ, ∀ φ μ, IsDW c C φ μ →
     ∀ Λ, LocFin Λ → IsSampW φ Λ K → ∀ t ∈ Ioo (0 : ℝ) 1, ∀ ζ ∈ ball (0 : ℂ) t \ Λ,
       (2 * Real.pi)⁻¹ * ∫ w in ball (0 : ℂ) t, Gt t ζ w ∂μ - ∑' l : ↥(Λ ∩ ball (0 : ℂ) t),
       Gt t ζ l ≤ m₀ := by
@@ -383,13 +386,14 @@ theorem E5 (c C : ℝ≥0) (hc : 0 < c) (K : ℝ≥0) : ∃ m₀ : ℝ, ∀ φ �
     (hdbar φ μ h.weight hlow hup) hfd (fun l hl hlt ↦ hfZ l ((hmemZ l).2 ⟨hl, hlt⟩)) hS0 hSle
     hz₀𝔻 hz₀S hχs hχI hsupp hχ1 hχd
 
-/-- E6: for a sampling set the mass of `μ` around any point, also close to the set, is at most the
+/-- For a sampling set the mass of `μ` around any point, also close to the set, is at most the
 sum over the set plus a constant. -/
-theorem E6 (c C : ℝ≥0) (hc : 0 < c) (K : ℝ≥0) : ∃ m₀ : ℝ, ∀ φ μ, IsDW c C φ μ →
+theorem exists_discMass_le_discSum (c C : ℝ≥0) (hc : 0 < c) (K : ℝ≥0) :
+    ∃ m₀ : ℝ, ∀ φ μ, IsDW c C φ μ →
     ∀ Λ, LocFin Λ → IsSampW φ Λ K → ∀ z ∈ 𝔻, ∀ R ≥ (1 : ℝ),
       discMass R μ z ≤ discSum R Λ z +
         ENNReal.ofReal (m₀ + 2 * (Λ ∩ {w | dd z w ≤ 1 / 2}).ncard) := by
-  obtain ⟨m₀, hm₀⟩ := E5 c C hc K
+  obtain ⟨m₀, hm₀⟩ := exists_greenPotential_sub_le c C hc K
   refine ⟨max m₀ 0, fun φ μ h Λ hΛ hS z hz R hR ↦ ?_⟩
   have hR0 : 0 < R := by linarith
   have h' := isDW_comp h hz
@@ -414,16 +418,17 @@ theorem E6 (c C : ℝ≥0) (hc : 0 < c) (K : ℝ≥0) : ∃ m₀ : ℝ, ∀ φ �
     rw [e, ((discInvolution_injOn hz).mono (inter_subset_left.trans hΛ.1)).ncard_image]
   rwa [discMass_map R μ hz, discSum_image hΛ.1 hz, hn] at h1
 
-/-- E7: the necessary condition for sampling: a sampling set contains a uniformly separated set
+/-- The necessary condition for sampling: a sampling set contains a uniformly separated set
 whose points carry at least the mass of `μ` around every point, with a gain and up to a
 constant. -/
-theorem E7 (c C : ℝ≥0) (hc : 0 < c) (K : ℝ≥0) (hK : 1 ≤ K) : ∃ δ > (0 : ℝ), ∃ η > (0 : ℝ), ∃ B : ℝ,
+theorem exists_sep_discMass_le (c C : ℝ≥0) (hc : 0 < c) (K : ℝ≥0) (hK : 1 ≤ K) : ∃ δ > (0 : ℝ),
+    ∃ η > (0 : ℝ), ∃ B : ℝ,
     ∀ φ μ, IsDW c C φ μ → ∀ E ⊆ 𝔻, IsSampW φ E K → ∃ Λ ⊆ E, Sep δ Λ ∧ ∀ z ∈ 𝔻, ∀ R ≥ (1 : ℝ),
       discMass R μ z ≤ ENNReal.ofReal (1 - η / 9) * discSum R Λ z + ENNReal.ofReal B := by
-  obtain ⟨δ₁, hδ₁, hE₁⟩ := E2 C hK
+  obtain ⟨δ₁, hδ₁, hE₁⟩ := exists_sep_isSampW C hK
   have h2K : (1 : ℝ≥0) ≤ 2 * K := one_le_mul one_le_two hK
-  obtain ⟨δ₂, hδ₂, hE₂⟩ := E2 C h2K
-  obtain ⟨m₀, hm₀⟩ := E6 c C hc (2 * (2 * K))
+  obtain ⟨δ₂, hδ₂, hE₂⟩ := exists_sep_isSampW C h2K
+  obtain ⟨m₀, hm₀⟩ := exists_discMass_le_discSum c C hc (2 * (2 * K))
   set η : ℝ := min 1 (min (δ₁ / 4) δ₂)
   have hη0 : 0 < η := lt_min one_pos (lt_min (by positivity) hδ₂)
   have hη1 : η ≤ 1 := min_le_left _ _
@@ -528,7 +533,7 @@ theorem E7 (c C : ℝ≥0) (hc : 0 < c) (K : ℝ≥0) (hK : 1 ≤ K) : ∃ δ > 
   have h6 := hm₀ φ μ h Γ (hΓsep.locFin (half_pos hδ₁)) hΓS z hz R hR
   -- the number of points near `z`
   have hn : ((Γ ∩ {w | dd z w ≤ 1 / 2}).ncard : ℝ) ≤ pack δ₁ 1 := by
-    obtain ⟨hfin, hcard⟩ := A6 (R := 1) hδ₁ one_pos hΛsep hz
+    obtain ⟨hfin, hcard⟩ := ncard_le_pack (R := 1) hδ₁ one_pos hΛsep hz
     refine le_trans ?_ hcard
     have hsub : Γ ∩ {w | dd z w ≤ 1 / 2} ⊆ Λ ∩ {w | dd z w < 1} := by
       rintro _ ⟨⟨l, hl, rfl⟩, hd⟩
@@ -550,7 +555,7 @@ theorem E7 (c C : ℝ≥0) (hc : 0 < c) (K : ℝ≥0) (hK : 1 ≤ K) : ∃ δ > 
     by_cases hd2 : 1 / 2 < dd z l
     · have h1 := (hmove l l.property).2.2 hd2
       rw [kap, kap, ite_eq_left hd2, ite_eq_left (show 1 / 2 < dd z (e l) by linarith), h1]
-      exact A3 hR0 hd2 hη0 hη1
+      exact gR_add_le hR0 hd2 hη0 hη1
     · have e1 : e l = l := ite_eq_right hd2
       rw [e1, kap, ite_eq_right hd2, mul_zero]
   refine h6.trans (add_le_add hsum (ENNReal.ofReal_le_ofReal ?_))
