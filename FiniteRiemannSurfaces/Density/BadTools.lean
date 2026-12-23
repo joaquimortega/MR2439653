@@ -340,7 +340,6 @@ theorem sum_green_le_shell {A : Measure X} {z : X} (hz : z ∈ S.carrier) {r : �
   obtain ⟨hVo, hVS, -, hzV⟩ := disc_props S hS hH hz hr
   set V := hypDisc S.carrier z r
   set Sh := {w ∈ V | ENNReal.ofReal (r - (a' + 1)) ≤ hypEDist S.carrier z w}
-  have hs00 : 0 < s₀ := (S.inner_mem i).1.trans h₀
   have hc0 := (discRatio_props hδ0).1
   set c := discRatio δ
   set K := (1 + 2 * c) ^ 2 / (4 * Real.pi * c ^ 2)

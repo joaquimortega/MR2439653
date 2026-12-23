@@ -32,6 +32,152 @@ variable (S : FiniteSurface X) (hS : IsCompact (closure S.carrier))
 
 include hS hH
 
+omit hS [MeasurableSpace X] [BorelSpace X] in
+/-- The bound of `mass_lower` in one collar when the centre lies in the core: the Green function
+is bounded below on a circle of the collar, and the collar of radius `r / 4` is long. -/
+private theorem mass_core_le {s₀ s₄ s₅ CA D κ r : ℝ}
+    {i₀ : Fin S.numEnds} (h₀ : ∀ i, S.inner i < s₀) (h₀₄ : s₀ < s₄) (h₅ : s₄ < s₅) (h₅1 : s₅ < 1)
+    (hup : ∀ i, ∀ p ∈ S.funnel i s₀, ∀ q ∈ S.funnel i s₀,
+      dS S p q ≤ (1 + 1 / 8) * dd (S.collar i p) (S.collar i q) + CA) (hCA0 : 0 ≤ CA)
+    (hD : ∀ x ∈ S.core s₄ ∪ collarBand S i₀ s₅ s₅, ∀ y ∈ S.core s₄ ∪ collarBand S i₀ s₅ s₅,
+      dS S x y ≤ D) (hD0 : 0 ≤ D) (hκ : 0 ≤ κ)
+    (hG : ∀ x ∈ S.core s₄ ∪ collarBand S i₀ s₅ s₅, ∀ y ∈ S.core s₄ ∪ collarBand S i₀ s₅ s₅,
+      x ≠ y → κ ≤ P S r x y)
+    (hr : 0 < r) (hr4 : 3 * D + 3 * CA + 6 * Real.artanh s₅ < r) (h5ϱ : s₅ < Real.tanh (r / 4))
+    {z : X} (hz : z ∈ S.carrier) (hzc : z ∈ S.core s₄) (hVo : IsOpen (hypDisc S.carrier z r))
+    (hVS : hypDisc S.carrier z r ⊆ S.carrier) (hzV : z ∈ hypDisc S.carrier z r) :
+    ENNReal.ofReal (κ / -Real.log s₅ * (2 * Real.pi * s₅) / 2 * r -
+        κ / -Real.log s₅ * (2 * Real.pi * s₅) * (Real.log 2 + 1 - Real.log (1 - s₅))) ≤
+      ∫⁻ ζ in {ζ : ℂ | s₀ < ‖ζ‖ ∧ ‖ζ‖ < 1},
+        ENNReal.ofReal (gcol S (hypDisc S.carrier z r) z i₀ ζ) ∂areaDisc := by
+  have hs50 : 0 < s₅ := (S.inner_mem i₀).1.trans ((h₀ i₀).trans (h₀₄.trans h₅))
+  have : 0 ≤ Real.artanh s₅ := Real.artanh_nonneg hs50.le
+  set m := -Real.log s₅ with hm
+  have hm0 : 0 < m := neg_pos.2 (Real.log_neg hs50 h₅1)
+  set k := κ / m * (2 * Real.pi * s₅) with hk
+  have hk0 : 0 ≤ k := mul_nonneg (div_nonneg hκ hm0.le) (mul_pos Real.two_pi_pos hs50).le
+  set ϱ := Real.tanh (r / 4) with hϱdef
+  have hϱ1 : ϱ < 1 := Real.tanh_lt_one _
+  have hzf : z ∉ S.funnel i₀ s₄ := fun h ↦ hzc.2 (mem_iUnion.2 ⟨i₀, h⟩)
+  have h05 : s₀ < s₅ := h₀₄.trans h₅
+  have hn : ‖(s₅ : ℂ)‖ = s₅ := by rw [Complex.norm_real, Real.norm_of_nonneg hs50.le]
+  obtain ⟨hu1, hu2⟩ := collar_symm_mem S i₀ (ζ := s₅)
+    (by rw [hn]; exact (h₀ i₀).trans h05) (hn.le.trans h₅1.le)
+  set u := (S.collar i₀).symm s₅
+  have huK : u ∈ collarBand S i₀ s₅ s₅ := ⟨hu1, by rw [hu2, hn], by rw [hu2, hn]⟩
+  have hu0 : u ∈ S.funnel i₀ s₀ := ⟨hu1, by rw [hu2, hn]; exact h05, by rwa [hu2, hn]⟩
+  have huS := FiniteSurface.funnel_subset_carrier s₀ hu0
+  have hsub : ∀ ζ : ℂ, s₅ ≤ ‖ζ‖ → ‖ζ‖ ≤ ϱ →
+      (S.collar i₀).symm ζ ∈ hypDisc S.carrier z r := by
+    intro ζ hζ1 hζ2
+    have hζ : ‖ζ‖ < 1 := hζ2.trans_lt hϱ1
+    obtain ⟨hq1, hq2⟩ := collar_symm_mem S i₀ ((h₀ i₀).trans (h05.trans_le hζ1)) hζ.le
+    set q := (S.collar i₀).symm ζ
+    have hq0 : q ∈ S.funnel i₀ s₀ :=
+      ⟨hq1, by rw [hq2]; exact h05.trans_le hζ1, by rwa [hq2]⟩
+    have hqS := FiniteSurface.funnel_subset_carrier s₀ hq0
+    refine mem_hypDisc_of_dS_lt S hH hz hqS ?_
+    have h1 := (dS_metric S hH).2.2.2 z hz u huS q hqS
+    have h2 := hD z (Or.inl hzc) u (Or.inr huK)
+    have h3 := hup i₀ u hu0 q hq0
+    rw [hu2, hq2] at h3
+    have h4 := dD_triangle (a := (s₅ : ℂ)) (b := 0) (c := ζ) (hn.le.trans_lt h₅1) (by simp) hζ
+    rw [dd_symm (s₅ : ℂ) 0, dD_zero_left, hn] at h4
+    have h6 : dd 0 ζ ≤ r / 2 := by
+      have h7 : Real.artanh ‖ζ‖ ≤ Real.artanh ϱ :=
+        Real.artanh_le_artanh (by linarith [norm_nonneg ζ]) hϱ1 hζ2
+      rw [hϱdef, Real.artanh_tanh] at h7
+      rw [dD_zero_left]
+      linarith
+    linarith
+  have hinner : ∀ ζ : ℂ, ‖ζ‖ = s₅ →
+      κ ≤ green (hypDisc S.carrier z r) z ((S.collar i₀).symm ζ) := by
+    intro ζ hζ
+    obtain ⟨hq1, hq2⟩ := collar_symm_mem S i₀ (by rw [hζ]; exact (h₀ i₀).trans h05)
+      (hζ.le.trans h₅1.le)
+    have hwK : (S.collar i₀).symm ζ ∈ collarBand S i₀ s₅ s₅ :=
+      ⟨hq1, by rw [hq2, hζ], by rw [hq2, hζ]⟩
+    refine hG z (Or.inl hzc) _ (Or.inr hwK) fun h ↦ hzf ?_
+    rw [h]
+    exact ⟨hq1, by rw [hq2, hζ]; exact h₅, by rwa [hq2, hζ]⟩
+  have h := mass_case_core S hH h₀ h05 h₅ h5ϱ hϱ1 hκ hVo hVS hzV hzf hsub hinner
+  refine (ENNReal.ofReal_le_ofReal ?_).trans h
+  have h1 : Real.log (1 - ϱ) ≤ Real.log 2 - r / 2 := by
+    have h2 := Real.log_le_log (by linarith) (one_sub_tanh_le (r / 4))
+    rw [Real.log_mul two_ne_zero (Real.exp_pos _).ne', Real.log_exp] at h2
+    linarith
+  have h3 : k * (Real.log (1 - s₅) + r / 2 - Real.log 2 - 1) ≤
+      k * (Real.log (1 - s₅) - Real.log (1 - ϱ) - 1) :=
+    mul_le_mul_of_nonneg_left (by linarith) hk0
+  have h4 : κ / -Real.log s₅ *
+      (2 * Real.pi * s₅ * (Real.log (1 - s₅) - Real.log (1 - ϱ) - 1))
+        = k * (Real.log (1 - s₅) - Real.log (1 - ϱ) - 1) := by
+    rw [hk, hm]; ring
+  rw [h4]
+  refine le_trans (le_of_eq ?_) h3
+  ring
+
+omit hS [MeasurableSpace X] [BorelSpace X] in
+/-- The bound of `mass_lower` in one collar when the centre lies in a funnel: either the whole
+circle of radius `s₃` is far from the centre, or the centre is close to it. -/
+private theorem mass_funnel_le {s₀ s₃ s₄ CA r : ℝ} {i : Fin S.numEnds} (h₀ : ∀ i, S.inner i < s₀)
+    (h₃ : s₀ < s₃) (h₄ : s₃ < s₄) (h₄1 : s₄ < 1) (hlog : Real.log s₄ = Real.log s₃ / 8)
+    (hup : ∀ i, ∀ p ∈ S.funnel i s₀, ∀ q ∈ S.funnel i s₀,
+      dS S p q ≤ (1 + 1 / 8) * dd (S.collar i p) (S.collar i q) + CA) (hCA0 : 0 ≤ CA)
+    (hr : 0 < r) (hr2 : 2 * CA < r) (hr3 : 4 * CA + 8 * Real.artanh s₃ < r)
+    (hϱ3 : s₃ < Real.tanh (r / 4)) (hϱ : Real.exp (Real.log s₃ / 2) ≤ Real.tanh (r / 4))
+    {z : X} (hi : z ∈ S.funnel i s₄) (hVo : IsOpen (hypDisc S.carrier z r))
+    (hVc : closure (hypDisc S.carrier z r) ⊆ S.carrier) (hzV : z ∈ hypDisc S.carrier z r) :
+    ENNReal.ofReal (min (2 * Real.pi * (r / 8 - 2 * Real.log 2 - 2))
+        (2 * Real.pi * (r / 4 - 2 * Real.artanh s₃ - 2 * Real.log 2 - 2))) ≤
+      ∫⁻ ζ in {ζ : ℂ | s₀ < ‖ζ‖ ∧ ‖ζ‖ < 1},
+        ENNReal.ofReal (gcol S (hypDisc S.carrier z r) z i ζ) ∂areaDisc := by
+  have hi0 : z ∈ S.funnel i s₀ := ⟨hi.1, (h₃.trans h₄).trans hi.2.1, hi.2.2⟩
+  by_cases hfar : ∀ ζ : ℂ, ‖ζ‖ ≤ s₃ → r / 8 ≤ dd (S.collar i z) ζ
+  · exact (ENNReal.ofReal_le_ofReal (min_le_left _ _)).trans
+      (mass_case_deep S hH h₀ h₃ hup hr hr2 hi0 hVo hVc hzV hfar)
+  · push Not at hfar
+    have hϱl : Real.log s₃ / 2 ≤ Real.log (Real.tanh (r / 4)) := by
+      have h2 := Real.log_le_log (Real.exp_pos _) hϱ
+      rwa [Real.log_exp] at h2
+    exact (ENNReal.ofReal_le_ofReal (min_le_right _ _)).trans
+      (mass_case_shallow S hH h₀ h₃ h₄ h₄1 hlog hup hCA0 hr3 hϱ3 hϱl hi hVo hVc hzV hfar)
+
+/-- A bound in one collar which holds for all large radii gives the bound of `mass_lower`. -/
+private theorem mass_lower_of_collar {A : Measure X} (hA : IsHypArea S.carrier A) {s₀ c C R : ℝ}
+    (h₀ : ∀ i, S.inner i < s₀) (hs₀1 : s₀ < 1) (hc0 : 0 < c)
+    (main : ∀ r, R ≤ r → 0 < r → ∀ z ∈ S.carrier, ∃ i, ENNReal.ofReal (c * r - C) ≤
+      ∫⁻ ζ in {ζ : ℂ | s₀ < ‖ζ‖ ∧ ‖ζ‖ < 1},
+        ENNReal.ofReal (gcol S (hypDisc S.carrier z r) z i ζ) ∂areaDisc) :
+    ∃ c C : ℝ, 0 < c ∧ ∀ z ∈ S.carrier, ∀ r > 0, ENNReal.ofReal (c * r - C) ≤
+      ∫⁻ w in hypDisc S.carrier z r, ENNReal.ofReal (green (hypDisc S.carrier z r) z w) ∂A := by
+  obtain ⟨B, hB, hAB⟩ := exists_push_area_comparison S hS hH hA h₀ hs₀1
+  have hB0 : 0 < B := zero_lt_one.trans_le hB
+  have hBr : (0 : ℝ) < B := hB0
+  refine ⟨c / B, max (C / B) (c / B * max R 0), div_pos hc0 hBr, fun z hz r hr ↦ ?_⟩
+  rcases lt_or_ge r R with h | h
+  · rw [ENNReal.ofReal_of_nonpos]
+    · exact zero_le
+    refine sub_nonpos.2 (le_max_of_le_right ?_)
+    exact mul_le_mul_of_nonneg_left (h.le.trans (le_max_left _ _)) (div_pos hc0 hBr).le
+  obtain ⟨i, hi⟩ := main r h hr z hz
+  obtain ⟨hVo, hVS, -, hzV⟩ := disc_props S hS hH hz hr
+  have hF : MeasurableSet {ζ : ℂ | s₀ < ‖ζ‖ ∧ ‖ζ‖ < 1} :=
+    ((isOpen_lt continuous_const continuous_norm).inter
+      (isOpen_lt continuous_norm continuous_const)).measurableSet
+  have h1 := setLIntegral_gcol_le S i (measurable_gcol S hH hVo hVS hzV i) (h₀ i) hB0
+    (hAB i).1 hF fun ζ hζ ↦ hζ.1
+  have h2 := hi.trans (h1.trans (mul_le_mul_right
+    (setLIntegral_green_le_self hVo.measurableSet _ A) _))
+  have h3 : ENNReal.ofReal (c / B * r - max (C / B) (c / B * max R 0))
+      ≤ ENNReal.ofReal (c * r - C) / B := by
+    rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_div_of_pos hBr]
+    refine ENNReal.ofReal_le_ofReal ?_
+    have := le_max_left (C / B) (c / B * max R 0)
+    have e : (c * r - C) / B = c / B * r - C / B := by ring
+    linarith
+  exact h3.trans (ENNReal.div_le_of_le_mul' h2)
+
 /-- **B1**. The integral of the Green function of the disc `D(z, r)` grows at least linearly in
 `r`, uniformly in the centre. -/
 theorem mass_lower {A : Measure X} (hA : IsHypArea S.carrier A) : ∃ c C : ℝ, 0 < c ∧
@@ -60,8 +206,6 @@ theorem mass_lower {A : Measure X} (hA : IsHypArea S.carrier A) : ∃ c C : ℝ,
   have hup : ∀ i, ∀ p ∈ S.funnel i s₀, ∀ q ∈ S.funnel i s₀,
       dS S p q ≤ (1 + 1 / 8) * dd (S.collar i p) (S.collar i q) + CA := fun i p hp q hq ↦
     (hC₀ i p hp q hq).2.trans (by have := le_max_left C₀ 0; linarith)
-  obtain ⟨B, hB, hAB⟩ := exists_push_area_comparison S hS hH hA h₀ hs₀1
-  have hB0 : 0 < B := zero_lt_one.trans_le hB
   set K := S.core s₄ ∪ collarBand S i₀ s₅ s₅
   have hK : IsCompact K := (S.isCompact_core hS h₄1).union
     (isCompact_collarBand S i₀ ((h₀ i₀).trans (h₃.trans (h₄.trans h₅))) h₅1.le)
@@ -85,10 +229,10 @@ theorem mass_lower {A : Measure X} (hA : IsHypArea S.carrier A) : ∃ c C : ℝ,
     rw [mul_zero, sub_zero] at h
     exact h.eventually_const_lt hM1
   obtain ⟨R, hR⟩ := eventually_atTop.1 hev
-  set m := -Real.log s₅ with hm
+  set m := -Real.log s₅
   have hm0 : 0 < m := neg_pos.2 (Real.log_neg hs50 h₅1)
-  set k := κ / m * (2 * Real.pi * s₅) with hk
-  have hk0 : 0 < k := mul_pos (div_pos hκ hm0) (mul_pos Real.two_pi_pos hs50)
+  set k := κ / m * (2 * Real.pi * s₅)
+  have : 0 < k := mul_pos (div_pos hκ hm0) (mul_pos Real.two_pi_pos hs50)
   set c := min (Real.pi / 4) (k / 2)
   have hc0 : 0 < c := lt_min (by positivity) (by positivity)
   set C₁ := 2 * Real.pi * (2 * Real.log 2 + 2)
@@ -108,125 +252,42 @@ theorem mass_lower {A : Measure X} (hA : IsHypArea S.carrier A) : ∃ c C : ℝ,
     have hcr : ∀ d : ℝ, c ≤ d → c * r ≤ d * r := fun d hd ↦ mul_le_mul_of_nonneg_right hd hr.le
     by_cases hzc : z ∈ S.core s₄
     · refine ⟨i₀, ?_⟩
-      set ϱ := Real.tanh (r / 4) with hϱdef
-      have hϱ1 : ϱ < 1 := Real.tanh_lt_one _
-      have h5ϱ : s₅ < ϱ := (le_max_right _ _).trans_lt hϱ
-      have hzf : z ∉ S.funnel i₀ s₄ := fun h ↦ hzc.2 (mem_iUnion.2 ⟨i₀, h⟩)
-      have h05 : s₀ < s₅ := h₃.trans (h₄.trans h₅)
-      have hn : ‖(s₅ : ℂ)‖ = s₅ := by rw [Complex.norm_real, Real.norm_of_nonneg hs50.le]
-      obtain ⟨hu1, hu2⟩ := collar_symm_mem S i₀ (ζ := s₅)
-        (by rw [hn]; exact (h₀ i₀).trans h05) (hn.le.trans h₅1.le)
-      set u := (S.collar i₀).symm s₅
-      have huK : u ∈ collarBand S i₀ s₅ s₅ := ⟨hu1, by rw [hu2, hn], by rw [hu2, hn]⟩
-      have hu0 : u ∈ S.funnel i₀ s₀ := ⟨hu1, by rw [hu2, hn]; exact h05, by rwa [hu2, hn]⟩
-      have huS := FiniteSurface.funnel_subset_carrier s₀ hu0
-      have hsub : ∀ ζ : ℂ, s₅ ≤ ‖ζ‖ → ‖ζ‖ ≤ ϱ →
-          (S.collar i₀).symm ζ ∈ hypDisc S.carrier z r := by
-        intro ζ hζ1 hζ2
-        have hζ : ‖ζ‖ < 1 := hζ2.trans_lt hϱ1
-        obtain ⟨hq1, hq2⟩ := collar_symm_mem S i₀ ((h₀ i₀).trans (h05.trans_le hζ1)) hζ.le
-        set q := (S.collar i₀).symm ζ
-        have hq0 : q ∈ S.funnel i₀ s₀ :=
-          ⟨hq1, by rw [hq2]; exact h05.trans_le hζ1, by rwa [hq2]⟩
-        have hqS := FiniteSurface.funnel_subset_carrier s₀ hq0
-        refine mem_hypDisc_of_dS_lt S hH hz hqS ?_
-        have h1 := (dS_metric S hH).2.2.2 z hz u huS q hqS
-        have h2 := hD z (Or.inl hzc) u (Or.inr huK)
-        have h3 := hup i₀ u hu0 q hq0
-        rw [hu2, hq2] at h3
-        have h4 := dD_triangle (a := (s₅ : ℂ)) (b := 0) (c := ζ) (hn.le.trans_lt h₅1) (by simp) hζ
-        rw [dd_symm (s₅ : ℂ) 0, dD_zero_left, hn] at h4
-        have h6 : dd 0 ζ ≤ r / 2 := by
-          have h7 : Real.artanh ‖ζ‖ ≤ Real.artanh ϱ :=
-            Real.artanh_le_artanh (by linarith [norm_nonneg ζ]) hϱ1 hζ2
-          rw [hϱdef, Real.artanh_tanh] at h7
-          rw [dD_zero_left]
-          linarith
-        linarith
-      have hinner : ∀ ζ : ℂ, ‖ζ‖ = s₅ →
-          κ ≤ green (hypDisc S.carrier z r) z ((S.collar i₀).symm ζ) := by
-        intro ζ hζ
-        obtain ⟨hq1, hq2⟩ := collar_symm_mem S i₀ (by rw [hζ]; exact (h₀ i₀).trans h05)
-          (hζ.le.trans h₅1.le)
-        have hwK : (S.collar i₀).symm ζ ∈ collarBand S i₀ s₅ s₅ :=
-          ⟨hq1, by rw [hq2, hζ], by rw [hq2, hζ]⟩
-        refine hG r hr1 z (Or.inl hzc) _ (Or.inr hwK) fun h ↦ hzf ?_
-        rw [h]
-        exact ⟨hq1, by rw [hq2, hζ]; exact h₅, by rwa [hq2, hζ]⟩
-      have h := mass_case_core S hH h₀ h05 h₅ h5ϱ hϱ1 hκ.le hVo hVS hzV hzf hsub hinner
+      have h := mass_core_le S hH h₀ (h₃.trans h₄) h₅ h₅1 hup hCA0 hD hD0 hκ.le
+        (fun w hw u hu hne ↦ hG r hr1 w hw u hu hne) hr hr4 ((le_max_right _ _).trans_lt hϱ)
+        hz hzc hVo hVS hzV
       refine (ENNReal.ofReal_le_ofReal ?_).trans h
-      have h1 : Real.log (1 - ϱ) ≤ Real.log 2 - r / 2 := by
-        have h2 := Real.log_le_log (by linarith) (one_sub_tanh_le (r / 4))
-        rw [Real.log_mul two_ne_zero (Real.exp_pos _).ne', Real.log_exp] at h2
-        linarith
-      have h3 : k * (Real.log (1 - s₅) + r / 2 - Real.log 2 - 1) ≤
-          k * (Real.log (1 - s₅) - Real.log (1 - ϱ) - 1) :=
-        mul_le_mul_of_nonneg_left (by linarith) hk0.le
-      have h4 : κ / -Real.log s₅ *
-          (2 * Real.pi * s₅ * (Real.log (1 - s₅) - Real.log (1 - ϱ) - 1))
-            = k * (Real.log (1 - s₅) - Real.log (1 - ϱ) - 1) := by
-        rw [hk, hm]; ring
       have h5 := hcr (k / 2) (min_le_right _ _)
       have h6 : C₃ ≤ C := le_max_of_le_right (le_max_right _ _)
-      rw [h4]
-      refine le_trans ?_ h3
-      have : k * (Real.log (1 - s₅) + r / 2 - Real.log 2 - 1) = k / 2 * r - C₃ := by
-        simp only [C₃]; ring
+      change c * r - C ≤ k / 2 * r - C₃
       linarith
     · obtain ⟨i, hi⟩ : ∃ i, z ∈ S.funnel i s₄ := by
         by_contra h
         exact hzc ⟨hz, fun h' ↦ h (mem_iUnion.1 h')⟩
-      refine ⟨i, ?_⟩
-      have hi0 : z ∈ S.funnel i s₀ := ⟨hi.1, (h₃.trans h₄).trans hi.2.1, hi.2.2⟩
-      by_cases hfar : ∀ ζ : ℂ, ‖ζ‖ ≤ s₃ → r / 8 ≤ dd (S.collar i z) ζ
-      · have h := mass_case_deep S hH h₀ h₃ hup hr hr2 hi0 hVo hVc hzV hfar
-        refine (ENNReal.ofReal_le_ofReal ?_).trans h
-        have h1 := hcr (Real.pi / 4) (min_le_left _ _)
-        have h2 : C₁ ≤ C := le_max_left _ _
-        have : 2 * Real.pi * (r / 8 - 2 * Real.log 2 - 2) = Real.pi / 4 * r - C₁ := by
-          simp only [C₁]; ring
-        linarith
-      · push Not at hfar
-        have hϱ3 : s₃ < Real.tanh (r / 4) :=
-          ((h₄.trans h₅).trans_le (le_max_right _ _)).trans hϱ
-        have hϱl : Real.log s₃ / 2 ≤ Real.log (Real.tanh (r / 4)) := by
-          have h1 : Real.exp (Real.log s₃ / 2) ≤ Real.tanh (r / 4) :=
-            (le_max_left _ _).trans hϱ.le
-          have h2 := Real.log_le_log (Real.exp_pos _) h1
-          rwa [Real.log_exp] at h2
-        have h := mass_case_shallow S hH h₀ h₃ h₄ h₄1 (by rw [hs₄, Real.log_exp]) hup hCA0 hr3
-          hϱ3 hϱl hi hVo hVc hzV hfar
-        refine (ENNReal.ofReal_le_ofReal ?_).trans h
-        have h1 := hcr (Real.pi / 2) ((min_le_left _ _).trans (by linarith [Real.pi_pos]))
-        have h2 : C₂ ≤ C := le_max_of_le_right (le_max_left _ _)
-        have : 2 * Real.pi * (r / 4 - 2 * e₃ - 2 * Real.log 2 - 2) = Real.pi / 2 * r - C₂ := by
-          simp only [C₂]; ring
-        linarith
-  -- transfer to the surface
-  have hBr : (0 : ℝ) < B := hB0
-  refine ⟨c / B, max (C / B) (c / B * max R 0), div_pos hc0 hBr, fun z hz r hr ↦ ?_⟩
-  rcases lt_or_ge r R with h | h
-  · rw [ENNReal.ofReal_of_nonpos]
-    · exact zero_le
-    refine sub_nonpos.2 (le_max_of_le_right ?_)
-    exact mul_le_mul_of_nonneg_left (h.le.trans (le_max_left _ _)) (div_pos hc0 hBr).le
-  obtain ⟨i, hi⟩ := main r h hr z hz
-  obtain ⟨hVo, hVS, -, hzV⟩ := disc_props S hS hH hz hr
-  have hF : MeasurableSet {ζ : ℂ | s₀ < ‖ζ‖ ∧ ‖ζ‖ < 1} :=
-    ((isOpen_lt continuous_const continuous_norm).inter
-      (isOpen_lt continuous_norm continuous_const)).measurableSet
-  have h1 := setLIntegral_gcol_le S i (measurable_gcol S hH hVo hVS hzV i) (h₀ i) hB0
-    (hAB i).1 hF fun ζ hζ ↦ hζ.1
-  have h2 := hi.trans (h1.trans (mul_le_mul_right
-    (setLIntegral_green_le_self hVo.measurableSet _ A) _))
-  have h3 : ENNReal.ofReal (c / B * r - max (C / B) (c / B * max R 0))
-      ≤ ENNReal.ofReal (c * r - C) / B := by
-    rw [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_div_of_pos hBr]
-    refine ENNReal.ofReal_le_ofReal ?_
-    have := le_max_left (C / B) (c / B * max R 0)
-    have e : (c * r - C) / B = c / B * r - C / B := by ring
-    linarith
-  exact h3.trans (ENNReal.div_le_of_le_mul' h2)
+      refine ⟨i, le_trans (ENNReal.ofReal_le_ofReal ?_) (mass_funnel_le S hH h₀ h₃ h₄ h₄1
+        (by rw [hs₄, Real.log_exp]) hup hCA0 hr hr2 hr3
+        (((h₄.trans h₅).trans_le (le_max_right _ _)).trans hϱ)
+        ((le_max_left _ _).trans hϱ.le) hi hVo hVc hzV)⟩
+      have h1 := hcr (Real.pi / 4) (min_le_left _ _)
+      have h2 := hcr (Real.pi / 2) ((min_le_left _ _).trans (by linarith [Real.pi_pos]))
+      have h3 : C₁ ≤ C := le_max_left _ _
+      have h4 : C₂ ≤ C := le_max_of_le_right (le_max_left _ _)
+      exact le_min (by linarith) (by linarith)
+  exact mass_lower_of_collar S hS hH hA h₀ hs₀1 hc0 main
+
+omit hS hH [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [PreconnectedSpace X] [BorelSpace X] in
+/-- The integral over a part of the surface is at most the integral over the core plus the sum of
+the integrals over the parts in the funnels. -/
+private theorem lintegral_le_core_add_funnels (A : Measure X) (s : ℝ) {E : Set X}
+    (hE : E ⊆ S.carrier) (f : X → ℝ≥0∞) :
+    ∫⁻ w in E, f w ∂A ≤ ∫⁻ w in S.core s, f w ∂A + ∑ i, ∫⁻ w in S.funnel i s ∩ E, f w ∂A := by
+  have hsub : E ⊆ S.core s ∪ ⋃ i, S.funnel i s ∩ E := fun w hw ↦ by
+    by_cases h : w ∈ ⋃ i, S.funnel i s
+    · obtain ⟨i, hi⟩ := mem_iUnion.1 h
+      exact Or.inr (mem_iUnion.2 ⟨i, hi, hw⟩)
+    · exact Or.inl ⟨hE hw, h⟩
+  refine (lintegral_mono_set hsub).trans ((lintegral_union_le _ _ _).trans
+    (add_le_add le_rfl ((lintegral_iUnion_le _ _).trans_eq ?_)))
+  rw [tsum_fintype]
 
 /-- **B2**. The integral of the Green function of `D(z, r)` over the shell of width `a` at its
 boundary grows arbitrarily slowly in `r`. -/
@@ -304,16 +365,11 @@ theorem shell_estimate {A : Measure X} (hA : IsHypArea S.carrier A) (a η : ℝ)
   have hcore : ∫⁻ w in S.core s₂, ENNReal.ofReal (green V z w) ∂A ≤ (Cc : ℝ≥0∞) :=
     (lintegral_mono fun x ↦ ENNReal.ofReal_le_ofReal
       (green_le_green_all S hH hVo S.isOpen_carrier hVS subset_rfl hzV x)).trans (hCc z hz)
-  have hsub : Sh ⊆ S.core s₂ ∪ ⋃ i, S.funnel i s₂ ∩ Sh := fun w hw ↦ by
-    by_cases h : w ∈ ⋃ i, S.funnel i s₂
-    · obtain ⟨i, hi⟩ := mem_iUnion.1 h
-      exact Or.inr (mem_iUnion.2 ⟨i, hi, hw⟩)
-    · exact Or.inl ⟨hVS hw.1, h⟩
-  refine (lintegral_mono_set hsub).trans ((lintegral_union_le _ _ _).trans ?_)
-  have hsum : ∫⁻ w in ⋃ i, S.funnel i s₂ ∩ Sh, ENNReal.ofReal (green V z w) ∂A
+  refine (lintegral_le_core_add_funnels S A s₂ (show Sh ⊆ S.carrier from fun w hw ↦ hVS hw.1)
+    _).trans ?_
+  have hsum : ∑ i, ∫⁻ w in S.funnel i s₂ ∩ Sh, ENNReal.ofReal (green V z w) ∂A
       ≤ ENNReal.ofReal (S.numEnds * (B * Cs * (4 * θ * r + C' + 3))) := by
-    refine (lintegral_iUnion_le _ _).trans ?_
-    rw [tsum_fintype, ENNReal.ofReal_mul (Nat.cast_nonneg _), ENNReal.ofReal_natCast]
+    rw [ENNReal.ofReal_mul (Nat.cast_nonneg _), ENNReal.ofReal_natCast]
     refine (Finset.sum_le_sum fun i _ ↦ hend i).trans_eq ?_
     rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
   have h0 : 0 ≤ (S.numEnds : ℝ) * (B * Cs * (4 * θ * r + C' + 3)) := by
@@ -370,6 +426,143 @@ theorem exists_lintegral_P_bad_le {A : Measure X} (hA : IsHypArea S.carrier A) {
     ← ENNReal.ofReal_add (add_nonneg C₁.coe_nonneg C₂.coe_nonneg) h0]
   exact ENNReal.ofReal_le_ofReal (by linarith)
 
+omit hS hH [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X] [T2Space X]
+  [PreconnectedSpace X] [MeasurableSpace X] [BorelSpace X] in
+/-- A radius close to `1` such that the small balls around the points beyond it stay beyond
+`s₀`. -/
+private theorem exists_radius_near_one {s₀ s : ℝ} (h₀1 : s₀ < 1) (hs : s < 1) :
+    ∃ s' : ℝ, max s₀ s < s' ∧ s' < 1 ∧ s₀ < s' ^ 2 + s' - 1 := by
+  have h1 : ∀ᶠ x in 𝓝[<] (1 : ℝ), max s₀ s < x :=
+    nhdsWithin_le_nhds (Ioi_mem_nhds (max_lt h₀1 hs))
+  have h2 : ∀ᶠ x in 𝓝[<] (1 : ℝ), s₀ < x ^ 2 + x - 1 := by
+    have hc : Continuous fun x : ℝ ↦ x ^ 2 + x - 1 := by fun_prop
+    refine nhdsWithin_le_nhds (hc.continuousAt.eventually_const_lt ?_)
+    norm_num
+    exact h₀1
+  obtain ⟨x, ⟨hx1, hx2⟩, hx3⟩ := ((h1.and h2).and self_mem_nhdsWithin).exists
+  exact ⟨x, hx1, hx3, hx2⟩
+
+/-- The sum of the values of the Green function of `D(z, r)` at the separated points of the
+shell which lie beyond the core is bounded by the integral over the shells of all the ends. -/
+private theorem sum_green_far_le {A : Measure X} {z : X} (hz : z ∈ S.carrier) {r : ℝ} (hr : 0 < r)
+    {Λ : Set X} (hΛ : Λ ⊆ S.carrier)
+    {s s₀ s' sN a a' δ E : ℝ} {B : ℝ≥0} (h₀ : ∀ i, S.inner i < s₀) (hs0' : s₀ < s')
+    (hs'q : s₀ < s' ^ 2 + s' - 1) (hsN : sN < s₀) (hss' : s < s')
+    (h4 : ∀ i, ∀ p ∈ S.funnel i sN, ∀ q ∈ S.funnel i sN,
+      (dS S p q ≤ 1 ∨ dd (S.collar i p) (S.collar i q) ≤ 1) →
+        dd (S.collar i p) (S.collar i q) ≤ (1 + 1) * dS S p q ∧
+        dS S p q ≤ (1 + 1) * dd (S.collar i p) (S.collar i q))
+    (ha2 : 2 ≤ a') (haa : a ≤ a') (hδ0 : 0 < δ) (hδ4 : δ ≤ 1 / 4) (hB0 : 0 < B)
+    (hlo : ∀ i, B⁻¹ • areaDisc.restrict {ζ | s₀ < ‖ζ‖} ≤ S.push i s₀ A)
+    (hsh : ∫⁻ x in {w ∈ hypDisc S.carrier z r |
+        ENNReal.ofReal (r - (a' + 1)) ≤ hypEDist S.carrier z w},
+        ENNReal.ofReal (green (hypDisc S.carrier z r) z x) ∂A ≤ ENNReal.ofReal E) {F : Finset X}
+    (hF : ∀ x ∈ F, x ∈ Λ ∧ x ∈ bad S s a r z ∧ x ∉ S.core s' ∧ ¬dS S z x < a' ∧
+      x ∈ hypDisc S.carrier z r)
+    (hsep : ∀ i, ∀ p ∈ S.pts i s' Λ, ∀ q ∈ S.pts i s' Λ, p ≠ q → 2 * δ ≤ dd p q) :
+    ∑ x ∈ F, ENNReal.ofReal (green (hypDisc S.carrier z r) z x) ≤
+      ENNReal.ofReal (S.numEnds *
+        ((1 + 2 * discRatio δ) ^ 2 / (4 * Real.pi * discRatio δ ^ 2) * B * E)) := by
+  classical
+  set K := (1 + 2 * discRatio δ) ^ 2 / (4 * Real.pi * discRatio δ ^ 2)
+  have hK0 : 0 ≤ K := by
+    have := Real.pi_pos
+    positivity
+  set f : X → ℝ≥0∞ := fun x ↦ ENNReal.ofReal (green (hypDisc S.carrier z r) z x)
+  -- the points of the shell, end by end
+  set F' := fun i ↦ F.filter (· ∈ S.funnel i s') with hF'
+  have h34 : ∑ x ∈ F, f x ≤ ∑ i, ∑ x ∈ F' i, f x := by
+    simp only [hF', Finset.sum_filter]
+    rw [Finset.sum_comm]
+    refine Finset.sum_le_sum fun x hx ↦ ?_
+    obtain ⟨i, hi⟩ : ∃ i, x ∈ S.funnel i s' := by
+      by_contra h
+      exact (hF x hx).2.2.1 ⟨hΛ (hF x hx).1, fun h' ↦ h (mem_iUnion.1 h')⟩
+    refine le_trans ?_ (Finset.single_le_sum (fun _ _ ↦ zero_le) (Finset.mem_univ i))
+    rw [ite_eq_left hi]
+  have hend : ∀ i, ∑ x ∈ F' i, f x ≤ ENNReal.ofReal (K * B * E) := by
+    intro i
+    have h := sum_green_le_shell S hS hH (A := A) hz hr i (h₀ i) hs0' hs'q hsN h4 ha2 haa
+      hδ0 hδ4 hB0 (hlo i) (F := F' i) (fun x hx ↦ ?_) fun x hx y hy hxy ↦ ?_
+    · refine h.trans ((mul_le_mul_right hsh _).trans_eq ?_)
+      rw [← ENNReal.ofReal_mul (mul_nonneg hK0 B.coe_nonneg)]
+    · obtain ⟨hxF, hxf⟩ := Finset.mem_filter.1 hx
+      obtain ⟨-, hxbad, hxc, hxa, hxV⟩ := hF x hxF
+      refine ⟨hxf, not_lt.1 hxa, hxV, ?_⟩
+      -- the point `x` lies in the shell
+      rcases hxbad.2 with h | h | h
+      · have h5 : x ∈ S.core s' := ⟨h.1, fun h'' ↦ h.2 (by
+          obtain ⟨j, hj⟩ := mem_iUnion.1 h''
+          exact mem_iUnion.2 ⟨j, hj.1, hss'.trans hj.2.1, hj.2.2⟩)⟩
+        exact absurd h5 hxc
+      · exact absurd (h.trans_le haa) hxa
+      · exact h.1
+    · obtain ⟨hxF, hxf⟩ := Finset.mem_filter.1 hx
+      obtain ⟨hyF, hyf⟩ := Finset.mem_filter.1 hy
+      have hne' : S.collar i x ≠ S.collar i y := fun h ↦ hxy ((S.collar i).injOn hxf.1 hyf.1 h)
+      exact hsep i _ ⟨x, ⟨(hF x hxF).1, hxf⟩, rfl⟩ _ ⟨y, ⟨(hF y hyF).1, hyf⟩, rfl⟩ hne'
+  refine h34.trans ((Finset.sum_le_sum fun i _ ↦ hend i).trans_eq ?_)
+  rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
+    ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (Nat.cast_nonneg _)]
+
+open scoped Classical in
+omit hS [PreconnectedSpace X] [MeasurableSpace X] [BorelSpace X] in
+/-- The sum of a bounded function which vanishes outside `D(z, r)`, over points of `Λ`: the points
+in the core or close to `z` are few, and it remains the sum over the other points of the disc. -/
+private theorem sum_le_near_add_far {Λ : Set X} (hΛ : Λ ⊆ S.carrier) {z : X} (hz : z ∈ S.carrier)
+    {r s' a' : ℝ} (hfin : (Λ ∩ S.core s').Finite) {Na : ℕ}
+    (hNa : (Λ ∩ hypDisc S.carrier z a').encard ≤ Na) {G : Finset X} {f : X → ℝ≥0∞} {M : ℝ≥0∞}
+    (hGm : ∀ x ∈ G, x ∈ Λ) (hfle : ∀ x ∈ G, f x ≤ M)
+    (hf0 : ∀ x ∉ hypDisc S.carrier z r, f x = 0) :
+    ∑ x ∈ G, f x ≤ (hfin.toFinset.card + Na : ℕ) * M +
+      ∑ x ∈ G.filter (fun x ↦ x ∉ S.core s' ∧ ¬dS S z x < a' ∧ x ∈ hypDisc S.carrier z r),
+        f x := by
+  set V := hypDisc S.carrier z r
+  set F₁ := G.filter (· ∈ S.core s') with hF₁
+  set F₂ := G.filter (fun x ↦ x ∉ S.core s' ∧ dS S z x < a') with hF₂
+  set F₃ := G.filter (fun x ↦ x ∉ S.core s' ∧ ¬dS S z x < a' ∧ x ∈ V) with hF₃
+  have hsplit : ∑ x ∈ G, f x ≤ ∑ x ∈ F₁, f x + ∑ x ∈ F₂, f x + ∑ x ∈ F₃, f x := by
+    rw [hF₁, hF₂, hF₃]
+    simp only [Finset.sum_filter]
+    rw [← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
+    refine Finset.sum_le_sum fun x _ ↦ ?_
+    by_cases h1 : x ∈ S.core s'
+    · rw [ite_eq_left h1]
+      exact le_add_right (le_add_right le_rfl)
+    by_cases h2 : dS S z x < a'
+    · rw [ite_eq_right h1, ite_eq_left (show x ∉ S.core s' ∧ dS S z x < a' from ⟨h1, h2⟩)]
+      exact le_add_right (le_add_left le_rfl)
+    by_cases h3 : x ∈ V
+    · rw [ite_eq_left (show x ∉ S.core s' ∧ ¬dS S z x < a' ∧ x ∈ V from ⟨h1, h2, h3⟩)]
+      exact le_add_left le_rfl
+    · rw [hf0 x h3]
+      exact zero_le
+  have hcard : ∀ H ⊆ G, ∀ T : Finset X, H ⊆ T → ∑ x ∈ H, f x ≤ T.card * M := by
+    intro H hH T hHT
+    refine (Finset.sum_le_card_nsmul H f _ fun x hx ↦ hfle x (hH hx)).trans ?_
+    rw [nsmul_eq_mul]
+    exact mul_le_mul_left (by exact_mod_cast Finset.card_le_card hHT) _
+  have h1 : ∑ x ∈ F₁, f x ≤ hfin.toFinset.card * M := by
+    refine hcard _ (Finset.filter_subset _ _) _ fun x hx ↦ ?_
+    obtain ⟨hxG, hxc⟩ := Finset.mem_filter.1 hx
+    rw [Finite.mem_toFinset]
+    exact ⟨hGm x hxG, hxc⟩
+  have h2 : ∑ x ∈ F₂, f x ≤ Na * M := by
+    have hfa : (Λ ∩ hypDisc S.carrier z a').Finite := finite_of_encard_le_coe hNa
+    have hcd : hfa.toFinset.card ≤ Na := by
+      have h := hNa
+      rw [hfa.encard_eq_coe_toFinset_card] at h
+      exact_mod_cast h
+    refine (hcard F₂ (Finset.filter_subset _ _) hfa.toFinset fun x hx ↦ ?_).trans
+      (mul_le_mul_left (by exact_mod_cast hcd) _)
+    obtain ⟨hxG, -, hxa⟩ := Finset.mem_filter.1 hx
+    have hxΛ := hGm x hxG
+    rw [Finite.mem_toFinset]
+    exact ⟨hxΛ, mem_hypDisc_of_dS_lt S hH hz (hΛ hxΛ) hxa⟩
+  refine hsplit.trans (add_le_add ?_ le_rfl)
+  rw [Nat.cast_add, add_mul]
+  exact add_le_add h1 h2
+
 /-- The sum of the values of the Green function of `D(z, r)` at the points of a uniformly
 separated set where the averaging fails grows arbitrarily slowly in `r`. -/
 theorem exists_tsum_P_bad_le {Λ : Set X} (hΛ : Λ ⊆ S.carrier)
@@ -386,16 +579,7 @@ theorem exists_tsum_P_bad_le {Λ : Set X} (hΛ : Λ ⊆ S.carrier)
   have h₀i : ∀ i, S.inner i < s₀ := fun i ↦
     (Finset.le_sup' S.inner (Finset.mem_univ i)).trans_lt hsup
   -- a radius close to `1`, such that the small balls stay outside `s₀`
-  obtain ⟨s', hs', hs'1, hs'q⟩ : ∃ s' : ℝ, max s₀ s < s' ∧ s' < 1 ∧ s₀ < s' ^ 2 + s' - 1 := by
-    have h1 : ∀ᶠ x in 𝓝[<] (1 : ℝ), max s₀ s < x :=
-      nhdsWithin_le_nhds (Ioi_mem_nhds (max_lt h₀1 hs))
-    have h2 : ∀ᶠ x in 𝓝[<] (1 : ℝ), s₀ < x ^ 2 + x - 1 := by
-      have hc : Continuous fun x : ℝ ↦ x ^ 2 + x - 1 := by fun_prop
-      refine nhdsWithin_le_nhds (hc.continuousAt.eventually_const_lt ?_)
-      norm_num
-      exact h₀1
-    obtain ⟨x, ⟨hx1, hx2⟩, hx3⟩ := ((h1.and h2).and self_mem_nhdsWithin).exists
-    exact ⟨x, hx1, hx3, hx2⟩
+  obtain ⟨s', hs', hs'1, hs'q⟩ := exists_radius_near_one h₀1 hs
   obtain ⟨hs0', hss'⟩ := max_lt_iff.1 hs'
   have h'i : ∀ i, S.inner i < s' := fun i ↦ (h₀i i).trans hs0'
   set a' := max a 2
@@ -424,17 +608,9 @@ theorem exists_tsum_P_bad_le {Λ : Set X} (hΛ : Λ ⊆ S.carrier)
   obtain ⟨Csh, hCsh⟩ := shell_estimate S hS hH hA (a' + 1) (η / k) (by linarith) (div_pos hη hk0)
   set C₃ := max Csh 0
   -- the points of the core
-  have hcoreS : S.core s' ⊆ S.carrier := fun x hx ↦ hx.1
   have hfin : (Λ ∩ S.core s').Finite := by
-    obtain ⟨N1', hN1⟩ := hcount 1
-    obtain ⟨T, hTK, hT, hcov⟩ := (S.isCompact_core hS hs'1).elim_finite_subcover_image
-      (b := S.core s') (c := fun x ↦ hypDisc S.carrier x 1)
-      (fun x _ ↦ isOpen_hypDisc S.isOpen_carrier hH x 1)
-      fun x hx ↦ mem_iUnion₂.2 ⟨x, hx, hcoreS hx, by rw [hypEDist_self]; simp⟩
-    refine (hT.biUnion fun x hx ↦ finite_of_encard_le_coe (hN1 x (hcoreS (hTK hx)))).subset ?_
-    intro l hl
-    obtain ⟨x, hx, h⟩ := mem_iUnion₂.1 (hcov hl.2)
-    exact mem_iUnion₂.2 ⟨x, hx, hl.1, h⟩
+    obtain ⟨N1, hN1⟩ := hcount 1
+    exact finite_inter_of_encard_le S hH hN1 (fun x hx ↦ hx.1) (S.isCompact_core hS hs'1)
   obtain ⟨C₁, hC₁⟩ := exists_green_le_of_le_dS S hS hH (ε := 1 / 2) (by norm_num)
   set M := max C₁ 0
   have hM0 : 0 ≤ M := le_max_right _ _
@@ -445,129 +621,46 @@ theorem exists_tsum_P_bad_le {Λ : Set X} (hΛ : Λ ⊆ S.carrier)
   set Sh := {w ∈ V | ENNReal.ofReal (r - (a' + 1)) ≤ hypEDist S.carrier z w}
   refine CompleteLattice.summable.tsum_le_of_sum_le fun F ↦ ?_
   classical
-  set f : ↥(Λ ∩ bad S s a r z ∩ {w | 1 / 2 < dS S z w}) → ℝ≥0∞ :=
-    fun l ↦ ENNReal.ofReal (P S r z l) with hf
-  have hfle : ∀ l, f l ≤ ENNReal.ofReal M := fun l ↦ by
+  set f : X → ℝ≥0∞ := fun x ↦ ENNReal.ofReal (P S r z x) with hf
+  rw [← Finset.sum_image (f := f) (s := F) (g := Subtype.val) Subtype.val_injective.injOn]
+  set G := F.image Subtype.val
+  have hGm : ∀ x ∈ G, x ∈ Λ ∩ bad S s a r z ∩ {w | 1 / 2 < dS S z w} := fun x hx ↦ by
+    obtain ⟨l, -, rfl⟩ := Finset.mem_image.1 hx
+    exact l.property
+  have hfle : ∀ x ∈ G, f x ≤ ENNReal.ofReal M := fun x hx ↦ by
     refine ENNReal.ofReal_le_ofReal ?_
-    have hlS : l.val ∈ S.carrier := hΛ l.property.1.1
     refine (green_le_green_all S hH hVo S.isOpen_carrier hVS subset_rfl hzV _).trans ?_
-    exact (hC₁ z hz _ hlS (le_of_lt l.property.2)).trans (le_max_left _ _)
-  set F₁ := F.filter (fun l : ↥(Λ ∩ bad S s a r z ∩ {w | 1 / 2 < dS S z w}) ↦
-    l.val ∈ S.core s') with hF₁
-  set F₂ := F.filter (fun l : ↥(Λ ∩ bad S s a r z ∩ {w | 1 / 2 < dS S z w}) ↦
-    l.val ∉ S.core s' ∧ dS S z l.val < a') with hF₂
-  set F₃ := F.filter (fun l : ↥(Λ ∩ bad S s a r z ∩ {w | 1 / 2 < dS S z w}) ↦
-    l.val ∉ S.core s' ∧ ¬dS S z l.val < a' ∧ l.val ∈ V) with hF₃
-  have hsplit : ∑ l ∈ F, f l ≤ ∑ l ∈ F₁, f l + ∑ l ∈ F₂, f l + ∑ l ∈ F₃, f l := by
-    rw [hF₁, hF₂, hF₃]
-    simp only [Finset.sum_filter]
-    rw [← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
-    refine Finset.sum_le_sum fun l _ ↦ ?_
-    by_cases h1 : l.val ∈ S.core s'
-    · rw [ite_eq_left h1]
-      exact le_add_right (le_add_right le_rfl)
-    by_cases h2 : dS S z l < a'
-    · rw [ite_eq_right h1, ite_eq_left (show l.val ∉ S.core s' ∧ dS S z l < a' from ⟨h1, h2⟩)]
-      exact le_add_right (le_add_left le_rfl)
-    by_cases h3 : l.val ∈ V
-    · rw [ite_eq_left (show l.val ∉ S.core s' ∧ ¬dS S z l < a' ∧ l.val ∈ V from ⟨h1, h2, h3⟩)]
-      exact le_add_left le_rfl
-    · have h0 : f l = 0 := by
-        simp only [hf, P]
-        rw [green_eq_zero h3, ENNReal.ofReal_zero]
-      rw [h0]
-      exact zero_le
+    exact (hC₁ z hz _ (hΛ (hGm x hx).1.1) (le_of_lt (hGm x hx).2)).trans (le_max_left _ _)
+  set F₃ := G.filter (fun x ↦ x ∉ S.core s' ∧ ¬dS S z x < a' ∧ x ∈ V)
   -- the points of the core and the points near the pole
-  have hcard : ∀ (G : Finset ↥(Λ ∩ bad S s a r z ∩ {w | 1 / 2 < dS S z w})) (T : Finset X),
-      (∀ l ∈ G, l.val ∈ T) → ∑ l ∈ G, f l ≤ T.card * ENNReal.ofReal M := by
-    intro G T hGT
-    refine (Finset.sum_le_card_nsmul G f _ fun l _ ↦ hfle l).trans ?_
-    rw [nsmul_eq_mul]
-    refine mul_le_mul_left ?_ _
-    exact_mod_cast Finset.card_le_card_of_injOn Subtype.val hGT Subtype.val_injective.injOn
-  have h1 : ∑ l ∈ F₁, f l ≤ hfin.toFinset.card * ENNReal.ofReal M := by
-    refine hcard _ _ fun l hl ↦ ?_
-    rw [Finite.mem_toFinset]
-    exact ⟨l.property.1.1, (Finset.mem_filter.1 hl).2⟩
-  have h2 : ∑ l ∈ F₂, f l ≤ Na * ENNReal.ofReal M := by
-    have hfa : (Λ ∩ hypDisc S.carrier z a').Finite := finite_of_encard_le_coe (hNa z hz)
-    have hcd : hfa.toFinset.card ≤ Na := by
-      have h := hNa z hz
-      rw [hfa.encard_eq_coe_toFinset_card] at h
-      exact_mod_cast h
-    refine (hcard F₂ hfa.toFinset fun l hl ↦ ?_).trans
-      (mul_le_mul_left (by exact_mod_cast hcd) _)
-    rw [Finite.mem_toFinset]
-    exact ⟨l.property.1.1,
-      mem_hypDisc_of_dS_lt S hH hz (hΛ l.property.1.1) (Finset.mem_filter.1 hl).2.2⟩
-  -- the points of the shell, end by end
-  set F₄ := fun i ↦ F₃.filter (fun l : ↥(Λ ∩ bad S s a r z ∩ {w | 1 / 2 < dS S z w}) ↦
-    l.val ∈ S.funnel i s') with hF₄
-  have h34 : ∑ l ∈ F₃, f l ≤ ∑ i, ∑ l ∈ F₄ i, f l := by
-    simp only [hF₄, Finset.sum_filter]
-    rw [Finset.sum_comm]
-    refine Finset.sum_le_sum fun l hl ↦ ?_
-    obtain ⟨-, hlc, -, -⟩ := Finset.mem_filter.1 hl
-    obtain ⟨i, hi⟩ : ∃ i, l.val ∈ S.funnel i s' := by
-      by_contra h
-      exact hlc ⟨hΛ l.property.1.1, fun h' ↦ h (mem_iUnion.1 h')⟩
-    refine le_trans ?_ (Finset.single_le_sum (fun _ _ ↦ zero_le) (Finset.mem_univ i))
-    rw [ite_eq_left hi]
-  have hend : ∀ i, ∑ l ∈ F₄ i, f l ≤ ENNReal.ofReal (K * B * (η / k * r + C₃)) := by
-    intro i
-    have hinj : InjOn (fun l : ↥(Λ ∩ bad S s a r z ∩ {w | 1 / 2 < dS S z w}) ↦ (l : X))
-        (F₄ i) := Subtype.val_injective.injOn
-    have h := sum_green_le_shell S hS hH (A := A) hz hr i (h₀i i) hs0' hs'q hsN0 h4 ha2 haa
-      hδ'0 hδ'4 hB0 (hAB i).1 (F := (F₄ i).image Subtype.val) ?_ ?_
-    · rw [Finset.sum_image hinj] at h
-      refine h.trans ?_
-      have hsh : ∫⁻ x in Sh, ENNReal.ofReal (green V z x) ∂A ≤ ENNReal.ofReal (η / k * r + C₃) :=
-        (hCsh z hz r hr).trans (ENNReal.ofReal_le_ofReal
-          (by have := le_max_left Csh 0; change Csh ≤ C₃ at this; linarith))
-      refine (mul_le_mul_right hsh _).trans_eq ?_
-      rw [← ENNReal.ofReal_mul (mul_nonneg hK0.le B.coe_nonneg)]
-    · intro x hx
-      obtain ⟨l, hl, rfl⟩ := Finset.mem_image.1 hx
-      obtain ⟨hl3, hlf⟩ := Finset.mem_filter.1 hl
-      obtain ⟨-, hlc, hla, hlV⟩ := Finset.mem_filter.1 hl3
-      refine ⟨hlf, not_lt.1 hla, hlV, ?_⟩
-      -- the point `l` lies in the shell
-      rcases l.property.1.2.2 with h | h | h
-      · have h5 : (l : X) ∈ S.core s' := ⟨h.1, fun h'' ↦ h.2 (by
-          obtain ⟨j, hj⟩ := mem_iUnion.1 h''
-          exact mem_iUnion.2 ⟨j, hj.1, hss'.trans hj.2.1, hj.2.2⟩)⟩
-        exact absurd h5 hlc
-      · exact absurd (h.trans_le haa) hla
-      · exact h.1
-    · intro x hx y hy hxy
-      obtain ⟨l, hl, rfl⟩ := Finset.mem_image.1 hx
-      obtain ⟨l₂, hl₂, rfl⟩ := Finset.mem_image.1 hy
-      have hlf := (Finset.mem_filter.1 hl).2
-      have hlf₂ := (Finset.mem_filter.1 hl₂).2
-      have hne' : S.collar i l ≠ S.collar i l₂ := fun h ↦
-        hxy ((S.collar i).injOn hlf.1 hlf₂.1 h)
-      have h6 := hδ i _ ⟨l, ⟨l.property.1.1, hlf⟩, rfl⟩ _ ⟨l₂, ⟨l₂.property.1.1, hlf₂⟩, rfl⟩ hne'
-      linarith
-  -- the sum of the three parts
+  have h12 := sum_le_near_add_far S hH hΛ hz hfin (hNa z hz) (r := r) (f := f)
+    (M := ENNReal.ofReal M) (fun x hx ↦ (hGm x hx).1.1) hfle fun x hx ↦ by
+      simp only [hf, P]
+      rw [green_eq_zero hx, ENNReal.ofReal_zero]
+  -- the points of the shell
   have : 0 ≤ η / k * r + C₃ :=
     add_nonneg (mul_nonneg (div_pos hη hk0).le hr.le) (le_max_right _ _)
-  have h3 : ∑ l ∈ F₃, f l ≤ ENNReal.ofReal (η * r + k * C₃) := by
-    refine h34.trans ((Finset.sum_le_sum fun i _ ↦ hend i).trans_eq ?_)
-    rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
-      ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (Nat.cast_nonneg _)]
+  have h3 : ∑ x ∈ F₃, f x ≤ ENNReal.ofReal (η * r + k * C₃) := by
+    have hsh : ∫⁻ x in Sh, ENNReal.ofReal (green V z x) ∂A ≤ ENNReal.ofReal (η / k * r + C₃) :=
+      (hCsh z hz r hr).trans (ENNReal.ofReal_le_ofReal
+        (by have := le_max_left Csh 0; change Csh ≤ C₃ at this; linarith))
+    refine (sum_green_far_le S hS hH hz hr hΛ h₀i hs0' hs'q hsN0 hss' h4 ha2 haa hδ'0 hδ'4 hB0
+      (fun i ↦ (hAB i).1) hsh (s := s) (a := a) (F := F₃) (fun x hx ↦ ?_)
+      fun i p hp q hq hpq ↦ (by linarith [hδ i p hp q hq hpq])).trans_eq ?_
+    · obtain ⟨hxG, hx'⟩ := Finset.mem_filter.1 hx
+      exact ⟨(hGm x hxG).1.1, (hGm x hxG).1.2, hx'⟩
     congr 1
     have e : (S.numEnds : ℝ) * (K * B * (η / k * r + C₃)) = k * (η / k * r) + k * C₃ := by
       rw [hk]
       ring
     rw [e, ← mul_assoc, mul_div_cancel₀ _ hk0.ne']
-  refine hsplit.trans ((add_le_add (add_le_add h1 h2) h3).trans_eq ?_)
+  refine h12.trans ((add_le_add le_rfl h3).trans_eq ?_)
   have hkC : 0 ≤ η * r + k * C₃ :=
     add_nonneg (mul_nonneg hη.le hr.le) (mul_nonneg hk0.le (le_max_right _ _))
-  rw [← add_mul, ← Nat.cast_add, ← hN₀, ← ENNReal.ofReal_natCast,
+  rw [← hN₀, ← ENNReal.ofReal_natCast,
     ← ENNReal.ofReal_mul (Nat.cast_nonneg _),
     ← ENNReal.ofReal_add (mul_nonneg (Nat.cast_nonneg _) hM0) hkC]
   congr 1
   ring
-
 
 end FRS.Density

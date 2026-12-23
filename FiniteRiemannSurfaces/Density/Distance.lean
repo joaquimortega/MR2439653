@@ -312,7 +312,7 @@ private theorem exists_le_dS_of_separated {Λ : Set X} (hΛ : Λ ⊆ S.carrier)
 omit [PreconnectedSpace X] [MeasurableSpace X] [BorelSpace X] hS in
 /-- A set with a bounded number of points in the unit discs has finitely many points in every
 compact subset of the surface. -/
-private theorem finite_inter_of_encard_le {Λ K : Set X} {N : ℕ}
+theorem finite_inter_of_encard_le {Λ K : Set X} {N : ℕ}
     (hN : ∀ z ∈ S.carrier, (Λ ∩ hypDisc S.carrier z 1).encard ≤ N) (hKS : K ⊆ S.carrier)
     (hK : IsCompact K) : (Λ ∩ K).Finite := by
   obtain ⟨T, hTK, hT, hcov⟩ := hK.elim_finite_subcover_image (b := K)
