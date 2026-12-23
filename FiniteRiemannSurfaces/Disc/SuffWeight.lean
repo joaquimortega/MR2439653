@@ -441,9 +441,7 @@ private theorem norm_bounds {δ R : ℝ} (hδ : 0 < δ) (hR0 : 0 < R) {Λ : Set 
     rw [h0, discInvolution_zero_right] at this
     exact this ▸ hl
   have hH0 : 0 ≤ H := by
-    have h1 : 0 < Real.tanh (δ / 8 / 2) := by
-      rw [Real.tanh_eq_sinh_div_cosh]
-      exact div_pos (Real.sinh_pos_iff.2 (by positivity)) (Real.cosh_pos _)
+    have h1 : 0 < Real.tanh (δ / 8 / 2) := tanh_pos_of_pos (by positivity)
     exact neg_nonneg.2 (Real.log_nonpos h1.le (Real.tanh_lt_one _).le)
   have hN0 : 0 ≤ N := div_nonneg (sq_nonneg _) (sq_nonneg _)
   refine ⟨fun z hz ↦ ?_, fun z hz hfar ↦ ?_⟩
@@ -474,9 +472,7 @@ private theorem norm_bounds {δ R : ℝ} (hδ : 0 < δ) (hR0 : 0 < R) {Λ : Set 
       have hlΛ := (hA.1.mem_toFinset.1 hl).1
       refine (radialPotential_le_gR hp hz (hΛ.1 hlΛ)).trans ?_
       refine mul_le_mul_of_nonneg_left (max_le hH0 ?_) (by positivity)
-      have h1 : 0 < Real.tanh (δ / 8 / 2) := by
-        rw [Real.tanh_eq_sinh_div_cosh]
-        exact div_pos (Real.sinh_pos_iff.2 (by positivity)) (Real.cosh_pos _)
+      have h1 : 0 < Real.tanh (δ / 8 / 2) := tanh_pos_of_pos (by positivity)
       have h2 : Real.tanh (δ / 8 / 2) ≤ Real.tanh (dd z l / 2) := by
         have := tanh_sq_le_tanh_sq (x := δ / 8 / 2) (y := dd z l / 2) (by positivity)
           (by linarith [hfar l hlΛ])
@@ -485,9 +481,7 @@ private theorem norm_bounds {δ R : ℝ} (hδ : 0 < δ) (hR0 : 0 < R) {Λ : Set 
         exact norm_nonneg _
       have h3 := Real.log_le_log h1 h2
       have h4 : Real.log (Real.tanh ((R + 1) / 2)) ≤ 0 := by
-        have h5 : 0 ≤ Real.tanh ((R + 1) / 2) := by
-          rw [Real.tanh_eq_sinh_div_cosh]
-          exact div_nonneg (Real.sinh_nonneg_iff.2 (by linarith)) (Real.cosh_pos _).le
+        have h5 : 0 ≤ Real.tanh ((R + 1) / 2) := (tanh_pos_of_pos (by linarith)).le
         exact Real.log_nonpos h5 (Real.tanh_lt_one _).le
       simp only [hH, hh]
       linarith
@@ -646,9 +640,7 @@ theorem exists_zeros_comparable (c C : ℝ≥0) (hc : 0 < c) {δ : ℝ} (hδ : 0
     refine ⟨Real.tanh (1 / 2 / 2) ^ 2, (lt_of_lt_of_le ?_ (hq1 (1 / 2) le_rfl).1).ne'⟩
     have h1 : Real.tanh (1 / 2 / 2) ^ 2 < Real.tanh (R / 2) ^ 2 :=
       tanh_sq_lt_tanh_sq (by norm_num) (by linarith)
-    have h2 : ∀ x : ℝ, 0 < x → 0 < Real.tanh x := fun x hx ↦ by
-      rw [Real.tanh_eq_sinh_div_cosh]
-      exact div_pos (Real.sinh_pos_iff.2 hx) (Real.cosh_pos _)
+    have h2 : ∀ x : ℝ, 0 < x → 0 < Real.tanh x := fun _ ↦ tanh_pos_of_pos
     have h3 := sq_lt_sq.1 h1
     rw [abs_of_pos (h2 _ (by norm_num)), abs_of_pos (h2 _ (by positivity))] at h3
     exact lt_max_of_lt_right (sub_pos.2 (Real.log_lt_log (h2 _ (by norm_num)) h3))
