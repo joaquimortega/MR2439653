@@ -490,7 +490,7 @@ private theorem setLIntegral_P_le_of_LCm {μ A : Measure X} {Λ : Set X} (hΛc :
 sequence, up to a small error. -/
 theorem C4 {μ : Measure X} (hb : HasBoundedLaplacian S.carrier μ)
     {Λ : Set X} (hΛ : Λ ⊆ S.carrier) (hsep : IsUniformlySeparated S.carrier Λ) {s₀ R ε s η : ℝ}
-    (h₀ : ∀ i, S.inner i < s₀) (h₁ : s₀ < 1) (hR : 1 ≤ R) (hε : 0 < ε) (hs : s < 1) (hη : 0 < η)
+    (h₀ : ∀ i, S.inner i < s₀) (h₁ : s₀ < 1) (hR : 1 ≤ R) (hs : s < 1) (hη : 0 < η)
     (h : ∀ i, LCm R ε s (S.pts i s₀ Λ) (S.push i s₀ μ)) : ∃ C : ℝ, ∀ z ∈ S.carrier, ∀ r > 0,
       ENNReal.ofReal (1 + ε) * ((∫⁻ w, ENNReal.ofReal (P S r z w) ∂μ) / ENNReal.ofReal (2 *
       Real.pi)) ≤
@@ -621,7 +621,7 @@ theorem one_lt_lowerDensity_of_LCm {μ : Measure X}
     1 < lowerDensity S.carrier μ Λ := by
   obtain ⟨ε, hε0, R, hR, s, hs, h⟩ := h
   obtain ⟨c, C₀, hc, hmass⟩ := exists_mass_P S hS hH hb
-  obtain ⟨C, hC⟩ := C4 S hS hH hb hΛ hsep h₀ h₁ hR hε0 hs
+  obtain ⟨C, hC⟩ := C4 S hS hH hb hΛ hsep h₀ h₁ hR hs
     (show 0 < ε * c / 4 by positivity) h
   have hlim : ENNReal.ofReal (1 + ε / 2) ≤ lowerDensity S.carrier μ Λ := by
     refine le_liminf_of_le (h := ?_)
