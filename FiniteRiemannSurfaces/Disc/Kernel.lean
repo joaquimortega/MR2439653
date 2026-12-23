@@ -182,14 +182,14 @@ theorem tanh_dd_zero_div_two {w : ℂ} (hw : ‖w‖ < 1) : Real.tanh (dd 0 w / 
     Real.tanh_artanh ⟨by linarith [norm_nonneg w], hw⟩]
 
 /-- The truncated Green function with pole at the origin. -/
-theorem gR_dd_zero_left (R : ℝ) {w : ℂ} (hw : ‖w‖ < 1) :
+theorem gR_dd_zero_of_norm_lt (R : ℝ) {w : ℂ} (hw : ‖w‖ < 1) :
     gR R (dd 0 w) = max 0 (Real.log (tR R) - Real.log ‖w‖) := by
   rw [gR, tanh_dd_zero_div_two hw, tR]
 
 /-- The truncated Green function with pole at the origin, in the variable `x = ‖w‖ ^ 2`. -/
 private theorem gR_dd_zero {R : ℝ} {w : ℂ} (hw : ‖w‖ < 1) :
     gR R (dd 0 w) = max 0 (Real.log (tR R) - Real.log (‖w‖ ^ 2) / 2) := by
-  rw [gR_dd_zero_left R hw, Real.log_pow, Nat.cast_ofNat, mul_div_cancel_left₀ _ two_ne_zero]
+  rw [gR_dd_zero_of_norm_lt R hw, Real.log_pow, Nat.cast_ofNat, mul_div_cancel_left₀ _ two_ne_zero]
 
 /-- The one variable integral behind the area of the truncated Green function. -/
 private theorem integral_log_div_sq {a : ℝ} (ha : 0 < a) (ha1 : a < 1) :
