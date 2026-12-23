@@ -226,8 +226,8 @@ private theorem exists_disc_data {A ν : Measure X} (hA : IsHypArea S.carrier A)
 /-- **Theorem 17**: for a smooth form with finite weighted `L^p` norm there is a smooth solution of
 `∂̄u = η` whose norm is at most a constant times that of the form. -/
 theorem theorem17 {A ν : Measure X} (hA : IsHypArea S.carrier A) {φ : X → ℝ}
-    (hw : IsWeight S.carrier φ (A + ν)) {ε M : ℝ≥0} (hε : 0 < ε) (h₁ : ε • A ≤ ν) (h₂ : ν ≤
-    M • A) {p : ℝ}
+    (hw : IsWeight S.carrier φ (A + ν)) {ε M : ℝ≥0} (hε : 0 < ε) (h₁ : ε • A ≤ ν)
+    (h₂ : ν ≤ M • A) {p : ℝ}
     (hp : 1 ≤ p) : ∃ C : ℝ≥0, ∀ η : Form01 X, η.IsSmoothOn S.carrier →
       ∫⁻ x in S.carrier, η.length S.carrier x ^ p * ENNReal.ofReal (Real.exp (-φ x)) ∂A < ∞ →
       ∃ u : X → ℂ, IsSmoothOn S.carrier u ∧ IsDbarSol S.carrier u η ∧
@@ -299,6 +299,26 @@ private theorem forall_eventuallyLCp_iff {n : ℕ} (hn : 0 < n) (L : Fin n → S
     obtain ⟨s, hs, hL⟩ := h R hR
     exact ⟨s, hs, hL i⟩
 
+/-- A positive error `η` small enough for a given bound `θ`. -/
+private theorem exists_pos_le_one_mul_le {p θ : ℝ≥0} (hp : p ≠ 0) (hθ : 0 < θ) :
+    ∃ η : ℝ≥0, 0 < η ∧ η ≤ 1 ∧ p⁻¹ * (η * (1 + η)) ≤ θ := by
+  refine ⟨min 1 (θ * p * 2⁻¹), lt_min one_pos
+    (mul_pos (mul_pos hθ (pos_iff_ne_zero.2 hp)) (by norm_num)), min_le_left _ _, ?_⟩
+  set η : ℝ≥0 := min 1 (θ * p * 2⁻¹)
+  have h1 : η * (1 + η) ≤ θ * p := by
+    calc η * (1 + η) ≤ (θ * p * 2⁻¹) * (1 + 1) :=
+          mul_le_mul' (min_le_right _ _) (add_le_add_right (min_le_left _ _) _)
+      _ = θ * p := by rw [one_add_one_eq_two, mul_assoc, inv_mul_cancel₀ two_ne_zero, mul_one]
+  refine (mul_le_mul_right h1 _).trans_eq ?_
+  rw [mul_left_comm, inv_mul_cancel₀ hp, mul_one]
+
+/-- A multiple of a measure increases with the factor. -/
+private theorem nnreal_smul_measure_mono {α : Type*} [MeasurableSpace α] {a b : ℝ≥0}
+    (hab : a ≤ b) (μ : Measure α) : a • μ ≤ b • μ :=
+  Measure.le_iff'.2 fun B ↦ by
+    change (_ : ℝ≥0∞) * μ B ≤ _ * μ B
+    exact mul_le_mul_left (ENNReal.coe_le_coe.2 hab) _
+
 /-- Step 5 of Theorem 16: near the end, the measure of the disc weight and `ν / p` are close, so
 that they satisfy the local condition for the same sets. -/
 private theorem eventuallyLCp_iff_push {A ν : Measure X} (hA : IsHypArea S.carrier A) {ε : ℝ≥0}
@@ -331,17 +351,7 @@ private theorem eventuallyLCp_iff_push {A ν : Measure X} (hA : IsHypArea S.carr
       m.restrict {ζ | s < ‖ζ‖} ≤ S.push i s₀ (p⁻¹ • ν) + θ • areaDisc ∧
       (S.push i s₀ (p⁻¹ • ν)).restrict {ζ | s < ‖ζ‖} ≤ m + θ • areaDisc := by
     intro θ hθ
-    set η : ℝ≥0 := min 1 (θ * p * 2⁻¹)
-    have hη0 : 0 < η := lt_min one_pos
-      (mul_pos (mul_pos hθ (pos_iff_ne_zero.2 hp)) (by norm_num))
-    have hηθ : p⁻¹ * (η * (1 + η)) ≤ θ := by
-      have h1 : η * (1 + η) ≤ θ * p := by
-        calc η * (1 + η) ≤ (θ * p * 2⁻¹) * (1 + 1) :=
-              mul_le_mul' (min_le_right _ _) (add_le_add_right (min_le_left _ _) _)
-          _ = θ * p := by
-              rw [one_add_one_eq_two, mul_assoc, inv_mul_cancel₀ two_ne_zero, mul_one]
-      refine (mul_le_mul_right h1 _).trans_eq ?_
-      rw [mul_left_comm, inv_mul_cancel₀ hp, mul_one]
+    obtain ⟨η, hη0, hη1, hηθ⟩ := exists_pos_le_one_mul_le hp hθ
     obtain ⟨s₂, hs₂, hratio⟩ := S.area_collar_ratio hc hf hA i hη0
     set s := max s₀ (max s₁ s₂)
     have hs1 : s < 1 := max_lt hs₀ (max_lt hs₁ hs₂.2)
@@ -361,7 +371,7 @@ private theorem eventuallyLCp_iff_push {A ν : Measure X} (hA : IsHypArea S.carr
       have h := congrArg (fun μ : Measure ℂ ↦ μ.restrict Ω) heq
       simp only [Measure.restrict_restrict_of_subset hsub] at h
       rw [Measure.restrict_add, show p • m = (p : ℝ≥0∞) • m from rfl, Measure.restrict_smul,
-        restrict_map_funnel S h0s, Measure.restrict_add, 
+        restrict_map_funnel S h0s, Measure.restrict_add,
         AEMeasurable.map_add₀ (haems A) (haems ν)] at h
       exact h
     obtain ⟨ha, hb⟩ := measure_close_of_add_eq hp hsum hup hlo
@@ -373,15 +383,11 @@ private theorem eventuallyLCp_iff_push {A ν : Measure X} (hA : IsHypArea S.carr
       refine Measure.le_iff'.2 fun B ↦ ?_
       change ((p⁻¹ * (η * (1 + η)) : ℝ≥0) : ℝ≥0∞) * areaDisc.restrict Ω B ≤ θ * areaDisc B
       exact mul_le_mul' (ENNReal.coe_le_coe.2 hηθ) (Measure.restrict_le_self _)
-    have hsmall : ∀ {a b : ℝ≥0}, a ≤ b → ∀ μ : Measure ℂ, a • μ ≤ b • μ := fun hab μ ↦
-      Measure.le_iff'.2 fun B ↦ by
-        change (_ : ℝ≥0∞) * μ B ≤ _ * μ B
-        exact mul_le_mul_left (ENNReal.coe_le_coe.2 hab) _
     have hlowN : (ε * 2⁻¹) • areaDisc.restrict Ω ≤ N := by
       have h2 : (2⁻¹ : ℝ≥0) ≤ (1 + η)⁻¹ := by
         refine inv_anti₀ (add_pos_of_pos_of_nonneg one_pos zero_le) ?_
         rw [← one_add_one_eq_two]
-        exact add_le_add_right (min_le_left _ _) _
+        exact add_le_add_right hη1 _
       have h3 : ε • Q ≤ N := by
         refine Measure.le_iff.2 fun B hB ↦ ?_
         have h4 : (ε • A).restrict (S.funnel i s) ≤ ν.restrict (S.funnel i s) :=
@@ -392,13 +398,13 @@ private theorem eventuallyLCp_iff_push {A ν : Measure X} (hA : IsHypArea S.carr
         rw [show ε • A = (ε : ℝ≥0∞) • A from rfl, Measure.restrict_smul] at h4
         exact h4 _
       rw [mul_smul]
-      exact (nnreal_smul_measure_le ε ((hsmall h2 _).trans hlo)).trans h3
+      exact (nnreal_smul_measure_le ε ((nnreal_smul_measure_mono h2 _).trans hlo)).trans h3
     have hmlow : c • areaDisc.restrict Ω ≤ m.restrict Ω := by
-      have h := Measure.restrict_mono (subset_refl Ω) ((hsmall (min_le_left _ _) _).trans
-        hDW.lower : c • areaDisc ≤ m)
+      have h := Measure.restrict_mono (subset_refl Ω)
+        ((nnreal_smul_measure_mono (min_le_left _ _) _).trans hDW.lower : c • areaDisc ≤ m)
       rwa [show c • areaDisc = (c : ℝ≥0∞) • areaDisc from rfl, Measure.restrict_smul] at h
     refine ⟨s, hs1, ?_, hmlow.trans Measure.restrict_le_self, ?_, ?_⟩
-    · refine ((hsmall (min_le_right _ _) _).trans ?_).trans
+    · refine ((nnreal_smul_measure_mono (min_le_right _ _) _).trans ?_).trans
         (hres ▸ Measure.restrict_le_self)
       rw [mul_smul]
       exact nnreal_smul_measure_le _ hlowN
@@ -416,8 +422,8 @@ private theorem eventuallyLCp_iff_push {A ν : Measure X} (hA : IsHypArea S.carr
 /-- **Theorem 16**: a uniformly separated `Λ` is interpolating for `A^p_φ(S)` if and only if the
 upper density for `ν` is smaller than `1 / p`. -/
 theorem theorem16 {A ν : Measure X} (hA : IsHypArea S.carrier A) {φ : X → ℝ}
-    (hw : IsWeight S.carrier φ (A + ν)) {ε M : ℝ≥0} (hε : 0 < ε) (h₁ : ε • A ≤ ν) (h₂ : ν ≤
-    M • A) {p : ℝ}
+    (hw : IsWeight S.carrier φ (A + ν)) {ε M : ℝ≥0} (hε : 0 < ε) (h₁ : ε • A ≤ ν)
+    (h₂ : ν ≤ M • A) {p : ℝ}
     (hp : 1 ≤ p) {Λ : Set X} (hΛ : Λ ⊆ S.carrier) (hs : IsUniformlySeparated S.carrier Λ) :
     IsInterpolatingLp S.carrier A φ p Λ ↔ upperDensity S.carrier ν Λ < ENNReal.ofReal (1 / p) := by
   obtain ⟨hc, hf, -⟩ := isCompact_hasFunction S
