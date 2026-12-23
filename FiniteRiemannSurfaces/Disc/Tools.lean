@@ -39,6 +39,101 @@ private theorem toOCWeight {ψ : ℂ → ℝ} {μ : Measure ℂ} (h : IsSubharmo
     OC.IsSubharmonicWeight 𝔻 ψ μ :=
   ⟨h.continuousOn, h.measure_lt_top, h.measure_compl, h.integral_mul_laplacian⟩
 
+/-- If `μ ≤ b' · hypArea` then the mass radius of `lapNorm μ` is bounded from below by
+`arsinh √(2 / b')`. -/
+private theorem arsinh_le_massRadiusDisc_lapNorm {μ : Measure ℂ} {b' r₀ : ℝ} (hb'0 : 0 < b')
+    (hup : μ ≤ ENNReal.ofReal b' • OC.hypArea) (hr₀ : 0 < r₀)
+    (hmass : ∀ z ∈ 𝔻, 1 ≤ OC.lapNorm μ (OC.hypBall z r₀)) {z : ℂ} (hz : z ∈ 𝔻) :
+    Real.arsinh (Real.sqrt (2 / b')) ≤ OC.massRadiusDisc (OC.lapNorm μ) z := by
+  refine le_csInf ⟨r₀, hr₀, hmass z hz⟩ fun r ⟨hr, h1⟩ ↦ ?_
+  have h2 : OC.lapNorm μ (OC.hypBall z r) ≤ ENNReal.ofReal (b' / 2 * Real.sinh r ^ 2) := by
+    have h3 := hup (OC.hypBall z r)
+    rw [smul_apply, OC.hypArea_hypBall hz hr.le, smul_eq_mul,
+      ← ENNReal.ofReal_mul hb'0.le] at h3
+    rw [OC.lapNorm, smul_apply, smul_eq_mul]
+    refine (mul_le_mul_right h3 _).trans_eq ?_
+    rw [← ENNReal.ofReal_inv_of_pos (by positivity),
+      ← ENNReal.ofReal_mul (by positivity)]
+    congr 1
+    field_simp
+  have h4 := ENNReal.one_le_ofReal.1 (h1.trans h2)
+  have h5 : Real.sqrt (2 / b') ≤ Real.sinh r := by
+    rw [Real.sqrt_le_left (Real.sinh_nonneg_iff.2 hr.le), div_le_iff₀ hb'0]
+    linarith
+  simpa using Real.arsinh_le_arsinh.2 h5
+
+/-- If points of one colour are at distance at least `M / r` times the sum of their radii, and
+the radii are at least `r`, then at most `n` other points are within distance `M` of a point,
+where `n` is the number of colours. -/
+private theorem card_le_of_separated_coloring {n : ℕ} {c : ℕ → ℂ} (hc : ∀ i, c i ∈ 𝔻)
+    {ρ : ℂ → ℝ} {r M : ℝ} (hr : 0 < r) (hM : 0 < M) (hρ : ∀ z ∈ 𝔻, r ≤ ρ z) (col : ℕ → Fin n)
+    (hcolor : ∀ i j, i ≠ j → col i = col j → M / r * (ρ (c i) + ρ (c j)) ≤ OC.hypDist (c i) (c j))
+    (i : ℕ) (s : Finset ℕ) (hs : ∀ j ∈ s, j ≠ i ∧ OC.hypDist (c i) (c j) < M) : s.card ≤ n := by
+  have hinj : Set.InjOn col s := by
+    intro j hj j' hj' e
+    by_contra hne
+    have h1 := hcolor j j' hne e
+    have h2 := OC.hypDist_triangle (hc j) (hc i) (hc j')
+    rw [OC.hypDist_comm (c j) (c i)] at h2
+    have h3 : M / r * (r + r) ≤ M / r * (ρ (c j) + ρ (c j')) :=
+      mul_le_mul_of_nonneg_left (add_le_add (hρ _ (hc j)) (hρ _ (hc j'))) (by positivity)
+    have h4 : M / r * (r + r) = M + M := by field_simp
+    linarith [(hs j hj).2, (hs j' hj').2]
+  have := Finset.card_le_card_of_injOn col (t := Finset.univ) (fun _ _ ↦ Finset.mem_univ _) hinj
+  rwa [Finset.card_univ, Fintype.card_fin] at this
+
+/-- Twelve points on a small circle about the barycentre of each cell of mass twelve form a
+system of nodes: they lie near the centre of the cell and have the same two first moments as the
+cell. -/
+private theorem isNodes_circleNode {ν : Measure ℂ} {A r : ℝ} {R : ℕ → Set ℂ} {c β : ℕ → ℂ}
+    {τ : ℕ → ℝ} (hr : 0 < r) (hρ : ∀ z ∈ 𝔻, r ≤ OC.massRadiusDisc ν z) (hc : ∀ i, c i ∈ 𝔻)
+    (hmass : ∀ i, ν (R i) = 12) (hβ : ∀ i, β i = (12 : ℂ)⁻¹ * ∫ ζ in R i, ζ ∂ν)
+    (hβD : ∀ i, β i ∈ 𝔻) (hcβ : ∀ i, OC.hypDist (c i) (β i) ≤ A * OC.massRadiusDisc ν (c i))
+    (hτ0 : ∀ i, 0 ≤ τ i) (hτ : ∀ i, τ i ≤ 1 / 6) :
+    OC.IsNodes 𝔻 OC.hypDist (OC.massRadiusDisc ν) ν 12 (A + 1 / r) R c (fun _ ↦ 2)
+      fun i ↦ (Multiset.range 12).map (Disc.circleNode (β i) (τ i)) := by
+  have hmem : ∀ i l, Disc.circleNode (β i) (τ i) l ∈ 𝔻 ∧
+      OC.hypDist (β i) (Disc.circleNode (β i) (τ i) l) ≤ 1 := fun i l ↦ by
+    have h := Disc.circleNode_mem (hβD i) (hτ0 i) (hτ i) l
+    exact ⟨h.1, h.2.trans (by linarith [hτ i])⟩
+  refine ⟨fun i ↦ by simp, fun i w hw ↦ ?_, fun i w hw ↦ ?_, fun i j hj ↦ ?_⟩
+  · obtain ⟨l, -, rfl⟩ := Multiset.mem_map.1 hw
+    exact (hmem i l).1
+  · obtain ⟨l, -, rfl⟩ := Multiset.mem_map.1 hw
+    have h1 := OC.hypDist_triangle (hc i) (hβD i) (hmem i l).1
+    have h2 : 1 ≤ 1 / r * OC.massRadiusDisc ν (c i) := by
+      rw [div_mul_eq_mul_div, one_mul, le_div_iff₀ hr, one_mul]
+      exact hρ _ (hc i)
+    rw [add_mul]
+    linarith [hcβ i, (hmem i l).2]
+  · have hsum : (((Multiset.range 12).map (Disc.circleNode (β i) (τ i))).map (· ^ j)).sum =
+        ∑ l ∈ Finset.range 12, Disc.circleNode (β i) (τ i) l ^ j := by
+      rw [Multiset.map_map]
+      rfl
+    rw [hsum]
+    have hj' : j = 0 ∨ j = 1 := by lia
+    rcases hj' with rfl | rfl
+    · have hreal : ν.real (R i) = 12 := by simp [Measure.real, hmass]
+      simp [hreal]
+    · simp only [pow_one]
+      rw [Disc.sum_circleNode, hβ, mul_inv_cancel_left₀ (by norm_num)]
+
+/-- A node of an injective family of nodes has multiplicity one. -/
+private theorem nodeCount_map_range_eq_one {node : ℕ → ℕ → ℂ} {N : ℕ}
+    (hinj : ∀ i j, ∀ l < N, ∀ k < N, node i l = node j k → i = j ∧ l = k) (i : ℕ) {l : ℕ}
+    (hl : l < N) :
+    OC.nodeCount (fun i ↦ (Multiset.range N).map (node i)) (node i l) = 1 := by
+  have hnd : ((Multiset.range N).map (node i)).Nodup :=
+    (Multiset.nodup_range N).map_on fun x hx y hy e ↦
+      (hinj i i x (Multiset.mem_range.1 hx) y (Multiset.mem_range.1 hy) e).2
+  rw [OC.nodeCount, finsum_eq_single _ i]
+  · exact Multiset.count_eq_one_of_mem hnd
+      (Multiset.mem_map_of_mem _ (Multiset.mem_range.2 hl))
+  · intro j hj
+    refine Multiset.count_eq_zero.2 fun hm ↦ ?_
+    obtain ⟨k, hk, e⟩ := Multiset.mem_map.1 hm
+    exact hj (hinj j i k (Multiset.mem_range.1 hk) l hl e).1
+
 /-- **Multiplier with separated zeros** (M07, C6). For a weight on the disc whose Laplacian is
 comparable to the hyperbolic area there is a holomorphic `h` with `|h| ≤ C e^ψ`, comparable to
 `e^ψ` away from its zeros, which are simple and uniformly separated. -/
@@ -89,25 +184,8 @@ theorem exists_multiplier_disc {a b : ℝ} (ha : 0 < a) :
   -- bounds for the mass radius of `ν`
   have hρup : ∀ z ∈ 𝔻, OC.massRadiusDisc ν z ≤ ρu := fun z hz ↦
     OC.massRadiusDisc_le hρu (fun w hw ↦ (hν.mass w hw).le) hz
-  have hρlow : ∀ z ∈ 𝔻, ρl ≤ OC.massRadiusDisc ν z := by
-    intro z hz
-    refine le_csInf ⟨ρu, hρu, (hν.mass z hz).le⟩ fun r ⟨hr, h1⟩ ↦ ?_
-    have h2 : ν (OC.hypBall z r) ≤ ENNReal.ofReal (b' / 2 * Real.sinh r ^ 2) := by
-      have h3 := hup' (OC.hypBall z r)
-      rw [smul_apply, OC.hypArea_hypBall hz hr.le, smul_eq_mul,
-        ← ENNReal.ofReal_mul hb'0.le] at h3
-      rw [hνdef, OC.lapNorm, smul_apply, smul_eq_mul]
-      refine (mul_le_mul_right h3 _).trans_eq ?_
-      rw [← ENNReal.ofReal_inv_of_pos (by positivity),
-        ← ENNReal.ofReal_mul (by positivity)]
-      congr 1
-      field_simp
-    have h4 := ENNReal.one_le_ofReal.1 (h1.trans h2)
-    have h5 : Real.sqrt (2 / b') ≤ Real.sinh r := by
-      rw [Real.sqrt_le_left (Real.sinh_nonneg_iff.2 hr.le), div_le_iff₀ hb'0]
-      linarith
-    have := Real.arsinh_le_arsinh.2 h5
-    rwa [Real.arsinh_sinh] at this
+  have hρlow : ∀ z ∈ 𝔻, ρl ≤ OC.massRadiusDisc ν z := fun z hz ↦
+    arsinh_le_massRadiusDisc_lapNorm hb'0 hup' hρu (fun w hw ↦ (hν.mass w hw).le) hz
   -- the cells, their barycentres, and the nodes
   obtain ⟨R, hR⟩ := hpart ν hν
   obtain ⟨c, hc⟩ := hR.exists_cells
@@ -122,65 +200,29 @@ theorem exists_multiplier_disc {a b : ℝ} (ha : 0 < a) :
     (hbary i).2.trans (mul_le_mul_of_nonneg_left (hρup _ (hcD i)) hA.le)
   obtain ⟨col, hcolor⟩ := hcol ν 12 R c hν hc
   have hnear : ∀ i, ∀ s : Finset ℕ, (∀ j ∈ s, j ≠ i ∧ OC.hypDist (c i) (c j) < M) →
-      s.card ≤ n := by
-    intro i s hs
-    have hinj : Set.InjOn col s := by
-      intro j hj j' hj' e
-      by_contra hne
-      have h1 := hcolor j j' hne e
-      have h2 := OC.hypDist_triangle (hcD j) (hcD i) (hcD j')
-      rw [OC.hypDist_comm (c j) (c i)] at h2
-      have h3 : L * (ρl + ρl) ≤
-          L * (OC.massRadiusDisc ν (c j) + OC.massRadiusDisc ν (c j')) :=
-        mul_le_mul_of_nonneg_left (add_le_add (hρlow _ (hcD j)) (hρlow _ (hcD j')))
-          (by positivity)
-      have h4 : L * (ρl + ρl) = M + M := by
-        rw [hL]
-        field_simp
-      linarith [(hs j hj).2, (hs j' hj').2]
-    have := Finset.card_le_card_of_injOn col (t := Finset.univ) (fun _ _ ↦ Finset.mem_univ _) hinj
-    rw [Finset.card_univ, Fintype.card_fin] at this
-    lia
+      s.card ≤ n := fun i s hs ↦
+    (card_le_of_separated_coloring hcD hρl hM hρlow col hcolor i s hs).trans (Nat.le_succ n₀)
   obtain ⟨τ, hτ, hsep⟩ := Disc.exists_separated_circleNodes (n := n) (by lia) hcD
     (fun i ↦ (hbary i).1) hK le_rfl hnear
   set δ : ℝ := 1 / (36 * (12 * n + 1))
   have hδ0 : 0 < δ := by positivity
   set node : ℕ → ℕ → ℂ := fun i l ↦ Disc.circleNode (β i) (τ i) l with hnode
   have hτ0 : ∀ i, 0 ≤ τ i := fun i ↦ le_trans (by norm_num) (hτ i).1
-  have hmem : ∀ i l, node i l ∈ 𝔻 ∧ OC.hypDist (β i) (node i l) ≤ 1 := fun i l ↦ by
-    have h := Disc.circleNode_mem (hbary i).1 (hτ0 i) (hτ i).2 l
-    exact ⟨h.1, h.2.trans (by linarith [(hτ i).2])⟩
+  have hmem : ∀ i l, node i l ∈ 𝔻 := fun i l ↦
+    (Disc.circleNode_mem (hbary i).1 (hτ0 i) (hτ i).2 l).1
   have hdist : ∀ i j, ∀ l < 12, ∀ k < 12, node i l = node j k → i = j ∧ l = k := by
     intro i j l hl k hk e
     by_contra hne
     have h := hsep i j l hl k hk (by rwa [Ne, Prod.mk.injEq])
     change δ ≤ OC.hypDist (node i l) (node j k) at h
-    rw [e, (OC.hypDist_eq_zero_iff (hmem j k).1 (hmem j k).1).2 rfl] at h
+    rw [e, (OC.hypDist_eq_zero_iff (hmem j k) (hmem j k)).2 rfl] at h
     linarith
   set Λ : ℕ → Multiset ℂ := fun i ↦ (Multiset.range 12).map (node i) with hΛ
   have hmemΛ : ∀ i w, w ∈ Λ i ↔ ∃ l < 12, node i l = w := fun i w ↦ by
     simp only [hΛ, Multiset.mem_map, Multiset.mem_range]
-  have hnodes : OC.IsNodes 𝔻 OC.hypDist (OC.massRadiusDisc ν) ν 12 B R c (fun _ ↦ 2) Λ := by
-    refine ⟨fun i ↦ by simp [hΛ], fun i w hw ↦ ?_, fun i w hw ↦ ?_, fun i j hj ↦ ?_⟩
-    · obtain ⟨l, -, rfl⟩ := (hmemΛ i w).1 hw
-      exact (hmem i l).1
-    · obtain ⟨l, -, rfl⟩ := (hmemΛ i w).1 hw
-      have h1 := OC.hypDist_triangle (hcD i) (hbary i).1 (hmem i l).1
-      have h2 : 1 ≤ 1 / ρl * OC.massRadiusDisc ν (c i) := by
-        rw [div_mul_eq_mul_div, one_mul, le_div_iff₀ hρl, one_mul]
-        exact hρlow _ (hcD i)
-      rw [hBdef, add_mul]
-      linarith [(hbary i).2, (hmem i l).2]
-    · have hsum : ((Λ i).map (· ^ j)).sum = ∑ l ∈ Finset.range 12, node i l ^ j := by
-        rw [hΛ, Multiset.map_map]
-        rfl
-      rw [hsum]
-      have hj' : j = 0 ∨ j = 1 := by lia
-      rcases hj' with rfl | rfl
-      · have hreal : ν.real (R i) = 12 := by simp [Measure.real, hmass]
-        simp [hreal]
-      · simp only [pow_one]
-        rw [hnode, Disc.sum_circleNode, hβ, mul_inv_cancel_left₀ (by norm_num)]
+  have hnodes : OC.IsNodes 𝔻 OC.hypDist (OC.massRadiusDisc ν) ν 12 B R c (fun _ ↦ 2) Λ :=
+    isNodes_circleNode hρl hρlow hcD hmass (fun _ ↦ rfl) (fun i ↦ (hbary i).1)
+      (fun i ↦ (hbary i).2) hτ0 fun i ↦ (hτ i).2
   obtain ⟨h, hhol, hzero, hord, hbd⟩ := hmult ψ μ ⟨toOCWeight hψ, hcls⟩ R c (fun _ ↦ 2) Λ hc
     hnodes (fun _ ↦ le_rfl) (fun i hi ↦ absurd (hρlow _ (hcD i)) (by
       rw [not_le]
@@ -202,17 +244,7 @@ theorem exists_multiplier_disc {a b : ℝ} (ha : 0 < a) :
     exact OC.Prop2.lower_of_bounds (hρμ z hz).1 (by positivity) hC0 (norm_nonneg _) hD
       (hbd z hz).1
   · obtain ⟨i, l, hl, rfl⟩ := hnodeZ w hw h0
-    have hcount : OC.nodeCount Λ (node i l) = 1 := by
-      have hnd : (Λ i).Nodup := by
-        refine (Multiset.nodup_range 12).map_on fun x hx y hy e ↦ ?_
-        exact (hdist i i x (Multiset.mem_range.1 hx) y (Multiset.mem_range.1 hy) e).2
-      rw [OC.nodeCount, finsum_eq_single _ i]
-      · exact Multiset.count_eq_one_of_mem hnd ((hmemΛ _ _).2 ⟨l, hl, rfl⟩)
-      · intro j hj
-        refine Multiset.count_eq_zero.2 fun hm ↦ ?_
-        obtain ⟨k, hk, e⟩ := (hmemΛ _ _).1 hm
-        exact hj (hdist j i k hk l hl e).1
-    rw [hord _ hw, hcount, Nat.cast_one]
+    rw [hord _ hw, hΛ, nodeCount_map_range_eq_one hdist i hl, Nat.cast_one]
   · obtain ⟨i, l, hl, rfl⟩ := hnodeZ w hw h0
     obtain ⟨j, k, hk, rfl⟩ := hnodeZ w' hw' h0'
     rw [← hypDist_eq_hyperbolicDist]
