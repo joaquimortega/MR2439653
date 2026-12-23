@@ -97,7 +97,7 @@ omit [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [PreconnectedSpace X] in
 theorem sum_setLIntegral_le (μ : Measure X) (s : ℝ) (f : X → ℝ≥0∞) :
     ∑ i, ∫⁻ x in S.funnel i s, f x ∂μ ≤ ∫⁻ x, f x ∂μ := by
   rw [← tsum_fintype (L := .unconditional _), ← lintegral_iUnion
-    (fun i ↦ (isOpen_funnel S i s).measurableSet) (pairwise_disjoint_funnel S s)]
+    (fun i ↦ (FiniteSurface.isOpen_funnel s).measurableSet) (pairwise_disjoint_funnel S s)]
   exact setLIntegral_le_lintegral _ _
 
 include hH
@@ -181,7 +181,7 @@ theorem measurableSet_bad (s a r : ℝ) {z : X} (hz : z ∈ S.carrier) :
         ⟨h.1.1, Or.inr (Or.inr ⟨h.2 h.1.1, h.1.2⟩)⟩]
   have hcore : MeasurableSet (S.core s) :=
     S.isOpen_carrier.measurableSet.diff
-      (MeasurableSet.iUnion fun i ↦ (isOpen_funnel S i s).measurableSet)
+      (MeasurableSet.iUnion fun i ↦ (FiniteSurface.isOpen_funnel s).measurableSet)
   rw [heq]
   exact (hcore.union (measurableSet_dist_lt S hH hz a).1).union
     ((measurableSet_dist_lt S hH hz r).1.diff (measurableSet_dist_lt S hH hz (r - a)).1)
@@ -195,10 +195,10 @@ theorem measurableSet_goodSet (t D r : ℝ) {z : X} (hz : z ∈ S.carrier) :
     ext w
     refine and_congr_right fun hw ↦ ?_
     obtain ⟨i, hi⟩ := mem_iUnion.1 hw
-    have := funnel_subset_carrier S i t hi
+    have := FiniteSurface.funnel_subset_carrier t hi
     simp only [mem_inter_iff, mem_ofPred_eq, this, true_and]
   rw [heq]
-  exact (MeasurableSet.iUnion fun i ↦ (isOpen_funnel S i t).measurableSet).inter
+  exact (MeasurableSet.iUnion fun i ↦ (FiniteSurface.isOpen_funnel t).measurableSet).inter
     ((measurableSet_dist_lt S hH hz D).2.inter (measurableSet_dist_lt S hH hz (r - D)).1)
 
 /-! ### The averaging -/
@@ -225,13 +225,13 @@ theorem lintegral_collarP_mul_ek {s₀ s₁ R s D r : ℝ} (h₀ : ∀ i, S.inne
     (green_harmonic_submean S hH hV (fun _ h ↦ h.1) hzV i).1
   have hfin := (dS_finite_continuous_triangle S hH).1
   have hxS : e.symm w ∈ S.carrier :=
-    funnel_subset_carrier S i s₀ (collar_coord S h₀ i (hs₀₁.trans_lt hw) hw1).2.1
+    FiniteSurface.funnel_subset_carrier s₀ (collar_coord S h₀ i (hs₀₁.trans_lt hw) hw1).2.1
   have hsub : ∀ ζ ∈ 𝔻, dd ζ w ≤ R → ζ ∈ U := by
     intro ζ hζ hd
     have hζ1 := mem_ball_zero_iff.1 hζ
     obtain ⟨-, hζ₀, hdist⟩ := hnear ζ hζ hd
     obtain ⟨ht, hfun, -⟩ := collar_coord S h₀ i hζ₀ hζ1
-    have hyS : e.symm ζ ∈ S.carrier := funnel_subset_carrier S i s₀ hfun
+    have hyS : e.symm ζ ∈ S.carrier := FiniteSurface.funnel_subset_carrier s₀ hfun
     have h1 : dS S z (e.symm ζ) ≤ dS S z (e.symm w) + dS S (e.symm w) (e.symm ζ) := by
       unfold dS
       rw [← ENNReal.toReal_add (hfin z hz _ hxS) (hfin _ hxS _ hyS)]
@@ -257,7 +257,7 @@ theorem lintegral_collarP_mul_ek {s₀ s₁ R s D r : ℝ} (h₀ : ∀ i, S.inne
   have hint := integrable_harmonic_mul_kap hR0 hw𝔻 hsub hu
   have hmean := integral_harmonic_mul_kap hR hw𝔻 hU hsub hu
   have hP := (P_props S hH hz hr).1
-  have hu0 : ∀ ζ, 0 ≤ u ζ * kap R ζ w := fun ζ ↦ mul_nonneg (hP _) (kap_nonneg' _ _ _)
+  have hu0 : ∀ ζ, 0 ≤ u ζ * kap R ζ w := fun ζ ↦ mul_nonneg (hP _) (kap_nonneg _ _ _)
   have hwt : w ∈ e.target := (collar_coord S h₀ i (hs₀₁.trans_lt hw) hw1).1
   have hwP : collarP S r z i w = ENNReal.ofReal (u w) := by
     rw [collarP, collarPt_of_mem S hwt]
@@ -265,7 +265,7 @@ theorem lintegral_collarP_mul_ek {s₀ s₁ R s D r : ℝ} (h₀ : ∀ i, S.inne
   rw [hwP, ← ENNReal.ofReal_mul (integral_kap_pos hR).le, ← hmean,
     ofReal_integral_eq_lintegral_ofReal hint (.of_forall hu0),
     ← lintegral_indicator (measurableSet_lt measurable_const measurable_norm)]
-  refine lintegral_congr_ae (ae_mem_disc_areaDisc.mono fun ζ hζ ↦ ?_)
+  refine lintegral_congr_ae (ae_mem_areaDisc.mono fun ζ hζ ↦ ?_)
   change _ = ENNReal.ofReal (u ζ * kap R ζ w)
   rcases eq_or_ne (kap R ζ w) 0 with h | h
   · simp [indicator_apply, ek, h]
@@ -287,7 +287,7 @@ theorem lintegral_collarP_mul_ek_le {s₀ s₁ s₂ R s D r : ℝ} (h₀ : ∀ i
       ≤ ∫⁻ ζ, ({ζ : ℂ | s < ‖ζ‖ ∧ ‖ζ‖ < 1} ∩ collarPt S i z ⁻¹' bad S s₂ (2 * D) r z).indicator
           (collarP S r z i) ζ * ek R ζ w ∂areaDisc := by
   rw [← lintegral_indicator (measurableSet_lt measurable_const measurable_norm)]
-  refine lintegral_mono_ae (ae_mem_disc_areaDisc.mono fun ζ hζ ↦ ?_)
+  refine lintegral_mono_ae (ae_mem_areaDisc.mono fun ζ hζ ↦ ?_)
   by_cases hsζ : ζ ∈ {ζ : ℂ | s < ‖ζ‖}
   swap
   · rw [indicator_of_notMem hsζ]
@@ -322,7 +322,7 @@ theorem lintegral_collarP_indicator_le {A : Measure X} {s₀ : ℝ} {B : ℝ≥0
     (measurable_collarP S hH hz hr i).indicator hN
   have haem : AEMeasurable (S.collar i) (A.restrict (S.funnel i s₀)) :=
     ((S.collar i).continuousOn.mono fun x (hx : x ∈ S.funnel i s₀) ↦ hx.1).aemeasurable
-      (isOpen_funnel S i s₀).measurableSet
+      (FiniteSurface.isOpen_funnel s₀).measurableSet
   have h1 : areaDisc.restrict {ζ | s₀ < ‖ζ‖} ≤ B • S.push i s₀ A := by
     refine Measure.le_iff'.2 fun t ↦ ?_
     have h := Measure.le_iff'.1 hlow t
@@ -340,7 +340,8 @@ theorem lintegral_collarP_indicator_le {A : Measure X} {s₀ : ℝ} {B : ℝ≥0
     _ ≤ B * ∫⁻ x in Y, ENNReal.ofReal (P S r z x) ∂A := by
         refine mul_le_mul_right ?_ _
         rw [← lintegral_indicator hY]
-        refine (setLIntegral_mono' (isOpen_funnel S i s₀).measurableSet fun x hx ↦ ?_).trans
+        refine (setLIntegral_mono' (FiniteSurface.isOpen_funnel s₀).measurableSet fun x hx ↦
+          ?_).trans
           (setLIntegral_le_lintegral (S.funnel i s₀) _)
         by_cases h : S.collar i x ∈ N
         swap
@@ -426,14 +427,15 @@ theorem tsum_funnel_le (Λ : Set X) (s : ℝ) (i : Fin S.numEnds) (Y : Set X)
 omit hS hH [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [PreconnectedSpace X] [MeasurableSpace X]
   [BorelSpace X] in
 /-- The push-forward of `μ` to a collar is carried by `s₀ < |w| < 1`. -/
-theorem ae_push_mem [IsManifold 𝓘(ℂ) 1 X] [MeasurableSpace X] [BorelSpace X]
+theorem ae_push_mem [MeasurableSpace X] [BorelSpace X]
     (i : Fin S.numEnds) (s₀ : ℝ) (μ : Measure X) :
     ∀ᵐ w ∂S.push i s₀ μ, s₀ < ‖w‖ ∧ ‖w‖ < 1 := by
   have haem : AEMeasurable (S.collar i) (μ.restrict (S.funnel i s₀)) :=
     ((S.collar i).continuousOn.mono fun x (hx : x ∈ S.funnel i s₀) ↦ hx.1).aemeasurable
-      (isOpen_funnel S i s₀).measurableSet
+      (FiniteSurface.isOpen_funnel s₀).measurableSet
   unfold FiniteSurface.push
-  refine (ae_map_iff haem ?_).2 ((ae_restrict_mem (isOpen_funnel S i s₀).measurableSet).mono
+  refine (ae_map_iff haem ?_).2 ((ae_restrict_mem (FiniteSurface.isOpen_funnel
+    s₀).measurableSet).mono
     fun x hx ↦ hx.2)
   exact (measurableSet_lt measurable_const measurable_norm).inter
     (measurableSet_lt measurable_norm measurable_const)
@@ -533,7 +535,7 @@ theorem lintegral_P_le_split {μ A : Measure X} {s₀ s₁ s₂ D r : ℝ} (hs�
   have hGm : MeasurableSet G := measurableSet_goodSet S hH _ _ _ hz
   set U := Y ∪ ⋃ i, S.funnel i s₀ ∩ G
   have hUm : MeasurableSet U := hYm.union
-    (MeasurableSet.iUnion fun i ↦ (isOpen_funnel S i s₀).measurableSet.inter hGm)
+    (MeasurableSet.iUnion fun i ↦ (FiniteSurface.isOpen_funnel s₀).measurableSet.inter hGm)
   have h1 : U.indicator Φ = Φ := by
     refine indicator_eq_self.2 fun x hx ↦ ?_
     have hV : x ∈ hypDisc S.carrier z r := by
@@ -570,11 +572,11 @@ theorem setLIntegral_funnel_inter (μ : Measure X) (s₀ : ℝ) {z : X} (hz : z 
   have hGim := hGm.preimage (measurable_collarPt S i z)
   have haem : AEMeasurable (S.collar i) (μ.restrict (S.funnel i s₀)) :=
     ((S.collar i).continuousOn.mono fun x (hx : x ∈ S.funnel i s₀) ↦ hx.1).aemeasurable
-      (isOpen_funnel S i s₀).measurableSet
+      (FiniteSurface.isOpen_funnel s₀).measurableSet
   rw [FiniteSurface.push, lintegral_map'
       ((measurable_collarP S hH hz hr i).indicator hGim).aemeasurable haem,
     inter_comm, ← Measure.restrict_restrict hGm, ← lintegral_indicator hGm]
-  refine setLIntegral_congr_fun (isOpen_funnel S i s₀).measurableSet fun x hx ↦ ?_
+  refine setLIntegral_congr_fun (FiniteSurface.isOpen_funnel s₀).measurableSet fun x hx ↦ ?_
   have h2 : collarPt S i z (S.collar i x) = x := collarPt_collar S hx
   have h3 : S.collar i x ∈ collarPt S i z ⁻¹' G ↔ x ∈ G := by rw [mem_preimage, h2]
   have h4 : collarP S r z i (S.collar i x) = ENNReal.ofReal (P S r z x) := by rw [collarP, h2]
@@ -628,7 +630,7 @@ theorem tsum_collarP_le_tsum (r : ℝ) (Λ : Set X) (s₀ : ℝ) (z : X) (i : Fi
 
 omit hS [MeasurableSpace X] [BorelSpace X] in
 /-- The quotient of the densities, in terms of `P` on the whole surface. -/
-theorem densityRatio_eq [MeasurableSpace X] [BorelSpace X] (μ : Measure X) {Λ : Set X}
+theorem densityRatio_eq [MeasurableSpace X] (μ : Measure X) {Λ : Set X}
     (hΛ : Λ ⊆ S.carrier) {z : X} (hz : z ∈ S.carrier) {r : ℝ} (hr : 0 < r) :
     densityRatio S.carrier μ Λ r z =
       (∑' l : ↥(Λ ∩ {w | 1 / 2 < dS S z w}), ENNReal.ofReal (P S r z l)) /

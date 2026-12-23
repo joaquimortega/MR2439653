@@ -25,24 +25,12 @@ def IsSampW (φ : ℂ → ℝ) (E : Set ℂ) (K : ℝ≥0) : Prop :=
 
 /-! ### The distance `dd` -/
 
-/-- The distance `dd` is symmetric. -/
-theorem dd_symm (z w : ℂ) : dd z w = dd w z := by
-  rw [dd, dd, TauCeti.hyperbolicDist_comm]
-
-/-- The distance from a point to itself is zero. -/
-theorem dd_self_zero (z : ℂ) : dd z z = 0 := by
-  rw [dd_eq_artanh, discInvolution_self, norm_zero, Real.artanh_zero, mul_zero]
-
 /-- The triangle inequality for `dd` in the disc. -/
 theorem dd_triangle {z w u : ℂ} (hz : z ∈ 𝔻) (hw : w ∈ 𝔻) (hu : u ∈ 𝔻) :
     dd z w ≤ dd z u + dd u w := by
   have h := TauCeti.hyperbolicDist_triangle hz hw hu
   simp only [dd]
   linarith
-
-/-- The distance to the origin. -/
-theorem dd_zero_left (w : ℂ) : dd 0 w = 2 * Real.artanh ‖w‖ := by
-  rw [dd_symm, dd_eq_artanh, discInvolution_zero_left, norm_neg]
 
 /-- The automorphisms `discInvolution z` preserve `dd`. -/
 theorem dd_map {z a b : ℂ} (hz : z ∈ 𝔻) (ha : a ∈ 𝔻) (hb : b ∈ 𝔻) :

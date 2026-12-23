@@ -236,7 +236,7 @@ theorem density_iff_disc {μ : Measure X}
         ENNReal.ofReal_lt_ofReal_iff (half_pos hδ)] at h2
     have hw1 : ‖w‖ < 1 := mem_ball_zero_iff.1 hwa.1
     have htri := dD_triangle (mem_ball_zero_iff.1 ha1) hw1 (mem_ball_zero_iff.1 hb1)
-    rw [dD_comm w b] at htri
+    rw [dd_symm w b] at htri
     linarith [h i a ha b hb hab, hdist a ha1 hwa, hdist b hb1 hwb]
   -- near the unit circle the two measures give the same masses
   have hmass : ∀ i, ∀ R > 0, ∃ s₂ < (1 : ℝ), ∀ ζ : ℂ, s₂ < ‖ζ‖ → ‖ζ‖ < 1 →

@@ -351,7 +351,7 @@ private theorem exists_zeroFree (V : CollarCover S) :
       exact (mul_le_mul_of_nonneg_left (by linarith) (abs_nonneg _)).trans
         (Finset.single_le_sum (fun i _ ↦ hE0 i) (Finset.mem_univ i))
 
-omit [CompactSpace X] [T2Space X] [ConnectedSpace X] in
+omit [CompactSpace X] [T2Space X] [ConnectedSpace X] [IsManifold 𝓘(ℂ) 1 X] in
 /-- **The local conjugates** (M06, part C): harmonic conjugates of `u` on the balls and on the
 annuli, whose differences solve the equations. -/
 private theorem exists_local_conjugates (k : Fin V.m → Fin V.m → Fin S.numEnds → ℤ)

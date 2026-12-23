@@ -28,28 +28,10 @@ variable {X : Type} [TopologicalSpace X] [ChartedSpace ℂ X] [MeasurableSpace X
 /-! ### Elementary facts -/
 
 omit [TopologicalSpace X] [ChartedSpace ℂ X] [MeasurableSpace X] in
-/-- A bound of the weighted supremum norm gives a pointwise bound. -/
-theorem norm_le_of_weighted_supNorm_le {V : Set X} {φ : X → ℝ} {f : X → ℂ} {K : ℝ} (hK : 0 ≤ K)
-    (h : supNorm V φ f ≤ ENNReal.ofReal K) {x : X} (hx : x ∈ V) :
-    ‖f x‖ ≤ K * Real.exp (φ x) := by
-  have h1 : ENNReal.ofReal (‖f x‖ * Real.exp (-φ x)) ≤ ENNReal.ofReal K :=
-    (le_iSup₂ (f := fun z (_ : z ∈ V) ↦ ENNReal.ofReal (‖f z‖ * Real.exp (-φ z))) x hx).trans h
-  rwa [ENNReal.ofReal_le_ofReal_iff hK, Real.exp_neg, ← div_eq_mul_inv,
-    div_le_iff₀ (Real.exp_pos _)] at h1
-
-omit [TopologicalSpace X] [ChartedSpace ℂ X] [MeasurableSpace X] in
-/-- A pointwise bound gives a bound of the weighted supremum norm. -/
-theorem weighted_supNorm_le_of_norm_le {V : Set X} {φ : X → ℝ} {f : X → ℂ} {K : ℝ}
-    (h : ∀ x ∈ V, ‖f x‖ ≤ K * Real.exp (φ x)) : supNorm V φ f ≤ ENNReal.ofReal K := by
-  refine iSup₂_le fun x hx ↦ ENNReal.ofReal_le_ofReal ?_
-  rw [Real.exp_neg, ← div_eq_mul_inv, div_le_iff₀ (Real.exp_pos _)]
-  exact h x hx
-
-omit [TopologicalSpace X] [ChartedSpace ℂ X] [MeasurableSpace X] in
 /-- A function which is bounded by a multiple of `e^φ` has finite norm. -/
 theorem weighted_supNorm_lt_top_of_norm_le {V : Set X} {φ : X → ℝ} {f : X → ℂ} {K : ℝ}
     (h : ∀ x ∈ V, ‖f x‖ ≤ K * Real.exp (φ x)) : supNorm V φ f < ∞ :=
-  (weighted_supNorm_le_of_norm_le h).trans_lt ENNReal.ofReal_lt_top
+  (supNorm_le_of_norm_le h).trans_lt ENNReal.ofReal_lt_top
 
 variable [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [BorelSpace X] {S : FiniteSurface X} {φ : X → ℝ}
   {μ : Measure X} {Λ : Set X}

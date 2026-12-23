@@ -186,7 +186,7 @@ theorem coeff_sum {ι : Type} (s : Finset ι) (ω : ι → Form01 X) (e : OpenPa
   exact h
 
 /-- The form `∂̄u`; the coefficient is `0` where `u` is not real differentiable. -/
-noncomputable def dbar [IsManifold 𝓘(ℂ) 1 X] (u : X → ℂ) : Form01 X :=
+noncomputable def dbar (u : X → ℂ) : Form01 X :=
   ⟨fun e x ↦ AnalysisToolkit.dbar (u ∘ e.symm) (e x),
     fun _ he _ he' _ hx hx' ↦ dbar_change u he he' hx hx'⟩
 

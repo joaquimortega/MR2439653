@@ -180,7 +180,7 @@ theorem green_le_of [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [PreconnectedSpace X]
   ciSup_le fun v ↦ le_of_mem_perronFamily hV hΦ h0 hc v.property hx
 
 /-- The logarithm of the modulus of a holomorphic function is harmonic off the zeros. -/
-theorem isHarmonicOn_log_norm [IsManifold 𝓘(ℂ) 1 X] {F : X → ℂ} {U : Set X}
+theorem isHarmonicOn_log_norm {F : X → ℂ} {U : Set X}
     (hU : IsOpen U) (hF : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) F U) (h0 : ∀ x ∈ U, F x ≠ 0) :
     IsHarmonicOn (fun x ↦ Real.log ‖F x‖) U := fun e he _ hζ ↦
   have ha : AnalyticAt ℂ (F ∘ e.symm) _ :=

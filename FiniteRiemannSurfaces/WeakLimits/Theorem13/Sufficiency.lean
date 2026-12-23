@@ -365,7 +365,7 @@ theorem isSampling_of_isUniquenessSet (h : IsGoodPair S φ μ) (hΛ : Λ ⊆ S.c
     have hMe : ENNReal.ofReal M = supNorm S.carrier φ f := ENNReal.ofReal_toReal hf.2.ne
     have hM0 : 0 < M := ENNReal.toReal_pos (zero_le.trans_lt hlt).ne' hf.2.ne
     have hbd : ∀ y ∈ S.carrier, ‖f y‖ ≤ M * Real.exp (φ y) := fun y hy ↦
-      norm_le_of_weighted_supNorm_le hM0.le hMe.ge hy
+      norm_le_of_supNorm_le hM0.le hMe.ge hy
     obtain ⟨x, hxS, hx⟩ : ∃ x ∈ S.carrier, M / 2 < ‖f x‖ * Real.exp (-φ x) := by
       have h1 : ENNReal.ofReal (M / 2) < supNorm S.carrier φ f := by
         rw [← hMe]

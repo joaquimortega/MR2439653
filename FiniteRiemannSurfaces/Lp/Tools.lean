@@ -80,19 +80,6 @@ theorem lpNorm_rpow_eq_tsum {α : Type} [MeasurableSpace α] [MeasurableSingleto
   rw [lpNorm_rpow_eq_lintegral hΛ.measurableSet hp hm.aestronglyMeasurable,
     lintegral_countable _ hΛ]
 
-/-- The mass of a point for the measure of the data in the disc. -/
-theorem cnt1_singleton {Λ : Set ℂ} {l : ℂ} (hl : l ∈ Λ) :
-    cnt1 Λ {l} = ENNReal.ofReal (1 - ‖l‖ ^ 2) := by
-  rw [cnt1, withDensity_apply _ (measurableSet_singleton l),
-    Measure.restrict_restrict (measurableSet_singleton l),
-    inter_eq_left.2 (singleton_subset_iff.2 hl), lintegral_singleton, Measure.count_singleton,
-    mul_one]
-
-/-- The measure of the data is carried by the set. -/
-theorem cnt1_compl {Λ : Set ℂ} (hΛ : Λ.Countable) : cnt1 Λ Λᶜ = 0 := by
-  refine withDensity_absolutelyContinuous _ _ ?_
-  rw [Measure.restrict_apply hΛ.measurableSet.compl, compl_inter_self, measure_empty]
-
 /-- The measure `dm1` is carried by the disc. -/
 theorem dm1_compl : dm1 (ball (0 : ℂ) 1)ᶜ = 0 := by
   refine withDensity_absolutelyContinuous _ _ ?_

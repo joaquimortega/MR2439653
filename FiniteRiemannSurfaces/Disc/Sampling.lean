@@ -53,7 +53,7 @@ theorem exists_sep_isSampW (C : ℝ≥0) {K : ℝ≥0} (hK : 1 ≤ K) : ∃ δ >
     by_contra hcon
     push Not at hcon
     have hxΛ : x ∉ Λ := fun hxΛ ↦
-      (hcon x hxΛ (hE hx)).not_ge (by rw [dd_self_zero]; exact hδ0.le)
+      (hcon x hxΛ (hE hx)).not_ge (by rw [dd_self]; exact hδ0.le)
     have hins : insert x Λ ∈ {S : Set ℂ | S ⊆ E ∧ Sep δ S} := by
       refine ⟨insert_subset hx hΛE, insert_subset (hE hx) hΛsep.1, ?_⟩
       rintro a (rfl | ha) b (rfl | hb) hab
@@ -449,7 +449,7 @@ theorem exists_sep_discMass_le (c C : ℝ≥0) (hc : 0 < c) (K : ℝ≥0) (hK : 
     by_cases hd2 : 1 / 2 < dd z l
     swap
     · have e1 : e l = l := ite_eq_right hd2
-      rw [e1, dd_self_zero]
+      rw [e1, dd_self]
       exact ⟨hl𝔻, hη0.le, fun h ↦ absurd h hd2⟩
     set d := dd z l with hd
     have hψm := discInvolution_maps hz

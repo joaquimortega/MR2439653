@@ -32,24 +32,6 @@ variable {X : Type} [TopologicalSpace X] [ChartedSpace ℂ X]
 
 /-! ### Elementary facts -/
 
-omit [TopologicalSpace X] [ChartedSpace ℂ X] in
-/-- A bound of the weighted supremum norm gives a pointwise bound. -/
-private theorem norm_le_of_supNorm_le {V : Set X} {φ : X → ℝ} {f : X → ℂ} {K : ℝ} (hK : 0 ≤ K)
-    (h : supNorm V φ f ≤ ENNReal.ofReal K) {x : X} (hx : x ∈ V) :
-    ‖f x‖ ≤ K * Real.exp (φ x) := by
-  have h1 : ENNReal.ofReal (‖f x‖ * Real.exp (-φ x)) ≤ ENNReal.ofReal K :=
-    (le_iSup₂ (f := fun z (_ : z ∈ V) ↦ ENNReal.ofReal (‖f z‖ * Real.exp (-φ z))) x hx).trans h
-  rwa [ENNReal.ofReal_le_ofReal_iff hK, Real.exp_neg, ← div_eq_mul_inv,
-    div_le_iff₀ (Real.exp_pos _)] at h1
-
-omit [TopologicalSpace X] [ChartedSpace ℂ X] in
-/-- A pointwise bound gives a bound of the weighted supremum norm. -/
-private theorem supNorm_le_of_norm_le {V : Set X} {φ : X → ℝ} {f : X → ℂ} {K : ℝ}
-    (h : ∀ x ∈ V, ‖f x‖ ≤ K * Real.exp (φ x)) : supNorm V φ f ≤ ENNReal.ofReal K := by
-  refine iSup₂_le fun x hx ↦ ENNReal.ofReal_le_ofReal ?_
-  rw [Real.exp_neg, ← div_eq_mul_inv, div_le_iff₀ (Real.exp_pos _)]
-  exact h x hx
-
 /-- A function of `A_φ(V)` is bounded by a constant times `e^φ`. -/
 private theorem exists_norm_le_of_memA {V : Set X} {φ : X → ℝ} {f : X → ℂ} (hf : MemA V φ f) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ x ∈ V, ‖f x‖ ≤ K * Real.exp (φ x) :=

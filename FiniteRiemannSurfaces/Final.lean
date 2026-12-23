@@ -132,7 +132,7 @@ theorem theorem1A (hw : IsWeight S.carrier φ μ) (hb : HasBoundedLaplacian S.ca
     {Λ : Set X} (hΛ : Λ ⊆ S.carrier) :
     IsInterpolating S.carrier φ Λ ↔
       IsUniformlySeparated S.carrier Λ ∧ upperDensity S.carrier μ Λ < 1 :=
-  FRS.theorem1A X S φ μ Λ hΛ hw hb
+  FRS.theorem1A X S hΛ hw hb
 
 /-- **Theorem 1 (B)**, with the factor `1 / π` in the density: `E` is sampling if and only if it
 contains a uniformly separated `Λ` with lower density greater than one. -/
@@ -140,7 +140,7 @@ theorem theorem1B (hw : IsWeight S.carrier φ μ) (hb : HasBoundedLaplacian S.ca
     {E : Set X} (hE : E ⊆ S.carrier) :
     IsSampling S.carrier φ E ↔
       ∃ Λ ⊆ E, IsUniformlySeparated S.carrier Λ ∧ 1 < lowerDensity S.carrier μ Λ :=
-  FRS.theorem1B X S φ μ E hE hw hb
+  FRS.theorem1B X S hE hw hb
 
 omit [T2Space X] [ConnectedSpace X] in
 /-- The hyperbolic area of `S` exists; it is used in Theorems 16 and 17. -/

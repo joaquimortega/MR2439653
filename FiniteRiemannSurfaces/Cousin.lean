@@ -134,7 +134,7 @@ private theorem isDbarSol_sum_mul {S O : Set X} (hS : IsOpen S) {ι : Type} [Fin
     simp only [ψ, ← Complex.ofReal_sum, hχO x (hSO hxS), Complex.ofReal_one]
   rw [hds, hω, Finset.sum_congr rfl fun a' _ ↦ hinner a', ← Finset.sum_mul, h1, one_mul]
 
-omit [T2Space X] in
+omit [T2Space X] [IsManifold 𝓘(ℂ) 1 X] in
 /-- The length of `∑ χ_a c_ab ∂̄χ_b` is at most the sum of the lengths of the forms `∂̄χ_b`. -/
 private theorem length_le_sum_length_dbar (V : Set X) {ι : Type}
     [Fintype ι] {χ : ι → X → ℝ} (hχ0 : ∀ a x, 0 ≤ χ a x) (hχ1 : ∀ x, ∑ a, χ a x ≤ 1)

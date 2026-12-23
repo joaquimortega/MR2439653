@@ -23,7 +23,7 @@ variable {X : Type} [TopologicalSpace X] [ChartedSpace ℂ X]
 
 /-- The density of the metric changes with the chart by the modulus of the derivative of the
 transition map. -/
-theorem hypDensity_change [IsManifold 𝓘(ℂ) 1 X] {V : Set X}
+theorem hypDensity_change {V : Set X}
     {e e' : OpenPartialHomeomorph X ℂ} (he : e ∈ charts X) (he' : e' ∈ charts X) {x : X}
     (hx : x ∈ e.source) (hx' : x ∈ e'.source) :
     hypDensity V e x = hypDensity V e' x * ENNReal.ofReal ‖deriv (e' ∘ e.symm) (e x)‖ := by

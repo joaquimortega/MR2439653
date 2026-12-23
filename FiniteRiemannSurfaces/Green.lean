@@ -169,13 +169,6 @@ private theorem exists_nhds_green_le {z₀ : X} (hz₀ : z₀ ∈ S.carrier) :
       le_abs_self (Real.log (4 * r / ρ'))]
 
 omit [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [PreconnectedSpace X] hc hH in
-/-- The funnels are open. -/
-private theorem isOpen_funnel (i : Fin S.numEnds) (t : ℝ) : IsOpen (S.funnel i t) :=
-  (S.collar i).isOpen_inter_preimage
-    ((isOpen_lt continuous_const continuous_norm).inter
-      (isOpen_lt continuous_norm continuous_const))
-
-omit [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [PreconnectedSpace X] hc hH in
 /-- The funnels are contained in the surface. -/
 private theorem funnel_subset (i : Fin S.numEnds) (t : ℝ) : S.funnel i t ⊆ S.carrier :=
   fun x hx ↦ (S.mem_carrier_iff i x hx.1).2 hx.2.2
@@ -228,7 +221,7 @@ private theorem le_of_notMem_funnel (i : Fin S.numEnds) {t : ℝ} (ht : S.inner 
     ⟨(K \ S.funnel i t) ∩ v ⁻¹' Ici m', ?_, ?_, fun y hy ↦ ?_⟩) ⟨hx, hxA⟩
   · refine fun y hy ↦ ⟨hKS hy.1.1, fun h ↦ ?_⟩
     exact absurd ((mem_Ici.1 hy.2).trans (hcirc y (hKS hy.1.1) h hy.1.2)) (not_le.2 hm')
-  · have hKb := hK.diff (isOpen_funnel S i t)
+  · have hKb := hK.diff (FiniteSurface.isOpen_funnel (S := S) (i := i) t)
     refine hKb.of_isClosed_subset ?_ inter_subset_left
     refine (h1.1.mono fun y hy ↦ ?_).preimage_isClosed_of_isClosed hKb.isClosed isClosed_Ici
     exact ⟨hKS hy.1, fun h ↦ hy.2 (mem_singleton_iff.1 h ▸ hz)⟩
@@ -273,7 +266,7 @@ private theorem le_neg_log_add (i : Fin S.numEnds) {t : ℝ} (ht : S.inner i < t
   have hratio : ∀ ζ : ℂ, t ≤ ‖ζ‖ → ‖ζ‖ ≤ 1 → 0 ≤ Real.log ‖ζ‖ / Real.log t := fun ζ _ h2 ↦
     div_nonneg_of_nonpos (Real.log_nonpos (norm_nonneg _) h2) hlt.le
   set W := S.funnel i t ∩ {z}ᶜ
-  have hW : IsOpen W := (isOpen_funnel S i t).inter isOpen_compl_singleton
+  have hW : IsOpen W := (FiniteSurface.isOpen_funnel t).inter isOpen_compl_singleton
   have hWz : W ⊆ S.carrier \ {z} := fun y hy ↦ ⟨funnel_subset S i t hy.1, hy.2⟩
   have hxW : x ∈ W := ⟨hx, hxz⟩
   -- the harmonic majorant, with a small extra multiple of the singularity
@@ -317,7 +310,7 @@ private theorem le_neg_log_add (i : Fin S.numEnds) {t : ℝ} (ht : S.inner i < t
       have htend : Tendsto (fun y ↦ Real.log ‖ψ y - b‖) (𝓝[≠] z) atBot := by
         refine tendsto_atBot_mono' _ hC₁ ?_
         exact tendsto_atBot_add_const_right _ C₁ (tendsto_log_norm_chart z)
-      filter_upwards [hC, hC₁, nhdsWithin_le_nhds ((isOpen_funnel S i t).mem_nhds hz),
+      filter_upwards [hC, hC₁, nhdsWithin_le_nhds ((FiniteSurface.isOpen_funnel t).mem_nhds hz),
         self_mem_nhdsWithin, htend.eventually (eventually_le_atBot (-C' / η))]
         with y hy1 hy2 hyf hyz hy3
       have h3 := mul_le_mul_of_nonneg_left hy3 hη.le

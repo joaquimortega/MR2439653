@@ -113,11 +113,11 @@ theorem isUniquenessSet_of_isSampling {V : Set X} (hs : IsSampling V φ Λ) :
   obtain ⟨C, hC⟩ := hs
   intro f hf h0 x hx
   have h1 : supNorm Λ φ f ≤ ENNReal.ofReal 0 :=
-    weighted_supNorm_le_of_norm_le fun l hl ↦ by simp [h0 l hl]
+    supNorm_le_of_norm_le fun l hl ↦ by simp [h0 l hl]
   rw [ENNReal.ofReal_zero, nonpos_iff_eq_zero] at h1
   have h2 := hC f hf
   rw [h1, mul_zero, ← ENNReal.ofReal_zero] at h2
-  have h3 := norm_le_of_weighted_supNorm_le le_rfl h2 hx
+  have h3 := norm_le_of_supNorm_le le_rfl h2 hx
   rwa [zero_mul, norm_le_zero_iff] at h3
 
 /-- A smooth cut-off on the disc: equal to `1` on `‖w‖ ≤ a`, supported in a smaller disc, with
@@ -282,7 +282,7 @@ theorem isUniquenessSet_of_isWeakLimit (h : IsGoodPair S φ μ) (hΛ : Λ ⊆ S.
   have hfd : DifferentiableOn ℂ f (ball 0 1) := mdifferentiableOn_iff_differentiableOn.1 hf.1
   set M := (supNorm (ball (0 : ℂ) 1) φ' f).toReal
   have hfM : ∀ w ∈ ball (0 : ℂ) 1, ‖f w‖ ≤ M * Real.exp (φ' w) := fun w hw ↦
-    norm_le_of_weighted_supNorm_le ENNReal.toReal_nonneg (ENNReal.ofReal_toReal hf.2.ne).ge hw
+    norm_le_of_supNorm_le ENNReal.toReal_nonneg (ENNReal.ofReal_toReal hf.2.ne).ge hw
   set m := ‖f w₀‖ * Real.exp (-φ' w₀) with hm
   have hm0 : 0 < m := mul_pos (norm_pos_iff.2 hfw) (Real.exp_pos _)
   have hM0 : 0 < M := pos_of_mul_pos_left ((norm_pos_iff.2 hfw).trans_le (hfM w₀ hw₀))
@@ -428,7 +428,7 @@ theorem isUniquenessSet_of_isWeakLimit (h : IsGoodPair S φ μ) (hΛ : Λ ⊆ S.
       _ ≤ _ := add_le_add (hqp' x hx) (hpM x)
   have : 0 ≤ E := by positivity
   have hqΛ : supNorm Λ φ q ≤ ENNReal.ofReal (2 * ε + E) := by
-    refine weighted_supNorm_le_of_norm_le fun l hl ↦ ?_
+    refine supNorm_le_of_norm_le fun l hl ↦ ?_
     have hpl : ‖p l‖ ≤ 2 * ε * Real.exp (φ l) :=
       hpA l ε hε0.le fun hls hln ↦
         hsmall _ ⟨⟨l, ⟨hl, hls⟩, rfl⟩, mem_closedBall_zero_iff.2 hln⟩
@@ -457,7 +457,7 @@ theorem isUniquenessSet_of_isWeakLimit (h : IsGoodPair S φ μ) (hΛ : Λ ⊆ S.
       (mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 h3) (norm_nonneg _))
     rw [hm, Real.exp_sub, Real.exp_sub, Real.exp_log two_pos, Real.exp_neg]
     ring
-  have h1 := norm_le_of_weighted_supNorm_le (by positivity) hqS hx₀S
+  have h1 := norm_le_of_supNorm_le (by positivity) hqS hx₀S
   have h2 := hqp' x₀ hx₀S
   rw [norm_sub_rev] at h2
   have h3 : m / 2 * Real.exp (φ x₀) ≤ (E + Cs * (2 * ε + E)) * Real.exp (φ x₀) := by

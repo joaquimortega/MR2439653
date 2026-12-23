@@ -473,7 +473,7 @@ theorem setLIntegral_gcol_push {V : Set X} {z : X} (i : Fin S.numEnds)
     (hF : MeasurableSet F) :
     ∫⁻ ζ in F, ENNReal.ofReal (gcol S V z i ζ) ∂(S.push i t A) =
       ∫⁻ x in S.funnel i t ∩ S.collar i ⁻¹' F, ENNReal.ofReal (green V z x) ∂A := by
-  have hfo : MeasurableSet (S.funnel i t) := (isOpen_funnel S i t).measurableSet
+  have hfo : MeasurableSet (S.funnel i t) := (FiniteSurface.isOpen_funnel t).measurableSet
   have haem : AEMeasurable (S.collar i) (A.restrict (S.funnel i t)) :=
     ((S.collar i).continuousOn.mono fun x (hx : x ∈ S.funnel i t) ↦ hx.1).aemeasurable hfo
   have hset : MeasurableSet (S.funnel i t ∩ S.collar i ⁻¹' F) := by

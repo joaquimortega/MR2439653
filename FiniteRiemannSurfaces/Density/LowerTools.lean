@@ -334,8 +334,8 @@ private theorem symm_mem_hypDisc {s₀ CA r : ℝ} (h₀ : ∀ i, S.inner i < s�
     (S.collar i).symm ζ ∈ hypDisc S.carrier z r := by
   obtain ⟨h1, h2⟩ := collar_symm_mem S i ((h₀ i).trans hζ0) hζ1.le
   have hq : (S.collar i).symm ζ ∈ S.funnel i s₀ := ⟨h1, by rw [h2]; exact hζ0, by rwa [h2]⟩
-  refine mem_hypDisc_of_dS_lt S hH (funnel_subset_carrier S i s₀ hz)
-    (funnel_subset_carrier S i s₀ hq) ((hA i z hz _ hq).trans_lt ?_)
+  refine mem_hypDisc_of_dS_lt S hH (FiniteSurface.funnel_subset_carrier s₀ hz)
+    (FiniteSurface.funnel_subset_carrier s₀ hq) ((hA i z hz _ hq).trans_lt ?_)
   rwa [h2]
 
 omit [MeasurableSpace X] [BorelSpace X] in
@@ -449,7 +449,7 @@ theorem mass_case_shallow {s₀ s₃ s₄ CA r : ℝ} (h₀ : ∀ i, S.inner i <
       rw [dD_zero_left]
       exact mul_le_mul_of_nonneg_left
         (Real.artanh_le_artanh (by linarith [norm_nonneg ζ₀]) hs31 h1) zero_le_two
-    rw [dD_comm ζ₀ a] at h3
+    rw [dd_symm ζ₀ a] at h3
     linarith
   set ϱ := Real.tanh (r / 4) with hϱdef
   have hϱ1 : ϱ < 1 := Real.tanh_lt_one _
@@ -475,7 +475,7 @@ theorem mass_case_shallow {s₀ s₃ s₄ CA r : ℝ} (h₀ : ∀ i, S.inner i <
     have h2 : dd 0 ζ < r / 2 := by
       rw [dd_zero_lt_iff (hW1 ζ hζ), show r / 2 / 2 = r / 4 by ring]
       exact hζ.2
-    rw [dD_comm a 0] at h1
+    rw [dd_symm a 0] at h1
     linarith
   set F : Set ℂ := {ζ | s₃ ≤ ‖ζ‖ ∧ ‖ζ‖ ≤ ϱ}
   have hF : IsCompact F :=

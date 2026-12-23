@@ -163,20 +163,4 @@ noncomputable def upperDensity (S : Set X) (μ : Measure X) (Λ : Set X) : ℝ�
 noncomputable def lowerDensity (S : Set X) (μ : Measure X) (Λ : Set X) : ℝ≥0∞ :=
   liminf (fun r ↦ ⨅ z ∈ S, densityRatio S μ Λ r z) atTop
 
-/-- **Theorem 1 (A)** (with the corrected normalization of the density). -/
-def Theorem1A (X : Type) [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X]
-    [CompactSpace X] [T2Space X] [ConnectedSpace X] [MeasurableSpace X] [BorelSpace X] : Prop :=
-  ∀ (S : FiniteSurface X) (φ : X → ℝ) (μ : Measure X) (Λ : Set X), Λ ⊆ S.carrier →
-    IsWeight S.carrier φ μ → HasBoundedLaplacian S.carrier μ →
-    (IsInterpolating S.carrier φ Λ ↔
-      IsUniformlySeparated S.carrier Λ ∧ upperDensity S.carrier μ Λ < 1)
-
-/-- **Theorem 1 (B)**. -/
-def Theorem1B (X : Type) [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) 1 X]
-    [CompactSpace X] [T2Space X] [ConnectedSpace X] [MeasurableSpace X] [BorelSpace X] : Prop :=
-  ∀ (S : FiniteSurface X) (φ : X → ℝ) (μ : Measure X) (E : Set X), E ⊆ S.carrier →
-    IsWeight S.carrier φ μ → HasBoundedLaplacian S.carrier μ →
-    (IsSampling S.carrier φ E ↔
-      ∃ Λ ⊆ E, IsUniformlySeparated S.carrier Λ ∧ 1 < lowerDensity S.carrier μ Λ)
-
 end FRS

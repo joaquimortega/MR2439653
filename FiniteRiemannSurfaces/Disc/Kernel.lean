@@ -29,24 +29,24 @@ private theorem tanh_lt_tanh {x y : ℝ} (h : x < y) : Real.tanh x < Real.tanh y
   linarith
 
 /-- The hyperbolic tangent of a positive number is positive. -/
-private theorem tanh_pos' {x : ℝ} (h : 0 < x) : 0 < Real.tanh x := by
+theorem tanh_pos_of_pos {x : ℝ} (h : 0 < x) : 0 < Real.tanh x := by
   simpa using tanh_lt_tanh h
 
 /-- `h` is decreasing on the positive numbers. -/
 private theorem hh_anti {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) : hh b ≤ hh a := by
-  refine neg_le_neg (Real.log_le_log (tanh_pos' (by positivity)) ?_)
+  refine neg_le_neg (Real.log_le_log (tanh_pos_of_pos (by positivity)) ?_)
   rcases hab.eq_or_lt with rfl | h
   · rfl
   · exact (tanh_lt_tanh (by linarith)).le
 
 /-- `h` is nonnegative. -/
 private theorem hh_nonneg {d : ℝ} (hd : 0 < d) : 0 ≤ hh d :=
-  neg_nonneg.2 (Real.log_nonpos (tanh_pos' (by positivity)).le (Real.tanh_lt_one _).le)
+  neg_nonneg.2 (Real.log_nonpos (tanh_pos_of_pos (by positivity)).le (Real.tanh_lt_one _).le)
 
 /-- The sharp form of A1: `h(d) ≤ 1 / sinh d`, from `-log x ≤ (1/x - x)/2`. -/
 private theorem hh_le_inv_sinh {d : ℝ} (hd : 0 < d) : hh d ≤ (Real.sinh d)⁻¹ := by
   set x := Real.tanh (d / 2) with hx
-  have hx0 : 0 < x := tanh_pos' (by positivity)
+  have hx0 : 0 < x := tanh_pos_of_pos (by positivity)
   have hx1 : x < 1 := Real.tanh_lt_one _
   have key : -Real.log x ≤ (x⁻¹ - x) / 2 := by
     have h1 : 0 ≤ -Real.log x := neg_nonneg.2 (Real.log_nonpos hx0.le hx1.le)
@@ -98,7 +98,7 @@ private theorem gR_eq (R d : ℝ) : gR R d = max 0 (hh d - hh R) := by
   rw [gR, hh, hh]; ring_nf
 
 /-- The truncated Green function vanishes beyond the radius. -/
-private theorem gR_of_le {R d : ℝ} (hR : 0 < R) (h : R ≤ d) : gR R d = 0 := by
+theorem gR_of_le {R d : ℝ} (hR : 0 < R) (h : R ≤ d) : gR R d = 0 := by
   rw [gR_eq]; exact max_eq_left (sub_nonpos.2 (hh_anti hR h))
 
 /-- Inside the radius the truncated Green function is `h(d) - h(R)`. -/
@@ -183,14 +183,14 @@ theorem gR_add_le {R d η : ℝ} (hR : 0 < R) (hd : 1 / 2 < d) (hη : 0 < η) (h
   nlinarith
 
 /-- The disc distance from the origin. -/
-private theorem dd_zero (w : ℂ) : dd 0 w = 2 * Real.artanh ‖w‖ := by
+theorem dd_zero_left (w : ℂ) : dd 0 w = 2 * Real.artanh ‖w‖ := by
   rw [dd, TauCeti.hyperbolicDist_def, TauCeti.pseudoHyperbolicExpr_zero_left]
 
 /-- The truncated Green function with pole at the origin, in the variable `x = ‖w‖ ^ 2`. -/
 private theorem gR_dd_zero {R : ℝ} {w : ℂ} (hw : ‖w‖ < 1) :
     gR R (dd 0 w) = max 0 (Real.log (tR R) - Real.log (‖w‖ ^ 2) / 2) := by
   have h : Real.tanh (dd 0 w / 2) = ‖w‖ := by
-    rw [dd_zero, mul_div_cancel_left₀ _ (two_ne_zero' ℝ),
+    rw [dd_zero_left, mul_div_cancel_left₀ _ (two_ne_zero' ℝ),
       Real.tanh_artanh ⟨by linarith [norm_nonneg w], hw⟩]
   have h2 : Real.log (‖w‖ ^ 2) / 2 = Real.log ‖w‖ := by
     rw [Real.log_pow]; push_cast; ring
@@ -230,7 +230,7 @@ private theorem integral_log_div_sq {a : ℝ} (ha : 0 < a) (ha1 : a < 1) :
 /-- The area of the truncated Green function with pole at the origin. -/
 private theorem integral_gR_zero {R : ℝ} (hR : 0 < R) :
     ∫ w, gR R (dd 0 w) ∂hyperbolicArea = Real.pi * Real.log (Real.cosh (R / 2)) := by
-  have ht0 : 0 < tR R := tanh_pos' (by positivity)
+  have ht0 : 0 < tR R := tanh_pos_of_pos (by positivity)
   have ht1 : tR R < 1 := Real.tanh_lt_one _
   set a := tR R ^ 2 with ha
   have ha0 : 0 < a := pow_pos ht0 2
@@ -319,12 +319,12 @@ private theorem measurable_kap (R : ℝ) (z : ℂ) : Measurable fun w ↦ kap R 
     measurable_const
 
 /-- The cut kernel is nonnegative. -/
-private theorem kap_nonneg (R : ℝ) (z w : ℂ) : 0 ≤ kap R z w := by
+theorem kap_nonneg (R : ℝ) (z w : ℂ) : 0 ≤ kap R z w := by
   unfold kap; split_ifs
   exacts [gR_nonneg _ _, le_rfl]
 
 /-- The cut kernel is at most the truncated Green function. -/
-private theorem kap_le_gR (R : ℝ) (z w : ℂ) : kap R z w ≤ gR R (dd z w) := by
+theorem kap_le_gR (R : ℝ) (z w : ℂ) : kap R z w ≤ gR R (dd z w) := by
   unfold kap; split_ifs
   exacts [le_rfl, gR_nonneg _ _]
 
@@ -376,7 +376,7 @@ private theorem areaDisc_setOf_dd_lt {z : ℂ} (hz : z ∈ 𝔻) {r : ℝ} (hr :
   norm_num
 
 /-- `areaDisc` is carried by the disc. -/
-private theorem ae_mem_areaDisc : ∀ᵐ w ∂areaDisc, w ∈ 𝔻 :=
+theorem ae_mem_areaDisc : ∀ᵐ w ∂areaDisc, w ∈ 𝔻 :=
   Measure.ae_smul_measure ae_mem_ball_hyperbolicArea _
 
 /-- The part of the truncated Green function which is cut off in `kap` has integral at most 2. -/
@@ -405,7 +405,7 @@ private theorem lintegral_gR_sub_kap_le {R : ℝ} {z : ℂ} (hz : z ∈ 𝔻) (h
     rcases hd0.eq_or_lt with h0 | h0
     · have : gR R 0 = 0 := by
         rw [gR, zero_div, Real.tanh_zero, Real.log_zero, sub_zero]
-        exact max_eq_left (Real.log_nonpos (tanh_pos' (by positivity)).le
+        exact max_eq_left (Real.log_nonpos (tanh_pos_of_pos (by positivity)).le
           (Real.tanh_lt_one _).le)
       rw [← h0, this]
       exact add_nonneg (gR_nonneg _ _) (hh_nonneg hs0)
@@ -699,7 +699,7 @@ theorem Sep.locFin {δ : ℝ} {Λ : Set ℂ} (hδ : 0 < δ) (hΛ : Sep δ Λ) : 
   have h : Real.artanh ‖w‖ ≤ Real.artanh ‖x‖ :=
     Real.artanh_le_artanh (by linarith [norm_nonneg w]) hx1 (hmax hw)
   change dd 0 w < R
-  rw [dd_zero]
+  rw [dd_zero_left]
   linarith [hR]
 
 end FRS.Disc

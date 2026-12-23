@@ -107,8 +107,10 @@ private theorem exists_end_data (S : FiniteSurface X) {φ : X → ℝ} {μ : Mea
   exact ENNReal.ofReal_le_ofReal (h i a ha b hb' hab)
 
 /-- **Theorem 1 (A)**, with the factor `1 / π` in the density. -/
-theorem theorem1A : Theorem1A X := by
-  intro S φ μ Λ hΛ hw hb
+theorem theorem1A (S : FiniteSurface X) {φ : X → ℝ} {μ : Measure X} {Λ : Set X}
+    (hΛ : Λ ⊆ S.carrier) (hw : IsWeight S.carrier φ μ) (hb : HasBoundedLaplacian S.carrier μ) :
+    IsInterpolating S.carrier φ Λ ↔
+      IsUniformlySeparated S.carrier Λ ∧ upperDensity S.carrier μ Λ < 1 := by
   have hg := isGoodPair_of_compact hw hb
   obtain ⟨s₀, hs, φ', μ', h', hw', hb', hΛ'⟩ := exists_end_data X S hw hb
   -- both sides need that `Λ` is uniformly separated
@@ -128,8 +130,10 @@ theorem theorem1A : Theorem1A X := by
     exact (key hsep).2 h
 
 /-- **Theorem 1 (B)**, with the factor `1 / π` in the density. -/
-theorem theorem1B : Theorem1B X := by
-  intro S φ μ E hE hw hb
+theorem theorem1B (S : FiniteSurface X) {φ : X → ℝ} {μ : Measure X} {E : Set X}
+    (hE : E ⊆ S.carrier) (hw : IsWeight S.carrier φ μ) (hb : HasBoundedLaplacian S.carrier μ) :
+    IsSampling S.carrier φ E ↔
+      ∃ Λ ⊆ E, IsUniformlySeparated S.carrier Λ ∧ 1 < lowerDensity S.carrier μ Λ := by
   have hg := isGoodPair_of_compact hw hb
   obtain ⟨s₀, hs, φ', μ', h', hw', hb', hΛ'⟩ := exists_end_data X S hw hb
   have h9 : ∀ Λ ⊆ S.carrier, IsUniformlySeparated S.carrier Λ →

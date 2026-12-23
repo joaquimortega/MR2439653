@@ -119,7 +119,7 @@ theorem mass_lower {A : Measure X} (hA : IsHypArea S.carrier A) : ∃ c C : ℝ,
       set u := (S.collar i₀).symm s₅
       have huK : u ∈ collarBand S i₀ s₅ s₅ := ⟨hu1, by rw [hu2, hn], by rw [hu2, hn]⟩
       have hu0 : u ∈ S.funnel i₀ s₀ := ⟨hu1, by rw [hu2, hn]; exact h05, by rwa [hu2, hn]⟩
-      have huS := funnel_subset_carrier S i₀ s₀ hu0
+      have huS := FiniteSurface.funnel_subset_carrier s₀ hu0
       have hsub : ∀ ζ : ℂ, s₅ ≤ ‖ζ‖ → ‖ζ‖ ≤ ϱ →
           (S.collar i₀).symm ζ ∈ hypDisc S.carrier z r := by
         intro ζ hζ1 hζ2
@@ -128,14 +128,14 @@ theorem mass_lower {A : Measure X} (hA : IsHypArea S.carrier A) : ∃ c C : ℝ,
         set q := (S.collar i₀).symm ζ
         have hq0 : q ∈ S.funnel i₀ s₀ :=
           ⟨hq1, by rw [hq2]; exact h05.trans_le hζ1, by rwa [hq2]⟩
-        have hqS := funnel_subset_carrier S i₀ s₀ hq0
+        have hqS := FiniteSurface.funnel_subset_carrier s₀ hq0
         refine mem_hypDisc_of_dS_lt S hH hz hqS ?_
         have h1 := (dS_metric S hH).2.2.2 z hz u huS q hqS
         have h2 := hD z (Or.inl hzc) u (Or.inr huK)
         have h3 := hup i₀ u hu0 q hq0
         rw [hu2, hq2] at h3
         have h4 := dD_triangle (a := (s₅ : ℂ)) (b := 0) (c := ζ) (hn.le.trans_lt h₅1) (by simp) hζ
-        rw [dD_comm (s₅ : ℂ) 0, dD_zero_left, hn] at h4
+        rw [dd_symm (s₅ : ℂ) 0, dD_zero_left, hn] at h4
         have h6 : dd 0 ζ ≤ r / 2 := by
           have h7 : Real.artanh ‖ζ‖ ≤ Real.artanh ϱ :=
             Real.artanh_le_artanh (by linarith [norm_nonneg ζ]) hϱ1 hζ2

@@ -30,23 +30,6 @@ open Disc
 /-- The bound `-log tanh (1/4)` of the kernel `kap`. -/
 noncomputable def kapBound : ℝ := -Real.log (Real.tanh (1 / 4))
 
-/-- The hyperbolic tangent of a positive number is positive. -/
-private theorem tanh_pos_of_pos {x : ℝ} (h : 0 < x) : 0 < Real.tanh x := by
-  rw [Real.tanh_eq_sinh_div_cosh]
-  exact div_pos (Real.sinh_pos_iff.2 h) (Real.cosh_pos _)
-
-/-- The kernel is nonnegative. -/
-theorem kap_nonneg' (R : ℝ) (z w : ℂ) : 0 ≤ kap R z w := by
-  unfold kap gR
-  split_ifs
-  exacts [le_max_left _ _, le_rfl]
-
-/-- The kernel is at most the truncated Green function. -/
-theorem kap_le_gR' (R : ℝ) (z w : ℂ) : kap R z w ≤ gR R (dd z w) := by
-  unfold kap
-  split_ifs
-  exacts [le_rfl, le_max_left _ _]
-
 /-- The kernel is symmetric. -/
 theorem kap_symm (R : ℝ) (z w : ℂ) : kap R z w = kap R w z := by
   unfold kap
@@ -75,7 +58,7 @@ theorem kap_eq_zero_of_le {R : ℝ} (hR : 0 < R) {z w : ℂ} (h : R ≤ dd z w) 
     Real.tanh_strictMono.monotone (by linarith)
   have h2 : gR R (dd z w) = 0 :=
     max_eq_left (sub_nonpos.2 (Real.log_le_log (tanh_pos_of_pos (by positivity)) h1))
-  exact le_antisymm (h2 ▸ kap_le_gR' R z w) (kap_nonneg' R z w)
+  exact le_antisymm (h2 ▸ kap_le_gR R z w) (kap_nonneg R z w)
 
 /-- The kernel is measurable in both variables. -/
 theorem measurable_kap_uncurry (R : ℝ) : Measurable fun p : ℂ × ℂ ↦ kap R p.1 p.2 := by
@@ -96,10 +79,6 @@ theorem measurable_kap_uncurry (R : ℝ) : Measurable fun p : ℂ × ℂ ↦ kap
 private theorem measurable_kap_left (R : ℝ) (l : ℂ) : Measurable fun w ↦ kap R w l :=
   (measurable_kap_uncurry R).comp (measurable_id.prodMk measurable_const)
 
-/-- `areaDisc` is carried by the disc. -/
-theorem ae_mem_disc_areaDisc : ∀ᵐ w ∂areaDisc, w ∈ 𝔻 :=
-  Measure.ae_smul_measure ae_mem_ball_hyperbolicArea _
-
 /-- The kernel is integrable. -/
 private theorem integrable_kap_left {R : ℝ} (hR : 0 < R) {l : ℂ} (hl : l ∈ 𝔻) :
     Integrable (fun w ↦ kap R w l) areaDisc := by
@@ -110,15 +89,15 @@ private theorem integrable_kap_left {R : ℝ} (hR : 0 < R) {l : ℂ} (hl : l ∈
       Real.log_pos (Real.one_lt_cosh.2 (by positivity))
     positivity
   refine hg.mono' (measurable_kap_left R l).aestronglyMeasurable (.of_forall fun w ↦ ?_)
-  rw [Real.norm_of_nonneg (kap_nonneg' _ _ _), kap_symm]
-  exact kap_le_gR' _ _ _
+  rw [Real.norm_of_nonneg (kap_nonneg _ _ _), kap_symm]
+  exact kap_le_gR _ _ _
 
 /-- The average of the kernel is positive. -/
 theorem integral_kap_pos {R : ℝ} (hR : 1 ≤ R) : 0 < ∫ w, kap R 0 w ∂areaDisc := by
   have h0 : (0 : ℂ) ∈ 𝔻 := mem_ball_self one_pos
   have hint : Integrable (fun w ↦ kap R 0 w) areaDisc := by
     simpa only [kap_symm R _ (0 : ℂ)] using integrable_kap_left (by linarith : 0 < R) h0
-  refine (integral_pos_iff_support_of_nonneg (fun w ↦ kap_nonneg' R 0 w) hint).2 ?_
+  refine (integral_pos_iff_support_of_nonneg (fun w ↦ kap_nonneg R 0 w) hint).2 ?_
   -- the kernel is positive on an annulus, which has positive area
   set a := Real.tanh (1 / 4)
   set b := Real.tanh (1 / 2)
@@ -328,7 +307,7 @@ theorem integrable_harmonic_mul_kap {R : ℝ} (hR : 0 < R) {l : ℂ} (hl : l ∈
   have hm : Measurable (K.piecewise u 0) :=
     hcont.measurable_piecewise continuousOn_const hKc.measurableSet
   have hae : ∀ᵐ w ∂areaDisc, K.piecewise u 0 w * kap R w l = u w * kap R w l := by
-    refine ae_mem_disc_areaDisc.mono fun w hw ↦ ?_
+    refine ae_mem_areaDisc.mono fun w hw ↦ ?_
     rcases eq_or_ne (kap R w l) 0 with h | h
     · simp only [h, mul_zero]
     have hd : dd w l < R := lt_of_not_ge fun h' ↦ h (kap_eq_zero_of_le hR h')
@@ -491,7 +470,7 @@ theorem exists_averaging_setting {s₀ R s : ℝ} (h₀ : ∀ i, S.inner i < s�
   · rw [not_le] at hws
     refine Or.inr ?_
     have hfin := (dS_finite_continuous_triangle S hH).1
-    have hwS : (S.collar i).symm w ∈ S.carrier := funnel_subset_carrier S i s₀
+    have hwS : (S.collar i).symm w ∈ S.carrier := FiniteSurface.funnel_subset_carrier s₀
       ⟨hwsrc, by rw [hwinv]; exact ⟨hw, hw1⟩⟩
     have hdist := (hnear i w hws hw1 ζ hζ𝔻 hd.le).2.2
     have htri : ∀ p ∈ S.carrier, ∀ q ∈ S.carrier, ∀ x ∈ S.carrier,

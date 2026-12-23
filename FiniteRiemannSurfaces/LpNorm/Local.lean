@@ -360,7 +360,7 @@ theorem comp_symm_eventuallyEq_zero {f : OpenPartialHomeomorph X ℂ} {x : X} (h
   have h : ∀ᶠ y in 𝓝 (f.symm (f x)), g y = 0 := by rwa [f.left_inv hx]
   exact hc.eventually h
 
-omit [MeasurableSpace X] [BorelSpace X] [T2Space X] in
+omit [MeasurableSpace X] [BorelSpace X] [T2Space X] [IsManifold 𝓘(ℂ) 1 X] in
 /-- Off the supports of the cut-offs the correction of the form by the glued solution is zero. -/
 theorem coeff_sub_dbar_sum_of_notMem {ι : Type} [Fintype ι] {χ : ι → X → ℝ} {v : ι → X → ℂ}
     (η : Form01 X) {f : OpenPartialHomeomorph X ℂ} {x : X} (hxf : x ∈ f.source)

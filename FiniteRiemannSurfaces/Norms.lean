@@ -72,6 +72,22 @@ theorem enorm_mul_exp (f : α → ℂ) (x : α) :
     ‖f x * ((Real.exp (-φ x) : ℝ) : ℂ)‖ₑ = ENNReal.ofReal (‖f x‖ * Real.exp (-φ x)) := by
   rw [← ofReal_norm, norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.exp_nonneg _)]
 
+/-- A bound of the weighted supremum norm gives a pointwise bound. -/
+theorem norm_le_of_supNorm_le {V : Set α} {f : α → ℂ} {K : ℝ} (hK : 0 ≤ K)
+    (h : supNorm V φ f ≤ ENNReal.ofReal K) {x : α} (hx : x ∈ V) :
+    ‖f x‖ ≤ K * Real.exp (φ x) := by
+  have h1 : ENNReal.ofReal (‖f x‖ * Real.exp (-φ x)) ≤ ENNReal.ofReal K :=
+    (le_iSup₂ (f := fun z (_ : z ∈ V) ↦ ENNReal.ofReal (‖f z‖ * Real.exp (-φ z))) x hx).trans h
+  rwa [ENNReal.ofReal_le_ofReal_iff hK, Real.exp_neg, ← div_eq_mul_inv,
+    div_le_iff₀ (Real.exp_pos _)] at h1
+
+/-- A pointwise bound gives a bound of the weighted supremum norm. -/
+theorem supNorm_le_of_norm_le {V : Set α} {f : α → ℂ} {K : ℝ}
+    (h : ∀ x ∈ V, ‖f x‖ ≤ K * Real.exp (φ x)) : supNorm V φ f ≤ ENNReal.ofReal K := by
+  refine iSup₂_le fun x hx ↦ ENNReal.ofReal_le_ofReal ?_
+  rw [Real.exp_neg, ← div_eq_mul_inv, div_le_iff₀ (Real.exp_pos _)]
+  exact h x hx
+
 variable [MeasurableSpace α] {V Λ : Set α} {m : Measure α}
 
 /-- On a countable set of atoms the `L^∞` norm with weight is the sup norm. -/

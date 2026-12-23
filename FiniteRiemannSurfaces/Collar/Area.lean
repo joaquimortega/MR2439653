@@ -56,6 +56,7 @@ theorem measurableSet_image_chart (e : OpenPartialHomeomorph X ℂ) {W : Set X}
 
 variable [IsManifold 𝓘(ℂ) 1 X] {V : Set X} {e e' : OpenPartialHomeomorph X ℂ}
 
+omit [IsManifold 𝓘(ℂ) 1 X] in
 /-- The area computed with the density in one chart equals that computed in another one. -/
 private theorem lintegral_density_change (he : e ∈ charts X) (he' : e' ∈ charts X) {W : Set X}
     (hW : MeasurableSet W) (h : W ⊆ e.source) (h' : W ⊆ e'.source) :

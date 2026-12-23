@@ -33,14 +33,6 @@ variable {X : Type} [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(�
 theorem dD_nonneg (a b : ℂ) : 0 ≤ dd a b :=
   mul_nonneg zero_le_two (TauCeti.hyperbolicDist_nonneg _ _)
 
-/-- The distance of the disc is symmetric. -/
-theorem dD_comm (a b : ℂ) : dd a b = dd b a := by
-  rw [dd, dd, TauCeti.hyperbolicDist_comm]
-
-/-- The distance from a point to itself vanishes. -/
-theorem dD_self (a : ℂ) : dd a a = 0 := by
-  rw [dd, TauCeti.hyperbolicDist_self, mul_zero]
-
 /-- The triangle inequality in the disc. -/
 theorem dD_triangle {a b c : ℂ} (ha : ‖a‖ < 1) (hb : ‖b‖ < 1) (hc : ‖c‖ < 1) :
     dd a c ≤ dd a b + dd b c := by
@@ -60,7 +52,7 @@ theorem dD_le_of_norm_le {a b : ℂ} {s : ℝ} (hs : s < 1) (ha : ‖a‖ ≤ s)
     exact mul_le_mul_of_nonneg_left
       (Real.artanh_le_artanh (by linarith [norm_nonneg c]) hs hc) zero_le_two
   have h1 := dD_triangle (b := 0) (ha.trans_lt hs) (by simp) (hb.trans_lt hs)
-  rw [dD_comm a 0] at h1
+  rw [dd_symm a 0] at h1
   linarith [h a ha, h b hb]
 
 /-- A chain inequality for a function which satisfies the triangle inequality on a set. -/
@@ -138,7 +130,7 @@ theorem exists_first_exit (i : Fin S.numEnds) {s : ℝ} (hs : S.inner i < s) {γ
       ∀ t ∈ Icc (0 : ℝ) 1, γ t ∉ S.funnel i s → a ≤ t := by
   set K := Icc (0 : ℝ) 1 ∩ γ ⁻¹' (S.funnel i s)ᶜ
   have hKc : IsCompact K := isCompact_Icc.of_isClosed_subset
-    (hγ.preimage_isClosed_of_isClosed isClosed_Icc (isOpen_funnel S i s).isClosed_compl)
+    (hγ.preimage_isClosed_of_isClosed isClosed_Icc (FiniteSurface.isOpen_funnel s).isClosed_compl)
     inter_subset_left
   have hKne : K.Nonempty := h1
   obtain ⟨haI, haf⟩ := hKc.sInf_mem hKne
@@ -224,7 +216,7 @@ theorem dS_le_of_path (hH : HasFunction (closure S.carrier)) (i : Fin S.numEnds)
     rw [(hmem k hk.le).2, (hmem (k + 1) hk).2] at h
     exact (h (hd.trans ((div_le_one hn0).2 hn.le))).trans (mul_le_mul_of_nonneg_left hd hη)
   have h := le_sum_chain (D := dS S) (Q := S.carrier) (fun p _ ↦ (hmet.1 p).le) hmet.2.2.2
-    (f := f) (n := n) fun k hk ↦ funnel_subset_carrier S i sN (hmem k hk).1
+    (f := f) (n := n) fun k hk ↦ FiniteSurface.funnel_subset_carrier sN (hmem k hk).1
   have h0 : c 0 = a := by simp [hc]
   have h1 : c n = b := by simp [hc, div_self hn0.ne']
   refine (le_of_eq (by simp only [hf, h0, h1])).trans (h.trans ?_)
@@ -256,7 +248,7 @@ theorem dd_le_of_path (i : Fin S.numEnds) {η sN δ : ℝ}
     constructor <;> simp only [hc] <;> linarith
   have h01 : ∀ k ≤ n, c k ∈ Icc (0 : ℝ) 1 := fun k hk ↦
     ⟨ha.trans (hcI k hk).1, (hcI k hk).2.trans hb⟩
-  have h := le_sum_chain (D := dd) (Q := {z : ℂ | ‖z‖ < 1}) (fun z _ ↦ (dD_self z).le)
+  have h := le_sum_chain (D := dd) (Q := {z : ℂ | ‖z‖ < 1}) (fun z _ ↦ (dd_self z).le)
     (fun x hx y hy z hz ↦ dD_triangle hx hy hz) (f := fun k ↦ S.collar i (γ (c k))) (n := n)
     fun k hk ↦ (hγ _ (hcI k hk)).2.2
   have h0 : c 0 = a := by simp [hc]

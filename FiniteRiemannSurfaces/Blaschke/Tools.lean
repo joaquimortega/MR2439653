@@ -188,7 +188,7 @@ private theorem exists_eq_mul_I_of_re_eq_zero {g : ℂ → ℂ} {U : Set ℂ} (h
     linarith
 
 /-- A holomorphic function on a chart ball with zero real part is constant. -/
-theorem IsChartBall.exists_eq_mul_I [IsManifold 𝓘(ℂ) 1 X] {D : Set X} (hD : IsChartBall D)
+theorem IsChartBall.exists_eq_mul_I {D : Set X} (hD : IsChartBall D)
     {f : X → ℂ} (hf : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) f D) (h : ∀ x ∈ D, (f x).re = 0) :
     ∃ y : ℝ, ∀ x ∈ D, f x = y * Complex.I := by
   have ho := hD.isOpen
@@ -201,7 +201,7 @@ theorem IsChartBall.exists_eq_mul_I [IsManifold 𝓘(ℂ) 1 X] {D : Set X} (hD :
   exact ⟨y, by rintro x ⟨z, hz, rfl⟩; exact hy z hz⟩
 
 /-- A function harmonic on `S` has a harmonic conjugate on each chart ball in `S`. -/
-theorem IsChartBall.exists_re_eq [IsManifold 𝓘(ℂ) 1 X] {D S : Set X} (hD : IsChartBall D)
+theorem IsChartBall.exists_re_eq {D S : Set X} (hD : IsChartBall D)
     (hDS : D ⊆ S) {u : X → ℝ} (hu : IsHarmonicOn u S) :
     ∃ F : X → ℂ, MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) F D ∧ ∀ x ∈ D, (F x).re = u x := by
   obtain ⟨e, he, c, r, -, hb, rfl⟩ := hD

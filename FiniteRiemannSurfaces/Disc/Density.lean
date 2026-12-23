@@ -70,7 +70,7 @@ private theorem green_hypDisc_disc {z w : ℂ} (hz : z ∈ 𝔻) (hw : w ∈ �
     rw [← mem_ball_zero_iff]
     exact and_congr_right fun hv ↦ hiff v hv
   rcases eq_or_ne w z with rfl | hne
-  · rw [green_self (by rw [hset]; exact ⟨hw1, by simpa using hT0⟩), dd_self_zero, gR,
+  · rw [green_self (by rw [hset]; exact ⟨hw1, by simpa using hT0⟩), dd_self, gR,
       zero_div, Real.tanh_zero, Real.log_zero, sub_zero, ← hT,
       max_eq_left (Real.log_nonpos hT0.le hT1.le)]
   have hρ : 0 < TauCeti.pseudoHyperbolicExpr w z := by
@@ -94,14 +94,6 @@ private theorem green_hypDisc_disc {z w : ℂ} (hz : z ∈ 𝔻) (hw : w ∈ �
 /-- The mass of the whole kernel `gR`, that is, the kernel without the cut at `1/2`. -/
 private noncomputable def fullMass (R : ℝ) (μ : Measure ℂ) (z : ℂ) : ℝ≥0∞ :=
   (∫⁻ w in 𝔻, ENNReal.ofReal (gR R (dd z w)) ∂μ) / ENNReal.ofReal (2 * Real.pi)
-
-/-- The kernel `gR` vanishes at distance at least `R`. -/
-private theorem gR_eq_zero_of_le {R d : ℝ} (hR : 0 < R) (h : R ≤ d) : gR R d = 0 := by
-  have h1 : Real.tanh (R / 2) ≤ Real.tanh (d / 2) := Real.tanh_strictMono.monotone (by linarith)
-  have h0 : 0 < Real.tanh (R / 2) := by
-    rw [Real.tanh_eq_sinh_div_cosh]
-    exact div_pos (Real.sinh_pos_iff.2 (by linarith)) (Real.cosh_pos _)
-  exact max_eq_left (sub_nonpos.2 (Real.log_le_log h0 h1))
 
 /-- **N3.** The quotient of the densities of `Defs` in the disc. -/
 private theorem densityRatio_disc {μ : Measure ℂ} {Λ : Set ℂ} (hΛ : Λ ⊆ 𝔻) {z : ℂ}
@@ -128,7 +120,7 @@ private theorem densityRatio_disc {μ : Measure ℂ} {Λ : Set ℂ} (hΛ : Λ �
     split_ifs with h2
     · have : r ≤ dd z l := not_lt.1 fun h ↦
         hs ⟨hl, hhalf.2 h2, by rw [hypDisc_disc hz hr]; exact ⟨hl𝔻, h⟩⟩
-      rw [gR_eq_zero_of_le hr this, ENNReal.ofReal_zero]
+      rw [gR_of_le hr this, ENNReal.ofReal_zero]
     · rw [ENNReal.ofReal_zero]
   · have hm : MeasurableSet (hypDisc 𝔻 z r) := by
       rw [hypDisc_disc hz hr]
@@ -142,7 +134,7 @@ private theorem densityRatio_disc {μ : Measure ℂ} {Λ : Set ℂ} (hΛ : Λ �
     by_cases h : w ∈ hypDisc 𝔻 z r
     · rw [indicator_of_mem h, green_hypDisc_disc hz hw hr]
     · have : r ≤ dd z w := not_lt.1 fun h' ↦ h (by rw [hypDisc_disc hz hr]; exact ⟨hw, h'⟩)
-      rw [indicator_of_notMem h, gR_eq_zero_of_le hr this, ENNReal.ofReal_zero]
+      rw [indicator_of_notMem h, gR_of_le hr this, ENNReal.ofReal_zero]
 
 /-- For large radii the two masses are finite, comparable and large, uniformly in the centre. -/
 private theorem exists_mass_bounds {c C : ℝ≥0} (hc : 0 < c) {φ : ℂ → ℝ} {μ : Measure ℂ}
@@ -205,7 +197,7 @@ private theorem isUniformlySeparated_iff_sep {Λ : Set ℂ} (hΛ : Λ ⊆ 𝔻) 
       exact ⟨hΛ hb, hlt⟩
     · change b ∈ hypDisc 𝔻 b ε
       rw [hypDisc_disc (hΛ hb) hε]
-      exact ⟨hΛ hb, by rwa [dd_self_zero]⟩
+      exact ⟨hΛ hb, by rwa [dd_self]⟩
   · rintro ⟨δ, hδ, h⟩
     refine ⟨δ / 2, by positivity, fun a ha b hb hab ↦ disjoint_left.2 fun w hwa hwb ↦ ?_⟩
     change w ∈ hypDisc 𝔻 a (δ / 2) at hwa

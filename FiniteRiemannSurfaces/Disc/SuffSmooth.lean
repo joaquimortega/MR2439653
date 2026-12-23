@@ -22,11 +22,6 @@ open scoped ENNReal NNReal ComplexConjugate Real
 
 namespace FRS.Disc
 
-/-- The distance `dd` vanishes on the diagonal. -/
-theorem dd_self (z : ℂ) : dd z z = 0 := by
-  rw [dd, TauCeti.hyperbolicDist_def, TauCeti.pseudoHyperbolicExpr_def]
-  simp
-
 /-- The triangle inequality for `dd`, in the form used to separate the small discs. -/
 theorem dd_le_add {a b z : ℂ} (ha : a ∈ 𝔻) (hb : b ∈ 𝔻) (hz : z ∈ 𝔻) :
     dd a b ≤ dd z a + dd z b := by

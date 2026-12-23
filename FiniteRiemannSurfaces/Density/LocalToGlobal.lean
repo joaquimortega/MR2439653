@@ -129,7 +129,7 @@ private theorem tsum_collarP_le_of_LCp {μ A : Measure X} {Λ : Set X} (hΛc : �
     have h4 : ∫⁻ ζ in W, Φi ζ * discSum R (S.pts i s₀ Λ) ζ ∂areaDisc ≤
         ∫⁻ ζ in W, ENNReal.ofReal (1 - ε) * p⁻¹ * ∫⁻ w, Φi ζ * ek R ζ w ∂ν ∂areaDisc := by
       refine lintegral_mono_ae ?_
-      filter_upwards [ae_restrict_of_ae ae_mem_disc_areaDisc,
+      filter_upwards [ae_restrict_of_ae ae_mem_areaDisc,
         ae_restrict_mem (measurableSet_lt measurable_const measurable_norm)] with ζ hζ hζs
       have hlc := hlc ζ hζs (mem_ball_zero_iff.1 hζ)
       have hres : ν.restrict 𝔻 = ν := by
@@ -175,7 +175,7 @@ private theorem tsum_collarP_le_of_LCp {μ A : Measure X} {Λ : Set X} (hΛc : �
         (lintegral_lintegral_swap hjoint'.aemeasurable).symm
       have h10 : ∀ᵐ ζ ∂areaDisc, ∫⁻ w, N.indicator Φi ζ * ek R ζ w ∂ν ≤
           M * p * N.indicator Φi ζ := by
-        refine ae_mem_disc_areaDisc.mono fun ζ hζ ↦ ?_
+        refine ae_mem_areaDisc.mono fun ζ hζ ↦ ?_
         have hek' : Measurable fun w ↦ ek R ζ w :=
           (measurable_ek_uncurry R).comp (measurable_const.prodMk measurable_id)
         have hres : ν.restrict 𝔻 = ν := by
@@ -198,9 +198,9 @@ private theorem tsum_collarP_le_of_LCp {μ A : Measure X} {Λ : Set X} (hΛc : �
   have h11 : ∫⁻ w, Gi.indicator Φi w ∂ν ≤ ∫⁻ x in S.funnel i s₀, Φ x ∂μ := by
     have haem : AEMeasurable (S.collar i) (μ.restrict (S.funnel i s₀)) :=
       ((S.collar i).continuousOn.mono fun x (hx : x ∈ S.funnel i s₀) ↦ hx.1).aemeasurable
-        (isOpen_funnel S i s₀).measurableSet
+        (FiniteSurface.isOpen_funnel s₀).measurableSet
     rw [hν, FiniteSurface.push, lintegral_map' (hΦim.indicator hGim).aemeasurable haem]
-    refine setLIntegral_mono' (isOpen_funnel S i s₀).measurableSet fun x hx ↦ ?_
+    refine setLIntegral_mono' (FiniteSurface.isOpen_funnel s₀).measurableSet fun x hx ↦ ?_
     refine (indicator_le_self _ _ _).trans_eq ?_
     rw [hΦi, collarP, collarPt_collar S hx]
   refine (ENNReal.mul_le_mul_iff_right ha0 hat).1 ?_
@@ -396,7 +396,7 @@ private theorem setLIntegral_P_le_of_LCm {μ A : Measure X} {Λ : Set X} (hΛc :
     have h8 : Measurable fun ζ ↦ ∫⁻ w, Φi ζ * ek R ζ w ∂ν := hjoint.lintegral_prod_right'
     rw [h7, ← lintegral_const_mul _ h8, ← lintegral_const_mul' _ _ hpt]
     refine lintegral_mono_ae ?_
-    filter_upwards [ae_restrict_of_ae ae_mem_disc_areaDisc,
+    filter_upwards [ae_restrict_of_ae ae_mem_areaDisc,
       ae_restrict_mem (measurableSet_lt measurable_const measurable_norm)] with ζ hζ hζs
     have hlc := hlc ζ hζs (mem_ball_zero_iff.1 hζ)
     have hres : ν.restrict 𝔻 = ν := by
@@ -449,7 +449,7 @@ private theorem setLIntegral_P_le_of_LCm {μ A : Measure X} {Λ : Set X} (hΛc :
           ((hΦim.indicator hNm).mul (hek w)).aemeasurable).symm
       have h15 : ∫⁻ ζ, N.indicator Φi ζ * discSum R (S.pts i s₀ Λ) ζ ∂areaDisc ≤
           ∫⁻ ζ, (Mn : ℝ≥0∞) * N.indicator Φi ζ ∂areaDisc := by
-        refine lintegral_mono_ae (ae_mem_disc_areaDisc.mono fun ζ hζ ↦ ?_)
+        refine lintegral_mono_ae (ae_mem_areaDisc.mono fun ζ hζ ↦ ?_)
         rw [mul_comm (Mn : ℝ≥0∞)]
         exact mul_le_mul_right (hMn ζ hζ) _
       rw [h14]

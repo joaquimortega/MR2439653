@@ -105,7 +105,7 @@ theorem measurableSet_funnel_preimage (i : Fin S.numEnds) {t : ℝ} {U : Set ℂ
     ext x
     exact ⟨fun h ↦ ⟨h.1, h.1.1, h.2⟩, fun h ↦ ⟨h.1, h.2.2⟩⟩
   rw [h]
-  exact (isOpen_funnel S i t).measurableSet.inter
+  exact (FiniteSurface.isOpen_funnel t).measurableSet.inter
     (measurableSet_source_inter_preimage (S.collar i) hU)
 
 include hH
@@ -274,7 +274,7 @@ theorem sum_green_le_shell {A : Measure X} {z : X} (hz : z ∈ S.carrier) {r : �
     rw [hw2] at hdS
     change dS S l w ≤ (1 + 1) * dd (lam l) ζ at hdS
     have hlS := hlV.1
-    have hwS := funnel_subset_carrier S i s₀ hwf
+    have hwS := FiniteSurface.funnel_subset_carrier s₀ hwf
     have hmet := dS_metric S hH
     have htri := hmet.2.2.2 z hz w hwS l hlS
     rw [hmet.2.1 w l] at htri
@@ -304,7 +304,7 @@ theorem sum_green_le_shell {A : Measure X} {z : X} (hz : z ∈ S.carrier) {r : �
     have h6 := hsep l hl l₂ hl₂ hll
     have h7 := dD_triangle (a := lam l) (b := ζ) (c := lam l₂) (hF l hl).1.2.2 h3.1.2
       (hF l₂ hl₂).1.2.2
-    rw [dD_comm ζ (lam l₂)] at h7
+    rw [dd_symm ζ (lam l₂)] at h7
     change 2 * δ ≤ dd (lam l) (lam l₂) at h6
     linarith [h3.2.1]
   have hgm := measurable_gcol S hH hVo hVS hzV i

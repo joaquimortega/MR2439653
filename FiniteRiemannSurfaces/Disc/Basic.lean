@@ -21,6 +21,14 @@ namespace FRS.Disc
 /-- The hyperbolic distance of the disc, with curvature `-1`. -/
 noncomputable def dd (z w : ℂ) : ℝ := 2 * TauCeti.hyperbolicDist z w
 
+/-- The distance `dd` is symmetric. -/
+theorem dd_symm (z w : ℂ) : dd z w = dd w z := by
+  rw [dd, dd, TauCeti.hyperbolicDist_comm]
+
+/-- The distance `dd` vanishes on the diagonal. -/
+theorem dd_self (z : ℂ) : dd z z = 0 := by
+  rw [dd, TauCeti.hyperbolicDist_self, mul_zero]
+
 /-- The Green function of a hyperbolic disc of radius `R`, at distance `d` from the centre. -/
 noncomputable def gR (R d : ℝ) : ℝ := max 0 (Real.log (Real.tanh (R / 2)) - Real.log (Real.tanh
     (d / 2)))

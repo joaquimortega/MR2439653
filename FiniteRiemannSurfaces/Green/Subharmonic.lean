@@ -42,7 +42,7 @@ theorem chartAt_mem_charts [IsManifold 𝓘(ℂ) 1 X] (x : X) : chartAt ℂ x �
   IsManifold.chart_mem_maximalAtlas x
 
 /-- Harmonicity at a point may be checked in any chart. -/
-theorem harmonicAt_chart_of [IsManifold 𝓘(ℂ) 1 X] {u : X → ℝ} {e e' : OpenPartialHomeomorph X ℂ}
+theorem harmonicAt_chart_of {u : X → ℝ} {e e' : OpenPartialHomeomorph X ℂ}
     (he : e ∈ charts X) (he' : e' ∈ charts X) {x : X} (hx : x ∈ e.source) (hx' : x ∈ e'.source)
     (h : HarmonicAt (u ∘ e.symm) (e x)) : HarmonicAt (u ∘ e'.symm) (e' x) := by
   have hz : e' x ∈ e'.target := e'.map_source hx'
@@ -64,7 +64,7 @@ theorem harmonicAt_chart_of [IsManifold 𝓘(ℂ) 1 X] {u : X → ℝ} {e e' : O
   exact congrArg u (e.left_inv hw.2)
 
 /-- A function is harmonic on `U` if it is harmonic in one chart around each point of `U`. -/
-theorem isHarmonicOn_of_exists_chart [IsManifold 𝓘(ℂ) 1 X] {u : X → ℝ} {U : Set X}
+theorem isHarmonicOn_of_exists_chart {u : X → ℝ} {U : Set X}
     (h : ∀ x ∈ U, ∃ e ∈ charts X, x ∈ e.source ∧ HarmonicAt (u ∘ e.symm) (e x)) :
     IsHarmonicOn u U := by
   intro e' he' ζ hζ

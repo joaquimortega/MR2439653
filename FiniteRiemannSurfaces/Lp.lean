@@ -265,11 +265,11 @@ private theorem restrict_map_funnel {i : Fin S.numEnds} {s₀ s : ℝ} (h : s₀
       = (μ.restrict (S.funnel i s)).map (S.collar i) := by
   have haem : ∀ t : ℝ, AEMeasurable (S.collar i) (μ.restrict (S.funnel i t)) := fun t ↦
     ((S.collar i).continuousOn.mono fun x (hx : x ∈ S.funnel i t) ↦ hx.1).aemeasurable
-      (FiniteSurface.isOpen_funnel (S := S) (i := i) t).measurableSet
+      (FiniteSurface.isOpen_funnel t).measurableSet
   have hΩ : MeasurableSet {ζ : ℂ | s < ‖ζ‖} :=
     (isOpen_lt continuous_const continuous_norm).measurableSet
   have hF : ∀ t : ℝ, NullMeasurableSet (S.funnel i t) μ := fun t ↦
-    (FiniteSurface.isOpen_funnel (S := S) (i := i) t).measurableSet.nullMeasurableSet
+    (FiniteSurface.isOpen_funnel t).measurableSet.nullMeasurableSet
   refine Measure.ext fun B hB ↦ ?_
   rw [Measure.restrict_apply hB, Measure.map_apply_of_aemeasurable (haem s₀) (hB.inter hΩ),
     Measure.map_apply_of_aemeasurable (haem s) hB, Measure.restrict_apply₀' (hF s₀),
@@ -318,7 +318,7 @@ private theorem eventuallyLCp_iff_push {A ν : Measure X} (hA : IsHypArea S.carr
   have haem : ∀ μ : Measure X, AEMeasurable (S.collar i) (μ.restrict (S.funnel i s₀)) :=
     fun μ ↦ ((S.collar i).continuousOn.mono
       fun x (hx : x ∈ S.funnel i s₀) ↦ hx.1).aemeasurable
-      (FiniteSurface.isOpen_funnel (S := S) (i := i) s₀).measurableSet
+      (FiniteSurface.isOpen_funnel s₀).measurableSet
   have hpush : S.push i s₀ (p⁻¹ • ν) = p⁻¹ • (ν.restrict (S.funnel i s₀)).map (S.collar i) := by
     unfold FiniteSurface.push
     rw [show p⁻¹ • ν = ((p⁻¹ : ℝ≥0) : ℝ≥0∞) • ν from rfl, Measure.restrict_smul,
@@ -355,7 +355,7 @@ private theorem eventuallyLCp_iff_push {A ν : Measure X} (hA : IsHypArea S.carr
     have haems : ∀ μ : Measure X, AEMeasurable (S.collar i) (μ.restrict (S.funnel i s)) :=
       fun μ ↦ ((S.collar i).continuousOn.mono
         fun x (hx : x ∈ S.funnel i s) ↦ hx.1).aemeasurable
-        (FiniteSurface.isOpen_funnel (S := S) (i := i) s).measurableSet
+        (FiniteSurface.isOpen_funnel s).measurableSet
     have hsum : p • m.restrict Ω + areaDisc.restrict Ω = Q + N := by
       have hsub : Ω ⊆ {ζ | s₁ < ‖ζ‖} := fun ζ hζ ↦ h1s.trans_lt hζ
       have h := congrArg (fun μ : Measure ℂ ↦ μ.restrict Ω) heq

@@ -663,7 +663,7 @@ theorem exists_weak_product_rule {r₀ r₁ r₂ : ℝ} (h₀ : 0 < r₀) (h₁ 
 variable {X : Type} [TopologicalSpace X] [ChartedSpace ℂ X]
 
 /-- The change of coordinates between two charts of the maximal atlas is holomorphic. -/
-theorem differentiableOn_transition [IsManifold 𝓘(ℂ) 1 X] {e e' : OpenPartialHomeomorph X ℂ}
+theorem differentiableOn_transition {e e' : OpenPartialHomeomorph X ℂ}
     (he : e ∈ IsManifold.maximalAtlas 𝓘(ℂ) 1 X)
     (he' : e' ∈ IsManifold.maximalAtlas 𝓘(ℂ) 1 X) :
     DifferentiableOn ℂ (e.symm.trans e') (e.symm.trans e').source := by
@@ -674,6 +674,7 @@ theorem differentiableOn_transition [IsManifold 𝓘(ℂ) 1 X] {e e' : OpenParti
 
 variable [MeasurableSpace X] [BorelSpace X] [IsManifold 𝓘(ℂ) 1 X]
 
+omit [IsManifold 𝓘(ℂ) 1 X] in
 /-- The transition from the chart `e` to the chart `e'`, restricted to the points of `S`: it is a
 biholomorphism, and the push-forwards of a measure by the two charts correspond. -/
 theorem exists_transition {S : Set X} (hS : IsOpen S) {e e' : OpenPartialHomeomorph X ℂ}
@@ -756,7 +757,7 @@ theorem map_chart_compl {S : Set X} (hS : IsOpen S) {μ : Measure X} (h : μ S�
 
 /-! ### E3'. The bounds of the Laplacian in all charts -/
 
-omit [MeasurableSpace X] [BorelSpace X] in
+omit [MeasurableSpace X] [BorelSpace X] [IsManifold 𝓘(ℂ) 1 X] in
 /-- The hyperbolic area in coordinates changes like the area under a transition. -/
 theorem map_transition_area {S : Set X} {e e' : OpenPartialHomeomorph X ℂ}
     (he : e ∈ charts X) (he' : e' ∈ charts X) {τ : OpenPartialHomeomorph ℂ ℂ}

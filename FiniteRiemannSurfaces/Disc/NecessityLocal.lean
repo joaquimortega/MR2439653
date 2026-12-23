@@ -73,11 +73,6 @@ theorem exists_sep_of_isInterpSup (C K : ℝ≥0) : ∃ δ >
   rw [div_le_iff₀ hden]
   nlinarith [dd_nonneg a b]
 
-/-- the dictionary of the norms at `p = ∞` -/
-theorem eLpNorm_top_dm1 {φ : ℂ → ℝ} (hφ : ContinuousOn φ 𝔻) {f : ℂ → ℂ} (hf : ContinuousOn f 𝔻) :
-    eLpNorm (wt φ f) ∞ dm1 = supNorm 𝔻 φ f := by
-  exact eLpNorm_top_wt hφ hf
-
 /-- The dictionary at `p = ∞` for the data. -/
 theorem eLpNorm_top_cnt1 {Λ : Set ℂ} (hΛ : Λ ⊆ 𝔻) (hc : Λ.Countable) (φ : ℂ → ℝ) (v : ℂ → ℂ) :
     eLpNorm (wt φ v) ∞ (cnt1 Λ) = supNorm Λ φ v := by
@@ -92,7 +87,7 @@ theorem isInterpWith_top_iff {φ : ℂ → ℝ} (hφ : ContinuousOn φ 𝔻) {Λ
   have hc := hΛ.countable
   have hd : ∀ v, eLpNorm (wt φ v) ∞ (cnt1 Λ) = supNorm Λ φ v := eLpNorm_top_cnt1 hΛ.1 hc φ
   have hf : ∀ f, DifferentiableOn ℂ f 𝔻 → eLpNorm (wt φ f) ∞ dm1 = supNorm 𝔻 φ f :=
-    fun f hf ↦ eLpNorm_top_dm1 hφ hf.continuousOn
+    fun f hf ↦ eLpNorm_top_wt hφ hf.continuousOn
   constructor
   · intro h v hv
     obtain ⟨f, hfm, hfv, hfn⟩ := h v (by rwa [hd])

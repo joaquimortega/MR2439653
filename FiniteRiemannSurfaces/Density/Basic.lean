@@ -82,20 +82,6 @@ private theorem hasFunction_mono {A B : Set X} (h : HasFunction A) (hBA : B ⊆ 
   obtain ⟨H, W, M, hW, hAW, hd, hM, hc⟩ := h
   exact ⟨H, W, M, hW, hBA.trans hAW, hd, fun x hx ↦ hM x (hBA hx), hc⟩
 
-omit [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [PreconnectedSpace X] [MeasurableSpace X]
-  [BorelSpace X] in
-/-- The funnels are open. -/
-theorem isOpen_funnel (i : Fin S.numEnds) (s : ℝ) : IsOpen (S.funnel i s) :=
-  (S.collar i).isOpen_inter_preimage (s := {ζ : ℂ | s < ‖ζ‖ ∧ ‖ζ‖ < 1})
-    ((isOpen_lt continuous_const continuous_norm).inter
-      (isOpen_lt continuous_norm continuous_const))
-
-omit [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [PreconnectedSpace X] [MeasurableSpace X]
-  [BorelSpace X] in
-/-- The funnels are contained in the surface. -/
-theorem funnel_subset_carrier (i : Fin S.numEnds) (s : ℝ) : S.funnel i s ⊆ S.carrier :=
-  fun x hx ↦ (S.mem_carrier_iff i x hx.1).2 hx.2.2
-
 /-- Scalar multiples of a measure increase with the scalar. -/
 private theorem smul_measure_mono {α : Type*} [MeasurableSpace α] {c c' : ℝ≥0} (h : c ≤ c')
     (m : Measure α) : c • m ≤ c' • m :=
@@ -168,8 +154,8 @@ theorem exists_dS_dd_comparison_small {η : ℝ} (hη : 0 < η) :
   refine ⟨s, hs, fun i p hp q hq hor ↦ ?_⟩
   unfold dd at hor ⊢
   have hfin : hypEDist S.carrier p q ≠ ∞ :=
-    (dS_finite_continuous_triangle S hH).1 p (funnel_subset_carrier S i s hp) q
-      (funnel_subset_carrier S i s hq)
+    (dS_finite_continuous_triangle S hH).1 p (FiniteSurface.funnel_subset_carrier s hp) q
+      (FiniteSurface.funnel_subset_carrier s hq)
   have hη1 : 0 ≤ 1 + η := by linarith
   have h0 : 0 ≤ 2 * TauCeti.hyperbolicDist (S.collar i p) (S.collar i q) :=
     mul_nonneg zero_le_two (TauCeti.hyperbolicDist_nonneg _ _)
@@ -268,13 +254,13 @@ theorem exists_push_laplacian_comparison {μ : Measure X} (hb : HasBoundedLaplac
   obtain ⟨B, hB, h⟩ := exists_push_area_comparison S hS hH hA h₀ h₁
   have hB0 : 0 < B := zero_lt_one.trans_le hB
   refine ⟨c * B⁻¹, C * B, mul_pos hc (inv_pos.2 hB0), fun i ↦ ?_⟩
-  have hF := (isOpen_funnel S i s₀).measurableSet
+  have hF := (FiniteSurface.isOpen_funnel (S := S) (i := i) s₀).measurableSet
   have haem : ∀ ν : Measure X, AEMeasurable (S.collar i) (ν.restrict (S.funnel i s₀)) :=
     fun ν ↦ ((S.collar i).continuousOn.mono
       fun x (hx : x ∈ S.funnel i s₀) ↦ hx.1).aemeasurable hF
   have hres : ∀ ν : Measure X,
       (ν.restrict S.carrier).restrict (S.funnel i s₀) = ν.restrict (S.funnel i s₀) := fun ν ↦ by
-    rw [Measure.restrict_restrict hF, inter_eq_left.2 (funnel_subset_carrier S i s₀)]
+    rw [Measure.restrict_restrict hF, inter_eq_left.2 (FiniteSurface.funnel_subset_carrier s₀)]
   have h1 : c • A.restrict (S.funnel i s₀) ≤ μ.restrict (S.funnel i s₀) := by
     have := Measure.restrict_mono (subset_refl (S.funnel i s₀)) hlo
     rwa [Measure.restrict_smul, hres, hres] at this

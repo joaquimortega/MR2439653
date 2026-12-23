@@ -35,7 +35,8 @@ the circle which bounds the funnel. -/
 theorem exists_crossing (i : Fin S.numEnds) {s : ℝ} (hs : S.inner i < s) {p x : X}
     (hp : p ∈ S.funnel i s) (hx : x ∈ S.carrier \ S.funnel i s) {ε : ℝ} (hε : 0 < ε) :
     ∃ u ∈ (S.collar i).source, ‖S.collar i u‖ = s ∧ dS S p u + dS S u x ≤ dS S p x + ε := by
-  obtain ⟨γ, h1, h2, h3, h4, h5⟩ := exists_path_sum_dS_le S hH (funnel_subset_carrier S i s hp)
+  obtain ⟨γ, h1, h2, h3, h4, h5⟩ := exists_path_sum_dS_le S hH
+    (FiniteSurface.funnel_subset_carrier s hp)
     hx.1 hε
   obtain ⟨a, haI, han, hbefore, -⟩ := exists_first_exit S i hs h1 h2 (h3 ▸ hp)
     ⟨1, right_mem_Icc.2 zero_le_one, h4 ▸ hx.2⟩
@@ -80,7 +81,7 @@ theorem exists_dS_dd_comparison {s₀ : ℝ} (h₀ : ∀ i, S.inner i < s₀) (h
       ‖S.collar i y‖ < 1 ∧ dS S x y ≤ D' ∧ dd (S.collar i x) (S.collar i y) ≤ E := by
     intro x hx
     by_cases hxs : s ≤ ‖S.collar i x‖
-    · exact ⟨x, hx.1, hxs, hx.2.2, (hmet.1 x).trans_le hD'0, (dD_self _).trans_le hE0⟩
+    · exact ⟨x, hx.1, hxs, hx.2.2, (hmet.1 x).trans_le hD'0, (dd_self _).trans_le hE0⟩
     set z := S.collar i x
     have hz0 : 0 < ‖z‖ := ((S.inner_mem i).1.trans (h₀ i)).trans hx.2.1
     set w : ℂ := ((s / ‖z‖ : ℝ) : ℂ) * z with hw
@@ -98,8 +99,8 @@ theorem exists_dS_dd_comparison {s₀ : ℝ} (h₀ : ∀ i, S.inner i < s₀) (h
       exact dD_le_of_norm_le hs1 (not_le.1 hxs).le hwn.le
   obtain ⟨p', hp', hps, hp1, hpd, hpe⟩ := key p hp
   obtain ⟨q', hq', hqs, hq1, hqd, hqe⟩ := key q hq
-  have hpS := funnel_subset_carrier S i s₀ hp
-  have hqS := funnel_subset_carrier S i s₀ hq
+  have hpS := FiniteSurface.funnel_subset_carrier s₀ hp
+  have hqS := FiniteSurface.funnel_subset_carrier s₀ hq
   have hp'S : p' ∈ S.carrier := (S.mem_carrier_iff i _ hp').2 hp1
   have hq'S : q' ∈ S.carrier := (S.mem_carrier_iff i _ hq').2 hq1
   have hcirc : ∀ u v, u ∈ (S.collar i).source → v ∈ (S.collar i).source → ‖S.collar i u‖ = s →
@@ -120,8 +121,8 @@ theorem exists_dS_dd_comparison {s₀ : ℝ} (h₀ : ∀ i, S.inner i < s₀) (h
   have d2 := dD_triangle hp1 hq1 hq.2.2
   have d3 := dD_triangle hp1 hp.2.2 hq1
   have d4 := dD_triangle hp.2.2 hq.2.2 hq1
-  rw [dD_comm (S.collar i q') (S.collar i q)] at d2
-  rw [dD_comm (S.collar i p') (S.collar i p)] at d3
+  rw [dd_symm (S.collar i q') (S.collar i q)] at d2
+  rw [dd_symm (S.collar i p') (S.collar i p)] at d3
   have hdS := hmet.2.2.1 p' q'
   constructor
   · have h1 : (1 - η) * dd (S.collar i p) (S.collar i q)
@@ -176,7 +177,7 @@ theorem exists_dS_comparison_of_notMem_funnel {s₀ : ℝ} (h₀ : ∀ i, S.inne
   obtain ⟨u₀, hu₀, hmin⟩ := hΓc.exists_isMinOn hΓne hcont
   have hmet := dS_metric S hH
   refine ⟨dS S z u₀, hmet.2.2.1 _ _, fun x hx ↦ ?_⟩
-  have hxS := funnel_subset_carrier S i s₀ hx
+  have hxS := FiniteSurface.funnel_subset_carrier s₀ hx
   have hsub : ∀ y ∈ (S.collar i).source, ‖S.collar i y‖ = s₀ → y ∈ S.funnel i s₀' :=
     fun y hy h ↦ ⟨hy, hs.trans_eq h.symm, h.trans_lt h₁⟩
   have hx' : x ∈ S.funnel i s₀' := ⟨hx.1, hs.trans hx.2.1, hx.2.2⟩
@@ -204,7 +205,7 @@ theorem exists_dS_comparison_of_notMem_funnel {s₀ : ℝ} (h₀ : ∀ i, S.inne
     have h2 := hmet.2.2.2 _ hz.1 _ huS _ hxS
     have h3 := (hC i u₀ (hsub u₀ huΓ.1 huv) x hx').2
     have h4 := dD_triangle (huv.trans_lt h₁) h01 hx1
-    rw [dD_comm (S.collar i u₀) 0, he' u₀ huv] at h4
+    rw [dd_symm (S.collar i u₀) 0, he' u₀ huv] at h4
     have h5 : (1 + η) * dd (S.collar i u₀) (S.collar i x) ≤ (1 + η) * (e + dd 0 (S.collar i x)) :=
       mul_le_mul_of_nonneg_left h4 (by linarith)
     have h6 : (1 + η) * e ≤ 2 * e := mul_le_mul_of_nonneg_right (by linarith) he0
@@ -383,7 +384,7 @@ theorem exists_card_le_and_separated {Λ : Set X} (hΛ : Λ ⊆ S.carrier)
         exact (min_le_right _ _).trans <| hδ _ (hmemT l hl hlf (h.trans hss'.le)) _
           (hmemT l' hl' hlf' (not_le.1 h').le) hne
       · by_cases h' : s' ≤ ‖S.collar i l‖
-        · rw [dD_comm]
+        · rw [dd_symm]
           exact (min_le_left _ _).trans <| (min_le_left _ _).trans (hfar _ _ h h' hlf.2.2)
         exact (min_le_right _ _).trans <| hδ _ (hmemT l hl hlf (not_le.1 h').le) _
           (hmemT l' hl' hlf' (h.trans hss'.le)) hne

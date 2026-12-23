@@ -256,7 +256,7 @@ theorem exists_isZoom (hH : HasFunction (closure S.carrier)) (i : Fin S.numEnds)
       (hlim.sub_const t).div ((hlim.const_mul t).const_sub 1) (by linarith [ht.2])
     rwa [mul_one, div_self (by linarith [ht.2])] at h1
   choose e he using fun n ↦
-    exists_funnel_chart (S := S) (i := i) ht (hat n) (ha1 n)
+    exists_funnel_chart ht (hat n) (ha1 n)
   have hsrc : ∀ n, (e n).source ⊆ S.funnel i t := fun n ↦ (he n).2.1
   have hmem : ∀ n, z n ∈ (e n).source ∧ e n (z n) = 0 := fun n ↦ by
     have h0 : e n (z n) = 0 := by

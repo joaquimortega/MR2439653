@@ -26,10 +26,6 @@ private theorem tanh_strictMono' : StrictMono Real.tanh := fun x y h ↦ by
   rw [Real.sinh_sub] at this
   linarith
 
-/-- The hyperbolic tangent of a positive number is positive. -/
-private theorem tanh_pos'' {x : ℝ} (h : 0 < x) : 0 < Real.tanh x := by
-  simpa using tanh_strictMono' h
-
 /-- The square of the hyperbolic tangent is monotone on the nonnegative numbers. -/
 theorem tanh_sq_le_tanh_sq {x y : ℝ} (hx : 0 ≤ x) (h : x ≤ y) :
     Real.tanh x ^ 2 ≤ Real.tanh y ^ 2 := by
@@ -44,7 +40,7 @@ theorem tanh_sq_lt_tanh_sq {x y : ℝ} (hx : 0 ≤ x) (h : x < y) :
 
 /-- A lower bound for `tanh (1/4)`, giving `-log (tanh (1/4)) ≤ 2`. -/
 private theorem neg_two_le_log_tanh : -2 ≤ Real.log (Real.tanh (1 / 4)) := by
-  have hpos : 0 < Real.tanh (1 / 4) := tanh_pos'' (by norm_num)
+  have hpos : 0 < Real.tanh (1 / 4) := tanh_pos_of_pos (by norm_num)
   rw [Real.le_log_iff_exp_le hpos]
   have h1 : Real.exp (-2) ≤ 1 / 5 := by
     have h := Real.quadratic_le_exp_of_nonneg (show (0 : ℝ) ≤ 2 by norm_num)
@@ -76,9 +72,9 @@ theorem exists_smooth_kernel {R θ : ℝ} (hR : 2 ≤ R) (hθ : 0 < θ) (hθ' : 
   set L := Real.log (Real.tanh (R / 2))
   have h01 : x₀ < x₁ := tanh_sq_lt_tanh_sq (by norm_num) (by norm_num)
   have hRb : xR < b := tanh_sq_lt_tanh_sq (by linarith) (by linarith)
-  have h14 : 0 < Real.tanh (1 / 4) := tanh_pos'' (by norm_num)
+  have h14 : 0 < Real.tanh (1 / 4) := tanh_pos_of_pos (by norm_num)
   have hx1 : 0 < x₁ := pow_pos h14 2
-  have hRpos : 0 < Real.tanh (R / 2) := tanh_pos'' (by linarith)
+  have hRpos : 0 < Real.tanh (R / 2) := tanh_pos_of_pos (by linarith)
   have hL0 : L ≤ 0 := Real.log_nonpos hRpos.le (Real.tanh_lt_one _).le
   set Q : ℝ → ℝ := fun x ↦ max 0 (L - Real.log (max x x₁) / 2) with hQ
   have hQ0 : ∀ x, 0 ≤ Q x := fun x ↦ le_max_left _ _
