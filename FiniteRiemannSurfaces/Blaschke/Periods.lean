@@ -104,6 +104,135 @@ private theorem closure_subset_iUnion : closure S.carrier ⊆ ⋃ a, V.U a := by
   · exact subset_iUnion V.U (.inl a)
   · exact subset_iUnion V.U (.inr i)
 
+/-- The cocycle of an integral solution: constants on the intersections of two balls, and
+`m log ζ` plus a constant on the intersections of a ball with a set around a boundary curve. -/
+private noncomputable def cocycle (y : V.Unknown → ℤ) :
+    Fin V.m ⊕ Fin S.numEnds → Fin V.m ⊕ Fin S.numEnds → X → ℂ
+  | .inl a, .inl b => fun _ ↦ y (.inl (a, b)) * (2 * Real.pi * Complex.I)
+  | .inl a, .inr i => fun x ↦
+      y (.inr (.inr i)) * V.L a i x + y (.inr (.inl (a, i))) * (2 * Real.pi * Complex.I)
+  | .inr i, .inl a => fun x ↦
+      -(y (.inr (.inr i)) * V.L a i x + y (.inr (.inl (a, i))) * (2 * Real.pi * Complex.I))
+  | .inr _, .inr _ => fun _ ↦ 0
+
+omit [IsManifold 𝓘(ℂ) 1 X] [CompactSpace X] [T2Space X] [ConnectedSpace X] in
+/-- The cocycle of an integral solution is bounded. -/
+private theorem exists_norm_cocycle_le (y : V.Unknown → ℤ) :
+    ∃ N : ℝ, 1 ≤ N ∧ ∀ a b, ∀ x ∈ V.U a ∩ V.U b ∩ S.carrier, ‖V.cocycle y a b x‖ ≤ N := by
+  set P : ℂ := 2 * Real.pi * Complex.I
+  set g : Fin V.m → Fin S.numEnds → X → ℂ := fun a i x ↦
+    y (.inr (.inr i)) * V.L a i x + y (.inr (.inl (a, i))) * P
+  set N : ℝ := 1 + (∑ p : Fin V.m × Fin V.m, ‖(y (.inl p) : ℂ) * P‖)
+    + ∑ p : Fin V.m × Fin S.numEnds,
+      (‖(y (.inr (.inr p.2)) : ℂ)‖ * |V.M| + ‖(y (.inr (.inl p)) : ℂ) * P‖) with hN
+  have hN1 : 1 ≤ N := by
+    have h1 : 0 ≤ ∑ p : Fin V.m × Fin V.m, ‖(y (.inl p) : ℂ) * P‖ :=
+      Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
+    have h2 : 0 ≤ ∑ p : Fin V.m × Fin S.numEnds,
+        (‖(y (.inr (.inr p.2)) : ℂ)‖ * |V.M| + ‖(y (.inr (.inl p)) : ℂ) * P‖) :=
+      Finset.sum_nonneg fun _ _ ↦ by positivity
+    rw [hN]
+    linarith
+  have hgN : ∀ a i, ∀ x ∈ V.B a ∩ S.outer i V.t, ‖g a i x‖ ≤ N := by
+    intro a i x hx
+    have h1 : ‖g a i x‖ ≤ ‖(y (.inr (.inr i)) : ℂ)‖ * |V.M|
+        + ‖(y (.inr (.inl (a, i))) : ℂ) * P‖ := by
+      refine (norm_add_le _ _).trans (add_le_add ?_ le_rfl)
+      rw [norm_mul]
+      exact mul_le_mul_of_nonneg_left
+        ((V.norm_le a i ⟨x, hx⟩ x hx.1).trans (le_abs_self _)) (norm_nonneg _)
+    have h2 := Finset.single_le_sum
+      (f := fun p : Fin V.m × Fin S.numEnds ↦
+        ‖(y (.inr (.inr p.2)) : ℂ)‖ * |V.M| + ‖(y (.inr (.inl p)) : ℂ) * P‖)
+      (fun _ _ ↦ by positivity) (Finset.mem_univ (a, i))
+    have h3 : 0 ≤ ∑ p : Fin V.m × Fin V.m, ‖(y (.inl p) : ℂ) * P‖ :=
+      Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
+    rw [hN]
+    linarith
+  have hcN : ∀ a b, ∀ x ∈ V.U a ∩ V.U b ∩ S.carrier, ‖V.cocycle y a b x‖ ≤ N := by
+    rintro (a | i) (b | j) x hx
+    · have h2 := Finset.single_le_sum (f := fun p : Fin V.m × Fin V.m ↦ ‖(y (.inl p) : ℂ) * P‖)
+        (fun _ _ ↦ norm_nonneg _) (Finset.mem_univ (a, b))
+      have h3 : 0 ≤ ∑ p : Fin V.m × Fin S.numEnds,
+          (‖(y (.inr (.inr p.2)) : ℂ)‖ * |V.M| + ‖(y (.inr (.inl p)) : ℂ) * P‖) :=
+        Finset.sum_nonneg fun _ _ ↦ by positivity
+      change ‖(y (.inl (a, b)) : ℂ) * P‖ ≤ N
+      rw [hN]
+      linarith
+    · exact hgN a j x hx.1
+    · change ‖-g b i x‖ ≤ N
+      rw [norm_neg]
+      exact hgN b i x ⟨hx.1.2, hx.1.1⟩
+    · change ‖(0 : ℂ)‖ ≤ N
+      rw [norm_zero]
+      exact zero_le_one.trans hN1
+  exact ⟨N, hN1, hcN⟩
+
+omit [IsManifold 𝓘(ℂ) 1 X] [CompactSpace X] [T2Space X] [ConnectedSpace X] in
+/-- The cocycle of an integral solution is holomorphic. -/
+private theorem mdifferentiableOn_cocycle (y : V.Unknown → ℤ) (a b : Fin V.m ⊕ Fin S.numEnds) :
+    MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (V.cocycle y a b) (V.U a ∩ V.U b ∩ S.carrier) := by
+  set P : ℂ := 2 * Real.pi * Complex.I
+  set g : Fin V.m → Fin S.numEnds → X → ℂ := fun a i x ↦
+    y (.inr (.inr i)) * V.L a i x + y (.inr (.inl (a, i))) * P
+  have hghol : ∀ a i, ∀ x ∈ V.B a ∩ S.outer i V.t,
+      MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (g a i) x := by
+    intro a i x hx
+    have hL := (V.holo a i ⟨x, hx⟩).mdifferentiableAt ((V.chartBall a).isOpen.mem_nhds hx.1)
+    exact (mdifferentiableAt_const.mul hL).add mdifferentiableAt_const
+  intro x hx
+  rcases a with a | i <;> rcases b with b | j
+  · exact mdifferentiableWithinAt_const
+  · exact (hghol a j x hx.1).mdifferentiableWithinAt
+  · exact (hghol b i x ⟨hx.1.2, hx.1.1⟩).neg.mdifferentiableWithinAt
+  · exact mdifferentiableWithinAt_const
+
+omit [IsManifold 𝓘(ℂ) 1 X] [CompactSpace X] [T2Space X] [ConnectedSpace X] in
+/-- The relations of an integral solution make its cocycle a cocycle. -/
+private theorem cocycle_add (k : Fin V.m → Fin V.m → Fin S.numEnds → ℤ)
+    (hk : ∀ a b i, (V.B a ∩ V.B b ∩ S.outer i V.t).Nonempty → ∀ x ∈ V.B a ∩ V.B b,
+      V.L a i x - V.L b i x = k a b i * (2 * Real.pi * Complex.I))
+    (y : V.Unknown → ℤ) (hy : V.IsSol k (fun i ↦ (y i : ℝ))) (a b d : Fin V.m ⊕ Fin S.numEnds)
+    (x : X) (hx : x ∈ V.U a ∩ V.U b ∩ V.U d) :
+    V.cocycle y a b x + V.cocycle y b d x = V.cocycle y a d x := by
+  set P : ℂ := 2 * Real.pi * Complex.I
+  set g : Fin V.m → Fin S.numEnds → X → ℂ := fun a i x ↦
+    y (.inr (.inr i)) * V.L a i x + y (.inr (.inl (a, i))) * P with hg
+  have hy3 : ∀ a b d x, x ∈ V.B a → x ∈ V.B b → x ∈ V.B d →
+      (y (.inl (a, b)) : ℂ) + y (.inl (b, d)) - y (.inl (a, d)) = 0 := fun a b d x ha hb hd ↦ by
+    exact_mod_cast hy.triple a b d ⟨x, ⟨ha, hb⟩, hd⟩
+  have hy2 : ∀ a b i x, x ∈ V.B a → x ∈ V.B b → x ∈ S.outer i V.t →
+      (y (.inl (a, b)) : ℂ) - y (.inr (.inl (a, i))) + y (.inr (.inl (b, i)))
+        - k a b i * y (.inr (.inr i)) = 0 := fun a b i x ha hb hi ↦ by
+    exact_mod_cast hy.double a b i ⟨x, ⟨ha, hb⟩, hi⟩
+  obtain ⟨⟨h1, h2⟩, h3⟩ := hx
+  rcases a with a | i <;> rcases b with b | j <;> rcases d with d | l
+  · change (y (.inl (a, b)) : ℂ) * P + y (.inl (b, d)) * P = y (.inl (a, d)) * P
+    linear_combination P * hy3 a b d x h1 h2 h3
+  · change (y (.inl (a, b)) : ℂ) * P + g b l x = g a l x
+    simp only [hg]
+    linear_combination P * hy2 a b l x h1 h2 h3
+      - (y (.inr (.inr l)) : ℂ) * hk a b l ⟨x, ⟨h1, h2⟩, h3⟩ x ⟨h1, h2⟩
+  · change g a j x + -g d j x = y (.inl (a, d)) * P
+    simp only [hg]
+    linear_combination (y (.inr (.inr j)) : ℂ) * hk a d j ⟨x, ⟨h1, h3⟩, h2⟩ x ⟨h1, h3⟩
+      - P * hy2 a d j x h1 h3 h2
+  · obtain rfl := eq_of_mem_outer h2 h3
+    change g a j x + 0 = g a j x
+    rw [add_zero]
+  · change -g b i x + y (.inl (b, d)) * P = -g d i x
+    simp only [hg]
+    linear_combination P * hy2 b d i x h2 h3 h1
+      - (y (.inr (.inr i)) : ℂ) * hk b d i ⟨x, ⟨h2, h3⟩, h1⟩ x ⟨h2, h3⟩
+  · obtain rfl := eq_of_mem_outer h1 h3
+    change -g b i x + g b i x = 0
+    rw [neg_add_cancel]
+  · obtain rfl := eq_of_mem_outer h1 h2
+    change 0 + -g d i x = -g d i x
+    rw [zero_add]
+  · change (0 : ℂ) + 0 = 0
+    rw [add_zero]
+
 /-- **The Cousin problem of an integral solution** (M06, part D): there are holomorphic functions
 with bounded real parts on the members of the cover whose differences are given by the solution. -/
 private theorem exists_cousin_solution (k : Fin V.m → Fin V.m → Fin S.numEnds → ℤ)
@@ -126,107 +255,13 @@ private theorem exists_cousin_solution (k : Fin V.m → Fin V.m → Fin S.numEnd
     V.isOpen_U V.closure_subset_iUnion
     V.inter_frontier
   set P : ℂ := 2 * Real.pi * Complex.I
-  -- the cocycle
-  set g : Fin V.m → Fin S.numEnds → X → ℂ := fun a i x ↦
-    y (.inr (.inr i)) * V.L a i x + y (.inr (.inl (a, i))) * P with hg
-  set c : Fin V.m ⊕ Fin S.numEnds → Fin V.m ⊕ Fin S.numEnds → X → ℂ := fun a b ↦
-    match a, b with
-    | .inl a, .inl b => fun _ ↦ y (.inl (a, b)) * P
-    | .inl a, .inr i => g a i
-    | .inr i, .inl a => fun x ↦ -g a i x
-    | .inr _, .inr _ => fun _ ↦ 0
-  set N : ℝ := 1 + (∑ p : Fin V.m × Fin V.m, ‖(y (.inl p) : ℂ) * P‖)
-    + ∑ p : Fin V.m × Fin S.numEnds,
-      (‖(y (.inr (.inr p.2)) : ℂ)‖ * |V.M| + ‖(y (.inr (.inl p)) : ℂ) * P‖) with hN
-  have hN1 : 1 ≤ N := by
-    have h1 : 0 ≤ ∑ p : Fin V.m × Fin V.m, ‖(y (.inl p) : ℂ) * P‖ :=
-      Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
-    have h2 : 0 ≤ ∑ p : Fin V.m × Fin S.numEnds,
-        (‖(y (.inr (.inr p.2)) : ℂ)‖ * |V.M| + ‖(y (.inr (.inl p)) : ℂ) * P‖) :=
-      Finset.sum_nonneg fun _ _ ↦ by positivity
-    rw [hN]
-    linarith
+  set c := V.cocycle y
+  obtain ⟨N, hN1, hcN⟩ := V.exists_norm_cocycle_le y
   have hN0 : (N : ℂ) ≠ 0 := by
     exact_mod_cast (zero_lt_one.trans_le hN1).ne'
-  have hgN : ∀ a i, ∀ x ∈ V.B a ∩ S.outer i V.t, ‖g a i x‖ ≤ N := by
-    intro a i x hx
-    have h1 : ‖g a i x‖ ≤ ‖(y (.inr (.inr i)) : ℂ)‖ * |V.M|
-        + ‖(y (.inr (.inl (a, i))) : ℂ) * P‖ := by
-      refine (norm_add_le _ _).trans (add_le_add ?_ le_rfl)
-      rw [norm_mul]
-      exact mul_le_mul_of_nonneg_left
-        ((V.norm_le a i ⟨x, hx⟩ x hx.1).trans (le_abs_self _)) (norm_nonneg _)
-    have h2 := Finset.single_le_sum
-      (f := fun p : Fin V.m × Fin S.numEnds ↦
-        ‖(y (.inr (.inr p.2)) : ℂ)‖ * |V.M| + ‖(y (.inr (.inl p)) : ℂ) * P‖)
-      (fun _ _ ↦ by positivity) (Finset.mem_univ (a, i))
-    have h3 : 0 ≤ ∑ p : Fin V.m × Fin V.m, ‖(y (.inl p) : ℂ) * P‖ :=
-      Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
-    rw [hN]
-    linarith
-  have hcN : ∀ a b, ∀ x ∈ V.U a ∩ V.U b ∩ S.carrier, ‖c a b x‖ ≤ N := by
-    rintro (a | i) (b | j) x hx
-    · have h2 := Finset.single_le_sum (f := fun p : Fin V.m × Fin V.m ↦ ‖(y (.inl p) : ℂ) * P‖)
-        (fun _ _ ↦ norm_nonneg _) (Finset.mem_univ (a, b))
-      have h3 : 0 ≤ ∑ p : Fin V.m × Fin S.numEnds,
-          (‖(y (.inr (.inr p.2)) : ℂ)‖ * |V.M| + ‖(y (.inr (.inl p)) : ℂ) * P‖) :=
-        Finset.sum_nonneg fun _ _ ↦ by positivity
-      change ‖(y (.inl (a, b)) : ℂ) * P‖ ≤ N
-      rw [hN]
-      linarith
-    · exact hgN a j x hx.1
-    · change ‖-g b i x‖ ≤ N
-      rw [norm_neg]
-      exact hgN b i x ⟨hx.1.2, hx.1.1⟩
-    · change ‖(0 : ℂ)‖ ≤ N
-      rw [norm_zero]
-      exact zero_le_one.trans hN1
-  have hghol : ∀ a i, ∀ x ∈ V.B a ∩ S.outer i V.t,
-      MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (g a i) x := by
-    intro a i x hx
-    have hL := (V.holo a i ⟨x, hx⟩).mdifferentiableAt ((V.chartBall a).isOpen.mem_nhds hx.1)
-    exact (mdifferentiableAt_const.mul hL).add mdifferentiableAt_const
-  have hchol : ∀ a b, MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (c a b) (V.U a ∩ V.U b ∩ S.carrier) := by
-    rintro (a | i) (b | j) x hx
-    · exact mdifferentiableWithinAt_const
-    · exact (hghol a j x hx.1).mdifferentiableWithinAt
-    · exact (hghol b i x ⟨hx.1.2, hx.1.1⟩).neg.mdifferentiableWithinAt
-    · exact mdifferentiableWithinAt_const
-  have hy3 : ∀ a b d x, x ∈ V.B a → x ∈ V.B b → x ∈ V.B d →
-      (y (.inl (a, b)) : ℂ) + y (.inl (b, d)) - y (.inl (a, d)) = 0 := fun a b d x ha hb hd ↦ by
-    exact_mod_cast hy.triple a b d ⟨x, ⟨ha, hb⟩, hd⟩
-  have hy2 : ∀ a b i x, x ∈ V.B a → x ∈ V.B b → x ∈ S.outer i V.t →
-      (y (.inl (a, b)) : ℂ) - y (.inr (.inl (a, i))) + y (.inr (.inl (b, i)))
-        - k a b i * y (.inr (.inr i)) = 0 := fun a b i x ha hb hi ↦ by
-    exact_mod_cast hy.double a b i ⟨x, ⟨ha, hb⟩, hi⟩
+  have hchol := V.mdifferentiableOn_cocycle y
   have hcoc : ∀ a b d, ∀ x ∈ V.U a ∩ V.U b ∩ V.U d ∩ S.carrier,
-      c a b x + c b d x = c a d x := by
-    rintro (a | i) (b | j) (d | l) x ⟨⟨⟨h1, h2⟩, h3⟩, -⟩
-    · change (y (.inl (a, b)) : ℂ) * P + y (.inl (b, d)) * P = y (.inl (a, d)) * P
-      linear_combination P * hy3 a b d x h1 h2 h3
-    · change (y (.inl (a, b)) : ℂ) * P + g b l x = g a l x
-      simp only [hg]
-      linear_combination P * hy2 a b l x h1 h2 h3
-        - (y (.inr (.inr l)) : ℂ) * hk a b l ⟨x, ⟨h1, h2⟩, h3⟩ x ⟨h1, h2⟩
-    · change g a j x + -g d j x = y (.inl (a, d)) * P
-      simp only [hg]
-      linear_combination (y (.inr (.inr j)) : ℂ) * hk a d j ⟨x, ⟨h1, h3⟩, h2⟩ x ⟨h1, h3⟩
-        - P * hy2 a d j x h1 h3 h2
-    · obtain rfl := eq_of_mem_outer h2 h3
-      change g a j x + 0 = g a j x
-      rw [add_zero]
-    · change -g b i x + y (.inl (b, d)) * P = -g d i x
-      simp only [hg]
-      linear_combination P * hy2 b d i x h2 h3 h1
-        - (y (.inr (.inr i)) : ℂ) * hk b d i ⟨x, ⟨h2, h3⟩, h1⟩ x ⟨h2, h3⟩
-    · obtain rfl := eq_of_mem_outer h1 h3
-      change -g b i x + g b i x = 0
-      rw [neg_add_cancel]
-    · obtain rfl := eq_of_mem_outer h1 h2
-      change 0 + -g d i x = -g d i x
-      rw [zero_add]
-    · change (0 : ℂ) + 0 = 0
-      rw [add_zero]
+      c a b x + c b d x = c a d x := fun a b d x hx ↦ V.cocycle_add k hk y hy a b d x hx.1
   obtain ⟨G₀, hG₀, hG₀C, hG₀c⟩ := hC₀ (fun a b x ↦ c a b x / N)
     (fun a b x hx ↦ by
       simp only [div_eq_mul_inv]
@@ -352,6 +387,39 @@ private theorem exists_zeroFree (V : CollarCover S) :
         (Finset.single_le_sum (fun i _ ↦ hE0 i) (Finset.mem_univ i))
 
 omit [CompactSpace X] [T2Space X] [ConnectedSpace X] [IsManifold 𝓘(ℂ) 1 X] in
+/-- A harmonic function on `S` is, on the annulus of each boundary curve, a multiple of
+`log |ζ|` plus the real part of a holomorphic function. -/
+private theorem exists_collar_conjugate (i : Fin S.numEnds) {u : X → ℝ}
+    (hu : IsHarmonicOn u S.carrier) :
+    ∃ (c : ℝ) (Fe : X → ℂ), MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) Fe (S.funnel i V.t') ∧
+      ∀ x ∈ S.funnel i V.t', u x = c * Real.log ‖S.collar i x‖ + (Fe x).re := by
+  have ht'0 : 0 < V.t' := (S.inner_mem i).1.trans (V.inner_lt i)
+  have hinv : 1 < (S.inner i)⁻¹ := (one_lt_inv₀ (S.inner_mem i).1).2 (S.inner_mem i).2
+  have htar : ∀ ζ : ℂ, V.t' < ‖ζ‖ → ‖ζ‖ < 1 → ζ ∈ (S.collar i).target := fun ζ h1 h2 ↦ by
+    rw [S.collar_target]
+    exact ⟨(V.inner_lt i).trans h1, h2.trans hinv⟩
+  have hw : InnerProductSpace.HarmonicOnNhd (u ∘ (S.collar i).symm)
+      {ζ | V.t' < ‖ζ‖ ∧ ‖ζ‖ < 1} := by
+    intro ζ hζ
+    have h1 := htar ζ hζ.1 hζ.2
+    refine hu _ (S.collar_mem i) ζ ⟨h1, ?_⟩
+    refine (S.mem_carrier_iff i _ ((S.collar i).map_target h1)).2 ?_
+    rw [(S.collar i).right_inv h1]
+    exact hζ.2
+  obtain ⟨c, Fe, hFe, hFeu⟩ := exists_annulus_conjugate ht'0 (V.t'_lt.trans V.t_lt) hw
+  refine ⟨c, Fe ∘ S.collar i, fun x hx ↦ ?_, fun x hx ↦ ?_⟩
+  · have he : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (S.collar i) x :=
+      ((contMDiffOn_of_mem_maximalAtlas (S.collar_mem i)).mdifferentiableOn
+        one_ne_zero).mdifferentiableAt ((S.collar i).open_source.mem_nhds hx.1)
+    have ho : IsOpen {ζ : ℂ | V.t' < ‖ζ‖ ∧ ‖ζ‖ < 1} :=
+      (isOpen_lt continuous_const continuous_norm).inter
+        (isOpen_lt continuous_norm continuous_const)
+    exact ((hFe.differentiableAt (ho.mem_nhds hx.2)).mdifferentiableAt.comp x
+      he).mdifferentiableWithinAt
+  · have := hFeu (S.collar i x) hx.2.1 hx.2.2
+    rwa [Function.comp_apply, (S.collar i).left_inv hx.1] at this
+
+omit [CompactSpace X] [T2Space X] [ConnectedSpace X] [IsManifold 𝓘(ℂ) 1 X] in
 /-- **The local conjugates** (M06, part C): harmonic conjugates of `u` on the balls and on the
 annuli, whose differences solve the equations. -/
 private theorem exists_local_conjugates (k : Fin V.m → Fin V.m → Fin S.numEnds → ℤ)
@@ -374,35 +442,7 @@ private theorem exists_local_conjugates (k : Fin V.m → Fin V.m → Fin S.numEn
   have hF : ∀ a, ∃ F : X → ℂ, MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) F (V.B a) ∧
       ∀ x ∈ V.B a, (F x).re = u x := fun a ↦ (V.chartBall a).exists_re_eq (V.subset a) hu
   choose F hF hFu using hF
-  have hann : ∀ i, ∃ (c : ℝ) (Fe : X → ℂ),
-      MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) Fe (S.funnel i V.t') ∧
-      ∀ x ∈ S.funnel i V.t', u x = c * Real.log ‖S.collar i x‖ + (Fe x).re := by
-    intro i
-    have ht'0 : 0 < V.t' := (S.inner_mem i).1.trans (V.inner_lt i)
-    have hinv : 1 < (S.inner i)⁻¹ := (one_lt_inv₀ (S.inner_mem i).1).2 (S.inner_mem i).2
-    have htar : ∀ ζ : ℂ, V.t' < ‖ζ‖ → ‖ζ‖ < 1 → ζ ∈ (S.collar i).target := fun ζ h1 h2 ↦ by
-      rw [S.collar_target]
-      exact ⟨(V.inner_lt i).trans h1, h2.trans hinv⟩
-    have hw : InnerProductSpace.HarmonicOnNhd (u ∘ (S.collar i).symm)
-        {ζ | V.t' < ‖ζ‖ ∧ ‖ζ‖ < 1} := by
-      intro ζ hζ
-      have h1 := htar ζ hζ.1 hζ.2
-      refine hu _ (S.collar_mem i) ζ ⟨h1, ?_⟩
-      refine (S.mem_carrier_iff i _ ((S.collar i).map_target h1)).2 ?_
-      rw [(S.collar i).right_inv h1]
-      exact hζ.2
-    obtain ⟨c, Fe, hFe, hFeu⟩ := exists_annulus_conjugate ht'0 (V.t'_lt.trans V.t_lt) hw
-    refine ⟨c, Fe ∘ S.collar i, fun x hx ↦ ?_, fun x hx ↦ ?_⟩
-    · have he : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (S.collar i) x :=
-        ((contMDiffOn_of_mem_maximalAtlas (S.collar_mem i)).mdifferentiableOn
-          one_ne_zero).mdifferentiableAt ((S.collar i).open_source.mem_nhds hx.1)
-      have ho : IsOpen {ζ : ℂ | V.t' < ‖ζ‖ ∧ ‖ζ‖ < 1} :=
-        (isOpen_lt continuous_const continuous_norm).inter
-          (isOpen_lt continuous_norm continuous_const)
-      exact ((hFe.differentiableAt (ho.mem_nhds hx.2)).mdifferentiableAt.comp x
-        he).mdifferentiableWithinAt
-    · have := hFeu (S.collar i x) hx.2.1 hx.2.2
-      rwa [Function.comp_apply, (S.collar i).left_inv hx.1] at this
+  have hann := fun i ↦ V.exists_collar_conjugate i hu
   choose ce Fe hFe hFeu using hann
   -- the constants
   have hreal : ∀ q : ℝ, (q : ℂ) * Complex.I = (q / (2 * Real.pi) : ℝ) * P := fun q ↦ by
@@ -475,30 +515,12 @@ private theorem exists_local_conjugates (k : Fin V.m → Fin V.m → Fin S.numEn
   change F a x - Fe i x = ce i * V.L a i x + xE a i * P
   linear_combination h2
 
-end CollarCover
-
-open CollarCover in
-/-- For every harmonic `u` on `S` there is a holomorphic `f` without zeros such that
-`log ‖f‖ - u` is bounded, uniformly in `u` (M06, part E). -/
-theorem FiniteSurface.exists_bounded_log_norm_aux [IsManifold 𝓘(ℂ) 1 X] [CompactSpace X]
-    [T2Space X] [ConnectedSpace X] (S : FiniteSurface X) :
-    ∃ C : ℝ, ∀ u : X → ℝ, IsHarmonicOn u S.carrier → ∃ f : X → ℂ,
-      MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) f S.carrier ∧ (∀ x ∈ S.carrier, f x ≠ 0) ∧
-        ∀ x ∈ S.carrier, |Real.log ‖f x‖ - u x| ≤ C := by
+omit [IsManifold 𝓘(ℂ) 1 X] [CompactSpace X] [T2Space X] [ConnectedSpace X] in
+/-- Finitely many integral solutions of the equations span all the real solutions. -/
+private theorem exists_integral_solutions (k : Fin V.m → Fin V.m → Fin S.numEnds → ℤ) :
+    ∃ (n : ℕ) (ν : Fin n → V.Unknown → ℤ), (∀ j, V.IsSol k (fun i ↦ (ν j i : ℝ))) ∧
+      ∀ Y : V.Unknown → ℝ, V.IsSol k Y → ∃ τ : Fin n → ℝ, ∀ i, Y i = ∑ j, τ j * ν j i := by
   classical
-  obtain ⟨V⟩ := nonempty_collarCover S
-  set P : ℂ := 2 * Real.pi * Complex.I with hP
-  have hk : ∀ a b i, ∃ k : ℤ, (V.B a ∩ V.B b ∩ S.outer i V.t).Nonempty → ∀ x ∈ V.B a ∩ V.B b,
-      V.L a i x - V.L b i x = k * P := by
-    intro a b i
-    by_cases h : (V.B a ∩ V.B b ∩ S.outer i V.t).Nonempty
-    swap
-    · exact ⟨0, fun h' ↦ (h h').elim⟩
-    obtain ⟨x, ⟨ha, hb⟩, hi⟩ := h
-    obtain ⟨k, hk⟩ := V.branch a b i ⟨x, ha, hi⟩ ⟨x, hb, hi⟩ ⟨x, ha, hb⟩
-    exact ⟨k, fun _ ↦ hk⟩
-  choose k hk using hk
-  -- finitely many integral solutions, and their functions
   set E : Set (V.Unknown → ℤ) :=
     {v | ∀ z : V.Unknown → ℝ, V.IsSol k z → ∑ i, (v i : ℝ) * z i = 0}
   obtain ⟨n, ν, hνE, hspan⟩ := exists_integral_span E
@@ -531,12 +553,36 @@ theorem FiniteSurface.exists_bounded_log_norm_aux [IsManifold 𝓘(ℂ) 1 X] [Co
           Finset.sum_add_distrib, ← Finset.mul_sum, hsingle]
       have := key _ fun z hz ↦ (hv z).trans (hz.double a b i h)
       exact (hv _).symm.trans this
-  have hzf := fun j ↦ V.exists_zeroFree k hk (ν j) (hνsol j)
-  choose h G C hh hh0 hhC hG hlogB hlogE hGB hGE using hzf
-  refine ⟨∑ j, C j, fun u hu ↦ ?_⟩
-  obtain ⟨F, Fe, Y, hYsol, hF, hFe, hFu, hFeu, hFB, hFE⟩ := V.exists_local_conjugates k hk hu
-  obtain ⟨τ, hτ⟩ := hspan Y fun v hv ↦ hv Y hYsol
-  -- the function without zeros with real part `u - ∑ τ_j log ‖h_j‖`
+  exact ⟨n, ν, hνsol, fun Y hY ↦ hspan Y fun v hv ↦ hv Y hY⟩
+
+omit [CompactSpace X] [T2Space X] [ConnectedSpace X] [IsManifold 𝓘(ℂ) 1 X] in
+/-- If the constants of `u` are a combination with coefficients `τ` of those of the functions
+`h j`, then `u - ∑ τ_j log ‖h_j‖` is the real part of a holomorphic function on `S`. -/
+private theorem exists_re_eq_sub_sum {n : ℕ}
+    (ν : Fin n → V.Unknown → ℤ) (G : Fin n → Fin V.m ⊕ Fin S.numEnds → X → ℂ)
+    (h : Fin n → X → ℂ) (τ : Fin n → ℝ) (Y : V.Unknown → ℝ)
+    (hτ : ∀ i, Y i = ∑ j, τ j * ν j i) {u : X → ℝ} (F : Fin V.m → X → ℂ)
+    (Fe : Fin S.numEnds → X → ℂ) (hF : ∀ a, MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (F a) (V.B a))
+    (hFe : ∀ i, MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (Fe i) (S.funnel i V.t'))
+    (hFu : ∀ a, ∀ x ∈ V.B a, (F a x).re = u x)
+    (hFeu : ∀ i, ∀ x ∈ S.funnel i V.t',
+      u x = Y (.inr (.inr i)) * Real.log ‖S.collar i x‖ + (Fe i x).re)
+    (hFB : ∀ a b, ∀ x ∈ V.B a ∩ V.B b,
+      F a x - F b x = Y (.inl (a, b)) * (2 * Real.pi * Complex.I))
+    (hFE : ∀ a i, ∀ x ∈ V.B a ∩ S.outer i V.t, F a x - Fe i x
+      = Y (.inr (.inr i)) * V.L a i x + Y (.inr (.inl (a, i))) * (2 * Real.pi * Complex.I))
+    (hG : ∀ j a, MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (G j a) (V.U a ∩ S.carrier))
+    (hlogB : ∀ j a, ∀ x ∈ V.B a, Real.log ‖h j x‖ = (G j (.inl a) x).re)
+    (hlogE : ∀ j i, ∀ x ∈ S.outer i V.t ∩ S.carrier,
+      Real.log ‖h j x‖ = ν j (.inr (.inr i)) * Real.log ‖S.collar i x‖ + (G j (.inr i) x).re)
+    (hGB : ∀ j a b, ∀ x ∈ V.B a ∩ V.B b,
+      G j (.inl a) x - G j (.inl b) x = ν j (.inl (a, b)) * (2 * Real.pi * Complex.I))
+    (hGE : ∀ j a i, ∀ x ∈ V.B a ∩ S.outer i V.t, G j (.inl a) x - G j (.inr i) x
+      = ν j (.inr (.inr i)) * V.L a i x
+        + ν j (.inr (.inl (a, i))) * (2 * Real.pi * Complex.I)) :
+    ∃ q : X → ℂ, MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) q S.carrier ∧
+      ∀ x ∈ S.carrier, (q x).re = u x - ∑ j, τ j * Real.log ‖h j x‖ := by
+  set P : ℂ := 2 * Real.pi * Complex.I
   set p : Fin V.m ⊕ Fin S.numEnds → X → ℂ := fun a x ↦
     Sum.elim (fun a ↦ F a x) (fun i ↦ Fe i x) a - ∑ j, (τ j : ℂ) * G j a x with hp
   have hcovS : S.carrier ⊆ ⋃ a, V.U a := subset_closure.trans V.closure_subset_iUnion
@@ -562,11 +608,11 @@ theorem FiniteSurface.exists_bounded_log_norm_aux [IsManifold 𝓘(ℂ) 1 X] [Co
       have h3 : Y (.inr (.inr i)) = ∑ j, τ j * ν j (.inr (.inr i)) := hτ (.inr (.inr i))
       have h4 : Y (.inr (.inl (a, i))) = ∑ j, τ j * ν j (.inr (.inl (a, i))) :=
         hτ (.inr (.inl (a, i)))
-      rw [hFE a i x hx, h3, h4, ← hP]
+      rw [hFE a i x hx, h3, h4]
       push_cast
       rw [Finset.sum_mul, Finset.sum_mul, ← Finset.sum_add_distrib]
       refine Finset.sum_congr rfl fun j _ ↦ ?_
-      rw [hGE j a i x hx, ← hP]
+      rw [hGE j a i x hx]
       ring
     simp only [mul_sub, Finset.sum_sub_distrib] at h1
     change F a x - _ = Fe i x - _
@@ -575,11 +621,11 @@ theorem FiniteSurface.exists_bounded_log_norm_aux [IsManifold 𝓘(ℂ) 1 X] [Co
     rintro (a | i) (b | j) x hx
     · have h1 : F a x - F b x = ∑ j, (τ j : ℂ) * (G j (.inl a) x - G j (.inl b) x) := by
         have h3 : Y (.inl (a, b)) = ∑ j, τ j * ν j (.inl (a, b)) := hτ (.inl (a, b))
-        rw [hFB a b x hx.1, h3, ← hP]
+        rw [hFB a b x hx.1, h3]
         push_cast
         rw [Finset.sum_mul]
         refine Finset.sum_congr rfl fun j _ ↦ ?_
-        rw [hGB j a b x hx.1, ← hP]
+        rw [hGB j a b x hx.1]
         ring
       simp only [mul_sub, Finset.sum_sub_distrib] at h1
       change F a x - _ = F b x - _
@@ -610,6 +656,41 @@ theorem FiniteSurface.exists_bounded_log_norm_aux [IsManifold 𝓘(ℂ) 1 X] [Co
         rw [hlogE j i x ⟨ha, hx⟩]
         ring
       linarith
+  exact ⟨q, hq, hre⟩
+
+end CollarCover
+
+open CollarCover in
+/-- For every harmonic `u` on `S` there is a holomorphic `f` without zeros such that
+`log ‖f‖ - u` is bounded, uniformly in `u` (M06, part E). -/
+theorem FiniteSurface.exists_bounded_log_norm_aux [IsManifold 𝓘(ℂ) 1 X] [CompactSpace X]
+    [T2Space X] [ConnectedSpace X] (S : FiniteSurface X) :
+    ∃ C : ℝ, ∀ u : X → ℝ, IsHarmonicOn u S.carrier → ∃ f : X → ℂ,
+      MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) f S.carrier ∧ (∀ x ∈ S.carrier, f x ≠ 0) ∧
+        ∀ x ∈ S.carrier, |Real.log ‖f x‖ - u x| ≤ C := by
+  classical
+  obtain ⟨V⟩ := nonempty_collarCover S
+  set P : ℂ := 2 * Real.pi * Complex.I
+  have hk : ∀ a b i, ∃ k : ℤ, (V.B a ∩ V.B b ∩ S.outer i V.t).Nonempty → ∀ x ∈ V.B a ∩ V.B b,
+      V.L a i x - V.L b i x = k * P := by
+    intro a b i
+    by_cases h : (V.B a ∩ V.B b ∩ S.outer i V.t).Nonempty
+    swap
+    · exact ⟨0, fun h' ↦ (h h').elim⟩
+    obtain ⟨x, ⟨ha, hb⟩, hi⟩ := h
+    obtain ⟨k, hk⟩ := V.branch a b i ⟨x, ha, hi⟩ ⟨x, hb, hi⟩ ⟨x, ha, hb⟩
+    exact ⟨k, fun _ ↦ hk⟩
+  choose k hk using hk
+  -- finitely many integral solutions, and their functions
+  obtain ⟨n, ν, hνsol, hspan⟩ := V.exists_integral_solutions k
+  have hzf := fun j ↦ V.exists_zeroFree k hk (ν j) (hνsol j)
+  choose h G C hh hh0 hhC hG hlogB hlogE hGB hGE using hzf
+  refine ⟨∑ j, C j, fun u hu ↦ ?_⟩
+  obtain ⟨F, Fe, Y, hYsol, hF, hFe, hFu, hFeu, hFB, hFE⟩ := V.exists_local_conjugates k hk hu
+  obtain ⟨τ, hτ⟩ := hspan Y hYsol
+  -- the function without zeros with real part `u - ∑ τ_j log ‖h_j‖`
+  obtain ⟨q, hq, hre⟩ := V.exists_re_eq_sub_sum ν G h τ Y hτ F Fe hF hFe hFu hFeu
+    hFB hFE hG hlogB hlogE hGB hGE
   refine ⟨fun x ↦ Complex.exp (q x) * ∏ j, h j x ^ ⌊τ j⌋, fun x hx ↦ ?_, fun x hx ↦ ?_,
     fun x hx ↦ ?_⟩
   · have ho := S.isOpen_carrier.mem_nhds hx
