@@ -127,6 +127,148 @@ private theorem IsWeightedNorm.lengthC_le {ι : Type} [Fintype ι] {V : Set X}
     rw [hq']
     exact mul_le_mul_right (hN.mono _ _ (hF i).ofReal_norm fun x _ ↦ by simp) _
 
+omit [T2Space X] in
+/-- Interpolation in the funnel of one end, with a constant and with the norm of the surface. -/
+private theorem IsInterpSetting.exists_const_funnel {N D : (X → ℂ) → ℝ≥0∞}
+    (h : IsInterpSetting S N Λ D) (i : Fin S.numEnds) (t : ℝ)
+    (hI : IsInterpN (S.funnel i t) N (Λ ∩ S.funnel i t) D) :
+    ∃ K : ℝ≥0, ∀ v : X → ℂ, D ((Λ ∩ S.funnel i t).indicator v) < ⊤ →
+      ∃ f, MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) f (S.funnel i t) ∧ (∀ l ∈ Λ ∩ S.funnel i t, f l = v l) ∧
+        N ((S.funnel i t).indicator f) ≤ K * D ((Λ ∩ S.funnel i t).indicator v) := by
+  have h1 : IsInterpN (S.funnel i t) (fun f ↦ N ((S.funnel i t).indicator f))
+      (Λ ∩ S.funnel i t) D := fun v hv ↦ by
+    obtain ⟨f, hf, hfN, hfv⟩ := hI v hv
+    exact ⟨f, hf, by simpa only [indicator_indicator, inter_self] using hfN, hfv⟩
+  obtain ⟨K, hK⟩ := IsInterpN.exists_const (S.isOpen_funnel _)
+    (h.norm.restrict (S.funnel_subset_carrier _)) h.data inter_subset_left inter_subset_right h1
+  exact ⟨K, fun v hv ↦ by simpa only [indicator_indicator, inter_self] using hK v hv⟩
+
+omit [MeasurableSpace X] [BorelSpace X] in
+/-- Gluing functions holomorphic in the funnels of the ends by cut-offs of width `T`: the glued
+function is dominated by them, has `∂̄` of size `c / T`, and equals `f i` far in the end `i`. -/
+private theorem exists_glue_funnels (hf : HasFunction (closure S.carrier))
+    (t : Fin S.numEnds → ℝ) (ht : ∀ i, t i ∈ Ioo (S.inner i) 1) :
+    ∃ c : ℝ≥0, ∀ T : ℝ≥0, 0 < T → ∀ f : Fin S.numEnds → X → ℂ,
+      (∀ i, MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (f i) (S.funnel i (t i))) →
+      ∃ p : X → ℂ, IsSmoothOn S.carrier p ∧
+        (∀ x, ‖p x‖ ≤ ∑ i, ‖(S.funnel i (t i)).indicator (f i) x‖) ∧
+        (∀ x ∈ S.carrier, (Form01.dbar p).length S.carrier x
+          ≤ ∑ i, ENNReal.ofReal ((c / T : ℝ≥0) * ‖(S.funnel i (t i)).indicator (f i) x‖)) ∧
+        ∀ i, ∀ x ∈ farEnd S i (2 * TauCeti.hyperbolicDist 0 (t i : ℂ) + 1 + T), p x = f i x := by
+  have hSo := S.isOpen_carrier
+  choose ci _ hci using fun i ↦ FiniteSurface.exists_length_dbar_cutOff_mul_le hf i (ht i)
+  refine ⟨∑ i, (ci i).toNNReal, fun T hT0 f hfd ↦ ?_⟩
+  have hT : (0 : ℝ) < T := NNReal.coe_pos.2 hT0
+  set c : ℝ≥0 := ∑ i, (ci i).toNNReal
+  set τ : Fin S.numEnds → ℝ := fun i ↦ 2 * TauCeti.hyperbolicDist 0 (t i : ℂ)
+  set σ : Fin S.numEnds → ℝ := fun i ↦ τ i + 1
+  have hτσ : ∀ i, τ i < σ i := fun i ↦ lt_add_one _
+  set g : Fin S.numEnds → X → ℂ := fun i y ↦ (S.cutOff i (σ i) T y : ℂ) * f i y with hg
+  have hgs : ∀ i, IsSmoothOn S.carrier (g i) := fun i ↦
+    FiniteSurface.isSmoothOn_cutOff_mul (ht i) (hτσ i) T.coe_nonneg (hfd i)
+  have hgF : ∀ i x, ‖g i x‖ ≤ ‖(S.funnel i (t i)).indicator (f i) x‖ := by
+    intro i x
+    by_cases hx : x ∈ S.funnel i (t i)
+    · simp only [hg, indicator_of_mem hx, norm_mul]
+      exact mul_le_of_le_one_left (norm_nonneg _) (S.norm_cutOff_le _ _ _ _)
+    · simp only [hg, FiniteSurface.cutOff_of_notMem_funnel (ht i) (hτσ i) T.coe_nonneg hx,
+        Complex.ofReal_zero, zero_mul, norm_zero]
+      exact norm_nonneg _
+  refine ⟨fun y ↦ ∑ i, g i y, contMDiffOn_finsetSum fun i _ ↦ hgs i,
+    fun x ↦ (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ hgF i x), fun x hx ↦ ?_,
+    fun i x hx ↦ ?_⟩
+  · refine (length_dbar_sum_le _ hSo (fun i _ ↦ hgs i) hx).trans (Finset.sum_le_sum fun i _ ↦ ?_)
+    refine (hci i (σ i) T (hτσ i) hT (f i) (hfd i) x hx).trans
+      (indicator_le' (g := fun y ↦ ENNReal.ofReal
+          ((c / T : ℝ≥0) * ‖(S.funnel i (t i)).indicator (f i) y‖))
+        (fun y hy ↦ ?_) (fun _ _ ↦ zero_le) x)
+    refine ENNReal.ofReal_le_ofReal ?_
+    simp only [indicator_of_mem hy.1, NNReal.coe_div]
+    refine mul_le_mul_of_nonneg_right (div_le_div_of_nonneg_right ?_ T.coe_nonneg)
+      (norm_nonneg _)
+    refine (Real.le_coe_toNNReal _).trans (NNReal.coe_le_coe.2 ?_)
+    exact Finset.single_le_sum (f := fun i ↦ (ci i).toNNReal) (fun _ _ ↦ zero_le)
+      (Finset.mem_univ i)
+  · have hxV : x ∈ S.funnel i (t i) := farEnd_subset_funnel (ht i)
+      (by have := hτσ i; change τ i ≤ _; linarith) hx
+    change ∑ j, g j x = f i x
+    rw [Finset.sum_eq_single i (fun j _ hj ↦ ?_) fun hi ↦ (hi (Finset.mem_univ i)).elim]
+    · have h1 : S.cutOff i (σ i) T x = 1 := by
+        rw [FiniteSurface.cutOff, indicator_of_mem hx.1]
+        refine Real.smoothTransition.one_of_one_le ((one_le_div hT).2 ?_)
+        have h2 : σ i + T < 2 * TauCeti.hyperbolicDist 0 (S.collar i x) := hx.2
+        linarith
+      simp only [hg, h1, Complex.ofReal_one, one_mul]
+    · simp only [hg, FiniteSurface.cutOff_of_notMem_funnel (ht j) (hτσ j) T.coe_nonneg
+        (notMem_funnel_of_ne S hj hxV), Complex.ofReal_zero, zero_mul]
+
+omit [T2Space X] in
+/-- A smooth function whose `∂̄` is bounded by functions of bounded norm is close in norm to a
+holomorphic function. -/
+private theorem exists_holo_correction (hc : IsCompact (closure S.carrier))
+    {N : (X → ℂ) → ℝ≥0∞} (hN : IsWeightedNorm S.carrier N) {C₆ : ℝ≥0}
+    (h6 : HasDbarN S.carrier N C₆) {ι : Type} [Fintype ι] {p : X → ℂ}
+    (hp : IsSmoothOn S.carrier p) {F : ι → X → ℂ} (hF : ∀ i, MeasOn S.carrier (F i))
+    {r M : ℝ≥0} {D₀ : ℝ≥0∞} (hD₀ : D₀ < ⊤) (hsum : ∑ i, N (F i) ≤ M * D₀)
+    (hlen : ∀ x ∈ S.carrier,
+      (Form01.dbar p).length S.carrier x ≤ ∑ i, ENNReal.ofReal (r * ‖F i x‖)) :
+    ∃ u : X → ℂ, MeasOn S.carrier u ∧ N u ≤ (C₆ * r * M : ℝ≥0) * D₀ ∧
+      MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (p - u) S.carrier := by
+  have hSo := S.isOpen_carrier
+  have hηs := Form01.isSmoothOn_dbar hSo hp
+  have hηN : N ((Form01.dbar p).lengthC S.carrier) ≤ r * (M * D₀) :=
+    (hN.lengthC_le _ F r (measOn_lengthC_of_isOpen hSo hc hηs) hF hlen).trans
+      (mul_le_mul_right hsum _)
+  obtain ⟨u, hus, hsol, huN⟩ := h6 _ hηs (hηN.trans_lt
+    (ENNReal.mul_lt_top ENNReal.coe_lt_top (ENNReal.mul_lt_top ENNReal.coe_lt_top hD₀)))
+  refine ⟨u, measOn_of_continuousOn hSo hus.continuousOn,
+    huN.trans ((mul_le_mul_right hηN _).trans_eq ?_), (isDbarSol_zero_iff hSo).1 ?_⟩
+  · push_cast
+    ring
+  · simpa only [sub_self] using (IsSmoothOn.isDbarSol hSo hp).sub hsol
+
+omit [IsManifold 𝓘(ℂ) 1 X] [T2Space X] [BorelSpace X] in
+/-- If `p - u` is holomorphic and `p` interpolates far in the ends, then the error of `p - u` on
+the data far in the ends is controlled by the norm of `u`, by Plancherel-Polya. -/
+private theorem IsInterpSetting.data_sub_le {N D : (X → ℂ) → ℝ≥0∞}
+    (h : IsInterpSetting S N Λ D) {t s : Fin S.numEnds → ℝ} (ht : ∀ i, t i ∈ Ioo (S.inner i) 1)
+    (hs : ∀ i, 2 * TauCeti.hyperbolicDist 0 (t i : ℂ) ≤ s i) {f : Fin S.numEnds → X → ℂ}
+    (hfd : ∀ i, MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (f i) (S.funnel i (t i))) {p u v : X → ℂ}
+    (hum : MeasOn S.carrier u) (hH : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (p - u) S.carrier)
+    (hpf : ∀ i, ∀ x ∈ farEnd S i (s i), p x = f i x)
+    (hfv : ∀ i, ∀ l ∈ Λ ∩ farEnd S i (s i + 1), f i l = v l) {P : ℝ≥0}
+    (hP : ∀ i, ∀ w : X → ℂ, MeasOn S.carrier w → MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) w (farEnd S i (s i)) →
+      D ((Λ ∩ farEnd S i (s i + 1)).indicator w) ≤ P * N w) :
+    D ((Λ ∩ ⋃ i, farEnd S i (s i + 1)).indicator (v - (p - u)))
+      ≤ S.numEnds * (P * N u) := by
+  set Λf := Λ ∩ ⋃ i, farEnd S i (s i + 1)
+  have hPP : ∀ i, D ((Λ ∩ farEnd S i (s i + 1)).indicator u) ≤ P * N u := by
+    intro i
+    have hsub := (farEnd_subset_funnel (ht i) (hs i)).trans (S.funnel_subset_carrier _)
+    have hud : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) u (farEnd S i (s i)) := by
+      refine (((hfd i).mono (farEnd_subset_funnel (ht i) (hs i))).sub (hH.mono hsub)).congr
+        fun x hx ↦ ?_
+      rw [Pi.sub_apply, ← hpf i x hx, Pi.sub_apply, sub_sub_cancel]
+    exact hP i u hum hud
+  have h1 : D (Λf.indicator (v - (p - u)))
+      ≤ ∑ i, D ((Λ ∩ farEnd S i (s i + 1)).indicator u) := by
+    refine h.data.le_sum _ fun x hx ↦ ?_
+    by_cases hxf : x ∈ Λf
+    swap
+    · rw [indicator_of_notMem hxf, norm_zero]
+      exact Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
+    obtain ⟨i, hi⟩ := mem_iUnion.1 hxf.2
+    have hi' : x ∈ farEnd S i (s i) := ⟨hi.1, (lt_add_one _).trans hi.2⟩
+    have e : (v - (p - u)) x = u x := by
+      rw [Pi.sub_apply, Pi.sub_apply, hpf i x hi', hfv i x ⟨hx, hi⟩, sub_sub_cancel]
+    rw [indicator_of_mem hxf, e]
+    refine le_trans ?_ (Finset.single_le_sum
+      (f := fun j ↦ ‖(Λ ∩ farEnd S j (s j + 1)).indicator u x‖)
+      (fun _ _ ↦ norm_nonneg _) (Finset.mem_univ i))
+    rw [indicator_of_mem (show x ∈ Λ ∩ farEnd S i (s i + 1) from ⟨hx, hi⟩)]
+  refine h1.trans ((Finset.sum_le_sum fun i _ ↦ hPP i).trans_eq ?_)
+  rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+
 /-- **I3**: if all the ends are interpolating, so is the part of `Λ` far enough in the ends. -/
 private theorem IsInterpSetting.exists_isInterpN_far {N D : (X → ℂ) → ℝ≥0∞}
     (h : IsInterpSetting S N Λ D) (t : Fin S.numEnds → ℝ) (ht : ∀ i, t i ∈ Ioo (S.inner i) 1)
@@ -135,36 +277,20 @@ private theorem IsInterpSetting.exists_isInterpN_far {N D : (X → ℂ) → ℝ�
   have hSo := S.isOpen_carrier
   have hVo : ∀ i, IsOpen (S.funnel i (t i)) := fun i ↦ S.isOpen_funnel _
   have hVS : ∀ i, S.funnel i (t i) ⊆ S.carrier := fun i ↦ S.funnel_subset_carrier _
-  -- the constants: interpolation in the ends, cut-offs, Plancherel-Polya, `∂̄`
-  have hK : ∀ i, ∃ K : ℝ≥0, ∀ v : X → ℂ, D ((Λ ∩ S.funnel i (t i)).indicator v) < ⊤ →
-      ∃ f, MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) f (S.funnel i (t i)) ∧
-        (∀ l ∈ Λ ∩ S.funnel i (t i), f l = v l) ∧
-        N ((S.funnel i (t i)).indicator f) ≤ K * D ((Λ ∩ S.funnel i (t i)).indicator v) := by
-    intro i
-    have h1 : IsInterpN (S.funnel i (t i)) (fun f ↦ N ((S.funnel i (t i)).indicator f))
-        (Λ ∩ S.funnel i (t i)) D := fun v hv ↦ by
-      obtain ⟨f, hf, hfN, hfv⟩ := hI i v hv
-      exact ⟨f, hf, by simpa only [indicator_indicator, inter_self] using hfN, hfv⟩
-    obtain ⟨K, hK⟩ := IsInterpN.exists_const (hVo i) (h.norm.restrict (hVS i)) h.data
-      inter_subset_left inter_subset_right h1
-    exact ⟨K, fun v hv ↦ by simpa only [indicator_indicator, inter_self] using hK v hv⟩
-  choose Ki hKi using hK
-  choose ci _ hci using fun i ↦ FiniteSurface.exists_length_dbar_cutOff_mul_le
-    h.hasFunction i (ht i)
+  -- the constants: interpolation in the ends, gluing, Plancherel-Polya, `∂̄`
+  choose Ki hKi using fun i ↦ h.exists_const_funnel i (t i) (hI i)
+  obtain ⟨c, hglue⟩ := exists_glue_funnels h.hasFunction t ht
   choose CPi hPi using fun i ↦ h.pp i (t i) (ht i)
   obtain ⟨C₆, h6⟩ := h.dbar
   set n : ℝ≥0 := ((S.numEnds : ℕ) : ℝ≥0) with hn
   set K : ℝ≥0 := ∑ i, Ki i
-  set c : ℝ≥0 := ∑ i, (ci i).toNNReal
   set P : ℝ≥0 := 1 + ∑ i, CPi i
   set T : ℝ≥0 := 1 + 2 * n ^ 2 * P * C₆ * c * K with hTdef
-  have hT : (0 : ℝ) < T := by
-    rw [hTdef]
-    push_cast
-    positivity
+  have hT : 0 < T := lt_add_of_pos_of_le zero_lt_one zero_le
   set τ : Fin S.numEnds → ℝ := fun i ↦ 2 * TauCeti.hyperbolicDist 0 (t i : ℂ)
   set σ : Fin S.numEnds → ℝ := fun i ↦ τ i + 1
-  have hτσ : ∀ i, τ i < σ i := fun i ↦ lt_add_one _
+  have hτs : ∀ i, τ i ≤ σ i + T := fun i ↦
+    (lt_add_one _).le.trans (le_add_of_nonneg_right T.coe_nonneg)
   refine ⟨fun i ↦ σ i + T + 1, ?_⟩
   set Λf := Λ ∩ ⋃ i, farEnd S i (σ i + T + 1)
   refine IsInterpN.of_approx hSo h.norm h.data inter_subset_left
@@ -186,97 +312,26 @@ private theorem IsInterpSetting.exists_isInterpN_far {N D : (X → ℂ) → ℝ�
     unfold MeasOn
     rw [hF, indicator_indicator, inter_eq_right.2 (hVS i)]
     exact measOn_of_holo (hVo i) (hfd i)
-  -- the cut-offs
-  set g : Fin S.numEnds → X → ℂ := fun i y ↦ (S.cutOff i (σ i) T y : ℂ) * f i y with hg
-  have hgs : ∀ i, IsSmoothOn S.carrier (g i) := fun i ↦
-    FiniteSurface.isSmoothOn_cutOff_mul (ht i) (hτσ i) T.coe_nonneg (hfd i)
-  set p : X → ℂ := fun y ↦ ∑ i, g i y
-  have hps : IsSmoothOn S.carrier p := contMDiffOn_finsetSum fun i _ ↦ hgs i
-  have hgF : ∀ i x, ‖g i x‖ ≤ ‖F i x‖ := by
-    intro i x
-    by_cases hx : x ∈ S.funnel i (t i)
-    · rw [hF, hg]
-      simp only [indicator_of_mem hx, norm_mul]
-      exact mul_le_of_le_one_left (norm_nonneg _) (S.norm_cutOff_le _ _ _ _)
-    · simp only [hg, FiniteSurface.cutOff_of_notMem_funnel (ht i) (hτσ i) T.coe_nonneg hx,
-        Complex.ofReal_zero, zero_mul, norm_zero]
-      exact norm_nonneg _
-  set η := Form01.dbar p with hη
-  have hηs : η.IsSmoothOn S.carrier := Form01.isSmoothOn_dbar hSo hps
-  have hlen : ∀ x ∈ S.carrier, η.length S.carrier x
-      ≤ ∑ i, ENNReal.ofReal ((c / T : ℝ≥0) * ‖F i x‖) := by
-    intro x hx
-    refine (length_dbar_sum_le _ hSo (fun i _ ↦ hgs i) hx).trans (Finset.sum_le_sum fun i _ ↦ ?_)
-    refine (hci i (σ i) T (hτσ i) hT (f i) (hfd i) x hx).trans
-      (indicator_le' (g := fun y ↦ ENNReal.ofReal ((c / T : ℝ≥0) * ‖F i y‖))
-        (fun y hy ↦ ?_) (fun _ _ ↦ zero_le) x)
-    refine ENNReal.ofReal_le_ofReal ?_
-    rw [hF]
-    simp only [indicator_of_mem hy.1, NNReal.coe_div]
-    refine mul_le_mul_of_nonneg_right (div_le_div_of_nonneg_right ?_ T.coe_nonneg)
-      (norm_nonneg _)
-    refine (Real.le_coe_toNNReal _).trans (NNReal.coe_le_coe.2 ?_)
-    exact Finset.single_le_sum (f := fun i ↦ (ci i).toNNReal) (fun _ _ ↦ zero_le)
-      (Finset.mem_univ i)
-  have hηm : MeasOn S.carrier (η.lengthC S.carrier) :=
-    measOn_lengthC_of_isOpen hSo h.isCompact_closure hηs
-  -- the norm of `∂̄p`
-  have hsumF : ∑ i, N (F i) ≤ n * (K * D₀) := by
+  have hsumF : ∑ i, N (F i) ≤ (n * K : ℝ≥0) * D₀ := by
     refine (Finset.sum_le_sum fun i _ ↦ hfN i).trans_eq ?_
-    rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, hn,
-      ENNReal.coe_natCast]
-  have hηN : N (η.lengthC S.carrier) ≤ (c / T : ℝ≥0) * (n * (K * D₀)) :=
-    (h.norm.lengthC_le η F (c / T) hηm hFm hlen).trans (mul_le_mul_right hsumF _)
-  have hηfin : N (η.lengthC S.carrier) < ⊤ := hηN.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top
-    (ENNReal.mul_lt_top ENNReal.coe_lt_top (ENNReal.mul_lt_top ENNReal.coe_lt_top hv)))
-  obtain ⟨u, hus, hsol, huN⟩ := h6 η hηs hηfin
+    rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, hn, ENNReal.coe_mul,
+      ENNReal.coe_natCast, mul_assoc]
+  -- the cut-offs and the correction by `∂̄`
+  obtain ⟨p, hps, hpF, hlen, hpf⟩ := hglue T hT f hfd
+  obtain ⟨u, hum, huN, hHd⟩ := exists_holo_correction h.isCompact_closure h.norm h6 hps hFm hv
+    hsumF hlen
   have huN' : N u ≤ (C₆ * (c / T) * n * K : ℝ≥0) * D₀ := by
-    refine huN.trans ((mul_le_mul_right hηN _).trans_eq ?_)
-    push_cast
-    ring
-  have hum : MeasOn S.carrier u := measOn_of_continuousOn hSo hus.continuousOn
-  set H : X → ℂ := p - u with hH
-  have hHd : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) H S.carrier := by
-    refine (isDbarSol_zero_iff hSo).1 ?_
-    have := (IsSmoothOn.isDbarSol hSo hps).sub hsol
-    rwa [← hη, sub_self] at this
-  -- far in the ends `p` is the interpolating function of the end
-  have hpf : ∀ i, ∀ x ∈ farEnd S i (σ i + T), p x = f i x := by
-    intro i x hx
-    have hxV : x ∈ S.funnel i (t i) := farEnd_subset_funnel (ht i)
-      (by have := hτσ i; have := hT; change τ i ≤ _; linarith) hx
-    change ∑ j, g j x = f i x
-    rw [Finset.sum_eq_single i (fun j _ hj ↦ ?_) fun hi ↦ (hi (Finset.mem_univ i)).elim]
-    · have h1 : S.cutOff i (σ i) T x = 1 := by
-        rw [FiniteSurface.cutOff, indicator_of_mem hx.1]
-        refine Real.smoothTransition.one_of_one_le ((one_le_div hT).2 ?_)
-        linarith [hx.2]
-      simp only [hg, h1, Complex.ofReal_one, one_mul]
-    · simp only [hg, FiniteSurface.cutOff_of_notMem_funnel (ht j) (hτσ j) T.coe_nonneg
-        (notMem_funnel_of_ne S hj hxV), Complex.ofReal_zero, zero_mul]
-  have hPP : ∀ i, D ((Λ ∩ farEnd S i (σ i + T + 1)).indicator u) ≤ P * N u := by
-    intro i
-    have hs : τ i ≤ σ i + T := by
-      have := hτσ i
-      linarith
-    have hsub := (farEnd_subset_funnel (ht i) hs).trans (hVS i)
-    have hud : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) u (farEnd S i (σ i + T)) := by
-      refine (((hfd i).mono (farEnd_subset_funnel (ht i) hs)).sub (hHd.mono hsub)).congr
-        fun x hx ↦ ?_
-      rw [Pi.sub_apply, ← hpf i x hx, hH, Pi.sub_apply, sub_sub_cancel]
-    refine (hPi i _ hs u hum hud).trans (mul_le_mul_left (ENNReal.coe_le_coe.2 ?_) _)
-    exact (Finset.single_le_sum (f := CPi) (fun _ _ ↦ zero_le) (Finset.mem_univ i)).trans
-      le_add_self
-  refine ⟨H, hHd, ?_, ?_⟩
-  · have hHm : MeasOn S.carrier (S.carrier.indicator H) :=
+    rwa [mul_assoc (C₆ * (c / T))]
+  refine ⟨p - u, hHd, ?_, ?_⟩
+  · have hHm : MeasOn S.carrier (S.carrier.indicator (p - u)) :=
       measOn_of_holo hSo (hHd.congr fun x hx ↦ indicator_of_mem hx _)
-    have h1 : N (S.carrier.indicator H) ≤ ∑ j : Option (Fin S.numEnds), N (j.elim u F) := by
+    have h1 : N (S.carrier.indicator (p - u))
+        ≤ ∑ j : Option (Fin S.numEnds), N (j.elim u F) := by
       refine h.norm.le_sum _ hHm (fun j _ ↦ ?_) fun x hx ↦ ?_
       · cases j
         exacts [hum, hFm _]
-      · rw [indicator_of_mem hx, Fintype.sum_option, hH, Pi.sub_apply, add_comm]
-        refine (norm_sub_le _ _).trans (add_le_add_left ?_ _)
-        exact (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ hgF i x)
+      · rw [indicator_of_mem hx, Fintype.sum_option, Pi.sub_apply, add_comm]
+        exact (norm_sub_le _ _).trans (add_le_add_left (hpF x) _)
     rw [Fintype.sum_option] at h1
     refine h1.trans ?_
     have h2 : N u ≤ (C₆ * n * c * K : ℝ≥0) * D₀ := by
@@ -287,43 +342,31 @@ private theorem IsInterpSetting.exists_isInterpN_far {N D : (X → ℂ) → ℝ�
     refine (add_le_add h2 hsumF).trans_eq ?_
     push_cast
     ring
-  · have h1 : D (Λf.indicator (v - H)) ≤ ∑ i, D ((Λ ∩ farEnd S i (σ i + T + 1)).indicator u) := by
-      refine h.data.le_sum _ fun x hx ↦ ?_
-      by_cases hxf : x ∈ Λf
-      swap
-      · rw [indicator_of_notMem hxf, norm_zero]
-        exact Finset.sum_nonneg fun _ _ ↦ norm_nonneg _
-      obtain ⟨i, hi⟩ := mem_iUnion.1 hxf.2
-      have hi' : x ∈ farEnd S i (σ i + T) := ⟨hi.1, (lt_add_one _).trans hi.2⟩
-      have hxV : x ∈ S.funnel i (t i) := farEnd_subset_funnel (ht i)
-        (by have := hτσ i; have := hT; change τ i ≤ _; linarith) hi'
-      have e : (v - H) x = u x := by
-        have h2 := hfv i x ⟨hx, hxV⟩
-        rw [indicator_of_mem hxf] at h2
-        rw [Pi.sub_apply, hH, Pi.sub_apply, hpf i x hi', h2, sub_sub_cancel]
-      rw [indicator_of_mem hxf, e]
-      refine le_trans ?_ (Finset.single_le_sum
-        (f := fun j ↦ ‖(Λ ∩ farEnd S j (σ j + T + 1)).indicator u x‖)
-        (fun _ _ ↦ norm_nonneg _) (Finset.mem_univ i))
-      rw [indicator_of_mem (show x ∈ Λ ∩ farEnd S i (σ i + T + 1) from ⟨hx, hi⟩)]
-    refine h1.trans ((Finset.sum_le_sum fun i _ ↦ (hPP i).trans (mul_le_mul_right huN' _)).trans ?_)
-    rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, ← mul_assoc,
-      ← mul_assoc]
+  · have hPP : ∀ i, ∀ w : X → ℂ, MeasOn S.carrier w →
+        MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) w (farEnd S i (σ i + T)) →
+        D ((Λ ∩ farEnd S i (σ i + T + 1)).indicator w) ≤ P * N w := fun i w hwm hwd ↦ by
+      refine (hPi i _ (hτs i) w hwm hwd).trans (mul_le_mul_left (ENNReal.coe_le_coe.2 ?_) _)
+      exact (Finset.single_le_sum (f := CPi) (fun _ _ ↦ zero_le) (Finset.mem_univ i)).trans
+        le_add_self
+    have hfv' : ∀ i, ∀ l ∈ Λ ∩ farEnd S i (σ i + T + 1), f i l = v l := fun i l hl ↦ by
+      have h2 := hfv i l ⟨hl.1, farEnd_subset_funnel (ht i)
+        ((hτs i).trans (lt_add_one _).le) hl.2⟩
+      rwa [indicator_of_mem (show l ∈ Λf from ⟨hl.1, mem_iUnion_of_mem i hl.2⟩)] at h2
+    refine (h.data_sub_le ht hτs hfd hum hHd hpf hfv' hPP).trans
+      ((mul_le_mul_right (mul_le_mul_right huN' _) _).trans ?_)
+    rw [← mul_assoc, ← mul_assoc]
     refine mul_le_mul_left ?_ _
     have key : n * P * (C₆ * (c / T) * n * K) ≤ 2⁻¹ := by
-      have hT0 : T ≠ 0 := by
-        rw [hTdef]
-        positivity
       have e : n * P * (C₆ * (c / T) * n * K) = n ^ 2 * P * C₆ * c * K / T := by
         field_simp
-      rw [e, div_le_iff₀ (pos_iff_ne_zero.2 hT0), le_inv_mul_iff₀ two_pos]
+      rw [e, div_le_iff₀ hT, le_inv_mul_iff₀ two_pos]
       calc 2 * (n ^ 2 * P * C₆ * c * K) = 2 * n ^ 2 * P * C₆ * c * K := by ring
         _ ≤ T := by
           rw [hTdef]
           exact le_add_self
     have := ENNReal.coe_le_coe.2 key
     rw [ENNReal.coe_inv two_ne_zero] at this
-    push_cast at this ⊢
+    push_cast [hn] at this ⊢
     exact this
 
 /-! ### Proposition 7 -/
