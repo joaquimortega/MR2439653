@@ -280,13 +280,117 @@ theorem circleAverage_Gt {t s : ℝ} (hs : 0 < s) (hst : s < t) {w : ℂ} (hw : 
     Real.circleAverage_const, hk, circleAverage_log_norm_sub hs]
   ring
 
+/-- For `w` in the closed disc of radius `t`, the point `conj w * z / t²` has modulus at most
+`‖z‖ / t`. -/
+private theorem norm_conj_mul_div_sq_le {t : ℝ} (ht : 0 < t) (z : ℂ) {w : ℂ} (hw : ‖w‖ ≤ t) :
+    ‖conj w * z / (t : ℂ) ^ 2‖ ≤ ‖z‖ / t := by
+  rw [norm_div, norm_mul, Complex.norm_conj, norm_pow, Complex.norm_real,
+    Real.norm_of_nonneg ht.le, div_le_div_iff₀ (pow_pos ht 2) ht]
+  have := mul_le_mul_of_nonneg_right hw (mul_nonneg (norm_nonneg z) ht.le)
+  nlinarith
+
+/-- The argument of the logarithm of the holomorphic potential avoids the branch cut. -/
+private theorem one_sub_conj_mul_mem_slitPlane {t : ℝ} {z w : ℂ} (hz : ‖z‖ < t) (hw : ‖w‖ ≤ t) :
+    1 - conj w * z / (t : ℂ) ^ 2 ∈ slitPlane := by
+  have ht : 0 < t := (norm_nonneg z).trans_lt hz
+  have h1 : ‖conj w * z / (t : ℂ) ^ 2‖ < 1 :=
+    (norm_conj_mul_div_sq_le ht z hw).trans_lt ((div_lt_one ht).2 hz)
+  refine Or.inl ?_
+  rw [sub_re, one_re]
+  linarith [re_le_norm (conj w * z / (t : ℂ) ^ 2)]
+
+/-- The logarithm of the holomorphic potential is integrable for a finite measure on
+`ball 0 t`. -/
+private theorem integrable_log_one_sub_conj_mul {t : ℝ} {ν : Measure ℂ} [IsFiniteMeasure ν]
+    (hν : ∀ᵐ w ∂ν, w ∈ ball (0 : ℂ) t) {z : ℂ} (hz : ‖z‖ < t) :
+    Integrable (fun w ↦ Complex.log (1 - conj w * z / (t : ℂ) ^ 2)) ν := by
+  have hres : ν.restrict (closedBall 0 t) = ν :=
+    Measure.restrict_eq_self_of_ae_mem (hν.mono fun w hw ↦ ball_subset_closedBall hw)
+  have hc : ContinuousOn (fun w ↦ Complex.log (1 - conj w * z / (t : ℂ) ^ 2)) (closedBall 0 t) :=
+    ContinuousOn.clog (by fun_prop) fun w hw ↦
+      one_sub_conj_mul_mem_slitPlane hz (mem_closedBall_zero_iff.1 hw)
+  have := hc.integrableOn_compact (μ := ν) (isCompact_closedBall _ _)
+  rwa [IntegrableOn, hres] at this
+
+/-- The logarithmic potential of the factors `1 - conj w * z / t²` is holomorphic in
+`ball 0 t`. -/
+private theorem differentiableOn_integral_log_one_sub_conj_mul {t : ℝ} (ht0 : 0 < t)
+    {ν : Measure ℂ} [IsFiniteMeasure ν] (hν : ∀ᵐ w ∂ν, w ∈ ball (0 : ℂ) t) :
+    DifferentiableOn ℂ (fun z ↦ ∫ w, Complex.log (1 - conj w * z / (t : ℂ) ^ 2) ∂ν)
+      (ball 0 t) := by
+  intro z0 hz0
+  have hz0' := mem_ball_zero_iff.1 hz0
+  obtain ⟨r, hr0, hrt⟩ := exists_between hz0'
+  set L : ℂ → ℂ → ℂ := fun z w ↦ Complex.log (1 - conj w * z / (t : ℂ) ^ 2)
+  set L' : ℂ → ℂ → ℂ := fun z w ↦ -(conj w / (t : ℂ) ^ 2) / (1 - conj w * z / (t : ℂ) ^ 2)
+    with hL'
+  have hball : ∀ z ∈ ball z0 (r - ‖z0‖), ‖z‖ < r := by
+    intro z hz
+    rw [mem_ball, dist_eq_norm] at hz
+    linarith [norm_le_norm_add_norm_sub' z z0]
+  have hd := hasDerivAt_integral_of_dominated_loc_of_deriv_le (μ := ν) (F := L) (F' := L')
+    (x₀ := z0) (s := ball z0 (r - ‖z0‖)) (bound := fun _ ↦ t / t ^ 2 / (1 - r / t))
+    (ball_mem_nhds z0 (sub_pos.2 hr0)) ?_ (integrable_log_one_sub_conj_mul hν hz0') ?_ ?_
+    (integrable_const _) ?_
+  · exact hd.2.differentiableAt.differentiableWithinAt
+  · exact .of_forall fun z ↦ (by fun_prop : Measurable (L z)).aestronglyMeasurable
+  · exact (by fun_prop : Measurable (L' z0)).aestronglyMeasurable
+  · filter_upwards [hν] with w hw z hz
+    have hw' := (mem_ball_zero_iff.1 hw).le
+    have h1 : 0 < 1 - r / t := sub_pos.2 ((div_lt_one ht0).2 hrt)
+    have h2 : 1 - r / t ≤ ‖1 - conj w * z / (t : ℂ) ^ 2‖ := by
+      have h3 := (norm_conj_mul_div_sq_le ht0 z hw').trans
+        (div_le_div_of_nonneg_right (hball z hz).le ht0.le)
+      have h4 := norm_sub_norm_le (1 : ℂ) (conj w * z / (t : ℂ) ^ 2)
+      rw [norm_one] at h4
+      linarith
+    rw [hL']
+    simp only
+    rw [norm_div, norm_neg, norm_div, Complex.norm_conj, norm_pow, Complex.norm_real,
+      Real.norm_of_nonneg ht0.le]
+    exact div_le_div₀ (by positivity)
+      (div_le_div_of_nonneg_right hw' (by positivity)) h1 h2
+  · filter_upwards [hν] with w hw z hz
+    have h1 : HasDerivAt (fun z : ℂ ↦ 1 - conj w * z / (t : ℂ) ^ 2)
+        (-(conj w / (t : ℂ) ^ 2)) z := by
+      simpa using (((hasDerivAt_id z).const_mul (conj w)).div_const ((t : ℂ) ^ 2)).const_sub 1
+    exact h1.clog (one_sub_conj_mul_mem_slitPlane ((hball z hz).trans hrt)
+      (mem_ball_zero_iff.1 hw).le)
+
+/-- The potential of the numerators of the Green function is, up to a constant, the real part of
+the holomorphic potential. -/
+private theorem integral_log_norm_sq_sub_conj_mul {t : ℝ} (ht0 : 0 < t) {ν : Measure ℂ}
+    [IsFiniteMeasure ν] (hν : ∀ᵐ w ∂ν, w ∈ ball (0 : ℂ) t) {z : ℂ} (hz : ‖z‖ < t) :
+    Integrable (fun w ↦ Real.log ‖(t : ℂ) ^ 2 - conj w * z‖) ν ∧
+      ∫ w, Real.log ‖(t : ℂ) ^ 2 - conj w * z‖ ∂ν =
+        (∫ w, Complex.log (1 - conj w * z / (t : ℂ) ^ 2) ∂ν).re +
+          Real.log (t ^ 2) * ν.real univ := by
+  have htC : (t : ℂ) ^ 2 ≠ 0 := pow_ne_zero 2 (ofReal_ne_zero.2 ht0.ne')
+  have hL := integrable_log_one_sub_conj_mul hν hz
+  have hre : Integrable (fun w ↦ (Complex.log (1 - conj w * z / (t : ℂ) ^ 2)).re) ν := hL.re
+  have heq : ∀ᵐ w ∂ν, Real.log ‖(t : ℂ) ^ 2 - conj w * z‖ =
+      (Complex.log (1 - conj w * z / (t : ℂ) ^ 2)).re + Real.log (t ^ 2) := by
+    filter_upwards [hν] with w hw
+    have hw' := (mem_ball_zero_iff.1 hw).le
+    have h1 : 1 - conj w * z / (t : ℂ) ^ 2 ≠ 0 :=
+      slitPlane_ne_zero (one_sub_conj_mul_mem_slitPlane hz hw')
+    have h2 : (t : ℂ) ^ 2 - conj w * z = (t : ℂ) ^ 2 * (1 - conj w * z / (t : ℂ) ^ 2) := by
+      field_simp
+    rw [h2, norm_mul, Real.log_mul (norm_ne_zero_iff.2 htC) (norm_ne_zero_iff.2 h1),
+      log_re, norm_pow, Complex.norm_real, Real.norm_of_nonneg ht0.le, add_comm]
+  refine ⟨(hre.add (integrable_const _)).congr (heq.mono fun w hw ↦ hw.symm), ?_⟩
+  rw [integral_congr_ae heq, integral_add hre (integrable_const _), integral_const]
+  have h3 := integral_re hL
+  simp only [RCLike.re_to_complex] at h3
+  rw [h3, smul_eq_mul, mul_comm (ν.real univ)]
+
 /-- B1: on a smaller disc a weight plus the Green potential of its measure is the real part of a
 holomorphic function. -/
 theorem greenRep {C : ℝ≥0} {φ : ℂ → ℝ} {μ : Measure ℂ}
-    (h : AnalysisToolkit.IsSubharmonicWeight 𝔻 φ μ) (hC : μ ≤ C • areaDisc) {t : ℝ} (ht : t ∈ Ioo
-    (0 : ℝ) 1) :
+    (h : AnalysisToolkit.IsSubharmonicWeight 𝔻 φ μ) (hC : μ ≤ C • areaDisc) {t : ℝ}
+    (ht : t ∈ Ioo (0 : ℝ) 1) :
     ∃ H : ℂ → ℂ, DifferentiableOn ℂ H (ball 0 t) ∧ ∀ z ∈ ball (0 : ℂ) t,
-      (H z).re = φ z + (2 * Real.pi)⁻¹ * ∫ w in ball (0 : ℂ) t, Gt t z w ∂μ  := by
+      (H z).re = φ z + (2 * Real.pi)⁻¹ * ∫ w in ball (0 : ℂ) t, Gt t z w ∂μ := by
   have hsub : ball (0 : ℂ) t ⊆ 𝔻 := ball_subset_ball ht.2.le
   have hμ : μ (ball 0 t) ≠ ∞ :=
     ((measure_mono ball_subset_closedBall).trans_lt (h.measure_lt_top _
@@ -303,92 +407,16 @@ theorem greenRep {C : ℝ≥0} {φ : ℂ → ℝ} {μ : Measure ℂ}
   obtain ⟨H₀, hH₀, hae⟩ := h.exists_harmonicOnNhd_sub_ae_eq hsub hμ
   obtain ⟨H₁, hH₁, hH₁re⟩ := hH₀.exists_analyticOnNhd_ball_re_eq
   have ht0 := ht.1
-  have htC : (t : ℂ) ^ 2 ≠ 0 := pow_ne_zero 2 (ofReal_ne_zero.2 ht0.ne')
-  -- the holomorphic function whose real part is the potential of the numerators
-  set L : ℂ → ℂ → ℂ := fun z w ↦ Complex.log (1 - conj w * z / (t : ℂ) ^ 2) with hL
-  have hnorm : ∀ z w : ℂ, ‖w‖ ≤ t → ‖conj w * z / (t : ℂ) ^ 2‖ ≤ ‖z‖ / t := by
-    intro z w hw
-    rw [norm_div, norm_mul, Complex.norm_conj, norm_pow, Complex.norm_real,
-      Real.norm_of_nonneg ht0.le, div_le_div_iff₀ (pow_pos ht0 2) ht0]
-    have := mul_le_mul_of_nonneg_right hw (mul_nonneg (norm_nonneg z) ht0.le)
-    nlinarith
-  have hslit : ∀ z w : ℂ, ‖z‖ < t → ‖w‖ ≤ t → 1 - conj w * z / (t : ℂ) ^ 2 ∈ slitPlane := by
-    intro z w hz hw
-    have h1 : ‖conj w * z / (t : ℂ) ^ 2‖ < 1 :=
-      (hnorm z w hw).trans_lt ((div_lt_one ht0).2 hz)
-    refine Or.inl ?_
-    rw [sub_re, one_re]
-    linarith [re_le_norm (conj w * z / (t : ℂ) ^ 2)]
-  have hres : ν.restrict (closedBall 0 t) = ν :=
-    Measure.restrict_eq_self_of_ae_mem (hν.mono fun w hw ↦ ball_subset_closedBall hw)
-  have hcpt : ∀ {f : ℂ → ℂ}, ContinuousOn f (closedBall 0 t) → Integrable f ν := by
-    intro f hf
-    have := hf.integrableOn_compact (μ := ν) (isCompact_closedBall _ _)
-    rwa [IntegrableOn, hres] at this
-  have hLc : ∀ z : ℂ, ‖z‖ < t → ContinuousOn (L z) (closedBall 0 t) := by
-    intro z hz
-    refine ContinuousOn.clog (by fun_prop) fun w hw ↦ ?_
-    exact hslit z w hz (mem_closedBall_zero_iff.1 hw)
-  have hLi : ∀ z : ℂ, ‖z‖ < t → Integrable (L z) ν := fun z hz ↦ hcpt (hLc z hz)
-  set F : ℂ → ℂ := fun z ↦ ∫ w, L z w ∂ν with hF
-  have hFd : DifferentiableOn ℂ F (ball 0 t) := by
-    intro z0 hz0
-    have hz0' := mem_ball_zero_iff.1 hz0
-    obtain ⟨r, hr0, hrt⟩ := exists_between hz0'
-    set L' : ℂ → ℂ → ℂ := fun z w ↦ -(conj w / (t : ℂ) ^ 2) / (1 - conj w * z / (t : ℂ) ^ 2)
-      with hL'
-    have hball : ∀ z ∈ ball z0 (r - ‖z0‖), ‖z‖ < r := by
-      intro z hz
-      rw [mem_ball, dist_eq_norm] at hz
-      linarith [norm_le_norm_add_norm_sub' z z0]
-    have hd := hasDerivAt_integral_of_dominated_loc_of_deriv_le (μ := ν) (F := L) (F' := L')
-      (x₀ := z0) (s := ball z0 (r - ‖z0‖)) (bound := fun _ ↦ t / t ^ 2 / (1 - r / t))
-      (ball_mem_nhds z0 (sub_pos.2 hr0)) ?_ (hLi z0 hz0') ?_ ?_ (integrable_const _) ?_
-    · exact hd.2.differentiableAt.differentiableWithinAt
-    · exact .of_forall fun z ↦ (by fun_prop : Measurable (L z)).aestronglyMeasurable
-    · exact (by fun_prop : Measurable (L' z0)).aestronglyMeasurable
-    · filter_upwards [hν] with w hw z hz
-      have hw' := (mem_ball_zero_iff.1 hw).le
-      have h1 : 0 < 1 - r / t := sub_pos.2 ((div_lt_one ht0).2 hrt)
-      have h2 : 1 - r / t ≤ ‖1 - conj w * z / (t : ℂ) ^ 2‖ := by
-        have h3 := (hnorm z w hw').trans (div_le_div_of_nonneg_right (hball z hz).le ht0.le)
-        have h4 := norm_sub_norm_le (1 : ℂ) (conj w * z / (t : ℂ) ^ 2)
-        rw [norm_one] at h4
-        linarith
-      rw [hL']
-      simp only
-      rw [norm_div, norm_neg, norm_div, Complex.norm_conj, norm_pow, Complex.norm_real,
-        Real.norm_of_nonneg ht0.le]
-      exact div_le_div₀ (by positivity)
-        (div_le_div_of_nonneg_right hw' (by positivity)) h1 h2
-    · filter_upwards [hν] with w hw z hz
-      have h1 : HasDerivAt (fun z : ℂ ↦ 1 - conj w * z / (t : ℂ) ^ 2)
-          (-(conj w / (t : ℂ) ^ 2)) z := by
-        simpa using (((hasDerivAt_id z).const_mul (conj w)).div_const ((t : ℂ) ^ 2)).const_sub 1
-      exact h1.clog (hslit z w ((hball z hz).trans hrt) (mem_ball_zero_iff.1 hw).le)
   -- the two potentials
+  set F : ℂ → ℂ := fun z ↦ ∫ w, Complex.log (1 - conj w * z / (t : ℂ) ^ 2) ∂ν
+  have hFd : DifferentiableOn ℂ F (ball 0 t) :=
+    differentiableOn_integral_log_one_sub_conj_mul ht0 hν
   set P : ℂ → ℝ := fun z ↦ ∫ w, Real.log ‖z - w‖ ∂ν
   set Q : ℂ → ℝ := fun z ↦ (F z).re + Real.log (t ^ 2) * ν.real univ with hQ
   have hQi : ∀ z ∈ ball (0 : ℂ) t,
       Integrable (fun w ↦ Real.log ‖(t : ℂ) ^ 2 - conj w * z‖) ν ∧
-        ∫ w, Real.log ‖(t : ℂ) ^ 2 - conj w * z‖ ∂ν = Q z := by
-    intro z hz
-    have hz' := mem_ball_zero_iff.1 hz
-    have hre : Integrable (fun w ↦ (L z w).re) ν := (hLi z hz').re
-    have heq : ∀ᵐ w ∂ν, Real.log ‖(t : ℂ) ^ 2 - conj w * z‖ =
-        (L z w).re + Real.log (t ^ 2) := by
-      filter_upwards [hν] with w hw
-      have hw' := (mem_ball_zero_iff.1 hw).le
-      have h1 : 1 - conj w * z / (t : ℂ) ^ 2 ≠ 0 := slitPlane_ne_zero (hslit z w hz' hw')
-      have h2 : (t : ℂ) ^ 2 - conj w * z = (t : ℂ) ^ 2 * (1 - conj w * z / (t : ℂ) ^ 2) := by
-        field_simp
-      rw [h2, norm_mul, Real.log_mul (norm_ne_zero_iff.2 htC) (norm_ne_zero_iff.2 h1),
-        hL, log_re, norm_pow, Complex.norm_real, Real.norm_of_nonneg ht0.le, add_comm]
-    refine ⟨(hre.add (integrable_const _)).congr (heq.mono fun w hw ↦ hw.symm), ?_⟩
-    rw [integral_congr_ae heq, integral_add hre (integrable_const _), integral_const, hQ, hF]
-    have h3 := integral_re (hLi z hz')
-    simp only [RCLike.re_to_complex] at h3
-    simp only [h3, smul_eq_mul, mul_comm]
+        ∫ w, Real.log ‖(t : ℂ) ^ 2 - conj w * z‖ ∂ν = Q z := fun z hz ↦
+    integral_log_norm_sq_sub_conj_mul ht0 hν (mem_ball_zero_iff.1 hz)
   have hPi : ∀ z, Integrable (fun w ↦ Real.log ‖z - w‖) ν := integrable_log_norm_sub hM hν
   have hG : ∀ z ∈ ball (0 : ℂ) t,
       ∫ w, Gt t z w ∂ν = Q z - Real.log t * ν.real univ - P z := by
@@ -445,12 +473,59 @@ theorem greenRep {C : ℝ≥0} {φ : ℂ → ℝ} {μ : Measure ℂ}
   simp only at this
   rw [this, hG z hz]
 
+/-- By Fubini, the average over a circle of the Green potential of a measure in `ball 0 t` is the
+integral of the averages of the Green function. -/
+private theorem circleAverage_integral_Gt {t s : ℝ} (hs0 : 0 < s) (hst : s < t) {ν : Measure ℂ}
+    [IsFiniteMeasure ν] (hν : ∀ᵐ w ∂ν, w ∈ ball (0 : ℂ) t) :
+    Integrable (fun w ↦ Real.log t - Real.log (max s ‖w‖)) ν ∧
+      Real.circleAverage (fun z ↦ ∫ w, Gt t z w ∂ν) 0 s =
+        ∫ w, (Real.log t - Real.log (max s ‖w‖)) ∂ν := by
+  set a : ℂ → ℝ := fun w ↦ Real.log t - Real.log (max s ‖w‖) with ha
+  have ha0 : ∀ w ∈ ball (0 : ℂ) t, ‖a w‖ ≤ Real.log t - Real.log s := by
+    intro w hw
+    have h1 := Real.log_le_log (lt_max_of_lt_left hs0)
+      (max_le hst.le (mem_ball_zero_iff.1 hw).le)
+    have h2 := Real.log_le_log hs0 (le_max_left s ‖w‖)
+    rw [ha, Real.norm_of_nonneg (by linarith)]
+    linarith
+  have hai : Integrable a ν :=
+    .of_bound (by fun_prop : Measurable a).aestronglyMeasurable _ (hν.mono ha0)
+  have hGm : Measurable (Function.uncurry fun (θ : ℝ) (w : ℂ) ↦ Gt t (circleMap 0 s θ) w) := by
+    unfold Function.uncurry Gt
+    fun_prop
+  have hprod : Integrable (Function.uncurry fun (θ : ℝ) (w : ℂ) ↦ Gt t (circleMap 0 s θ) w)
+      ((volume.restrict (uIoc 0 (2 * π))).prod ν) := by
+    refine (integrable_prod_iff' hGm.aestronglyMeasurable).2 ⟨?_, ?_⟩
+    · filter_upwards [hν] with w hw
+      exact intervalIntegrable_iff.1
+        (circleAverage_Gt hs0 hst (mem_ball_zero_iff.1 hw)).1
+    have heq : ∀ᵐ w ∂ν, ∫ θ in uIoc 0 (2 * π), ‖Gt t (circleMap 0 s θ) w‖ = 2 * π * a w := by
+      filter_upwards [hν] with w hw
+      have h1 := (circleAverage_Gt hs0 hst (mem_ball_zero_iff.1 hw)).2
+      rw [Real.circleAverage, intervalIntegral.integral_of_le Real.two_pi_pos.le,
+        smul_eq_mul, inv_mul_eq_iff_eq_mul₀ Real.two_pi_pos.ne'] at h1
+      rw [uIoc_of_le Real.two_pi_pos.le, ha]
+      refine (integral_congr_ae (.of_forall fun θ ↦ Real.norm_of_nonneg ?_)).trans h1
+      refine Gt_nonneg ?_ (mem_ball_zero_iff.1 hw)
+      rwa [norm_circleMap_zero, abs_of_pos hs0]
+    exact (hai.const_mul _).congr (heq.mono fun w hw ↦ hw.symm)
+  refine ⟨hai, ?_⟩
+  have h1 : ∫ θ in (0 : ℝ)..(2 * π), ∫ w, Gt t (circleMap 0 s θ) w ∂ν =
+      ∫ w, (∫ θ in (0 : ℝ)..(2 * π), Gt t (circleMap 0 s θ) w) ∂ν :=
+    intervalIntegral_integral_swap hprod
+  have h2 : ∀ᵐ w ∂ν, ∫ θ in (0 : ℝ)..(2 * π), Gt t (circleMap 0 s θ) w = 2 * π * a w := by
+    filter_upwards [hν] with w hw
+    have h3 := (circleAverage_Gt hs0 hst (mem_ball_zero_iff.1 hw)).2
+    rwa [Real.circleAverage, smul_eq_mul, inv_mul_eq_iff_eq_mul₀ Real.two_pi_pos.ne'] at h3
+  rw [Real.circleAverage, h1, integral_congr_ae h2, integral_const_mul, smul_eq_mul,
+    inv_mul_cancel_left₀ Real.two_pi_pos.ne']
+
 /-- B2: Jensen's formula for a weight. -/
 theorem jensen_weight {C : ℝ≥0} {φ : ℂ → ℝ} {μ : Measure ℂ}
-    (h : AnalysisToolkit.IsSubharmonicWeight 𝔻 φ μ) (hC : μ ≤ C • areaDisc) {s : ℝ} (hs : s ∈ Ioo
-    (0 : ℝ) 1) :
+    (h : AnalysisToolkit.IsSubharmonicWeight 𝔻 φ μ) (hC : μ ≤ C • areaDisc) {s : ℝ}
+    (hs : s ∈ Ioo (0 : ℝ) 1) :
     Real.circleAverage φ 0 s - φ 0 =
-      (2 * Real.pi)⁻¹ * ∫ w in ball (0 : ℂ) s, Real.log (s / ‖w‖) ∂μ  := by
+      (2 * Real.pi)⁻¹ * ∫ w in ball (0 : ℂ) s, Real.log (s / ‖w‖) ∂μ := by
   obtain ⟨t, hst, ht1⟩ := exists_between hs.2
   have hs0 := hs.1
   have ht0 : 0 < t := hs0.trans hst
@@ -486,50 +561,10 @@ theorem jensen_weight {C : ℝ≥0} {φ : ℂ → ℝ} {μ : Measure ℂ}
     rw [hHφ z (hsph hz), add_sub_cancel_left]
   -- the average of the potential, by Fubini
   set a : ℂ → ℝ := fun w ↦ Real.log t - Real.log (max s ‖w‖) with ha
-  have ha0 : ∀ w ∈ ball (0 : ℂ) t, ‖a w‖ ≤ Real.log t - Real.log s := by
-    intro w hw
-    have h1 := Real.log_le_log (lt_max_of_lt_left hs0)
-      (max_le hst.le (mem_ball_zero_iff.1 hw).le)
-    have h2 := Real.log_le_log hs0 (le_max_left s ‖w‖)
-    rw [ha, Real.norm_of_nonneg (by linarith)]
-    linarith
-  have hGm : Measurable (Function.uncurry fun (θ : ℝ) (w : ℂ) ↦ Gt t (circleMap 0 s θ) w) := by
-    unfold Function.uncurry Gt
-    fun_prop
-  have hprod : Integrable (Function.uncurry fun (θ : ℝ) (w : ℂ) ↦ Gt t (circleMap 0 s θ) w)
-      ((volume.restrict (uIoc 0 (2 * π))).prod ν) := by
-    refine (integrable_prod_iff' hGm.aestronglyMeasurable).2 ⟨?_, ?_⟩
-    · filter_upwards [hν] with w hw
-      exact intervalIntegrable_iff.1
-        (circleAverage_Gt hs0 hst (mem_ball_zero_iff.1 hw)).1
-    have heq : ∀ᵐ w ∂ν, ∫ θ in uIoc 0 (2 * π), ‖Gt t (circleMap 0 s θ) w‖ = 2 * π * a w := by
-      filter_upwards [hν] with w hw
-      have h1 := (circleAverage_Gt hs0 hst (mem_ball_zero_iff.1 hw)).2
-      rw [Real.circleAverage, intervalIntegral.integral_of_le Real.two_pi_pos.le,
-        smul_eq_mul, inv_mul_eq_iff_eq_mul₀ Real.two_pi_pos.ne'] at h1
-      rw [uIoc_of_le Real.two_pi_pos.le, ha]
-      refine (integral_congr_ae (.of_forall fun θ ↦ Real.norm_of_nonneg ?_)).trans h1
-      refine Gt_nonneg ?_ (mem_ball_zero_iff.1 hw)
-      rwa [norm_circleMap_zero, abs_of_pos hs0]
-    refine Integrable.congr ?_ (heq.mono fun w hw ↦ hw.symm)
-    refine Integrable.const_mul (.of_bound ?_ (Real.log t - Real.log s) (hν.mono ha0)) _
-    exact (by fun_prop : Measurable a).aestronglyMeasurable
-  have havg : Real.circleAverage U 0 s = ∫ w, a w ∂ν := by
-    have h1 : ∫ θ in (0 : ℝ)..(2 * π), U (circleMap 0 s θ) =
-        ∫ w, (∫ θ in (0 : ℝ)..(2 * π), Gt t (circleMap 0 s θ) w) ∂ν :=
-      intervalIntegral_integral_swap hprod
-    have h2 : ∀ᵐ w ∂ν, ∫ θ in (0 : ℝ)..(2 * π), Gt t (circleMap 0 s θ) w = 2 * π * a w := by
-      filter_upwards [hν] with w hw
-      have h3 := (circleAverage_Gt hs0 hst (mem_ball_zero_iff.1 hw)).2
-      rwa [Real.circleAverage, smul_eq_mul,
-        inv_mul_eq_iff_eq_mul₀ Real.two_pi_pos.ne'] at h3
-    rw [Real.circleAverage, h1, integral_congr_ae h2, integral_const_mul, smul_eq_mul,
-      inv_mul_cancel_left₀ Real.two_pi_pos.ne']
-  have hai : Integrable a ν :=
-    .of_bound (by fun_prop : Measurable a).aestronglyMeasurable _ (hν.mono ha0)
+  obtain ⟨hai, havg⟩ : Integrable a ν ∧ Real.circleAverage U 0 s = ∫ w, a w ∂ν :=
+    circleAverage_integral_Gt hs0 hst hν
   have hlog : Integrable (fun w : ℂ ↦ Real.log ‖w‖) ν := by
-    have := integrable_log_norm_sub hM hν 0
-    simpa using this
+    simpa using integrable_log_norm_sub hM hν 0
   have h0D : (0 : ℂ) ∈ ball (0 : ℂ) t := mem_ball_self ht0
   have hU0 : U 0 = ∫ w, (Real.log t - Real.log ‖w‖) ∂ν := by
     refine integral_congr_ae ?_
@@ -568,161 +603,151 @@ theorem jensen_weight {C : ℝ≥0} {φ : ℂ → ℝ} {μ : Measure ℂ}
   rw [← hfinal]
   linear_combination hmean
 
+/-- A function with the circle averages of `Gt (tR R) · ζ` in the disc of radius `tR R`: a
+difference of two truncated Green functions with pole at the origin. It is supported in that disc
+and its integral is explicit. -/
+private theorem exists_radial_Gt {R : ℝ} (hR : 0 < R) {ζ : ℂ} (hζ : ‖ζ‖ < tR R) :
+    ∃ g : ℂ → ℝ, Integrable g areaDisc ∧
+      ∫ w, g w ∂areaDisc =
+        4 * π * Real.log (Real.cosh (R / 2) / Real.cosh (dd 0 ζ / 2)) ∧
+      (∀ w : ℂ, ‖w‖ < tR R → 0 < ‖w‖ → g w = Real.log (tR R) - Real.log (max ‖w‖ ‖ζ‖)) ∧
+      ∫ w in ball (0 : ℂ) (tR R), g w ∂areaDisc = ∫ w, g w ∂areaDisc := by
+  have ht1 : tR R < 1 := Real.tanh_lt_one _
+  have ht0 : 0 < tR R := (norm_nonneg ζ).trans_lt hζ
+  have hζ1 : ‖ζ‖ < 1 := hζ.trans ht1
+  set t := tR R
+  set d := dd 0 ζ with hd
+  have htd : Real.tanh (d / 2) = ‖ζ‖ := tanh_dd_zero_div_two hζ1
+  have h0𝔻 : (0 : ℂ) ∈ 𝔻 := mem_ball_self one_pos
+  have hpos : ∀ {r : ℝ}, 0 < r → Integrable (fun w ↦ gR r (dd 0 w)) areaDisc ∧
+      ∫ w, gR r (dd 0 w) ∂areaDisc = 4 * π * Real.log (Real.cosh (r / 2)) := fun hr ↦
+    ⟨integrable_gR hr h0𝔻, integral_gR hr h0𝔻⟩
+  set k : ℂ → ℝ := fun w ↦ if ζ = 0 then 0 else gR d (dd 0 w) with hk
+  have hkI : Integrable k areaDisc ∧
+      ∫ w, k w ∂areaDisc = 4 * π * Real.log (Real.cosh (d / 2)) := by
+    by_cases h : ζ = 0
+    · have : d = 0 := by rw [hd, dd_zero_left, h, norm_zero, Real.artanh_zero, mul_zero]
+      simp [hk, h, this]
+    · have : 0 < d := by
+        have := Real.artanh_pos ⟨norm_pos_iff.2 h, hζ1⟩
+        rw [hd, dd_zero_left]
+        linarith
+      simp only [hk, ite_eq_right h]
+      exact hpos this
+  set g : ℂ → ℝ := fun w ↦ gR R (dd 0 w) - k w with hg
+  have hval : ∀ w : ℂ, ‖w‖ < 1 → gR R (dd 0 w) = max 0 (Real.log t - Real.log ‖w‖) :=
+    fun w hw ↦ gR_dd_zero_of_norm_lt R hw
+  have hkval : ∀ w : ℂ, ‖w‖ < 1 → ζ ≠ 0 →
+      k w = max 0 (Real.log ‖ζ‖ - Real.log ‖w‖) := fun w hw hz ↦ by
+    simp only [hk, ite_eq_right hz]
+    rw [gR_dd_zero_of_norm_lt d hw, tR, htd]
+  refine ⟨g, (hpos hR).1.sub hkI.1, ?_, fun w hw hw0 ↦ ?_, ?_⟩
+  · simp only [hg]
+    rw [integral_sub (hpos hR).1 hkI.1, (hpos hR).2, hkI.2,
+      Real.log_div (Real.cosh_pos _).ne' (Real.cosh_pos _).ne']
+    ring
+  · have hw1 := hw.trans ht1
+    simp only [hg, hval w hw1]
+    rw [max_eq_right (sub_nonneg.2 (Real.log_le_log hw0 hw.le))]
+    by_cases hz : ζ = 0
+    · simp [hk, hz]
+    rw [hkval w hw1 hz]
+    have hz0 : 0 < ‖ζ‖ := norm_pos_iff.2 hz
+    rcases le_total ‖ζ‖ ‖w‖ with h2 | h2
+    · rw [max_eq_left (sub_nonpos.2 (Real.log_le_log hz0 h2)), max_eq_left h2, sub_zero]
+    · rw [max_eq_right (sub_nonneg.2 (Real.log_le_log hw0 h2)), max_eq_right h2]
+      ring
+  · refine setIntegral_eq_integral_of_ae_compl_eq_zero ?_
+    filter_upwards [ae_mem_areaDisc] with w hw hwt
+    have hw1 := mem_ball_zero_iff.1 hw
+    have h1 : t ≤ ‖w‖ := not_lt.1 (mt mem_ball_zero_iff.2 hwt)
+    have : 0 < ‖w‖ := ht0.trans_le h1
+    have h2 : Real.log t ≤ Real.log ‖w‖ := Real.log_le_log ht0 h1
+    have h3 : k w = 0 := by
+      by_cases hz : ζ = 0
+      · simp [hk, hz]
+      rw [hkval w hw1 hz]
+      exact max_eq_left (sub_nonpos.2 (Real.log_le_log (norm_pos_iff.2 hz)
+        (hζ.le.trans h1)))
+    simp only [hg, h3, sub_zero, hval w hw1]
+    exact max_eq_left (sub_nonpos.2 h2)
+
+/-- The Green function of `ball 0 t` with a given pole is integrable on the disc of radius
+`t`. -/
+private theorem integrableOn_Gt {t : ℝ} (ht1 : t < 1) {ζ : ℂ} (hζ : ‖ζ‖ < t) :
+    IntegrableOn (fun w ↦ Gt t w ζ) (ball 0 t) areaDisc := by
+  have ht0 : 0 < t := (norm_nonneg ζ).trans_lt hζ
+  obtain ⟨M, hM⟩ := restrict_le_volume (C := 1) (μ := areaDisc) (by rw [one_smul])
+    (t := t) ⟨ht0, ht1⟩
+  have hfin : IsFiniteMeasure (areaDisc.restrict (ball 0 t)) := by
+    refine ⟨?_⟩
+    have := hM (ball 0 t)
+    rw [Measure.restrict_apply_self] at this
+    rw [Measure.restrict_apply_univ]
+    exact this.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top measure_ball_lt_top)
+  have hmem : ∀ᵐ w ∂areaDisc.restrict (ball 0 t), w ∈ ball (0 : ℂ) t :=
+    ae_restrict_mem measurableSet_ball
+  have h1 : IntegrableOn (fun w ↦ Real.log ‖(t : ℂ) ^ 2 - conj ζ * w‖) (ball 0 t)
+      areaDisc := by
+    have hc : ContinuousOn (fun w ↦ Real.log ‖(t : ℂ) ^ 2 - conj ζ * w‖) (closedBall 0 t) := by
+      refine ContinuousOn.log (by fun_prop) fun w hw ↦ norm_ne_zero_iff.2 fun h ↦ ?_
+      refine sq_sub_conj_mul_ne_zero hζ (mem_closedBall_zero_iff.1 hw) ?_
+      simpa [mul_comm] using congrArg conj h
+    obtain ⟨B, hB⟩ := (isCompact_closedBall (0 : ℂ) t).exists_bound_of_continuousOn hc
+    exact Integrable.of_bound (Measurable.aestronglyMeasurable (by fun_prop)) B
+      (hmem.mono fun w hw ↦ hB w (ball_subset_closedBall hw))
+  have h2 := integrable_log_norm_sub hM hmem ζ
+  refine Integrable.congr ((h1.sub (integrable_const (Real.log t))).sub h2) ?_
+  have h3 : ∀ᵐ w ∂areaDisc.restrict (ball 0 t), w ≠ ζ := by
+    have hac : areaDisc.restrict (ball 0 t) ≪ volume :=
+      (Measure.absolutelyContinuous_of_le hM).trans Measure.smul_absolutelyContinuous
+    exact hac.ae_le (volume.ae_ne ζ)
+  filter_upwards [hmem, h3] with w hw hwz
+  rw [Gt_comm, Gt_eq hζ (mem_ball_zero_iff.1 hw).le hwz.symm, Pi.sub_apply, Pi.sub_apply,
+    norm_sub_rev ζ w]
+  congr 3
+  rw [← Complex.norm_conj]
+  simp [mul_comm]
+
+/-- Polar coordinates for the integral for `areaDisc` over a disc centred at the origin. -/
+private theorem setIntegral_ball_areaDisc {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1) {f : ℂ → ℝ}
+    (hf : IntegrableOn f (ball 0 t) areaDisc) :
+    ∫ w in ball (0 : ℂ) t, f w ∂areaDisc = ∫ r in (0 : ℝ)..t, (2 * π * r) •
+      Real.circleAverage (fun w ↦ 4 * (1 - ‖w‖ ^ 2)⁻¹ ^ 2 * f w) 0 r := by
+  have hsub : ball (0 : ℂ) t ⊆ 𝔻 := ball_subset_ball ht1
+  rw [setIntegral_areaDisc measurableSet_ball hsub]
+  refine setIntegral_ball_eq_intervalIntegral_circleAverage 0 ht0 ?_
+  have hm : Measurable fun z : ℂ ↦ ENNReal.ofReal ((1 - ‖z‖ ^ 2)⁻¹ ^ 2) := by fun_prop
+  rw [IntegrableOn, areaDisc, Measure.restrict_smul, hyperbolicArea,
+    restrict_withDensity measurableSet_ball, Measure.restrict_restrict_of_subset hsub] at hf
+  have h1 := (hf.smul_measure_nnreal (c := (4 : ℝ≥0)⁻¹))
+  rw [smul_smul, inv_mul_cancel₀ (by norm_num), one_smul,
+    integrable_withDensity_iff_integrable_smul' hm
+      (.of_forall fun _ ↦ ENNReal.ofReal_lt_top)] at h1
+  refine IntegrableOn.congr_fun (Integrable.const_mul h1 4) (fun w _ ↦ ?_) measurableSet_ball
+  simp only [ENNReal.toReal_ofReal (sq_nonneg (1 - ‖w‖ ^ 2)⁻¹), smul_eq_mul]
+  ring
+
 /-- B3: the integral of the Green function of `ball 0 (tR R)` for the area of the disc. -/
 theorem torsion {R : ℝ} (hR : 0 < R) {ζ : ℂ} (hζ : ζ ∈ ball (0 : ℂ) (tR R)) :
     ∫ w in ball (0 : ℂ) (tR R), Gt (tR R) ζ w ∂areaDisc =
         4 * Real.pi * Real.log (Real.cosh (R / 2) / Real.cosh (dd 0 ζ / 2)) ∧
-      ∫ w in ball (0 : ℂ) (tR R), Gt (tR R) ζ w ∂areaDisc ≤ 2 * Real.pi * (R - dd 0 ζ)  := by
+      ∫ w in ball (0 : ℂ) (tR R), Gt (tR R) ζ w ∂areaDisc ≤ 2 * Real.pi * (R - dd 0 ζ) := by
   have hζ' : ‖ζ‖ < tR R := mem_ball_zero_iff.1 hζ
   have ht1 : tR R < 1 := Real.tanh_lt_one _
   have ht0 : 0 < tR R := (norm_nonneg ζ).trans_lt hζ'
-  have hζ1 : ‖ζ‖ < 1 := hζ'.trans ht1
-  have hζI : ‖ζ‖ ∈ Ioo (-1 : ℝ) 1 := ⟨by linarith [norm_nonneg ζ], hζ1⟩
-  set t := tR R with ht
+  obtain ⟨g, hgi, hgint, hrad, hgsupp⟩ := exists_radial_Gt hR hζ'
+  set t := tR R
   set d := dd 0 ζ with hd
-  have hd' : d = 2 * Real.artanh ‖ζ‖ := by
-    rw [hd, dd, TauCeti.hyperbolicDist_def, TauCeti.pseudoHyperbolicExpr_zero_left]
-  have : 0 ≤ d := by
-    have := Real.artanh_nonneg (norm_nonneg ζ)
-    linarith
-  have htd : Real.tanh (d / 2) = ‖ζ‖ := by
-    rw [hd', mul_div_cancel_left₀ _ (two_ne_zero' ℝ), Real.tanh_artanh hζI]
-  have hdR : d < R := by
-    have htI : t ∈ Ioo (-1 : ℝ) 1 := ⟨by linarith, ht1⟩
-    have h1 := Real.strictMonoOn_artanh hζI htI hζ'
-    rw [ht, tR, Real.artanh_tanh] at h1
-    linarith
   have key : ∫ w in ball (0 : ℂ) t, Gt t ζ w ∂areaDisc =
       4 * π * Real.log (Real.cosh (R / 2) / Real.cosh (d / 2)) := by
-    have hsub : ball (0 : ℂ) t ⊆ 𝔻 := ball_subset_ball ht1.le
-    have h0𝔻 : (0 : ℂ) ∈ 𝔻 := mem_ball_self one_pos
-    -- the radial function with the same circle averages
-    have hpos : ∀ {r : ℝ}, 0 < r → Integrable (fun w ↦ gR r (dd 0 w)) areaDisc ∧
-        ∫ w, gR r (dd 0 w) ∂areaDisc = 4 * π * Real.log (Real.cosh (r / 2)) := by
-      intro r hr
-      refine ⟨Integrable.of_integral_ne_zero ?_, integral_gR hr h0𝔻⟩
-      rw [integral_gR hr h0𝔻]
-      have : 0 < Real.log (Real.cosh (r / 2)) :=
-        Real.log_pos (Real.one_lt_cosh.2 (by positivity))
-      positivity
-    set k : ℂ → ℝ := fun w ↦ if ζ = 0 then 0 else gR d (dd 0 w) with hk
-    have hkI : Integrable k areaDisc ∧
-        ∫ w, k w ∂areaDisc = 4 * π * Real.log (Real.cosh (d / 2)) := by
-      by_cases h : ζ = 0
-      · have : d = 0 := by rw [hd', h, norm_zero, Real.artanh_zero, mul_zero]
-        simp [hk, h, this]
-      · have : 0 < d := by
-          have := Real.artanh_pos ⟨norm_pos_iff.2 h, hζ1⟩
-          linarith
-        simp only [hk, ite_eq_right h]
-        exact hpos this
-    have hR0 : 0 < R := hR
-    set g : ℂ → ℝ := fun w ↦ gR R (dd 0 w) - k w with hg
-    have hgi : Integrable g areaDisc := (hpos hR0).1.sub hkI.1
-    have hval : ∀ w : ℂ, ‖w‖ < 1 → ∀ {r : ℝ}, gR r (dd 0 w) =
-        max 0 (Real.log (Real.tanh (r / 2)) - Real.log ‖w‖) := by
-      intro w hw r
-      have h1 : Real.tanh (dd 0 w / 2) = ‖w‖ := by
-        rw [dd, TauCeti.hyperbolicDist_def, TauCeti.pseudoHyperbolicExpr_zero_left,
-          mul_div_cancel_left₀ _ (two_ne_zero' ℝ),
-          Real.tanh_artanh ⟨by linarith [norm_nonneg w], hw⟩]
-      rw [gR, h1]
-    have hrad : ∀ w : ℂ, ‖w‖ < t → 0 < ‖w‖ →
-        g w = Real.log t - Real.log (max ‖w‖ ‖ζ‖) := by
-      intro w hw hw0
-      have hw1 := hw.trans ht1
-      rw [hg]
-      simp only [hval w hw1]
-      rw [← tR, ← ht, max_eq_right (sub_nonneg.2 (Real.log_le_log hw0 hw.le))]
-      by_cases hz : ζ = 0
-      · simp [hk, hz]
-      simp only [hk, ite_eq_right hz, hval w hw1, htd]
-      have hz0 : 0 < ‖ζ‖ := norm_pos_iff.2 hz
-      rcases le_total ‖ζ‖ ‖w‖ with h2 | h2
-      · rw [max_eq_left (sub_nonpos.2 (Real.log_le_log hz0 h2)), max_eq_left h2, sub_zero]
-      · rw [max_eq_right (sub_nonneg.2 (Real.log_le_log hw0 h2)), max_eq_right h2]
-        ring
-    have hgsupp : ∫ w in ball (0 : ℂ) t, g w ∂areaDisc = ∫ w, g w ∂areaDisc := by
-      refine setIntegral_eq_integral_of_ae_compl_eq_zero ?_
-      have h𝔻 : ∀ᵐ w ∂areaDisc, w ∈ 𝔻 := Measure.ae_smul_measure ae_mem_ball_hyperbolicArea _
-      filter_upwards [h𝔻] with w hw hwt
-      have hw1 := mem_ball_zero_iff.1 hw
-      have h1 : t ≤ ‖w‖ := not_lt.1 (mt mem_ball_zero_iff.2 hwt)
-      have : 0 < ‖w‖ := ht0.trans_le h1
-      have h2 : Real.log t ≤ Real.log ‖w‖ := Real.log_le_log ht0 h1
-      have h3 : k w = 0 := by
-        by_cases hz : ζ = 0
-        · simp [hk, hz]
-        simp only [hk, ite_eq_right hz, hval w hw1, htd]
-        exact max_eq_left (sub_nonpos.2 (Real.log_le_log (norm_pos_iff.2 hz)
-          (hζ'.le.trans h1)))
-      simp only [hg, h3, sub_zero, hval w hw1]
-      rw [← tR, ← ht]
-      exact max_eq_left (sub_nonpos.2 h2)
-    -- the Green function is integrable
-    obtain ⟨M, hM⟩ := restrict_le_volume (C := 1) (μ := areaDisc) (by rw [one_smul])
-      (t := t) ⟨ht0, ht1⟩
-    have hfin : IsFiniteMeasure (areaDisc.restrict (ball 0 t)) := by
-      refine ⟨?_⟩
-      have := hM (ball 0 t)
-      rw [Measure.restrict_apply_self] at this
-      rw [Measure.restrict_apply_univ]
-      exact this.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top measure_ball_lt_top)
-    have hGi : IntegrableOn (fun w ↦ Gt t w ζ) (ball 0 t) areaDisc := by
-      have hmem : ∀ᵐ w ∂areaDisc.restrict (ball 0 t), w ∈ ball (0 : ℂ) t :=
-        ae_restrict_mem measurableSet_ball
-      have h1 : IntegrableOn (fun w ↦ Real.log ‖(t : ℂ) ^ 2 - conj ζ * w‖) (ball 0 t)
-          areaDisc := by
-        have hc : ContinuousOn (fun w ↦ Real.log ‖(t : ℂ) ^ 2 - conj ζ * w‖)
-            (closedBall 0 t) := by
-          refine ContinuousOn.log (by fun_prop) fun w hw ↦ norm_ne_zero_iff.2 ?_
-          have h2 : ‖w‖ * ‖ζ‖ < t * t := by
-            refine (mul_le_mul_of_nonneg_right (mem_closedBall_zero_iff.1 hw)
-              (norm_nonneg ζ)).trans_lt (mul_lt_mul_of_pos_left hζ' ht0)
-          intro h3
-          have h4 := congrArg norm (sub_eq_zero.1 h3)
-          rw [norm_pow, norm_mul, Complex.norm_conj, Complex.norm_real,
-            Real.norm_of_nonneg ht0.le] at h4
-          nlinarith
-        obtain ⟨B, hB⟩ := (isCompact_closedBall (0 : ℂ) t).exists_bound_of_continuousOn hc
-        exact Integrable.of_bound (Measurable.aestronglyMeasurable (by fun_prop)) B
-          (hmem.mono fun w hw ↦ hB w (ball_subset_closedBall hw))
-      have h2 := integrable_log_norm_sub hM hmem ζ
-      refine Integrable.congr ((h1.sub (integrable_const (Real.log t))).sub h2) ?_
-      have h3 : ∀ᵐ w ∂areaDisc.restrict (ball 0 t), w ≠ ζ := by
-        have : ∀ᵐ w ∂volume, w ≠ ζ := volume.ae_ne ζ
-        have hac : areaDisc.restrict (ball 0 t) ≪ volume :=
-          (Measure.absolutelyContinuous_of_le hM).trans (Measure.smul_absolutelyContinuous)
-        exact hac.ae_le this
-      filter_upwards [hmem, h3] with w hw hwz
-      rw [Gt_comm, Gt_eq hζ' (mem_ball_zero_iff.1 hw).le hwz.symm, Pi.sub_apply, Pi.sub_apply,
-        norm_sub_rev ζ w]
-      congr 3
-      rw [← Complex.norm_conj]
-      simp [mul_comm]
-    have hpolar : ∀ {f : ℂ → ℝ}, IntegrableOn f (ball 0 t) areaDisc →
-        ∫ w in ball (0 : ℂ) t, f w ∂areaDisc = ∫ r in (0 : ℝ)..t, (2 * π * r) •
-          Real.circleAverage (fun w ↦ 4 * (1 - ‖w‖ ^ 2)⁻¹ ^ 2 * f w) 0 r := by
-      intro f hf
-      rw [setIntegral_areaDisc measurableSet_ball hsub]
-      refine setIntegral_ball_eq_intervalIntegral_circleAverage 0 ht0.le ?_
-      have hm : Measurable fun z : ℂ ↦ ENNReal.ofReal ((1 - ‖z‖ ^ 2)⁻¹ ^ 2) := by fun_prop
-      rw [IntegrableOn, areaDisc, Measure.restrict_smul, hyperbolicArea,
-        restrict_withDensity measurableSet_ball, Measure.restrict_restrict_of_subset hsub] at hf
-      have h1 := (hf.smul_measure_nnreal (c := (4 : ℝ≥0)⁻¹))
-      rw [smul_smul, inv_mul_cancel₀ (by norm_num), one_smul,
-        integrable_withDensity_iff_integrable_smul' hm
-          (.of_forall fun _ ↦ ENNReal.ofReal_lt_top)] at h1
-      refine IntegrableOn.congr_fun (Integrable.const_mul h1 4) (fun w _ ↦ ?_)
-        measurableSet_ball
-      simp only [ENNReal.toReal_ofReal (sq_nonneg (1 - ‖w‖ ^ 2)⁻¹), smul_eq_mul]
-      ring
     have hsymm : ∫ w in ball (0 : ℂ) t, Gt t ζ w ∂areaDisc =
         ∫ w in ball (0 : ℂ) t, Gt t w ζ ∂areaDisc := by
       simp only [Gt_comm t ζ]
     have hcirc : ∫ w in ball (0 : ℂ) t, Gt t w ζ ∂areaDisc =
         ∫ w in ball (0 : ℂ) t, g w ∂areaDisc := by
-      rw [hpolar hGi, hpolar hgi.integrableOn]
+      rw [setIntegral_ball_areaDisc ht0.le ht1.le (integrableOn_Gt ht1 hζ'),
+        setIntegral_ball_areaDisc ht0.le ht1.le hgi.integrableOn]
       refine intervalIntegral.integral_congr_ae ?_
       filter_upwards [volume.ae_ne t] with r hrt hr
       rw [uIoc_of_le ht0.le] at hr
@@ -741,30 +766,26 @@ theorem torsion {R : ℝ} (hR : 0 < R) {ζ : ℂ} (hζ : ζ ∈ ball (0 : ℂ) (
       refine Real.circleAverage_const_on_circle fun w hw ↦ ?_
       have hw' := hnorm w hw
       rw [hrad w (hw'.trans_lt hrt') (hw' ▸ hr0), hw']
-    rw [hsymm, hcirc, hgsupp]
-    simp only [hg]
-    rw [integral_sub (hpos hR0).1 hkI.1, (hpos hR0).2, hkI.2,
-      Real.log_div (Real.cosh_pos _).ne' (Real.cosh_pos _).ne']
-    ring
+    rw [hsymm, hcirc, hgsupp, hgint]
   refine ⟨key, key.trans_le ?_⟩
-  have h1 : Real.cosh (R / 2) ≤ Real.cosh (d / 2) * Real.exp ((R - d) / 2) := by
-    have h2 : R / 2 = d / 2 + (R - d) / 2 := by ring
-    have h3 := Real.sinh_lt_cosh (d / 2)
-    have h4 := Real.sinh_nonneg_iff.2 (show 0 ≤ (R - d) / 2 by linarith)
-    rw [h2, Real.cosh_add, ← Real.cosh_add_sinh ((R - d) / 2), mul_add]
-    exact add_le_add le_rfl (mul_le_mul_of_nonneg_right h3.le h4)
+  have hdR : d < R := by
+    have h1 : Real.tanh (d / 2) < Real.tanh (R / 2) := by
+      rw [hd, tanh_dd_zero_div_two (hζ'.trans ht1)]
+      exact hζ'
+    linarith [Real.tanh_strictMono.lt_iff_lt.1 h1]
   have h5 : Real.log (Real.cosh (R / 2) / Real.cosh (d / 2)) ≤ (R - d) / 2 := by
-    rw [Real.log_le_iff_le_exp (div_pos (Real.cosh_pos _) (Real.cosh_pos _)),
-      div_le_iff₀' (Real.cosh_pos _)]
-    exact h1
+    have h := log_cosh_add_le (d / 2) (show 0 ≤ (R - d) / 2 by linarith)
+    rw [show d / 2 + (R - d) / 2 = R / 2 by ring] at h
+    rw [Real.log_div (Real.cosh_pos _).ne' (Real.cosh_pos _).ne']
+    linarith
   have h6 := mul_le_mul_of_nonneg_left h5 (show 0 ≤ 4 * π by positivity)
   linarith
 
 /-- B4: Jensen's inequality for a holomorphic function with prescribed zeros. -/
 theorem jensen_fun {s : ℝ} (hs : 0 < s) {f : ℂ → ℂ} (hf : AnalyticOnNhd ℂ f (closedBall 0 s))
     (h0 : f 0 ≠ 0) (Z : Finset ℂ) (hZ : ∀ a ∈ Z, a ∈ ball (0 : ℂ) s ∧ f a = 0) :
-    Real.log ‖f 0‖ + ∑ a ∈ Z, Real.log (s / ‖a‖) ≤ Real.circleAverage
-    (fun z ↦ Real.log ‖f z‖) 0 s  := by
+    Real.log ‖f 0‖ + ∑ a ∈ Z, Real.log (s / ‖a‖) ≤
+      Real.circleAverage (fun z ↦ Real.log ‖f z‖) 0 s := by
   have habs : |s| = s := abs_of_pos hs
   have hf' : AnalyticOnNhd ℂ f (closedBall 0 |s|) := by rwa [habs]
   rw [hf'.circleAverage_log_norm h0, add_comm]
@@ -823,9 +844,10 @@ theorem jensen_fun {s : ℝ} (hs : 0 < s) {f : ℂ → ℂ} (hf : AnalyticOnNhd 
       exact Or.inr hu
 
 /-- N2: the class `IsDW c C` is invariant under the automorphisms `discInvolution a`. -/
-theorem isDW_comp {c C : ℝ≥0} {φ : ℂ → ℝ} {μ : Measure ℂ} (h : IsDW c C φ μ) {a : ℂ} (ha : a ∈ 𝔻) :
+theorem isDW_comp {c C : ℝ≥0} {φ : ℂ → ℝ} {μ : Measure ℂ} (h : IsDW c C φ μ) {a : ℂ}
+    (ha : a ∈ 𝔻) :
     IsDW c C (φ ∘ AnalysisToolkit.discInvolution a)
-      ((μ.restrict 𝔻).map (AnalysisToolkit.discInvolution a))  := by
+      ((μ.restrict 𝔻).map (AnalysisToolkit.discInvolution a)) := by
   have ha1 := mem_ball_zero_iff.1 ha
   set ψ := discInvolution a with hψ
   have hψm : Measurable ψ := by
@@ -835,7 +857,7 @@ theorem isDW_comp {c C : ℝ≥0} {φ : ℂ → ℝ} {μ : Measure ℂ} (h : IsD
     discInvolution_discInvolution ha1 (mem_ball_zero_iff.1 hz).le
   have hψc : ContinuousOn ψ 𝔻 := (differentiableOn_discInvolution ha1).continuousOn
   have hres : areaDisc.restrict 𝔻 = areaDisc :=
-    Measure.restrict_eq_self_of_ae_mem (Measure.ae_smul_measure ae_mem_ball_hyperbolicArea _)
+    Measure.restrict_eq_self_of_ae_mem ae_mem_areaDisc
   have hmap : ∀ k : ℝ≥0, ((k • areaDisc).restrict 𝔻).map ψ = k • areaDisc := by
     intro k
     rw [Measure.restrict_smul, hres, Measure.map_smul, areaDisc, Measure.map_smul,
