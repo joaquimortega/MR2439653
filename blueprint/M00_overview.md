@@ -1,4 +1,4 @@
-# Blueprint: overview (M01-M16 reviewed: reviews rv2, rv3, rv4)
+# Blueprint: overview (M01-M16 reviewed: reviews rv2, rv3, rv4; M17: rv7, rv8)
 
 Rule of the owner: follow the argument of the paper, prove everything down to the axioms unless the quoted literature is very heavy. Deviations are listed at the end and in NOTEBOOK.md.
 Paper: `literature/2008BLMS.pdf` (authoritative). Definitions: `FiniteRiemannSurfaces/Defs.lean`, reviewed in `reviews/rv1_defs.md`.
@@ -21,9 +21,10 @@ Paper: `literature/2008BLMS.pdf` (authoritative). Definitions: `FiniteRiemannSur
 | M14 Densities | (1.1) on S against the disc densities, core of S included | p. 885 | M01, M03-M05, M08, M13 (Basic, Kernel) | gap of the paper: averaging and barriers |
 | M15 Main | Theorem 1 | Thm. 1 | M01-M14 | paper |
 | M16 Lp | Theorems 16 and 17 | §4 | M15, LpNorm (after M10, M11, M13) | paper "mutatis mutandis" |
+| M17 Solvable | the equation has a solution for every form | Lemma 3, first sentence | M01, M02, cut-offs of M10, M11 | new; as in the proof of Thm. 6 |
 
 ## Known deviations and gaps
 - N-01: factor 1/pi in (1.1). N-02: the core of S in the sup and inf.
 - Lemma 10 is false as printed ("all" must be "at least one"), so the deduction of Theorem 9 needs a repair (M12).
-- Lemma 3, first sentence (any form, no bound) is not used in the paper with that generality; not included (N-12).
+- Lemma 3, first sentence (any form, no bound) is not used in the paper with that generality. Added later: [`M17_Solvable.md`](M17_Solvable.md), N-12.
 - The disc density theorems are quoted by the paper; no finished project has them in sup norm. M13 proves them; no hypothesis from the literature is needed.

@@ -5,7 +5,7 @@ and `Classical.choice`, and that the Lean kernel accepts it.
 
 | File | Role |
 |---|---|
-| `../FRSChallenge.lean` | **The self-contained file with the main results**: imports only `Mathlib`, contains the definitions and the 15 statements of `FiniteRiemannSurfaces/Final.lean` with `sorry`. Generated. |
+| `../FRSChallenge.lean` | **The self-contained file with the main results**: imports only `Mathlib`, contains the definitions and the 18 statements of `FiniteRiemannSurfaces/Final.lean` with `sorry`. Generated. |
 | `../FRSSolution.lean` | Imports the project. |
 | `challenge.json` | Input of the generator. |
 | `config.json`, `last_run.log` | Configuration (generated) and log of the last run. |
@@ -16,5 +16,5 @@ lake build FRSChallenge
 scripts/run_comparator.sh
 ```
 
-The last command runs all the theorems together. With parts, for example `scripts/run_comparator.sh theorem1A,theorem1B theorem16`, it makes one run for each part and joins the logs. If the kernel check runs out of memory, `scripts/KernelProfile.lean`
+The last command runs all the theorems together; with `--split N` it checks them in `N` parts and says if the parts cover the list. `scripts/check_constants.sh` compares the constants of the two files. If the kernel check runs out of memory, `scripts/KernelProfile.lean`
 finds the expensive proof. `lake comparator` needs `bubblewrap`; the wrapper `scripts/bwrap-pkgs` is only needed when `.lake/packages` is a symlink to a directory outside the project.

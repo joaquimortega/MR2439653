@@ -207,6 +207,13 @@ structure IsAdm (K : Set X) (ω : Form01 X) : Prop where
   /-- The coefficients are locally bounded. -/
   bdd : ∀ e ∈ charts X, ∀ L ⊆ e.source, IsCompact L → ∃ M : ℝ, ∀ x ∈ L, ‖ω.coeff e x‖ ≤ M
 
+/-- Measurable and locally bounded coefficients on `U`. -/
+structure IsLocBddOn (U : Set X) (ω : Form01 X) : Prop where
+  /-- The coefficients are measurable on `U`. -/
+  meas : ∀ e ∈ charts X, Measurable ((e.target ∩ e.symm ⁻¹' U).indicator (ω.coeff e ∘ e.symm))
+  /-- The coefficients are bounded on the compact subsets of `U`. -/
+  bdd : ∀ e ∈ charts X, ∀ L ⊆ e.source ∩ U, IsCompact L → ∃ M : ℝ, ∀ x ∈ L, ‖ω.coeff e x‖ ≤ M
+
 end Form01
 
 /-- `∂̄u = ω` on `S`, for functions that are real differentiable. -/

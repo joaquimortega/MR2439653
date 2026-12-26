@@ -16,6 +16,8 @@ public import FiniteRiemannSurfaces.GoodPair
 public import FiniteRiemannSurfaces.Multiplier
 public import FiniteRiemannSurfaces.Dbar
 public import FiniteRiemannSurfaces.CutOff
+public import FiniteRiemannSurfaces.Lemma3.DiscSolvable
+public import FiniteRiemannSurfaces.Solvable
 public import FiniteRiemannSurfaces.MultiplierLp
 public import FiniteRiemannSurfaces.Interpolation
 public import FiniteRiemannSurfaces.WeakLimits

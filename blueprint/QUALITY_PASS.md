@@ -20,3 +20,7 @@ and `qp_limits.md`, with the candidates for a common library.
 * **Q4, proofs: changed.** The 88 declarations with more than 100 lines were split; none is left.
 * **Q5, names and doc comments: changed.** Every declaration has a doc comment, private ones included.
 * **Q6, blueprint.** The proof documents M01–M16 are the plans; they may name helpers that were not used.
+
+## Addition of 26 December 2026 (first sentence of Lemma 3)
+Two new files (`Solvable.lean`, `Lemma3/DiscSolvable.lean`) and three general lemmas in `Forms/Weak.lean`; 114 files, about 47000 lines. The same checks on the final tree: no warnings, `#lint` without errors (1769 declarations), standard axioms, no declaration above 100 lines; `FRSChallenge` has the 18 intended `sorry`s.
+No public statement changed, except `isWeakDbarSol_iUnion`, which lost two hypotheses.

@@ -17,7 +17,8 @@ quotes for the unit disc (the weighted `∂̄` estimates, the multiplier, the de
 | Paper | Lean | Proof |
 |---|---|---|
 | Theorem 1 (A), (B): interpolation and sampling in terms of densities | `FRS.Final.theorem1A`, `FRS.Final.theorem1B` | `Main.lean`, `Density/` |
-| Lemma 3: `∂̄` for data with compact support | `FRS.Final.lemma3` | `Lemma3.lean` |
+| Lemma 3, first sentence: `∂̄u = ω` has a solution for every form | `FRS.Final.lemma3_solvable`, `lemma3_solvable_weak`, `lemma3_solvable_iff` | `Solvable.lean` |
+| Lemma 3, second sentence: bounded linear solutions for data with compact support | `FRS.Final.lemma3` | `Lemma3.lean` |
 | Proposition 4: functions with one zero | `FRS.Final.proposition4` | `Blaschke.lean` |
 | Lemma 5: the multiplier | `FRS.Final.lemma5` | `Multiplier.lean` |
 | Theorem 6: weighted uniform estimates for `∂̄` | `FRS.Final.theorem6` | `Dbar.lean` |
@@ -31,7 +32,8 @@ quotes for the unit disc (the weighted `∂̄` estimates, the multiplier, the de
 | Theorem 17: `L^p` estimates for `∂̄`, `1 ≤ p < ∞` | `FRS.Final.theorem17` | `Lp.lean` |
 | The density theorems in the unit disc, `1 ≤ p ≤ ∞` | `FRS.Disc.disc_interpWith_iff`, `disc_interpolating_iff`, `disc_sampling_iff` | `Disc/` |
 
-Not included: the first sentence of Lemma 3 (a solution without bounds for every form), which the paper does not use.
+The first sentence of Lemma 3 (added on 26 December 2026) is not used in the rest of the paper. "Every form" means: smooth forms, with smooth solutions; forms with measurable, locally bounded coefficients, with continuous solutions in the sense of distributions; and, in general, the equation
+has a solution in the sense of distributions if and only if the coefficients of the form are locally integrable (this is necessary by definition; the theorem says that it is sufficient).
 
 ## Errors found in the paper
 
@@ -46,7 +48,7 @@ The corrected paper is [`fixed/finite_riemann_surfaces_fixed.pdf`](fixed/finite_
 
 ## Statements
 
-- The definitions of the final statements are in [`Defs.lean`](FiniteRiemannSurfaces/Defs.lean), except those of forms ([`Forms/Basic.lean`](FiniteRiemannSurfaces/Forms/Basic.lean)), associated weights ([`Extension.lean`](FiniteRiemannSurfaces/Extension.lean))
+- The definitions of the final statements are in [`Defs.lean`](FiniteRiemannSurfaces/Defs.lean), except those of forms, smooth and locally bounded ([`Forms/Basic.lean`](FiniteRiemannSurfaces/Forms/Basic.lean)), associated weights ([`Extension.lean`](FiniteRiemannSurfaces/Extension.lean))
   and weak limits ([`WeakLimits/Defs.lean`](FiniteRiemannSurfaces/WeakLimits/Defs.lean)). The statements are in [`Final.lean`](FiniteRiemannSurfaces/Final.lean).
 - `S` is an open connected subset of a compact connected Riemann surface `X` (for example its double), bounded by finitely many disjoint curves with annular coordinates.
 - The Poincaré metric is the Kobayashi–Royden metric, with curvature `-1`, defined with holomorphic discs. The Green function is the supremum of the Perron family.
@@ -62,16 +64,16 @@ The corrected paper is [`fixed/finite_riemann_surfaces_fixed.pdf`](fixed/finite_
 | `OrtegaCerdaMultipliers/` | the formalization of J. Ortega-Cerdà, *Multipliers and weighted ∂̄-estimates* (MR1949832), used for the unit disc; see [`VENDORED.md`](OrtegaCerdaMultipliers/VENDORED.md) |
 | `FRSChallenge.lean`, `FRSSolution.lean`, `comparator/` | self-contained statements of the main results and the comparator check |
 | `blueprint/` | one detailed proof document per module |
-| `reviews/` | independent reviews: definitions (rv1), proof documents (rv2–rv4), statements (rv5), corrected paper (rv6) |
+| `reviews/` | independent reviews: definitions (rv1), proof documents (rv2–rv4), statements (rv5), corrected paper (rv6), first sentence of Lemma 3 (rv7, rv8) |
 | `NOTEBOOK.md` | errors, gaps, clarifications and simplifications found in the paper |
 | `fixed/` | the corrected paper (the TeX and the red-marked version are kept locally) |
 
 ## Checks
 
-- [comparator](https://github.com/leanprover/comparator) accepts the 15 theorems of `FRS.Final` ("Your solution is okay!", one run with 12 GB). `FRSChallenge.lean` states them with Mathlib only. See [`comparator/README.md`](comparator/README.md) and the log `comparator/last_run.log`.
+- [comparator](https://github.com/leanprover/comparator) accepts the 18 theorems of `FRS.Final` ("Your solution is okay!", one run with 12 GB). `FRSChallenge.lean` states them with Mathlib only. See [`comparator/README.md`](comparator/README.md) and the log `comparator/last_run.log`.
 - `lake build` gives no warning in `FiniteRiemannSurfaces/` (Mathlib standard linter set) and `#lint` finds nothing. See [`blueprint/QUALITY_PASS.md`](blueprint/QUALITY_PASS.md).
 - The axioms of all the constants of the project are `propext`, `Classical.choice` and `Quot.sound`.
-- The formalization has 112 files and about 45800 lines, without the vendored code.
+- The formalization has 114 files and about 47000 lines, without the vendored code.
 
 ## Building
 

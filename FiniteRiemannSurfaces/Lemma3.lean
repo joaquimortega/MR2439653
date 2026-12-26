@@ -391,8 +391,6 @@ private theorem weak_sol (hS : IsOpen S) (hω : ω.IsAdm K) {e : OpenPartialHome
     congr 2
     exact Subset.antisymm (fun x hx ↦ P.mem_or_far hx)
       (union_subset P.subset inter_subset_left)
-  have hu : ContinuousOn (P.sol ω ∘ e.symm) (e.target ∩ e.symm ⁻¹' S) :=
-    (P.continuousOn_sol hS hω).comp (e.continuousOn_symm.mono inter_subset_left) fun _ h ↦ h.2
   have hgi : LocallyIntegrableOn g e.target := P.locallyIntegrableOn_cutoff hω he
   have h₁ : IsWeakDbarSol Ω₁ (P.sol ω ∘ e.symm) g := by
     set φ : OpenPartialHomeomorph ℂ ℂ := e.symm.trans P.τ
@@ -428,10 +426,8 @@ private theorem weak_sol (hS : IsOpen S) (hω : ω.IsAdm K) {e : OpenPartialHome
     refine ((P.differentiableOn_far_chart hω he).isWeakDbarSol_zero h₂o).congr
       h₂o.measurableSet (eqOn_refl _ _) fun z hz ↦ ?_
     simp [hg, P.χ_eq_zero_of_far hz.2]
-  rw [hΩ, union_eq_iUnion] at hu ⊢
-  refine isWeakDbarSol_iUnion (Bool.forall_bool.2 ⟨h₂o, h₁o⟩) hu (hgi.mono_set ?_)
-    (Bool.forall_bool.2 ⟨h₂, h₁⟩)
-  exact iUnion_subset (Bool.forall_bool.2 ⟨inter_subset_left, inter_subset_left⟩)
+  rw [hΩ, union_eq_iUnion]
+  exact isWeakDbarSol_iUnion (Bool.forall_bool.2 ⟨h₂o, h₁o⟩) (Bool.forall_bool.2 ⟨h₂, h₁⟩)
 
 omit [T2Space X] [CompactSpace X] [ConnectedSpace X] in
 /-- The bound of one local solution by the length of the form on `K`. -/

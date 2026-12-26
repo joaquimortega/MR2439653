@@ -4,7 +4,7 @@ File `FiniteRiemannSurfaces/Lemma3.lean` (split in `Lemma3/Pole.lean`, `Local.le
 Steps 0-6 and 7a-7c are compiled in `scratch/L3*.lean` [C]. Here: the assembly (Step 7), the extension to measurable data, and the Cousin problem with bounds, with complete paper proofs.
 
 ## Notes on the statement of the paper
-- The first sentence of Lemma 3 (a solution for *every* smooth ω, no bound) is **not** proved: the paper applies the lemma only to forms with compact support (Lemma 5, Theorem 6, Section 4). It would need Runge's theorem.
+- The first sentence of Lemma 3 (a solution for *every* smooth ω, no bound) is not in this module: the paper applies the lemma only to forms with compact support (Lemma 5, Theorem 6, Section 4). It is proved in [`M17_Solvable.md`](M17_Solvable.md).
 - The constant depends on `K`. A constant uniform in `K` is not claimed (the paper writes `C_K`).
 - Hypothesis `closure S ≠ univ` instead of a `FiniteSurface`; it holds by `FiniteSurface.exists_notMem_closure` [C, L3Closure].
 - **Addition to the overview:** `exists_bounded_cousin`, used by M06 (periods, function vanishing at one point) and by M09 (Cousin II of Lemma 5). It is stated for `IsCompact (closure S)`, `HasFunction (closure S)` and `HasCompactDbar S`, so that M09 can use it for every good pair, `𝔻 ⊆ ℂ` included.

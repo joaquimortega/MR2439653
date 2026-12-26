@@ -7,6 +7,7 @@ module
 
 public import FiniteRiemannSurfaces.Main
 public import FiniteRiemannSurfaces.Lp
+public import FiniteRiemannSurfaces.Solvable
 
 /-!
 # The results of the paper
@@ -40,6 +41,29 @@ theorem lemma3 (S : FiniteSurface X) {K : Set X} (hK : IsCompact K) (hKS : K ⊆
         ∀ x, ENNReal.ofReal ‖T ω x‖ ≤ 12 * m * ⨆ y ∈ K, ω.length S.carrier y := by
   obtain ⟨p, hp⟩ := S.exists_notMem_closure
   exact exists_dbar_operator S.isOpen_carrier (fun h ↦ hp (h ▸ mem_univ p)) hK hKS
+
+/-- **Lemma 3**, first sentence: for every smooth `(0,1)`-form `ω` on `S` there is a smooth
+solution of `∂̄u = ω` on `S`. -/
+theorem lemma3_solvable (S : FiniteSurface X) {ω : Form01 X} (hω : ω.IsSmoothOn S.carrier) :
+    ∃ u : X → ℂ, IsSmoothOn S.carrier u ∧ IsDbarSol S.carrier u ω :=
+  exists_isDbarSol_of_isSmoothOn S hω
+
+/-- **Lemma 3**, first sentence, for rough data: if the coefficients of `ω` are measurable and
+locally bounded on `S`, then `∂̄u = ω` has a continuous solution on `S` in the sense of
+distributions. -/
+theorem lemma3_solvable_weak (S : FiniteSurface X) {ω : Form01 X}
+    (hω : ω.IsLocBddOn S.carrier) :
+    ∃ u : X → ℂ, ContinuousOn u S.carrier ∧ IsWeakSol S.carrier u ω :=
+  exists_isWeakSol_of_isLocBddOn S hω
+
+/-- **Lemma 3**, first sentence, sharp form: the equation `∂̄u = ω` has a solution on `S` in the
+sense of distributions if and only if it makes sense, that is, if the coefficients of `ω` are
+locally integrable on `S`. (The local integrability is a part of the definition of a solution; the
+content is that it is sufficient.) -/
+theorem lemma3_solvable_iff (S : FiniteSurface X) (ω : Form01 X) :
+    (∃ u, IsWeakSol S.carrier u ω) ↔ ∀ e ∈ charts X,
+      LocallyIntegrableOn (ω.coeff e ∘ e.symm) (e.target ∩ e.symm ⁻¹' S.carrier) :=
+  exists_isWeakSol_iff S ω
 
 /-- **Proposition 4**: for every `z` there is a holomorphic function `h` on `S` with one simple
 zero, at `z`, and `|log |h| + g(z, ·)| ≤ C`, where `C` does not depend on `z`. -/

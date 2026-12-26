@@ -25,7 +25,9 @@ Ortega-Cerdà, *Interpolating and sampling sequences in finite Riemann surfaces*
   function, but the density (1.1) uses the positive one.
 - **N-11, deviation.** The collar theorem (§2.1) is replaced by a localization argument near the ends (Schwarz-Pick and one bounded nonconstant function near the closure of `S`), because uniformization is not available
   (`blueprint/M04_Collar.md`).
-- **N-12, not included.** First sentence of Lemma 3 (a solution without bounds for every form): needs Runge; the paper uses the lemma only for compact support.
+- **N-12, clarification.** First sentence of Lemma 3 (a solution for every form): the paper refers to Scheinberg ([10, Prop. 7.1–7.4]). For a finite surface neither that result nor Runge's theorem is needed: near each boundary curve the surface is an annulus, one cuts off the form there and solves the
+  equation in the unit disc (exhaustion by discs and Taylor polynomials), and what is left has compact support, so the second sentence of the lemma applies. This is the argument of the proof of Theorem 6. The paper does not say what a form is there: `lemma3_solvable` is for smooth forms,
+  `lemma3_solvable_weak` for measurable, locally bounded coefficients, and `lemma3_solvable_iff` says that local integrability of the coefficients, which is necessary by the definition of a solution in the sense of distributions, is sufficient. (Added on 26 December 2026; before, the sentence was not formalized, as the paper does not use it.)
 - **N-13, restriction.** Theorems 6 and 17 are stated for smooth forms, with classical solutions; the paper does not state the regularity of the data. This is enough for every use in the paper.
 - **N-14, clarification.** Theorem 17: the paper writes `C = C(p, S)`. The constant must depend also on the bounds of the Laplacian (`ε`, `M`); in Lean it is chosen after `φ`, as in Theorem 6 ("There is a constant `C`" after `φ` is
   given), so uniformity over the weights with the same bounds is not claimed.

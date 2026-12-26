@@ -20,8 +20,9 @@ project:
     Lemma 10 is false as printed and is proved in a corrected form; the densities (1.1) have the
     missing factor 1/π.
 
-    Not proved here: the first sentence of Lemma 3 (a solution without bounds for every form), which the
-    paper does not use.
+    The first sentence of Lemma 3 (the ∂̄-equation has a solution for every form) is proved for smooth
+    forms, for measurable and locally bounded forms, and in the sharp form: there is a solution in the
+    sense of distributions if and only if the coefficients are locally integrable.
 
     Techniques. The proofs follow the paper: solution of the ∂̄-equation with estimates near the ends of
     the surface, functions with one zero, a multiplier, localization of interpolation and sampling at the
@@ -46,7 +47,7 @@ sources:
     authors: ["Joaquim Ortega-Cerdà"]
     id: "doi:10.1112/blms/bdn071"
     type: "article"
-    location: "all the paper, except the first sentence of Lemma 3"
+    location: "all the paper"
     relationship: "formalizes"
     note: >-
       The printed version is authoritative, except for the errors recorded in NOTEBOOK.md.
@@ -65,15 +66,33 @@ classification:
 
 status:
   scope: >-
-    Proved: all the numbered results of the paper, as corrected in NOTEBOOK.md, except the first sentence of
-    Lemma 3. About 45800 lines in FiniteRiemannSurfaces/ (112 files), plus the vendored project
+    Proved: all the numbered results of the paper, as corrected in NOTEBOOK.md.
+    About 47000 lines in FiniteRiemannSurfaces/ (114 files), plus the vendored project
     OrtegaCerdaMultipliers/ (44 files); no sorry, axiom or native_decide; no linter
-    warning with the Mathlib standard set; 15 main theorems checked by lake comparator.
+    warning with the Mathlib standard set; 18 main theorems checked by lake comparator.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: ["propext", "Classical.choice", "Quot.sound"]
   main_results:
     - declaration: "FRS.Final.lemma3"
+      file: "FiniteRiemannSurfaces/Final.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FRS.Final.lemma3_solvable"
+      file: "FiniteRiemannSurfaces/Final.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FRS.Final.lemma3_solvable_weak"
+      file: "FiniteRiemannSurfaces/Final.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "FRS.Final.lemma3_solvable_iff"
       file: "FiniteRiemannSurfaces/Final.lean"
       sorry_count: 0
       axioms: ["propext", "Classical.choice", "Quot.sound"]
@@ -172,7 +191,8 @@ automation:
       tool_setup: >-
         One coordinator session: design, definitions, statements, a proof document per module, merging,
         the corrected paper. Independent referee agents for the definitions, the proof documents, the
-        statements and the corrected paper (reviews/rv1–rv6). Each agent worked in its own git worktree with
+        statements and the corrected paper (reviews/rv1–rv6), and for the first sentence of Lemma 3, added on
+        26 December 2026 (rv7, rv8). Each agent worked in its own git worktree with
         a memory-capped build wrapper; a script checked at every merge that no reviewed statement changed.
       cost:
         wall_time: "about 14 hours, including pauses for usage limits"
@@ -195,14 +215,15 @@ fidelity:
     S is an open subset of a compact Riemann surface, with annular coordinates at the boundary curves. The
     Poincaré metric is defined with holomorphic discs (Kobayashi–Royden) and the Green function by Perron's
     method. Weights are continuous, and their Laplacian is a measure. Theorems 6 and 17 are for smooth forms
-    with smooth solutions. In Theorems 16 and 17 the hypothesis is Δφ = A + ν with εA ≤ ν ≤ MA, and the
+    with smooth solutions. The first sentence of Lemma 3 ("any form") is stated for smooth, for locally
+    bounded and for locally integrable coefficients. In Theorems 16 and 17 the hypothesis is Δφ = A + ν with εA ≤ ν ≤ MA, and the
     density is that of ν. The associated weights of Definition 8 are the weights at bounded distance from φ
     with the same Laplacian near the boundary. Lemma 10 is corrected. NOTEBOOK.md has the details.
 
 review:
   status: "agent-reviewed"
   reviewers:
-    - "Independent Claude Opus 5.6 referee agents (reviews/rv1–rv6)"
+    - "Independent Claude Opus 5.6 referee agents (reviews/rv1–rv8)"
   notes: >-
     The definitions, the statements and the proof documents were reviewed before implementation, and the
     corrected paper after it. The main statements are checked by lake comparator against the self-contained

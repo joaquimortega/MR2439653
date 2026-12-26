@@ -165,11 +165,20 @@ end Form01
 
 /-! ### The weak equation in the plane -/
 
+/-- A function which is locally integrable on each of a family of open sets is locally integrable
+on their union. -/
+private theorem locallyIntegrableOn_iUnion {ι : Type*} {Ω : ι → Set ℂ} (hΩ : ∀ i, IsOpen (Ω i))
+    {f : ℂ → ℂ} (h : ∀ i, LocallyIntegrableOn f (Ω i)) : LocallyIntegrableOn f (⋃ i, Ω i) := by
+  intro x hx
+  obtain ⟨i, hi⟩ := mem_iUnion.1 hx
+  rw [(isOpen_iUnion hΩ).nhdsWithin_eq hx, ← (hΩ i).nhdsWithin_eq hi]
+  exact h i x hi
+
 /-- Glueing: the weak equation holds on a union of open sets if it holds on each of them. -/
-theorem isWeakDbarSol_iUnion {ι : Type*} {Ω : ι → Set ℂ} (hΩ : ∀ i, IsOpen (Ω i)) {u g : ℂ → ℂ}
-    (hu : ContinuousOn u (⋃ i, Ω i)) (hg : LocallyIntegrableOn g (⋃ i, Ω i))
-    (h : ∀ i, IsWeakDbarSol (Ω i) u g) : IsWeakDbarSol (⋃ i, Ω i) u g := by
-  have hu' := hu.locallyIntegrableOn (μ := volume) (isOpen_iUnion hΩ).measurableSet
+theorem isWeakDbarSol_iUnion {ι : Type*} {Ω : ι → Set ℂ} (hΩ : ∀ i, IsOpen (Ω i))
+    {u g : ℂ → ℂ} (h : ∀ i, IsWeakDbarSol (Ω i) u g) : IsWeakDbarSol (⋃ i, Ω i) u g := by
+  have hu' := locallyIntegrableOn_iUnion hΩ fun i ↦ (h i).1
+  have hg := locallyIntegrableOn_iUnion hΩ fun i ↦ (h i).2.1
   refine ⟨hu', hg, fun α hα hc hs ↦ ?_⟩
   obtain ⟨f, hf⟩ := SmoothPartitionOfUnity.exists_isSubordinate 𝓘(ℝ, ℂ) (isClosed_tsupport α) Ω
     hΩ hs
@@ -243,16 +252,43 @@ theorem contDiff_indicator_of_compact {n : WithTop ℕ∞} {a : ℂ → ℂ} {Ω
   · refine (contDiffAt_const (c := (0 : ℂ))).congr_of_eventuallyEq ?_
     filter_upwards [hL.isClosed.isOpen_compl.mem_nhds hz] with y hy using hs y hy
 
-/-- The weak equation is invariant under a biholomorphic change of variables, if the new datum is
-locally integrable. -/
-theorem isWeakDbarSol_comp_of_locallyIntegrableOn (φ : OpenPartialHomeomorph ℂ ℂ)
+/-- Local integrability is invariant under a biholomorphic change of variables. -/
+theorem locallyIntegrableOn_comp_biholomorphic (φ : OpenPartialHomeomorph ℂ ℂ)
+    (hφ : DifferentiableOn ℂ φ φ.source) (hψ : DifferentiableOn ℂ φ.symm φ.target) {v : ℂ → ℂ}
+    (hv : LocallyIntegrableOn v φ.target) : LocallyIntegrableOn (v ∘ φ) φ.source := by
+  refine (locallyIntegrableOn_iff φ.open_source.isLocallyClosed).2 fun K hK hKc ↦ ?_
+  have hd : ∀ w ∈ φ.source, DifferentiableAt ℂ φ w := fun w hw ↦
+    hφ.differentiableAt (φ.open_source.mem_nhds hw)
+  have h0 : ∀ w ∈ φ.source, deriv φ w ≠ 0 := fun w hw h0 ↦ by
+    have h1 := (hψ.differentiableAt (φ.open_target.mem_nhds (φ.map_source hw)))
+    have h2 : φ.symm ∘ φ =ᶠ[𝓝 w] id := by
+      filter_upwards [φ.open_source.mem_nhds hw] with y hy using φ.left_inv hy
+    have h3 := deriv_comp w h1 (hd w hw)
+    rw [h2.deriv_eq, deriv_id, h0, mul_zero] at h3
+    exact one_ne_zero h3
+  have himg : IntegrableOn v (φ '' K) := hv.integrableOn_compact_subset
+    (image_subset_iff.2 fun w hw ↦ φ.map_source (hK hw))
+    (hKc.image_of_continuousOn (φ.continuousOn.mono hK))
+  rw [integrableOn_image_iff_integrableOn_abs_det_fderiv_smul volume hKc.measurableSet
+    (fun w hw ↦ ((hd w (hK hw)).hasDerivAt.hasFDerivAt.restrictScalars ℝ).hasFDerivWithinAt)
+    (φ.injOn.mono hK)] at himg
+  simp only [← ContinuousLinearMap.smulRight_one_eq_toSpanSingleton, abs_det_deriv] at himg
+  have hc : ContinuousOn (fun w ↦ (‖deriv φ w‖ ^ 2)⁻¹) K :=
+    (((hφ.deriv φ.open_source).continuousOn.mono hK).norm.pow 2).inv₀ fun w hw ↦
+      pow_ne_zero 2 (norm_ne_zero_iff.2 (h0 w (hK hw)))
+  refine (himg.continuousOn_smul hc hKc).congr_fun (fun w hw ↦ ?_) hKc.measurableSet
+  change (‖deriv φ w‖ ^ 2)⁻¹ • ‖deriv φ w‖ ^ 2 • v (φ w) = v (φ w)
+  exact inv_smul_smul₀ (pow_ne_zero 2 (norm_ne_zero_iff.2 (h0 w (hK hw)))) _
+
+/-- The weak equation is invariant under a biholomorphic change of variables, if the new function
+and the new datum are locally integrable. -/
+theorem isWeakDbarSol_comp_biholomorphic (φ : OpenPartialHomeomorph ℂ ℂ)
     (hφ : DifferentiableOn ℂ φ φ.source) (hψ : DifferentiableOn ℂ φ.symm φ.target) {v g : ℂ → ℂ}
-    (hv : ContinuousOn v φ.target)
+    (hv : LocallyIntegrableOn (v ∘ φ) φ.source)
     (hg : LocallyIntegrableOn (fun z ↦ g (φ z) * conj (deriv φ z)) φ.source)
     (h : IsWeakDbarSol φ.target v g) :
     IsWeakDbarSol φ.source (v ∘ φ) (fun z ↦ g (φ z) * conj (deriv φ z)) := by
-  have hvφ : ContinuousOn (v ∘ φ) φ.source := hv.comp φ.continuousOn φ.mapsTo
-  refine ⟨hvφ.locallyIntegrableOn φ.open_source.measurableSet, hg, fun α hα hc hs ↦ ?_⟩
+  refine ⟨hv, hg, fun α hα hc hs ↦ ?_⟩
   set ψ := φ.symm
   set β := φ.target.indicator fun w ↦ α (ψ w) * deriv ψ w
   have hL : IsCompact (φ '' tsupport α) :=
@@ -312,6 +348,17 @@ theorem isWeakDbarSol_comp_of_locallyIntegrableOn (φ : OpenPartialHomeomorph �
     simp only [h0, h2, Complex.real_smul, Complex.ofReal_pow, ← Complex.mul_conj']
     linear_combination (g w * α (ψ w) * deriv ψ w) * h1
   rw [e1, e2, key]
+
+/-- The weak equation is invariant under a biholomorphic change of variables, if the new datum is
+locally integrable. -/
+theorem isWeakDbarSol_comp_of_locallyIntegrableOn (φ : OpenPartialHomeomorph ℂ ℂ)
+    (hφ : DifferentiableOn ℂ φ φ.source) (hψ : DifferentiableOn ℂ φ.symm φ.target) {v g : ℂ → ℂ}
+    (hv : ContinuousOn v φ.target)
+    (hg : LocallyIntegrableOn (fun z ↦ g (φ z) * conj (deriv φ z)) φ.source)
+    (h : IsWeakDbarSol φ.target v g) :
+    IsWeakDbarSol φ.source (v ∘ φ) (fun z ↦ g (φ z) * conj (deriv φ z)) :=
+  isWeakDbarSol_comp_biholomorphic φ hφ hψ
+    ((hv.comp φ.continuousOn φ.mapsTo).locallyIntegrableOn φ.open_source.measurableSet) hg h
 
 /-! ### The weak equation on the surface -/
 
